@@ -49,6 +49,12 @@ Get-ChildItem -Path $assemblingDir -File | Unblock-File -ErrorAction SilentlyCon
 Write-Host "Copying freshly compiled $version binaries from build_ninja\bin to Assembling..."
 Copy-Item "$PSScriptRoot\build_ninja\bin\STORM_SWITCH*.exe" "$assemblingDir\" -Force
 Remove-Item "$assemblingDir\*.pdb" -Force -ErrorAction SilentlyContinue
+$cheatsBundleSrc = Join-Path $PSScriptRoot "dist\cheats\cheats_bundle.szb"
+if (Test-Path $cheatsBundleSrc) {
+    $assemblingCheatsDir = Join-Path $assemblingDir "cheats"
+    if (-not (Test-Path $assemblingCheatsDir)) { New-Item -ItemType Directory -Path $assemblingCheatsDir -Force | Out-Null }
+    Copy-Item $cheatsBundleSrc (Join-Path $assemblingCheatsDir "cheats_bundle.szb") -Force
+}
 
 function Sign-StormExe([string]$filePath) {
     if (-not (Test-Path $filePath)) { return }
@@ -91,13 +97,24 @@ function Prepare-Staging($targetDir, $includeCrt) {
         Copy-Item "$assemblingDir\*.dll" $targetDir -Force
     }
 
-    # 3. Create empty user directory
+    # 3. Create empty user directory and bundle offline cheats archive
     New-Item -ItemType Directory -Path "$targetDir\user" -Force | Out-Null
+    $cheatsBundleAsm = Join-Path $assemblingDir "cheats\cheats_bundle.szb"
+    if (Test-Path $cheatsBundleAsm) {
+        New-Item -ItemType Directory -Path "$targetDir\cheats" -Force | Out-Null
+        Copy-Item $cheatsBundleAsm "$targetDir\cheats\cheats_bundle.szb" -Force
+    }
 }
 
 $mTargetDir = "M:\CONSOLES\Nintendo Switch\STORM SWITCH"
 if (Test-Path $mTargetDir) {
     Write-Host "Syncing signed executables and CRT DLLs to $mTargetDir..."
+    $cheatsBundleAsm = Join-Path $assemblingDir "cheats\cheats_bundle.szb"
+    if (Test-Path $cheatsBundleAsm) {
+        $mCheatsDir = Join-Path $mTargetDir "cheats"
+        if (-not (Test-Path $mCheatsDir)) { New-Item -ItemType Directory -Path $mCheatsDir -Force | Out-Null }
+        Copy-Item $cheatsBundleAsm (Join-Path $mCheatsDir "cheats_bundle.szb") -Force -ErrorAction SilentlyContinue
+    }
     Get-ChildItem "$assemblingDir\*.dll" | Where-Object { $_.Name -ne '7z.dll' } | Copy-Item -Destination $mTargetDir -Force -ErrorAction SilentlyContinue
     foreach ($exe in @("STORM_SWITCH.exe", "STORM_SWITCH-cli.exe", "STORM_SWITCH-room.exe")) {
         $srcExe = Join-Path $assemblingDir $exe

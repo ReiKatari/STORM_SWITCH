@@ -243,9 +243,81 @@ class CheatsDialogFragment : DialogFragment() {
         return gameDir
     }
 
+    private fun extractBundledCheatsIfNeeded(cheatsDir: File) {
+        try {
+            val targetTid = java.lang.Long.parseUnsignedLong(game.programIdHex, 16)
+            val fallbackTid = if ((targetTid ushr 48) == 0x0400L) {
+                (0x0100L shl 48) or (targetTid and 0x0000FFFFFFFFFFFFL)
+            } else 0L
+            val bytes = requireContext().assets.open("cheats_bundle.szb").use { it.readBytes() }
+            if (bytes.size < 16) return
+            val buf = java.nio.ByteBuffer.wrap(bytes).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+            if (buf.get(0).toInt() != 'S'.code || buf.get(1).toInt() != 'T'.code ||
+                buf.get(2).toInt() != 'C'.code || buf.get(3).toInt() != 'H'.code) return
+            val version = buf.getInt(4)
+            val count = buf.getInt(8)
+            if (version != 1 || count <= 0 || bytes.size < 16 + count * 20) return
+
+            fun findEntry(tid: Long): Triple<Int, Int, Int>? {
+                var lo = 0
+                var hi = count - 1
+                while (lo <= hi) {
+                    val mid = (lo + hi) ushr 1
+                    val base = 16 + mid * 20
+                    val midTid = buf.getLong(base)
+                    val cmp = java.lang.Long.compareUnsigned(midTid, tid)
+                    when {
+                        cmp < 0 -> lo = mid + 1
+                        cmp > 0 -> hi = mid - 1
+                        else -> return Triple(buf.getInt(base + 8), buf.getInt(base + 12), buf.getInt(base + 16))
+                    }
+                }
+                return null
+            }
+
+            val entry = findEntry(targetTid) ?: (if (fallbackTid != 0L) findEntry(fallbackTid) else null) ?: return
+            val (offset, compSize, rawSize) = entry
+            if (offset < 16 || compSize <= 0 || rawSize <= 0 || rawSize > 16 * 1024 * 1024 || offset + compSize > bytes.size) return
+            val inflater = java.util.zip.Inflater()
+            val rawBytes = ByteArray(rawSize)
+            val decodedLen = try {
+                inflater.setInput(bytes, offset, compSize)
+                inflater.inflate(rawBytes)
+            } finally {
+                inflater.end()
+            }
+            if (decodedLen <= 0) return
+            val payload = String(rawBytes, 0, decodedLen, Charsets.UTF_8)
+            val byBid = linkedMapOf<String, StringBuilder>()
+            var curBid = ""
+            for (line in payload.lineSequence()) {
+                if (line.startsWith("===BID:")) {
+                    curBid = line.substring(7).trim().uppercase()
+                    if (curBid.length == 16) byBid.getOrPut(curBid) { StringBuilder() }
+                } else if (curBid.length == 16) {
+                    byBid[curBid]?.append(line)?.append('\n')
+                }
+            }
+            if (!cheatsDir.exists()) cheatsDir.mkdirs()
+            for ((bid, sb) in byBid) {
+                val dst = File(cheatsDir, "${bid}.txt")
+                if (dst.exists() && dst.length() > 0L) continue
+                val tmp = File(cheatsDir, "${bid}.txt.tmp")
+                tmp.writeText(sb.toString().trim() + "\n", Charsets.UTF_8)
+                if (!tmp.renameTo(dst)) {
+                    dst.writeText(sb.toString().trim() + "\n", Charsets.UTF_8)
+                    tmp.delete()
+                }
+            }
+        } catch (_: Exception) {
+            // Offline bundle absent or unreadable; ignore gracefully.
+        }
+    }
+
     private fun loadCheatsFromDisk() {
         allCheats.clear()
         val cheatsDir = getCheatsDir()
+        extractBundledCheatsIfNeeded(cheatsDir)
         val prefs = PreferenceManager.getDefaultSharedPreferences(YuzuApplication.appContext)
 
         val enabledFile = File(cheatsDir, "enabled_cheats.txt")

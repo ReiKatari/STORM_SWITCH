@@ -24,6 +24,12 @@ Write-Host "Copying fresh compiled executables to $assemblingDir..."
 Copy-Item "$buildNinjaBin\STORM_SWITCH.exe" "$assemblingDir\" -Force
 Copy-Item "$buildNinjaBin\STORM_SWITCH-cli.exe" "$assemblingDir\" -Force
 Copy-Item "$buildNinjaBin\STORM_SWITCH-room.exe" "$assemblingDir\" -Force
+$cheatsBundleSrc = Join-Path $PSScriptRoot "dist\cheats\cheats_bundle.szb"
+if (Test-Path $cheatsBundleSrc) {
+    $assemblingCheatsDir = Join-Path $assemblingDir "cheats"
+    if (-not (Test-Path $assemblingCheatsDir)) { New-Item -ItemType Directory -Path $assemblingCheatsDir -Force | Out-Null }
+    Copy-Item $cheatsBundleSrc (Join-Path $assemblingCheatsDir "cheats_bundle.szb") -Force
+}
 
 if (-not (Test-Path "$assemblingDir\7z.exe")) {
     if (Test-Path "C:\Program Files\7-Zip\7z.exe") {
@@ -102,6 +108,10 @@ foreach ($f in $crtDlls) {
     }
 }
 New-Item -ItemType Directory -Path (Join-Path $stageWin10 "user") -Force | Out-Null
+if (Test-Path (Join-Path $assemblingDir "cheats\cheats_bundle.szb")) {
+    New-Item -ItemType Directory -Path (Join-Path $stageWin10 "cheats") -Force | Out-Null
+    Copy-Item (Join-Path $assemblingDir "cheats\cheats_bundle.szb") (Join-Path $stageWin10 "cheats\cheats_bundle.szb") -Force
+}
 
 # Staging Windows 11
 $stageWin11 = Join-Path $stagingRoot "win11"
@@ -115,6 +125,10 @@ foreach ($f in $crtDlls) {
     }
 }
 New-Item -ItemType Directory -Path (Join-Path $stageWin11 "user") -Force | Out-Null
+if (Test-Path (Join-Path $assemblingDir "cheats\cheats_bundle.szb")) {
+    New-Item -ItemType Directory -Path (Join-Path $stageWin11 "cheats") -Force | Out-Null
+    Copy-Item (Join-Path $assemblingDir "cheats\cheats_bundle.szb") (Join-Path $stageWin11 "cheats\cheats_bundle.szb") -Force
+}
 
 # Zip Windows 10
 $zipWin10 = Join-Path $filesDir "STORM_SWITCH_${version}_Windows10.zip"
@@ -149,6 +163,10 @@ if (Test-Path "$buildNinjaAvx2Bin\STORM_SWITCH.exe") {
     }
     Set-Content -Path (Join-Path $stageAvx2 "STORM_ARCH.txt") -Value "x86-64-v3 (AVX2/FMA/BMI1/BMI2/F16C)" -Encoding UTF8
     New-Item -ItemType Directory -Path (Join-Path $stageAvx2 "user") -Force | Out-Null
+if (Test-Path (Join-Path $assemblingDir "cheats\cheats_bundle.szb")) {
+    New-Item -ItemType Directory -Path (Join-Path $stageAvx2 "cheats") -Force | Out-Null
+    Copy-Item (Join-Path $assemblingDir "cheats\cheats_bundle.szb") (Join-Path $stageAvx2 "cheats\cheats_bundle.szb") -Force
+}
 
     $zipAvx2 = Join-Path $filesDir "STORM_SWITCH_${version}_Windows_AVX2.zip"
     if (Test-Path $zipAvx2) { Remove-Item $zipAvx2 -Force }
@@ -166,6 +184,11 @@ Get-ChildItem -Path $assemblingDir | Unblock-File -ErrorAction SilentlyContinue
 $mTargetDir = "M:\CONSOLES\Nintendo Switch\STORM SWITCH"
 if (Test-Path $mTargetDir) {
     Write-Host "Syncing executables to $mTargetDir..."
+    if (Test-Path (Join-Path $assemblingDir "cheats\cheats_bundle.szb")) {
+        $mCheatsDir = Join-Path $mTargetDir "cheats"
+        if (-not (Test-Path $mCheatsDir)) { New-Item -ItemType Directory -Path $mCheatsDir -Force | Out-Null }
+        Copy-Item (Join-Path $assemblingDir "cheats\cheats_bundle.szb") (Join-Path $mCheatsDir "cheats_bundle.szb") -Force -ErrorAction SilentlyContinue
+    }
     foreach ($exe in @("STORM_SWITCH.exe", "STORM_SWITCH-cli.exe", "STORM_SWITCH-room.exe")) {
         $srcExe = Join-Path $assemblingDir $exe
         $dstExe = Join-Path $mTargetDir $exe

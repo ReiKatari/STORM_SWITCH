@@ -34,6 +34,8 @@
 #include <QPointer>
 #include <QPushButton>
 #include <QRegularExpression>
+#include <QSet>
+#include <QStackedWidget>
 #include <QTextEdit>
 #include <QTextStream>
 #include <QTimer>
@@ -42,6 +44,7 @@
 #include <QUrl>
 #include <QVBoxLayout>
 
+#include "common/cheat_bundle.h"
 #include "common/fs/fs.h"
 #include "common/fs/path_util.h"
 #include "common/hex_util.h"
@@ -146,35 +149,46 @@ ConfigurePerGameCheats::ConfigurePerGameCheats(Core::System& system_, u64 title_
         build_id = system.GetApplicationProcessBuildID();
         build_id_str = QString::fromStdString(Common::HexToString(build_id)).left(16).toUpper();
     } else {
-        const auto dir_path = GetCheatsDirectoryPath();
-        QDir cdir(dir_path);
-        const auto files = cdir.entryList(QStringList() << QStringLiteral("*.txt"), QDir::Files);
-        for (const auto& fname : files) {
-            QString base = fname.left(fname.lastIndexOf(QLatin1Char('.'))).trimmed().toUpper();
-            if (base.length() == 16 && !base.startsWith(QStringLiteral("CHEAT"))) {
-                build_id_str = base;
-                break;
-            }
-        }
-        // S2-UI-28: Lazily extract real NSO Build ID (offset 0x40 of main NSO) offline from ROM if available.
-        if (build_id_str.isEmpty() && !file_name.isEmpty()) {
+        // Resolve active Build ID (including installed Updates via PatchExeFS) offline from ROM first.
+        if (!file_name.isEmpty()) {
             const auto vfs_file = system.GetFilesystem()->OpenFile(
                 file_name.toStdString(), FileSys::OpenMode::Read);
             if (vfs_file) {
                 if (auto loader = Loader::GetLoader(system, vfs_file); loader) {
                     if (auto nca = loader->GetNCA(); nca) {
                         if (auto nso_exefs = nca->GetExeFS(); nso_exefs) {
-                            if (auto main_nso = nso_exefs->GetFile("main"); main_nso && main_nso->GetSize() >= 0x60) {
+                            FileSys::PatchManager pm{title_id, system.GetFileSystemController(),
+                                                     system.GetContentProvider()};
+                            auto patched_exefs = pm.PatchExeFS(nso_exefs);
+                            if (patched_exefs) {
+                                nso_exefs = std::move(patched_exefs);
+                            }
+                            if (auto main_nso = nso_exefs->GetFile("main");
+                                main_nso && main_nso->GetSize() >= 0x60) {
                                 std::array<u8, 4> magic{};
                                 std::array<u8, 16> raw_bid{};
                                 if (main_nso->ReadBytes(magic.data(), 4, 0) == 4 &&
                                     std::memcmp(magic.data(), "NSO0", 4) == 0 &&
                                     main_nso->ReadBytes(raw_bid.data(), 16, 0x40) == 16) {
-                                    build_id_str = QString::fromStdString(Common::HexToString(raw_bid)).left(16).toUpper();
+                                    build_id_str = QString::fromStdString(Common::HexToString(raw_bid))
+                                                       .left(16)
+                                                       .toUpper();
                                 }
                             }
                         }
                     }
+                }
+            }
+        }
+        if (build_id_str.isEmpty()) {
+            const auto fallback_dir = GetCheatsDirectoryPath();
+            QDir fdir(fallback_dir);
+            const auto files = fdir.entryList(QStringList() << QStringLiteral("*.txt"), QDir::Files);
+            for (const auto& fname : files) {
+                QString base = fname.left(fname.lastIndexOf(QLatin1Char('.'))).trimmed().toUpper();
+                if (base.length() == 16 && !base.startsWith(QStringLiteral("CHEAT"))) {
+                    build_id_str = base;
+                    break;
                 }
             }
         }
@@ -273,21 +287,24 @@ ConfigurePerGameCheats::ConfigurePerGameCheats(Core::System& system_, u64 title_
         "  color: %4;"
         "}"
     ).arg(pal.border, pal.itemHover, pal.accent, StormTheme::ContrastTextForHex(pal.accent)));
-    main_layout->addWidget(tree_widget, 1);
+    // Use a stretched QStackedWidget so empty state fills the entire data area with zero bottom gap.
+    list_stack = new QStackedWidget(this);
+    list_stack->addWidget(tree_widget);
 
-    // Empty state centered message overlay
-    empty_overlay_label = new QLabel(this);
+    empty_overlay_label = new QLabel(list_stack);
     empty_overlay_label->setAlignment(Qt::AlignCenter);
     empty_overlay_label->setWordWrap(true);
+    empty_overlay_label->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     empty_overlay_label->setStyleSheet(QStringLiteral(
-        "color: %1; font-size: 10pt; font-style: italic; padding: 24px;"
-    ).arg(pal.textSecondary));
+        "background-color: %1; border: 1px solid %2; border-radius: 8px; "
+        "color: %3; font-size: 10.5pt; padding: 32px;"
+    ).arg(pal.card, pal.border, pal.textSecondary));
     empty_overlay_label->setText(StormLang(
         QStringLiteral("Чит-коды для этой версии игры не найдены.\nНажмите «Скачать читы» для автоматической загрузки или добавьте собственный чит-код."),
         QStringLiteral("No cheat codes found for this game version.\nClick \"Download Cheats\" or add custom cheat code.")
     ));
-    empty_overlay_label->setVisible(false);
-    main_layout->addWidget(empty_overlay_label);
+    list_stack->addWidget(empty_overlay_label);
+    main_layout->addWidget(list_stack, 1);
 
     // 3. Selection bottom bar
     auto* bottom_layout = new QHBoxLayout();
@@ -414,13 +431,37 @@ void ConfigurePerGameCheats::LoadCheats() {
     QDir dir(dir_path);
     dir.mkpath(dir_path);
 
+    // Auto-extract cheats from offline bundled multi-DB archive (non-destructive merge).
+    Common::CheatBundle::ExtractForTitle(
+        title_id,
+        Common::FS::GetEdenPath(Common::FS::EdenPath::EdenDir) / "cheats" /
+            fmt::format("{:016X}", title_id));
+
     const auto disabled = Settings::GetDisabledAddons(title_id);
     const bool has_explicit_enabled_tags = std::any_of(disabled.cbegin(), disabled.cend(), [](const std::string& s) {
         return s.starts_with("__ENABLED__:");
     });
+    QSet<QString> file_enabled_names;
+    QFile enabled_file(dir.filePath(QStringLiteral("enabled_cheats.txt")));
+    if (enabled_file.open(QIODevice::ReadOnly | QIODevice::Text)) {
+        QTextStream es(&enabled_file);
+        while (!es.atEnd()) {
+            QString ln = es.readLine().trimmed();
+            if (ln.startsWith(QLatin1Char('[')) && ln.endsWith(QLatin1Char(']')) && ln.size() >= 2) {
+                ln = ln.mid(1, ln.size() - 2).trimmed();
+            }
+            if (!ln.isEmpty()) {
+                file_enabled_names.insert(ln);
+            }
+        }
+    }
 
     const QStringList txt_files = dir.entryList(QStringList() << QStringLiteral("*.txt"), QDir::Files);
     for (const auto& fname : txt_files) {
+        if (fname.compare(QStringLiteral("enabled_cheats.txt"), Qt::CaseInsensitive) == 0 ||
+            fname.compare(QStringLiteral("ATTRIBUTION.txt"), Qt::CaseInsensitive) == 0) {
+            continue;
+        }
         const QString full_path = dir.filePath(fname);
         QFile file(full_path);
         if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) continue;
@@ -447,9 +488,10 @@ void ConfigurePerGameCheats::LoadCheats() {
                 return;
             }
             const bool is_enabled =
-                has_explicit_enabled_tags &&
-                std::find(disabled.cbegin(), disabled.cend(), "__ENABLED__:" + cname.toStdString()) !=
-                    disabled.cend();
+                (has_explicit_enabled_tags &&
+                 std::find(disabled.cbegin(), disabled.cend(), "__ENABLED__:" + cname.toStdString()) !=
+                     disabled.cend()) ||
+                (!has_explicit_enabled_tags && file_enabled_names.contains(cname));
             const bool exists = std::any_of(cheat_items.cbegin(), cheat_items.cend(), [&](const CheatItem& ci) {
                 return ci.name == cname && ci.build_id.compare(bid_label, Qt::CaseInsensitive) == 0;
             });
@@ -555,15 +597,17 @@ void ConfigurePerGameCheats::PopulateCheatTree() {
     }
 
     if (cheat_items.isEmpty()) {
-        empty_overlay_label->setVisible(true);
-        tree_widget->setVisible(false);
+        if (list_stack) {
+            list_stack->setCurrentWidget(empty_overlay_label);
+        }
         status_label->setText(StormLang(
             QStringLiteral("Чит-коды не найдены."),
             QStringLiteral("No cheats found.")
         ));
     } else {
-        empty_overlay_label->setVisible(false);
-        tree_widget->setVisible(true);
+        if (list_stack) {
+            list_stack->setCurrentWidget(tree_widget);
+        }
         status_label->setText(StormLang(
             QStringLiteral("Всего читов: <b>%1</b> &nbsp;|&nbsp; Включено: <b style='color:%2;'>%3</b> &nbsp;|&nbsp; Статус: <b>%4</b>")
                 .arg(cheat_items.size())
@@ -688,6 +732,7 @@ public:
     }
 
     void Start() {
+        QTimer::singleShot(10000, this, [this]() { Finish(); });
         StartDb1Hamlet();
     }
 
@@ -728,7 +773,9 @@ private:
 
         QNetworkRequest request{QUrl(url_str)};
         request.setHeader(QNetworkRequest::UserAgentHeader,
-                          QStringLiteral("STORM_SWITCH_Emulator/17.1.0"));
+                          QStringLiteral("STORM_SWITCH_Emulator/20.9.0"));
+        request.setTransferTimeout(std::min(timeout_ms, 5000));
+        request.setAttribute(QNetworkRequest::Http2AllowedAttribute, false);
         request.setAttribute(QNetworkRequest::RedirectPolicyAttribute,
                              QNetworkRequest::NoLessSafeRedirectPolicy);
 
@@ -1154,23 +1201,45 @@ void ConfigurePerGameCheats::OnAddCustomCheat() {
 void ConfigurePerGameCheats::SaveCheatsToFile() {
     const auto dir_path = GetCheatsDirectoryPath();
     QDir().mkpath(dir_path);
-    const auto file_path = GetCheatsFilePath();
     const QString target_bid = build_id_str.trimmed().toUpper();
-
-    QFile file(file_path);
-    if (file.open(QIODevice::WriteOnly | QIODevice::Text)) {
-        QTextStream stream(&file);
-        for (const auto& item : cheat_items) {
-            const bool matches_target =
-                item.is_custom || target_bid.isEmpty() ||
-                item.build_id.compare(target_bid, Qt::CaseInsensitive) == 0;
-            if (!matches_target) {
-                continue;
+    QMap<QString, QString> per_bid_content;
+    QString custom_content;
+    for (const auto& item : cheat_items) {
+        const QString block = QStringLiteral("[%1]\n%2\n\n").arg(item.name, item.code.trimmed());
+        if (item.is_custom) {
+            custom_content += block;
+            if (target_bid.length() == 16) {
+                per_bid_content[target_bid] += block;
             }
-            stream << QString(QStringLiteral("[%1]\n")).arg(item.name);
-            stream << item.code.trimmed() << QStringLiteral("\n\n");
+        } else if (item.build_id.length() == 16) {
+            per_bid_content[item.build_id.toUpper()] += block;
+        } else if (target_bid.length() == 16) {
+            per_bid_content[target_bid] += block;
         }
-        file.close();
+    }
+    for (auto it = per_bid_content.cbegin(); it != per_bid_content.cend(); ++it) {
+        const QString dst = QDir(dir_path).filePath(QStringLiteral("%1.txt").arg(it.key()));
+        const QString tmp = dst + QStringLiteral(".tmp");
+        QFile f(tmp);
+        if (f.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text)) {
+            QTextStream stream(&f);
+            stream << it.value();
+            f.close();
+            QFile::remove(dst);
+            QFile::rename(tmp, dst);
+        }
+    }
+    if (!custom_content.isEmpty()) {
+        const QString cdst = QDir(dir_path).filePath(QStringLiteral("custom.txt"));
+        const QString ctmp = cdst + QStringLiteral(".tmp");
+        QFile cf(ctmp);
+        if (cf.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text)) {
+            QTextStream stream(&cf);
+            stream << custom_content;
+            cf.close();
+            QFile::remove(cdst);
+            QFile::rename(ctmp, cdst);
+        }
     }
 }
 
@@ -1205,6 +1274,24 @@ void ConfigurePerGameCheats::ApplyConfiguration() {
     }
 
     Settings::values.disabled_addons[title_id] = std::move(new_disabled);
+
+    // Persist enabled_cheats.txt atomically so PatchManager::CreateCheatList activates cheats across restarts.
+    const auto dir_path = GetCheatsDirectoryPath();
+    QDir().mkpath(dir_path);
+    const QString enabled_dst = QDir(dir_path).filePath(QStringLiteral("enabled_cheats.txt"));
+    const QString enabled_tmp = enabled_dst + QStringLiteral(".tmp");
+    QFile ef(enabled_tmp);
+    if (ef.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text)) {
+        QTextStream es(&ef);
+        for (const auto& item : cheat_items) {
+            if (item.enabled) {
+                es << item.name << QStringLiteral("\n[") << item.name << QStringLiteral("]\n");
+            }
+        }
+        ef.close();
+        QFile::remove(enabled_dst);
+        QFile::rename(enabled_tmp, enabled_dst);
+    }
 
     if (system.IsPoweredOn()) {
         const auto active_count = active_cheat_list.cheats.size();

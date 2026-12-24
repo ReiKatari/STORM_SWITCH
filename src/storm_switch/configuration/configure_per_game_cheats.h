@@ -18,6 +18,7 @@ namespace Core {
 class System;
 }
 
+class QStackedWidget;
 class QTreeWidget;
 class QTreeWidgetItem;
 class QLineEdit;
@@ -77,6 +78,7 @@ private:
     };
     QVector<CheatItem> cheat_items;
 
+    QStackedWidget* list_stack{nullptr};
     QTreeWidget* tree_widget{nullptr};
     QLineEdit* search_field{nullptr};
     QLabel* info_label{nullptr};
