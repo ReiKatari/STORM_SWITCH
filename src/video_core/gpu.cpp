@@ -59,6 +59,11 @@ constexpr u64 GpuClockMultiplier(Settings::GpuClock clock) {
         return 2;
     case Settings::GpuClock::Overclock:
         return 4;
+    case Settings::GpuClock::Custom: {
+        const u32 mhz =
+            std::clamp<u32>(Settings::values.custom_gpu_clock_mhz.GetValue(), 153U, 1600U);
+        return (std::max)(1U, (mhz + 383U) / 384U);
+    }
     case Settings::GpuClock::Normal:
     default:
         return 1;

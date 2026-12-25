@@ -89,12 +89,15 @@ object SettingsProfileManager {
         IntSetting.MEMORY_LAYOUT,
         IntSetting.FAST_GPU_TIME,
         IntSetting.FAST_CPU_TIME,
+        IntSetting.BCN_PATCHING_MODE,
         IntSetting.AUDIO_OUTPUT_ENGINE,
         IntSetting.ANDROID_PIPELINE_WORKERS
     )
 
     private val trackedShortSettings = listOf(
-        ShortSetting.RENDERER_SPEED_LIMIT
+        ShortSetting.RENDERER_SPEED_LIMIT,
+        ShortSetting.CUSTOM_CPU_CLOCK_MHZ,
+        ShortSetting.CUSTOM_GPU_CLOCK_MHZ
     )
 
     fun getProfilesDirectory(): File {
@@ -113,31 +116,31 @@ object SettingsProfileManager {
         return listOf(
             SettingsProfile(
                 id = PRESET_FAST_ID,
-                name = runCatching { ctx.getString(R.string.storm_prof_preset_fast_name) }.getOrDefault("Скорость и 60 FPS"),
-                description = runCatching { ctx.getString(R.string.storm_prof_preset_fast_desc) }.getOrDefault("Максимальная частота кадров, пониженное разрешение и агрессивные оптимизации рендеринга."),
+                name = runCatching { ctx.getString(R.string.storm_prof_preset_fast_name) }.getOrDefault("Speed & 60 FPS"),
+                description = runCatching { ctx.getString(R.string.storm_prof_preset_fast_desc) }.getOrDefault("Maximum frame rate, lower resolution and aggressive rendering optimizations."),
                 isPreset = true,
-                tags = listOf("0.75X", "Асинхр. шейдеры", "GPU: Нормально", "ОЗУ: 4 ГБ")
+                tags = listOf("0.75X", "Async Shaders", "GPU: Normal", "RAM: 4 GB")
             ),
             SettingsProfile(
                 id = PRESET_BALANCED_ID,
-                name = runCatching { ctx.getString(R.string.storm_prof_preset_balanced_name) }.getOrDefault("Баланс (Рекомендуется)"),
-                description = runCatching { ctx.getString(R.string.storm_prof_preset_balanced_desc) }.getOrDefault("Оптимальное сочетание плавности 30-60 FPS, качества картинки 1.0X и стабильности."),
+                name = runCatching { ctx.getString(R.string.storm_prof_preset_balanced_name) }.getOrDefault("Balanced (Recommended)"),
+                description = runCatching { ctx.getString(R.string.storm_prof_preset_balanced_desc) }.getOrDefault("Optimal blend of smooth 30-60 FPS, crisp 1.0X visuals and stability."),
                 isPreset = true,
-                tags = listOf("1.0X", "Асинхр. шейдеры", "GPU: Нормально", "FSR 80%")
+                tags = listOf("1.0X", "Async Shaders", "GPU: Normal", "FSR 80%")
             ),
             SettingsProfile(
                 id = PRESET_QUALITY_ID,
-                name = runCatching { ctx.getString(R.string.storm_prof_preset_quality_name) }.getOrDefault("Высокая точность графики"),
-                description = runCatching { ctx.getString(R.string.storm_prof_preset_quality_desc) }.getOrDefault("Высокое разрешение до 1.5X, безопасная точность DMA, сглаживание и чистые текстуры."),
+                name = runCatching { ctx.getString(R.string.storm_prof_preset_quality_name) }.getOrDefault("High Visual Accuracy"),
+                description = runCatching { ctx.getString(R.string.storm_prof_preset_quality_desc) }.getOrDefault("High resolution up to 1.5X, safe DMA accuracy, anti-aliasing and clean textures."),
                 isPreset = true,
-                tags = listOf("1.5X / 1.0X", "SMAA / FXAA", "GPU: Высокая", "Safe DMA")
+                tags = listOf("1.5X / 1.0X", "SMAA / FXAA", "GPU: High", "Safe DMA")
             ),
             SettingsProfile(
                 id = PRESET_ECO_ID,
-                name = runCatching { ctx.getString(R.string.storm_prof_preset_eco_name) }.getOrDefault("Эко и охлаждение"),
-                description = runCatching { ctx.getString(R.string.storm_prof_preset_eco_desc) }.getOrDefault("Снижение нагрева и расхода батареи, умный термопакет, умеренное энергопотребление."),
+                name = runCatching { ctx.getString(R.string.storm_prof_preset_eco_name) }.getOrDefault("Eco & Cooling"),
+                description = runCatching { ctx.getString(R.string.storm_prof_preset_eco_desc) }.getOrDefault("Reduced heat and battery drain with smart thermal budget and moderate power draw."),
                 isPreset = true,
-                tags = listOf("0.75X", "Эко-термопакет", "Ограничение нагрева", "ОЗУ: 4 ГБ")
+                tags = listOf("0.75X", "Eco Thermal", "Thermal Limit", "RAM: 4 GB")
             )
         )
     }

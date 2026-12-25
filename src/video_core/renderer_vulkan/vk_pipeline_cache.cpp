@@ -829,7 +829,7 @@ PipelineCache::~PipelineCache() {
     }
 }
 
-GraphicsPipeline* PipelineCache::CurrentGraphicsPipeline(bool is_indexed) {
+GraphicsPipeline* PipelineCache::CurrentGraphicsPipeline(bool is_indexed, bool skip_unbuilt) {
 
     if (!RefreshStages(graphics_key.unique_hashes)) {
         current_pipeline = nullptr;
@@ -859,10 +859,10 @@ GraphicsPipeline* PipelineCache::CurrentGraphicsPipeline(bool is_indexed) {
             const auto& draw_state = maxwell3d->draw_manager.draw_state;
             const u32 draw_size =
                 is_indexed ? draw_state.index_buffer.count : draw_state.vertex_buffer.count;
-            return BuiltPipeline(current_pipeline, draw_size);
+            return BuiltPipeline(current_pipeline, draw_size, skip_unbuilt);
         }
     }
-    return CurrentGraphicsPipelineSlowPath(is_indexed);
+    return CurrentGraphicsPipelineSlowPath(is_indexed, skip_unbuilt);
 }
 
 ComputePipeline* PipelineCache::CurrentComputePipeline(u64& native_key) {
@@ -935,7 +935,10 @@ bool PipelineCache::SkipUnbuiltDispatch(ComputePipeline& pipeline,
     const s64 slice_cap =
         burst ? (has_graphics_pipeline_library ? 1800 : 2500) : native_wait_budget_us;
 #else
-    const s64 slice_cap = burst ? (small_burst ? 12000 : 6000) : native_wait_budget_us;
+    const bool frame_skip_on = Settings::values.frame_skip.GetValue() > 0;
+    const s64 slice_cap =
+        burst ? (frame_skip_on ? (small_burst ? 4000 : 1500) : (small_burst ? 12000 : 6000))
+              : native_wait_budget_us;
 #endif
     s64 step_budget =
         (std::min)({native_wait_budget_us, frame_mandatory_wait_budget_us, slice_cap});
@@ -1705,7 +1708,8 @@ void PipelineCache::QueueVulkanPipelineCacheFlush() {
     });
 }
 
-GraphicsPipeline* PipelineCache::CurrentGraphicsPipelineSlowPath(bool is_indexed) {
+GraphicsPipeline* PipelineCache::CurrentGraphicsPipelineSlowPath(bool is_indexed,
+                                                                bool skip_unbuilt) {
     const auto& draw_state = maxwell3d->draw_manager.draw_state;
     const u32 draw_size =
         is_indexed ? draw_state.index_buffer.count : draw_state.vertex_buffer.count;
@@ -1720,7 +1724,7 @@ GraphicsPipeline* PipelineCache::CurrentGraphicsPipelineSlowPath(bool is_indexed
                 current_pipeline->AddTransition(it->second.get());
             }
             current_pipeline = it->second.get();
-            return BuiltPipeline(current_pipeline, draw_size);
+            return BuiltPipeline(current_pipeline, draw_size, skip_unbuilt);
         }
     }
 
@@ -1745,11 +1749,11 @@ GraphicsPipeline* PipelineCache::CurrentGraphicsPipelineSlowPath(bool is_indexed
         current_pipeline->AddTransition(raw_pipeline);
     }
     current_pipeline = raw_pipeline;
-    return BuiltPipeline(current_pipeline, draw_size);
+    return BuiltPipeline(current_pipeline, draw_size, skip_unbuilt);
 }
 
-GraphicsPipeline* PipelineCache::BuiltPipeline(GraphicsPipeline* pipeline,
-                                               u32 draw_size) const noexcept {
+GraphicsPipeline* PipelineCache::BuiltPipeline(GraphicsPipeline* pipeline, u32 draw_size,
+                                               bool skip_unbuilt) const noexcept {
     if (pipeline->IsBuilt()) {
         return pipeline->HasPipeline() ? pipeline : nullptr;
     }
@@ -1772,6 +1776,9 @@ GraphicsPipeline* PipelineCache::BuiltPipeline(GraphicsPipeline* pipeline,
                             regs.rasterize_enable == 0};
     if (side_effects) {
         return wait_mandatory();
+    }
+    if (skip_unbuilt && !pipeline->HasPipeline()) {
+        return nullptr;
     }
     const bool native = maxwell3d->GetNativeMacroEngine().native_turing;
     if (native) {
@@ -1818,7 +1825,11 @@ GraphicsPipeline* PipelineCache::BuiltPipeline(GraphicsPipeline* pipeline,
             const s64 slice_cap =
                 burst ? (has_graphics_pipeline_library ? 1800 : 2500) : native_wait_budget_us;
 #else
-            const s64 slice_cap = burst ? (small_burst ? 12000 : 6000) : native_wait_budget_us;
+            const bool frame_skip_on = Settings::values.frame_skip.GetValue() > 0;
+            const s64 slice_cap =
+                burst ? (frame_skip_on ? (small_burst ? 4000 : 1500)
+                                       : (small_burst ? 12000 : 6000))
+                      : native_wait_budget_us;
 #endif
             s64 step_budget =
                 (std::min)({native_wait_budget_us, frame_mandatory_wait_budget_us, slice_cap});

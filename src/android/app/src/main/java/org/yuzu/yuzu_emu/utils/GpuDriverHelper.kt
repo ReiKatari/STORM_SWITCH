@@ -531,7 +531,8 @@ object GpuDriverHelper {
 
             val model = safeGetGpuModel()
             if (isPanVkDriverActive() || model.contains("Mali", ignoreCase = true)) {
-                NativeFreedrenoConfig.setFreedrenoEnv("PAN_MESA_DEBUG", "nocrc,noafbc")
+                // Issue #117/#118: Do not force PAN_MESA_DEBUG=nocrc,noafbc unconditionally so
+                // PanVK preserves AFBC/AFRC compact BCn shadow paths unless overridden in config.
                 NativeFreedrenoConfig.setFreedrenoEnv("PAN_I_WANT_A_BROKEN_VULKAN_DRIVER", "1")
                 NativeFreedrenoConfig.setFreedrenoEnv("MESA_NO_ERROR", "1")
             }

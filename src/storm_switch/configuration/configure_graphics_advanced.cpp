@@ -48,8 +48,26 @@ ConfigureGraphicsAdvanced::~ConfigureGraphicsAdvanced() = default;
 
 void ConfigureGraphicsAdvanced::SetConfiguration() {
     UpdateCustomFpsLimitState();
+    UpdateCustomGpuClockState();
     if (flush_memory_btn) {
         flush_memory_btn->setEnabled(system.IsPoweredOn());
+    }
+}
+
+void ConfigureGraphicsAdvanced::UpdateCustomGpuClockState() {
+    bool is_custom = Settings::values.gpu_clock.GetValue() == Settings::GpuClock::Custom;
+    if (gpu_clock_combobox && gpu_clock_combobox->currentIndex() >= 0) {
+        const QVariant item_data = gpu_clock_combobox->currentData();
+        const u32 val = item_data.isValid()
+                            ? item_data.toUInt()
+                            : static_cast<u32>(gpu_clock_combobox->currentIndex());
+        is_custom = (static_cast<Settings::GpuClock>(val) == Settings::GpuClock::Custom);
+    }
+    if (custom_gpu_clock_widget) {
+        custom_gpu_clock_widget->setEnabled(is_custom);
+    }
+    if (custom_gpu_clock_spinbox) {
+        custom_gpu_clock_spinbox->setEnabled(is_custom);
     }
 }
 
@@ -94,6 +112,11 @@ void ConfigureGraphicsAdvanced::Setup(const ConfigurationShared::Builder& builde
                                            ConfigurationShared::RequestType::SpinBox, false, 1.0f,
                                            nullptr, tr(" FPS"));
             }
+            if (setting->Id() == Settings::values.custom_gpu_clock_mhz.Id()) {
+                return builder.BuildWidget(setting, apply_funcs,
+                                           ConfigurationShared::RequestType::SpinBox, false, 1.0f,
+                                           nullptr, tr(" MHz"));
+            }
             return builder.BuildWidget(setting, apply_funcs);
         }();
 
@@ -114,6 +137,18 @@ void ConfigureGraphicsAdvanced::Setup(const ConfigurationShared::Builder& builde
             if (frame_pacing_combobox) {
                 connect(frame_pacing_combobox, QOverload<int>::of(&QComboBox::currentIndexChanged),
                         this, [this](int) { UpdateCustomFpsLimitState(); });
+            }
+        } else if (setting->Id() == Settings::values.gpu_clock.Id()) {
+            gpu_clock_combobox = widget->combobox;
+            if (gpu_clock_combobox) {
+                connect(gpu_clock_combobox, QOverload<int>::of(&QComboBox::currentIndexChanged),
+                        this, [this](int) { UpdateCustomGpuClockState(); });
+            }
+        } else if (setting->Id() == Settings::values.custom_gpu_clock_mhz.Id()) {
+            custom_gpu_clock_widget = widget;
+            custom_gpu_clock_spinbox = widget->spinbox;
+            if (custom_gpu_clock_spinbox) {
+                custom_gpu_clock_spinbox->setRange(153, 1600);
             }
         } else if (setting->Id() == Settings::values.custom_fps_limit.Id()) {
             custom_fps_limit_widget = widget;
@@ -177,7 +212,8 @@ void ConfigureGraphicsAdvanced::Setup(const ConfigurationShared::Builder& builde
         if (id == Settings::values.vram_usage_mode.Id() ||
             id == Settings::values.enable_compute_pipelines.Id() ||
             id == Settings::values.use_lru_cache.Id() ||
-            id == Settings::values.enable_flush_memory.Id()) {
+            id == Settings::values.enable_flush_memory.Id() ||
+            id == Settings::values.bcn_patching_mode.Id()) {
             mem_lay->addWidget(widget);
         } else {
             sync_lay->addWidget(widget);

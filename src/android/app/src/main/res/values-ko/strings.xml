@@ -2343,12 +2343,7 @@ Atmosphere DMNT VM 치트 엔진: 활성화됨 (60Hz / I-Cache 동기화)</strin
     <string name="nx2_frames_ahead_auto">자동 (권장)</string>
     <string name="nx2_frames_ahead_off">끄기 (최소 지연)</string>
     <string name="nx2_frames_ahead_on">켜기 (높은 프레임률)</string>
-    <string name="game_engine_mode">실행 엔진</string>
-    <string name="game_engine_mode_description">이 게임에 대해 기본 STORM SWITCH 에뮬레이션 또는 Banana Native (nxnative) 실행을 선택합니다.</string>
-    <string name="game_engine_standard">STORM SWITCH 표준 에뮬레이션</string>
-    <string name="game_engine_banana_native">Banana 네이티브 (nxnative)</string>
-    <string name="game_engine_banana_missing_fallback">Banana Native (dev.nxnative.android)가 설치되어 있지 않아 표준 에뮬레이션으로 시작합니다.</string>
-    <string name="nxspack_shader_pack">포터블 셰이더 팩 (.nxspack)</string>
+<string name="nxspack_shader_pack">포터블 셰이더 팩 (.nxspack)</string>
     <string name="nxspack_shader_pack_description">기기 간에 포터블 Vulkan 셰이더 캐시 (.nxspack)를 내보내고 가져오거나 병합합니다.</string>
     <string name="nxspack_export">.nxspack 내보내기</string>
     <string name="nxspack_import_replace">.nxspack 가져오기 (교체)</string>
@@ -2760,4 +2755,15 @@ Atmosphere DMNT VM 치트 엔진: 활성화됨 (60Hz / I-Cache 동기화)</strin
     <string name="post_proc_deband_description">하늘, 안개 및 어두운 그라데이션의 색 띠 현상을 부드럽게 보정합니다.</string>
     <string name="post_proc_scanlines">스캔라인</string>
     <string name="post_proc_scanlines_description">클래식 레트로 화면 느낌을 위한 은은한 가로 CRT 스캔라인을 적용합니다.</string>
+    <string name="clock_custom">사용자 지정</string>
+    <string name="fast_gpu_custom">사용자 지정</string>
+    <string name="custom_cpu_clock_mhz">사용자 지정 CPU 클럭 (MHz)</string>
+    <string name="custom_cpu_clock_mhz_description">CPU 클럭이 사용자 지정일 때의 에뮬레이션 주파수 (510-2600 MHz).</string>
+    <string name="custom_gpu_clock_mhz">사용자 지정 GPU 클럭 (MHz)</string>
+    <string name="custom_gpu_clock_mhz_description">GPU 클럭이 사용자 지정일 때의 에뮬레이션 주파수 (153-1600 MHz).</string>
+    <string name="bcn_patching_mode">BCn 텍스처 처리</string>
+    <string name="bcn_patching_mode_description">BC1-BC7 압축 텍스처 처리를 제어합니다. 자동은 PanVK 및 Mali v9/v10+에서 네이티브 BCn을 유지합니다.</string>
+    <string name="bcn_patching_auto">자동</string>
+    <string name="bcn_patching_native_driver">네이티브 드라이버</string>
+    <string name="bcn_patching_software_decode">소프트웨어 디코딩</string>
 </resources>

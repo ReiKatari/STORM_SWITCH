@@ -306,6 +306,16 @@ struct Values {
                                                 Specialization::Default,
                                                 true,
                                                 true};
+    // Issue #119: Custom CPU clock frequency in MHz (active when cpu_clock == Custom)
+    SwitchableSetting<u16, true> custom_cpu_clock_mhz{linkage,
+                                                      1785,
+                                                      510,
+                                                      2600,
+                                                      "custom_cpu_clock_mhz",
+                                                      Category::Cpu,
+                                                      Specialization::Scalar,
+                                                      true,
+                                                      true};
     SwitchableSetting<Nx2CpuTopology> nx2_cpu_topology{linkage,
                                                        Nx2CpuTopology::Auto,
                                                        "nx2_cpu_topology",
@@ -755,7 +765,7 @@ struct Values {
                                           true};
     // Issue #115: Show in-game Flush Memory button to manually reclaim cached VRAM
     SwitchableSetting<bool> enable_flush_memory{linkage,
-                                                false,
+                                                true,
                                                 "enable_flush_memory",
                                                 Category::RendererAdvanced,
                                                 Specialization::Default,
@@ -840,6 +850,24 @@ struct Values {
                                                 Specialization::Default,
                                                 true,
                                                 true};
+    // Issue #119: Custom GPU clock frequency in MHz (active when gpu_clock == Custom)
+    SwitchableSetting<u16, true> custom_gpu_clock_mhz{linkage,
+                                                      921,
+                                                      153,
+                                                      1600,
+                                                      "custom_gpu_clock_mhz",
+                                                      Category::RendererAdvanced,
+                                                      Specialization::Scalar,
+                                                      true,
+                                                      true};
+    // Issue #118: BCn texture handling mode (Auto preserves PanVK/malisx2 driver BCn)
+    SwitchableSetting<BcnPatchingMode, true> bcn_patching_mode{linkage,
+                                                               BcnPatchingMode::Auto,
+                                                               "bcn_patching_mode",
+                                                               Category::RendererAdvanced,
+                                                               Specialization::Default,
+                                                               true,
+                                                               true};
 
     SwitchableSetting<bool> skip_cpu_inner_invalidation{linkage,
                                                         false,

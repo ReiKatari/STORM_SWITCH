@@ -72,7 +72,7 @@
     android:breakStrategy="simple"
     android:hyphenationFrequency="none"
     android:maxLines="1"
-    android:ellipsize="none"/>
+    android:ellipsize="end"/>
 
             <Space
                 android:layout_width="20dp"
@@ -105,7 +105,7 @@
     android:breakStrategy="simple"
     android:hyphenationFrequency="none"
     android:maxLines="1"
-    android:ellipsize="none"/>
+    android:ellipsize="end"/>
 
             <Space
                 android:layout_width="24dp"
@@ -129,7 +129,7 @@
     android:breakStrategy="simple"
     android:hyphenationFrequency="none"
     android:maxLines="1"
-    android:ellipsize="none"/>
+    android:ellipsize="end"/>
 
         </LinearLayout>
 

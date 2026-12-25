@@ -415,7 +415,9 @@ void ConfigureGraphics::UpdateFsrSliderState() {
             }
         }
     }
-    fsr_sharpening_widget->setEnabled(is_fsr);
+    // Issue #120: Independent sharpening slider is available for all window adapting filters.
+    fsr_sharpening_widget->setVisible(true);
+    fsr_sharpening_widget->setEnabled(true);
     if (fsr2_quality_widget) {
         fsr2_quality_widget->setVisible(is_fsr);
         fsr2_quality_widget->setEnabled(is_fsr);

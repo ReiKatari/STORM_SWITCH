@@ -416,22 +416,6 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
     }
 
     private fun completeEmulationLaunch() {
-        val startupGame = getLaunchGame()
-        if (startupGame != null &&
-            org.yuzu.yuzu_emu.utils.GameEngine.getGameEngine(this, startupGame.programIdHex) ==
-                org.yuzu.yuzu_emu.utils.GameEngine.ENGINE_BANANA_NATIVE
-        ) {
-            if (org.yuzu.yuzu_emu.utils.GameEngine.launchWithBananaNative(this, startupGame)) {
-                finish()
-                return
-            }
-            android.widget.Toast.makeText(
-                this,
-                R.string.game_engine_banana_missing_fallback,
-                android.widget.Toast.LENGTH_LONG
-            ).show()
-        }
-
         InputHandler.updateControllerData()
         val players = NativeConfig.getInputSettings(true)
         var hasConfiguredControllers = false

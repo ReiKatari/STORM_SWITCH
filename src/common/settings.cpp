@@ -93,6 +93,7 @@ SWITCHABLE(Depth3DMode, true);
 SWITCHABLE(FullscreenMode, true);
 SWITCHABLE(GpuAccuracy, true);
 SWITCHABLE(GpuClock, true);
+SWITCHABLE(BcnPatchingMode, true);
 SWITCHABLE(Language, true);
 SWITCHABLE(MemoryLayout, true);
 SWITCHABLE(MouseMode, false);

@@ -87,7 +87,7 @@
             android:breakStrategy="simple"
             android:hyphenationFrequency="none"
             android:maxLines="1"
-            android:ellipsize="none" />
+            android:ellipsize="end" />
 
         <!-- 3D Close Button -->
         <ImageButton
@@ -1182,7 +1182,7 @@
             android:breakStrategy="simple"
             android:hyphenationFrequency="none"
             android:maxLines="1"
-            android:ellipsize="none" />
+            android:ellipsize="end" />
 
         <!-- Primary 3D Button: Apply Optimization -->
         <com.google.android.material.button.MaterialButton
@@ -1206,7 +1206,7 @@
             android:breakStrategy="simple"
             android:hyphenationFrequency="none"
             android:maxLines="1"
-            android:ellipsize="none" />
+            android:ellipsize="end" />
 
         <!-- Hidden Compatibility Aliases -->
         <View

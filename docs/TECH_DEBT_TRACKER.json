@@ -1,25 +1,25 @@
 {
   "schema_version": 1,
   "description": "STORM SWITCH prioritized technical debt tracker extracted from TODO/FIXME/HACK markers across src/ (L-06).",
-  "total_items": 462,
+  "total_items": 456,
   "by_priority": {
-    "P2": 346,
-    "P3": 116
+    "P2": 341,
+    "P3": 115
   },
   "by_tag": {
-    "TODO": 462
+    "TODO": 456
   },
   "by_subsystem": {
     "core": 199,
-    "hid_core": 60,
-    "video_core": 50,
+    "hid_core": 59,
+    "video_core": 48,
     "storm_switch": 40,
     "common": 36,
-    "shader_recompiler": 33,
+    "shader_recompiler": 32,
     "qt_common": 17,
-    "android": 14,
+    "android": 13,
     "input_common": 6,
-    "audio_core": 4,
+    "audio_core": 3,
     "frontend_common": 3
   },
   "items": [
@@ -51,20 +51,9 @@
       "tag": "TODO",
       "subsystem": "audio_core",
       "file": "src/audio_core/sink/sink_stream.cpp",
-      "line": 93,
+      "line": 95,
       "owner": "",
       "summary": "Up-mix to 6 channels if the game expects it.",
-      "status": "open"
-    },
-    {
-      "id": "TD-AUD-F0575451",
-      "priority": "P2",
-      "tag": "TODO",
-      "subsystem": "audio_core",
-      "file": "src/audio_core/sink/sink_stream.cpp",
-      "line": 97,
-      "owner": "",
-      "summary": "Play with this and find something that works better.",
       "status": "open"
     },
     {
@@ -84,7 +73,7 @@
       "tag": "TODO",
       "subsystem": "core",
       "file": "src/core/arm/nce/arm_nce.cpp",
-      "line": 588,
+      "line": 689,
       "owner": "",
       "summary": "finding and creating the post handler needs to be locked",
       "status": "open"
@@ -194,7 +183,7 @@
       "tag": "TODO",
       "subsystem": "core",
       "file": "src/core/file_sys/vfs/vfs_real.cpp",
-      "line": 507,
+      "line": 517,
       "owner": "DarkLordZach",
       "summary": "MSVC would not let me combine the following two functions using 'if",
       "status": "open"
@@ -271,7 +260,7 @@
       "tag": "TODO",
       "subsystem": "core",
       "file": "src/core/hle/kernel/k_capabilities.cpp",
-      "line": 274,
+      "line": 278,
       "owner": "",
       "summary": "Enabling this breaks compatibility with HBloader and such",
       "status": "open"
@@ -403,7 +392,7 @@
       "tag": "TODO",
       "subsystem": "core",
       "file": "src/core/hle/kernel/k_page_table_base.cpp",
-      "line": 5797,
+      "line": 5815,
       "owner": "",
       "summary": "Free page entries once they are allocated in guest memory.",
       "status": "open"
@@ -502,7 +491,7 @@
       "tag": "TODO",
       "subsystem": "core",
       "file": "src/core/hle/kernel/kernel.cpp",
-      "line": 334,
+      "line": 404,
       "owner": "bunnei",
       "summary": "Pass in address once we support kernel virtual memory allocations.",
       "status": "open"
@@ -513,7 +502,7 @@
       "tag": "TODO",
       "subsystem": "core",
       "file": "src/core/hle/kernel/kernel.cpp",
-      "line": 767,
+      "line": 837,
       "owner": "bunnei",
       "summary": "These should not be hardcoded regions initialized within the kernel",
       "status": "open"
@@ -524,7 +513,7 @@
       "tag": "TODO",
       "subsystem": "core",
       "file": "src/core/hle/kernel/kernel.cpp",
-      "line": 1004,
+      "line": 1078,
       "owner": "",
       "summary": "Reimplement, this",
       "status": "open"
@@ -876,7 +865,7 @@
       "tag": "TODO",
       "subsystem": "core",
       "file": "src/core/hle/service/am/service/application_functions.cpp",
-      "line": 180,
+      "line": 198,
       "owner": "bunnei",
       "summary": "This should be configurable",
       "status": "open"
@@ -887,7 +876,7 @@
       "tag": "TODO",
       "subsystem": "core",
       "file": "src/core/hle/service/am/service/library_applet_self_accessor.cpp",
-      "line": 30,
+      "line": 32,
       "owner": "",
       "summary": "is this actually the application ID?",
       "status": "open"
@@ -898,7 +887,7 @@
       "tag": "TODO",
       "subsystem": "core",
       "file": "src/core/hle/service/am/service/library_applet_self_accessor.cpp",
-      "line": 151,
+      "line": 153,
       "owner": "",
       "summary": "This appears to read the NPDM from state and check the core mask of the applet.",
       "status": "open"
@@ -909,7 +898,7 @@
       "tag": "TODO",
       "subsystem": "core",
       "file": "src/core/hle/service/am/service/library_applet_self_accessor.cpp",
-      "line": 161,
+      "line": 163,
       "owner": "",
       "summary": "this should be the main applet, not the caller applet",
       "status": "open"
@@ -920,7 +909,7 @@
       "tag": "TODO",
       "subsystem": "core",
       "file": "src/core/hle/service/am/service/library_applet_self_accessor.cpp",
-      "line": 247,
+      "line": 249,
       "owner": "bunnei",
       "summary": "This should be configurable",
       "status": "open"
@@ -931,7 +920,7 @@
       "tag": "TODO",
       "subsystem": "core",
       "file": "src/core/hle/service/am/service/library_applet_self_accessor.cpp",
-      "line": 284,
+      "line": 322,
       "owner": "",
       "summary": "this should be the main applet, not the caller applet",
       "status": "open"
@@ -1151,7 +1140,7 @@
       "tag": "TODO",
       "subsystem": "core",
       "file": "src/core/hle/service/filesystem/fsp/fsp_srv.cpp",
-      "line": 730,
+      "line": 777,
       "owner": "",
       "summary": "(bunnei): Find the right error code to use here",
       "status": "open"
@@ -1162,7 +1151,7 @@
       "tag": "TODO",
       "subsystem": "core",
       "file": "src/core/hle/service/filesystem/fsp/fsp_srv.cpp",
-      "line": 828,
+      "line": 903,
       "owner": "",
       "summary": "Find the right error code to use here",
       "status": "open"
@@ -1173,7 +1162,7 @@
       "tag": "TODO",
       "subsystem": "core",
       "file": "src/core/hle/service/friend/friend.cpp",
-      "line": 558,
+      "line": 643,
       "owner": "ogniK",
       "summary": "This doesn't seem to be used within any IPC returns as of now",
       "status": "open"
@@ -1954,7 +1943,7 @@
       "tag": "TODO",
       "subsystem": "core",
       "file": "src/core/hle/service/set/system_settings_server.cpp",
-      "line": 367,
+      "line": 370,
       "owner": "",
       "summary": "Remove this when starter applet is fully functional",
       "status": "open"
@@ -1965,7 +1954,7 @@
       "tag": "TODO",
       "subsystem": "core",
       "file": "src/core/hle/service/set/system_settings_server.cpp",
-      "line": 696,
+      "line": 701,
       "owner": "",
       "summary": "Load overrides from an external system_settings.ini file if present.",
       "status": "open"
@@ -1976,7 +1965,7 @@
       "tag": "TODO",
       "subsystem": "core",
       "file": "src/core/hle/service/set/system_settings_server.cpp",
-      "line": 1040,
+      "line": 992,
       "owner": "",
       "summary": "what do the letters mean?",
       "status": "open"
@@ -1987,7 +1976,7 @@
       "tag": "TODO",
       "subsystem": "core",
       "file": "src/core/hle/service/sm/sm.cpp",
-      "line": 397,
+      "line": 408,
       "owner": "",
       "summary": "are these non-TIPC as well?",
       "status": "open"
@@ -1998,7 +1987,7 @@
       "tag": "TODO",
       "subsystem": "core",
       "file": "src/core/hle/service/sm/sm_controller.cpp",
-      "line": 131,
+      "line": 139,
       "owner": "",
       "summary": "where does this come from",
       "status": "open"
@@ -2020,7 +2009,7 @@
       "tag": "TODO",
       "subsystem": "core",
       "file": "src/core/hle/service/ssl/ssl.cpp",
-      "line": 703,
+      "line": 772,
       "owner": "",
       "summary": "(jarrodnorwell)",
       "status": "open"
@@ -2031,7 +2020,7 @@
       "tag": "TODO",
       "subsystem": "core",
       "file": "src/core/hle/service/ssl/ssl.cpp",
-      "line": 711,
+      "line": 780,
       "owner": "",
       "summary": "(jarrodnorwell)",
       "status": "open"
@@ -2042,7 +2031,7 @@
       "tag": "TODO",
       "subsystem": "core",
       "file": "src/core/hle/service/ssl/ssl.cpp",
-      "line": 719,
+      "line": 788,
       "owner": "",
       "summary": "(jarrodnorwell)",
       "status": "open"
@@ -2053,7 +2042,7 @@
       "tag": "TODO",
       "subsystem": "core",
       "file": "src/core/hle/service/ssl/ssl.cpp",
-      "line": 727,
+      "line": 796,
       "owner": "",
       "summary": "(jarrodnorwell)",
       "status": "open"
@@ -2064,7 +2053,7 @@
       "tag": "TODO",
       "subsystem": "core",
       "file": "src/core/hle/service/ssl/ssl.cpp",
-      "line": 735,
+      "line": 804,
       "owner": "",
       "summary": "(jarrodnorwell)",
       "status": "open"
@@ -2075,7 +2064,7 @@
       "tag": "TODO",
       "subsystem": "core",
       "file": "src/core/hle/service/ssl/ssl.cpp",
-      "line": 743,
+      "line": 812,
       "owner": "",
       "summary": "(jarrodnorwell)",
       "status": "open"
@@ -2086,7 +2075,7 @@
       "tag": "TODO",
       "subsystem": "core",
       "file": "src/core/hle/service/ssl/ssl.cpp",
-      "line": 751,
+      "line": 820,
       "owner": "",
       "summary": "(jarrodnorwell)",
       "status": "open"
@@ -2097,7 +2086,7 @@
       "tag": "TODO",
       "subsystem": "core",
       "file": "src/core/hle/service/ssl/ssl.cpp",
-      "line": 759,
+      "line": 828,
       "owner": "",
       "summary": "(jarrodnorwell)",
       "status": "open"
@@ -2108,7 +2097,7 @@
       "tag": "TODO",
       "subsystem": "core",
       "file": "src/core/hle/service/ssl/ssl.cpp",
-      "line": 767,
+      "line": 836,
       "owner": "",
       "summary": "(jarrodnorwell)",
       "status": "open"
@@ -2119,7 +2108,7 @@
       "tag": "TODO",
       "subsystem": "core",
       "file": "src/core/hle/service/ssl/ssl.cpp",
-      "line": 775,
+      "line": 844,
       "owner": "",
       "summary": "(jarrodnorwell)",
       "status": "open"
@@ -2130,7 +2119,7 @@
       "tag": "TODO",
       "subsystem": "core",
       "file": "src/core/hle/service/ssl/ssl.cpp",
-      "line": 783,
+      "line": 852,
       "owner": "",
       "summary": "(jarrodnorwell)",
       "status": "open"
@@ -2141,7 +2130,7 @@
       "tag": "TODO",
       "subsystem": "core",
       "file": "src/core/hle/service/ssl/ssl.cpp",
-      "line": 791,
+      "line": 860,
       "owner": "",
       "summary": "(jarrodnorwell)",
       "status": "open"
@@ -2152,7 +2141,7 @@
       "tag": "TODO",
       "subsystem": "core",
       "file": "src/core/hle/service/ssl/ssl.cpp",
-      "line": 799,
+      "line": 868,
       "owner": "",
       "summary": "(jarrodnorwell)",
       "status": "open"
@@ -2163,7 +2152,7 @@
       "tag": "TODO",
       "subsystem": "core",
       "file": "src/core/hle/service/ssl/ssl.cpp",
-      "line": 807,
+      "line": 876,
       "owner": "",
       "summary": "(jarrodnorwell)",
       "status": "open"
@@ -2273,18 +2262,7 @@
       "tag": "TODO",
       "subsystem": "hid_core",
       "file": "src/hid_core/frontend/emulated_controller.cpp",
-      "line": 246,
-      "owner": "german77",
-      "summary": "Replace this with an input profile or something better",
-      "status": "open"
-    },
-    {
-      "id": "TD-HID-13957411",
-      "priority": "P2",
-      "tag": "TODO",
-      "subsystem": "hid_core",
-      "file": "src/hid_core/frontend/emulated_controller.cpp",
-      "line": 301,
+      "line": 281,
       "owner": "german77",
       "summary": "Replace this with an input profile or something better",
       "status": "open"
@@ -2889,7 +2867,7 @@
       "tag": "TODO",
       "subsystem": "hid_core",
       "file": "src/hid_core/resources/vibration/vibration_device.cpp",
-      "line": 20,
+      "line": 75,
       "owner": "",
       "summary": "SendNotificationPattern;",
       "status": "open"
@@ -2900,7 +2878,7 @@
       "tag": "TODO",
       "subsystem": "hid_core",
       "file": "src/hid_core/resources/vibration/vibration_device.cpp",
-      "line": 34,
+      "line": 89,
       "owner": "",
       "summary": "SendNotificationPattern;",
       "status": "open"
@@ -2911,7 +2889,7 @@
       "tag": "TODO",
       "subsystem": "hid_core",
       "file": "src/hid_core/resources/vibration/vibration_device.cpp",
-      "line": 124,
+      "line": 196,
       "owner": "",
       "summary": "SendVibrationNotificationPattern;",
       "status": "open"
@@ -3032,7 +3010,7 @@
       "tag": "TODO",
       "subsystem": "shader_recompiler",
       "file": "src/shader_recompiler/backend/glsl/glsl_emit_context.cpp",
-      "line": 597,
+      "line": 625,
       "owner": "",
       "summary": "(no description)",
       "status": "open"
@@ -3208,7 +3186,7 @@
       "tag": "TODO",
       "subsystem": "shader_recompiler",
       "file": "src/shader_recompiler/ir_opt/collect_shader_info_pass.cpp",
-      "line": 919,
+      "line": 928,
       "owner": "",
       "summary": "Legacy varyings",
       "status": "open"
@@ -3219,7 +3197,7 @@
       "tag": "TODO",
       "subsystem": "shader_recompiler",
       "file": "src/shader_recompiler/ir_opt/collect_shader_info_pass.cpp",
-      "line": 955,
+      "line": 964,
       "owner": "",
       "summary": "Legacy varyings",
       "status": "open"
@@ -3233,17 +3211,6 @@
       "line": 446,
       "owner": "",
       "summary": "Support SSBO arrays",
-      "status": "open"
-    },
-    {
-      "id": "TD-SHDR-E85C8E63",
-      "priority": "P2",
-      "tag": "TODO",
-      "subsystem": "shader_recompiler",
-      "file": "src/shader_recompiler/ir_opt/ssa_rewrite_pass.cpp",
-      "line": 223,
-      "owner": "",
-      "summary": "Windows commits sodoku if you use small_vector",
       "status": "open"
     },
     {
@@ -3285,7 +3252,7 @@
       "tag": "TODO",
       "subsystem": "video_core",
       "file": "src/video_core/buffer_cache/buffer_cache.h",
-      "line": 1745,
+      "line": 1795,
       "owner": "",
       "summary": "Analyze stride and number of vertices",
       "status": "open"
@@ -3318,7 +3285,7 @@
       "tag": "TODO",
       "subsystem": "video_core",
       "file": "src/video_core/engines/maxwell_3d.cpp",
-      "line": 119,
+      "line": 121,
       "owner": "Rodrigo",
       "summary": "Most games do not set a point size. I think this is a case of a",
       "status": "open"
@@ -3329,20 +3296,9 @@
       "tag": "TODO",
       "subsystem": "video_core",
       "file": "src/video_core/engines/maxwell_3d.cpp",
-      "line": 123,
+      "line": 125,
       "owner": "bunnei",
       "summary": "Some games do not initialize the color masks (e.g. Sonic Mania). Assuming a",
-      "status": "open"
-    },
-    {
-      "id": "TD-VID-6C1C268C",
-      "priority": "P2",
-      "tag": "TODO",
-      "subsystem": "video_core",
-      "file": "src/video_core/engines/maxwell_3d.cpp",
-      "line": 712,
-      "owner": "Blinkhawk",
-      "summary": "Under this operation, the GPU waits for the CPU to write a value that",
       "status": "open"
     },
     {
@@ -3351,7 +3307,7 @@
       "tag": "TODO",
       "subsystem": "video_core",
       "file": "src/video_core/engines/maxwell_3d.h",
-      "line": 77,
+      "line": 78,
       "owner": "Rodrigo",
       "summary": "Investigate this number",
       "status": "open"
@@ -3362,7 +3318,7 @@
       "tag": "TODO",
       "subsystem": "video_core",
       "file": "src/video_core/engines/maxwell_dma.cpp",
-      "line": 79,
+      "line": 77,
       "owner": "Subv",
       "summary": "Perform more research and implement all features of this engine.",
       "status": "open"
@@ -3373,20 +3329,9 @@
       "tag": "TODO",
       "subsystem": "video_core",
       "file": "src/video_core/engines/maxwell_dma.cpp",
-      "line": 115,
+      "line": 113,
       "owner": "",
       "summary": "allow multisized components.",
-      "status": "open"
-    },
-    {
-      "id": "TD-VID-49AF62BA",
-      "priority": "P2",
-      "tag": "TODO",
-      "subsystem": "video_core",
-      "file": "src/video_core/engines/puller.cpp",
-      "line": 265,
-      "owner": "kemathe73",
-      "summary": "figure out how to do the acquire_timeout",
       "status": "open"
     },
     {
@@ -3395,7 +3340,7 @@
       "tag": "TODO",
       "subsystem": "video_core",
       "file": "src/video_core/engines/puller.cpp",
-      "line": 331,
+      "line": 394,
       "owner": "Kmather73",
       "summary": "Research and implement this method.",
       "status": "open"
@@ -3428,7 +3373,7 @@
       "tag": "TODO",
       "subsystem": "video_core",
       "file": "src/video_core/host1x/vic.cpp",
-      "line": 476,
+      "line": 477,
       "owner": "",
       "summary": "Alpha blending. No games I've seen use more than a single surface or supply an alpha",
       "status": "open"
@@ -3659,7 +3604,7 @@
       "tag": "TODO",
       "subsystem": "video_core",
       "file": "src/video_core/renderer_vulkan/fixed_pipeline_state.cpp",
-      "line": 287,
+      "line": 306,
       "owner": "",
       "summary": "C++20 Use templated lambda to deduplicate code",
       "status": "open"
@@ -3681,7 +3626,7 @@
       "tag": "TODO",
       "subsystem": "video_core",
       "file": "src/video_core/renderer_vulkan/present/layer.cpp",
-      "line": 499,
+      "line": 516,
       "owner": "Rodrigo",
       "summary": "Read this from HLE",
       "status": "open"
@@ -3692,7 +3637,7 @@
       "tag": "TODO",
       "subsystem": "video_core",
       "file": "src/video_core/renderer_vulkan/vk_graphics_pipeline.cpp",
-      "line": 265,
+      "line": 392,
       "owner": "crueter",
       "summary": "This is the worst-formatted code I have EVER seen",
       "status": "open"
@@ -3703,7 +3648,7 @@
       "tag": "TODO",
       "subsystem": "video_core",
       "file": "src/video_core/renderer_vulkan/vk_graphics_pipeline.cpp",
-      "line": 1023,
+      "line": 1272,
       "owner": "alekpop",
       "summary": "Transfer from regs",
       "status": "open"
@@ -3714,7 +3659,7 @@
       "tag": "TODO",
       "subsystem": "video_core",
       "file": "src/video_core/renderer_vulkan/vk_rasterizer.cpp",
-      "line": 1471,
+      "line": 1566,
       "owner": "",
       "summary": "Implementing tiled barriers requires rewriting a good chunk of the Vulkan backend",
       "status": "open"
@@ -3725,7 +3670,7 @@
       "tag": "TODO",
       "subsystem": "video_core",
       "file": "src/video_core/renderer_vulkan/vk_texture_cache.cpp",
-      "line": 709,
+      "line": 701,
       "owner": "",
       "summary": "Move this to another API",
       "status": "open"
@@ -3736,7 +3681,7 @@
       "tag": "TODO",
       "subsystem": "video_core",
       "file": "src/video_core/renderer_vulkan/vk_texture_cache.cpp",
-      "line": 2895,
+      "line": 3012,
       "owner": "",
       "summary": "Move this to another API",
       "status": "open"
@@ -3747,7 +3692,7 @@
       "tag": "TODO",
       "subsystem": "video_core",
       "file": "src/video_core/renderer_vulkan/vk_update_descriptor.h",
-      "line": 187,
+      "line": 201,
       "owner": "",
       "summary": "should these be separate classes instead?",
       "status": "open"
@@ -3780,7 +3725,7 @@
       "tag": "TODO",
       "subsystem": "video_core",
       "file": "src/video_core/texture_cache/texture_cache.h",
-      "line": 3058,
+      "line": 3803,
       "owner": "",
       "summary": "Only upload what we need",
       "status": "open"
@@ -3791,7 +3736,7 @@
       "tag": "TODO",
       "subsystem": "video_core",
       "file": "src/video_core/texture_cache/texture_cache_base.h",
-      "line": 17,
+      "line": 19,
       "owner": "",
       "summary": "find out which don't require stable iters",
       "status": "open"
@@ -3802,7 +3747,7 @@
       "tag": "TODO",
       "subsystem": "video_core",
       "file": "src/video_core/texture_cache/texture_cache_base.h",
-      "line": 99,
+      "line": 101,
       "owner": "",
       "summary": "still relies on bad iterators :(",
       "status": "open"
@@ -3813,7 +3758,7 @@
       "tag": "TODO",
       "subsystem": "video_core",
       "file": "src/video_core/texture_cache/texture_cache_base.h",
-      "line": 547,
+      "line": 592,
       "owner": "",
       "summary": "This data structure is not optimal and it should be reworked",
       "status": "open"
@@ -3824,7 +3769,7 @@
       "tag": "TODO",
       "subsystem": "video_core",
       "file": "src/video_core/texture_cache/util.h",
-      "line": 199,
+      "line": 210,
       "owner": "",
       "summary": "Remove once Debian STABLE no longer has such outdated boost",
       "status": "open"
@@ -3868,7 +3813,7 @@
       "tag": "TODO",
       "subsystem": "android",
       "file": "src/android/app/src/main/java/org/yuzu/yuzu_emu/dialogs/NetPlayDialog.kt",
-      "line": 153,
+      "line": 154,
       "owner": "alekpop, crueter",
       "summary": "Disable context menu for self and if not moderator",
       "status": "open"
@@ -3879,7 +3824,7 @@
       "tag": "TODO",
       "subsystem": "android",
       "file": "src/android/app/src/main/java/org/yuzu/yuzu_emu/dialogs/NetPlayDialog.kt",
-      "line": 365,
+      "line": 366,
       "owner": "alekpop, crueter",
       "summary": "Properly handle getting banned (both during and in future connects)",
       "status": "open"
@@ -3890,7 +3835,7 @@
       "tag": "TODO",
       "subsystem": "android",
       "file": "src/android/app/src/main/java/org/yuzu/yuzu_emu/dialogs/NetPlayDialog.kt",
-      "line": 526,
+      "line": 527,
       "owner": "alekpop, crueter",
       "summary": "Lobby descriptions",
       "status": "open"
@@ -3901,7 +3846,7 @@
       "tag": "TODO",
       "subsystem": "android",
       "file": "src/android/app/src/main/java/org/yuzu/yuzu_emu/dialogs/NetPlayDialog.kt",
-      "line": 527,
+      "line": 528,
       "owner": "alekpop, crueter",
       "summary": "Preview preferred games",
       "status": "open"
@@ -3912,20 +3857,9 @@
       "tag": "TODO",
       "subsystem": "android",
       "file": "src/android/app/src/main/java/org/yuzu/yuzu_emu/features/settings/ui/SettingsFragmentPresenter.kt",
-      "line": 391,
+      "line": 393,
       "owner": "crueter",
       "summary": "Nested menus?",
-      "status": "open"
-    },
-    {
-      "id": "TD-AND-4E186387",
-      "priority": "P3",
-      "tag": "TODO",
-      "subsystem": "android",
-      "file": "src/android/app/src/main/java/org/yuzu/yuzu_emu/fragments/DriverFetcherFragment.kt",
-      "line": 649,
-      "owner": "",
-      "summary": "handle malformed input.",
       "status": "open"
     },
     {
@@ -3967,7 +3901,7 @@
       "tag": "TODO",
       "subsystem": "android",
       "file": "src/android/app/src/main/jni/native.cpp",
-      "line": 2633,
+      "line": 2776,
       "owner": "",
       "summary": "Pass in a selected user once we get the relevant UI working",
       "status": "open"
@@ -3978,7 +3912,7 @@
       "tag": "TODO",
       "subsystem": "android",
       "file": "src/android/app/src/main/jni/native.cpp",
-      "line": 2651,
+      "line": 2794,
       "owner": "",
       "summary": "Pass in a selected user once we get the relevant UI working",
       "status": "open"
@@ -4044,7 +3978,7 @@
       "tag": "TODO",
       "subsystem": "common",
       "file": "src/common/host_memory.cpp",
-      "line": 299,
+      "line": 316,
       "owner": "",
       "summary": "(no description)",
       "status": "open"
@@ -4088,7 +4022,7 @@
       "tag": "TODO",
       "subsystem": "common",
       "file": "src/common/settings.cpp",
-      "line": 114,
+      "line": 117,
       "owner": "",
       "summary": "see if we can move this to uisettings.cpp",
       "status": "open"
@@ -4099,7 +4033,7 @@
       "tag": "TODO",
       "subsystem": "common",
       "file": "src/common/settings.cpp",
-      "line": 774,
+      "line": 802,
       "owner": "",
       "summary": "Support this",
       "status": "open"
@@ -4110,7 +4044,7 @@
       "tag": "TODO",
       "subsystem": "common",
       "file": "src/common/settings.h",
-      "line": 60,
+      "line": 61,
       "owner": "crueter",
       "summary": "Move new enums here",
       "status": "open"
@@ -4121,7 +4055,7 @@
       "tag": "TODO",
       "subsystem": "common",
       "file": "src/common/settings.h",
-      "line": 107,
+      "line": 108,
       "owner": "",
       "summary": "see if we can move this to uisettings.h",
       "status": "open"
@@ -4165,7 +4099,7 @@
       "tag": "TODO",
       "subsystem": "common",
       "file": "src/common/thread.cpp",
-      "line": 627,
+      "line": 639,
       "owner": "",
       "summary": "We have priorities for 3D rendering applications - may help lavapipe?",
       "status": "open"
@@ -4385,7 +4319,7 @@
       "tag": "TODO",
       "subsystem": "frontend_common",
       "file": "src/frontend_common/firmware_manager.h",
-      "line": 107,
+      "line": 110,
       "owner": "crueter",
       "summary": "GET AS STRING",
       "status": "open"
@@ -4572,7 +4506,7 @@
       "tag": "TODO",
       "subsystem": "qt_common",
       "file": "src/qt_common/util/content.cpp",
-      "line": 199,
+      "line": 200,
       "owner": "crueter",
       "summary": "use QtCompress",
       "status": "open"
@@ -4583,7 +4517,7 @@
       "tag": "TODO",
       "subsystem": "qt_common",
       "file": "src/qt_common/util/content.cpp",
-      "line": 380,
+      "line": 381,
       "owner": "",
       "summary": "better solution",
       "status": "open"
@@ -4715,7 +4649,7 @@
       "tag": "TODO",
       "subsystem": "storm_switch",
       "file": "src/storm_switch/breakpad.cpp",
-      "line": 67,
+      "line": 73,
       "owner": "",
       "summary": "If we switch to MinGW builds for Windows, this needs to be wrapped in a C API.",
       "status": "open"
@@ -4726,7 +4660,7 @@
       "tag": "TODO",
       "subsystem": "storm_switch",
       "file": "src/storm_switch/configuration/configure_audio.cpp",
-      "line": 80,
+      "line": 85,
       "owner": "",
       "summary": "(lat9nq): Let the system manage sink_id",
       "status": "open"
@@ -4814,7 +4748,7 @@
       "tag": "TODO",
       "subsystem": "storm_switch",
       "file": "src/storm_switch/game/carousel.cpp",
-      "line": 69,
+      "line": 71,
       "owner": "crueter",
       "summary": "get rid of this nonsense",
       "status": "open"
@@ -4825,7 +4759,7 @@
       "tag": "TODO",
       "subsystem": "storm_switch",
       "file": "src/storm_switch/main.cpp",
-      "line": 319,
+      "line": 348,
       "owner": "",
       "summary": "This should be common to all frontends.",
       "status": "open"
@@ -4836,7 +4770,7 @@
       "tag": "TODO",
       "subsystem": "storm_switch",
       "file": "src/storm_switch/main.cpp",
-      "line": 358,
+      "line": 387,
       "owner": "",
       "summary": "(lat9nq): Find a better solution for AppImages to start external applications",
       "status": "open"
@@ -4847,7 +4781,7 @@
       "tag": "TODO",
       "subsystem": "storm_switch",
       "file": "src/storm_switch/main_window.cpp",
-      "line": 386,
+      "line": 388,
       "owner": "crueter",
       "summary": "carboxyl does this, is it needed in qml?",
       "status": "open"
@@ -4869,7 +4803,7 @@
       "tag": "TODO",
       "subsystem": "storm_switch",
       "file": "src/storm_switch/main_window_boot.cpp",
-      "line": 1155,
+      "line": 1318,
       "owner": "crueter",
       "summary": "make this common as well (frontend_common?)",
       "status": "open"
@@ -4880,7 +4814,7 @@
       "tag": "TODO",
       "subsystem": "storm_switch",
       "file": "src/storm_switch/main_window_boot.cpp",
-      "line": 1206,
+      "line": 1369,
       "owner": "crueter",
       "summary": "Common profile selector",
       "status": "open"
@@ -4946,7 +4880,7 @@
       "tag": "TODO",
       "subsystem": "storm_switch",
       "file": "src/storm_switch/main_window_theme_tray.cpp",
-      "line": 165,
+      "line": 189,
       "owner": "crueter",
       "summary": "Use this for game list stuff",
       "status": "open"
@@ -5012,7 +4946,7 @@
       "tag": "TODO",
       "subsystem": "storm_switch",
       "file": "src/storm_switch/multiplayer/lobby.cpp",
-      "line": 224,
+      "line": 227,
       "owner": "jroweboy",
       "summary": "disable widgets and display a connecting while we wait",
       "status": "open"
@@ -5023,7 +4957,7 @@
       "tag": "TODO",
       "subsystem": "storm_switch",
       "file": "src/storm_switch/multiplayer/lobby.cpp",
-      "line": 266,
+      "line": 270,
       "owner": "jroweboy",
       "summary": "Display an error box about announce couldn't be started",
       "status": "open"
@@ -5034,7 +4968,7 @@
       "tag": "TODO",
       "subsystem": "storm_switch",
       "file": "src/storm_switch/multiplayer/lobby.cpp",
-      "line": 431,
+      "line": 436,
       "owner": "jroweboy",
       "summary": "homebrew often doesn't have a game id and this hides them",
       "status": "open"
@@ -5067,7 +5001,7 @@
       "tag": "TODO",
       "subsystem": "storm_switch",
       "file": "src/storm_switch/util/overlay_dialog.cpp",
-      "line": 47,
+      "line": 48,
       "owner": "",
       "summary": "(Morph): Remove this when InputInterpreter no longer relies on the HID backend",
       "status": "open"
@@ -5078,7 +5012,7 @@
       "tag": "TODO",
       "subsystem": "storm_switch",
       "file": "src/storm_switch/util/overlay_dialog.cpp",
-      "line": 121,
+      "line": 122,
       "owner": "",
       "summary": "(Morph/Rei): Replace this with something that works better",
       "status": "open"
@@ -5089,7 +5023,7 @@
       "tag": "TODO",
       "subsystem": "storm_switch",
       "file": "src/storm_switch/util/overlay_dialog.cpp",
-      "line": 210,
+      "line": 211,
       "owner": "",
       "summary": "(Morph): Handle QTextBrowser text scrolling",
       "status": "open"
@@ -5100,7 +5034,7 @@
       "tag": "TODO",
       "subsystem": "storm_switch",
       "file": "src/storm_switch/util/overlay_dialog.cpp",
-      "line": 211,
+      "line": 212,
       "owner": "",
       "summary": "(Morph): focusPrevious/NextChild() doesn't work well with the rich text dialog, fix it",
       "status": "open"

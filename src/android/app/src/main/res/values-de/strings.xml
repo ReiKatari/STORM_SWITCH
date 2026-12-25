@@ -2400,12 +2400,7 @@ Atmosphere DMNT VM Cheat-Engine: Aktiv (60Hz / I-Cache-Sync)</string>
     <string name="nx2_frames_ahead_auto">Automatisch (Empfohlen)</string>
     <string name="nx2_frames_ahead_off">Aus (Geringste Latenz)</string>
     <string name="nx2_frames_ahead_on">Ein (Höhere Bildrate)</string>
-    <string name="game_engine_mode">Ausführungs-Engine</string>
-    <string name="game_engine_mode_description">Wählen Sie zwischen integrierter STORM SWITCH Emulation und Banana Native (nxnative) für dieses Spiel.</string>
-    <string name="game_engine_standard">STORM SWITCH Standard-Emulation</string>
-    <string name="game_engine_banana_native">Banana Native (nxnative)</string>
-    <string name="game_engine_banana_missing_fallback">Banana Native (dev.nxnative.android) ist nicht installiert; starte mit Standard-Emulation.</string>
-    <string name="nxspack_shader_pack">Portables Shader-Paket (.nxspack)</string>
+<string name="nxspack_shader_pack">Portables Shader-Paket (.nxspack)</string>
     <string name="nxspack_shader_pack_description">Exportieren, importieren oder führen Sie portable Vulkan-Shader-Caches (.nxspack) geräteübergreifend zusammen.</string>
     <string name="nxspack_export">.nxspack exportieren</string>
     <string name="nxspack_import_replace">.nxspack importieren (Ersetzen)</string>
@@ -2813,4 +2808,15 @@ Atmosphere DMNT VM Cheat-Engine: Aktiv (60Hz / I-Cache-Sync)</string>
     <string name="post_proc_deband_description">Glättet sichtbare Farbabstufungen in Himmel, Nebel und dunklen Verläufen.</string>
     <string name="post_proc_scanlines">Bildzeilen (CRT)</string>
     <string name="post_proc_scanlines_description">Fügt dezente horizontale CRT-Bildzeilen für einen klassischen Retro-Look hinzu.</string>
+    <string name="clock_custom">Benutzerdefiniert</string>
+    <string name="fast_gpu_custom">Benutzerdefiniert</string>
+    <string name="custom_cpu_clock_mhz">Eigener CPU-Takt (MHz)</string>
+    <string name="custom_cpu_clock_mhz_description">Eigener emulierter CPU-Takt in MHz (510-2600), wenn CPU-Takt auf Benutzerdefiniert steht.</string>
+    <string name="custom_gpu_clock_mhz">Eigener GPU-Takt (MHz)</string>
+    <string name="custom_gpu_clock_mhz_description">Eigener emulierter GPU-Takt in MHz (153-1600), wenn GPU-Takt auf Benutzerdefiniert steht.</string>
+    <string name="bcn_patching_mode">BCn-Texturverarbeitung</string>
+    <string name="bcn_patching_mode_description">Steuert die Verarbeitung komprimierter BC1-BC7-Texturen. Auto behaelt natives BCn auf PanVK und Mali v9/v10+ bei.</string>
+    <string name="bcn_patching_auto">Automatisch</string>
+    <string name="bcn_patching_native_driver">Nativer Treiber</string>
+    <string name="bcn_patching_software_decode">Software-Dekodierung</string>
 </resources>

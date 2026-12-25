@@ -2355,12 +2355,7 @@ Atmosphere DMNT VM チートエンジン: 有効 (60Hz / I-Cache 同期)</string
     <string name="nx2_frames_ahead_auto">自動（推奨）</string>
     <string name="nx2_frames_ahead_off">オフ（最小遅延）</string>
     <string name="nx2_frames_ahead_on">オン（高フレームレート）</string>
-    <string name="game_engine_mode">実行エンジン</string>
-    <string name="game_engine_mode_description">このゲームを標準の STORM SWITCH エミュレーションと Banana Native (nxnative) のどちらで起動するか選択します。</string>
-    <string name="game_engine_standard">STORM SWITCH 標準エミュレーション</string>
-    <string name="game_engine_banana_native">Banana Native (nxnative)</string>
-    <string name="game_engine_banana_missing_fallback">Banana Native (dev.nxnative.android) がインストールされていないため標準エミュレーションで起動します。</string>
-    <string name="nxspack_shader_pack">ポータブルシェーダーパック (.nxspack)</string>
+<string name="nxspack_shader_pack">ポータブルシェーダーパック (.nxspack)</string>
     <string name="nxspack_shader_pack_description">デバイス間でポータブル Vulkan シェーダーキャッシュ (.nxspack) をエクスポート、インポート、または統合します。</string>
     <string name="nxspack_export">.nxspack をエクスポート</string>
     <string name="nxspack_import_replace">.nxspack をインポート（置換）</string>
@@ -2768,4 +2763,15 @@ Atmosphere DMNT VM チートエンジン: 有効 (60Hz / I-Cache 同期)</string
     <string name="post_proc_deband_description">空や霧、暗いグラデーションに現れる色の段差を滑らかにします。</string>
     <string name="post_proc_scanlines">スキャンライン</string>
     <string name="post_proc_scanlines_description">クラシックなレトロ画面風の控えめな水平 CRT 走査線を表示します。</string>
+    <string name="clock_custom">カスタム</string>
+    <string name="fast_gpu_custom">カスタム</string>
+    <string name="custom_cpu_clock_mhz">カスタム CPU クロック (MHz)</string>
+    <string name="custom_cpu_clock_mhz_description">CPU クロックがカスタム時のエミュレート周波数 (510-2600 MHz)。</string>
+    <string name="custom_gpu_clock_mhz">カスタム GPU クロック (MHz)</string>
+    <string name="custom_gpu_clock_mhz_description">GPU クロックがカスタム時のエミュレート周波数 (153-1600 MHz)。</string>
+    <string name="bcn_patching_mode">BCn テクスチャ処理</string>
+    <string name="bcn_patching_mode_description">BC1-BC7 圧縮テクスチャの処理を制御します。自動では PanVK と Mali v9/v10+ のネイティブ BCn を維持します。</string>
+    <string name="bcn_patching_auto">自動</string>
+    <string name="bcn_patching_native_driver">ネイティブドライバ</string>
+    <string name="bcn_patching_software_decode">ソフトウェアデコード</string>
 </resources>

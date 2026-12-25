@@ -5,22 +5,22 @@
 
 ## Summary
 
-- **Total tracked items**: 462
-- **By priority**: P1 (High) = 0, P2 (Medium) = 346, P3 (Low) = 116
-- **By marker**: TODO = 462, FIXME = 0, HACK = 0
+- **Total tracked items**: 456
+- **By priority**: P1 (High) = 0, P2 (Medium) = 341, P3 (Low) = 115
+- **By marker**: TODO = 456, FIXME = 0, HACK = 0
 
 | Subsystem | Total | P1 (High) | P2 (Medium) | P3 (Low) |
 |---|---:|---:|---:|---:|
 | `core` | 199 | 0 | 199 | 0 |
-| `hid_core` | 60 | 0 | 60 | 0 |
-| `video_core` | 50 | 0 | 50 | 0 |
+| `hid_core` | 59 | 0 | 59 | 0 |
+| `video_core` | 48 | 0 | 48 | 0 |
 | `storm_switch` | 40 | 0 | 0 | 40 |
 | `common` | 36 | 0 | 0 | 36 |
-| `shader_recompiler` | 33 | 0 | 33 | 0 |
+| `shader_recompiler` | 32 | 0 | 32 | 0 |
 | `qt_common` | 17 | 0 | 0 | 17 |
-| `android` | 14 | 0 | 0 | 14 |
+| `android` | 13 | 0 | 0 | 13 |
 | `input_common` | 6 | 0 | 0 | 6 |
-| `audio_core` | 4 | 0 | 4 | 0 |
+| `audio_core` | 3 | 0 | 3 | 0 |
 | `frontend_common` | 3 | 0 | 0 | 3 |
 
 ## Priority P1 - High (FIXME, HACK, crash/race/memory/sync risks) (0)
@@ -28,16 +28,15 @@
 | ID | Tag | Subsystem | Location | Summary |
 |---|---|---|---|---|
 
-## Priority P2 - Medium (Core, Video Core, Shader Recompiler, Audio, HID) (346)
+## Priority P2 - Medium (Core, Video Core, Shader Recompiler, Audio, HID) (341)
 
 | ID | Tag | Subsystem | Location | Summary |
 |---|---|---|---|---|
 | `TD-AUD-F4FD13EA` | `TODO` | `audio_core` | `src/audio_core/adsp/apps/audio_renderer/audio_renderer.cpp:177` | Create buffer map/unmap thread + mailbox |
 | `TD-AUD-A5A6D39A` | `TODO` | `audio_core` | `src/audio_core/adsp/apps/audio_renderer/audio_renderer.cpp:178` | Create gMix devices, initialize them here |
-| `TD-AUD-07F88FCD` | `TODO` | `audio_core` | `src/audio_core/sink/sink_stream.cpp:93` | Up-mix to 6 channels if the game expects it. |
-| `TD-AUD-F0575451` | `TODO` | `audio_core` | `src/audio_core/sink/sink_stream.cpp:97` | Play with this and find something that works better. |
+| `TD-AUD-07F88FCD` | `TODO` | `audio_core` | `src/audio_core/sink/sink_stream.cpp:95` | Up-mix to 6 channels if the game expects it. |
 | `TD-CORE-6426B183` | `TODO` | `core` | `src/core/arm/exclusive_monitor.cpp:19` | (merry) Passthrough exclusive monitor |
-| `TD-CORE-4994458B` | `TODO` | `core` | `src/core/arm/nce/arm_nce.cpp:588` | finding and creating the post handler needs to be locked |
+| `TD-CORE-4994458B` | `TODO` | `core` | `src/core/arm/nce/arm_nce.cpp:689` | finding and creating the post handler needs to be locked |
 | `TD-CORE-2518FE8B` | `TODO` | `core` | `src/core/crypto/aes_util.cpp:85` | WHY TEMPLATE??????? |
 | `TD-CORE-79EDEB66` | `TODO` | `core` | `src/core/file_sys/fsa/fs_i_directory.h:24` | (DarkLordZach) Verify that this is the correct behavior. |
 | `TD-CORE-E0D316DB` | `TODO` | `core` | `src/core/file_sys/fsa/fs_i_directory.h:72` | Remove this when VFS is gone |
@@ -47,14 +46,14 @@
 | `TD-CORE-EB31D716` | `TODO` | `core` | `src/core/file_sys/registered_cache.cpp:369` | (DarkLordZach) Peek at NCA contents to differentiate Manual and Legal. |
 | `TD-CORE-48147EF2` | `TODO` | `core` | `src/core/file_sys/registered_cache.h:188` | (DarkLordZach) Author real meta-type NCAs and install those. |
 | `TD-CORE-15E61D1A` | `TODO` | `core` | `src/core/file_sys/vfs/vfs.cpp:241` | (DarkLordZach) Return this directory if path is '/' or similar. Can't currently |
-| `TD-CORE-786BEE43` | `TODO` | `core` | `src/core/file_sys/vfs/vfs_real.cpp:507` | (DarkLordZach) MSVC would not let me combine the following two functions using 'if |
+| `TD-CORE-786BEE43` | `TODO` | `core` | `src/core/file_sys/vfs/vfs_real.cpp:517` | (DarkLordZach) MSVC would not let me combine the following two functions using 'if |
 | `TD-CORE-24EC9B19` | `TODO` | `core` | `src/core/frontend/emu_window.cpp:13` | Find a better place to set this. |
 | `TD-CORE-3FFA4C58` | `TODO` | `core` | `src/core/frontend/emu_window.h:143` | For proper thread safety, we should eventually implement a proper |
 | `TD-CORE-A8432F47` | `TODO` | `core` | `src/core/hle/kernel/init/init_slab_setup.cpp:126` | (bunnei) Fix this once we support the kernel virtual memory layout. |
 | `TD-CORE-3D97BE68` | `TODO` | `core` | `src/core/hle/kernel/init/init_slab_setup.cpp:206` | implement access to kernel VAs. |
 | `TD-CORE-F6B6E688` | `TODO` | `core` | `src/core/hle/kernel/k_address_arbiter.cpp:41` | (bunnei) We should call CanAccessAtomic(..) here. |
 | `TD-CORE-D5DEC93C` | `TODO` | `core` | `src/core/hle/kernel/k_address_arbiter.cpp:82` | (bunnei) We should call CanAccessAtomic(..) here. |
-| `TD-CORE-6B4CF01F` | `TODO` | `core` | `src/core/hle/kernel/k_capabilities.cpp:274` | Enabling this breaks compatibility with HBloader and such |
+| `TD-CORE-6B4CF01F` | `TODO` | `core` | `src/core/hle/kernel/k_capabilities.cpp:278` | Enabling this breaks compatibility with HBloader and such |
 | `TD-CORE-07BFE991` | `TODO` | `core` | `src/core/hle/kernel/k_client_port.cpp:69` | Dynamic resource limits |
 | `TD-CORE-18B63178` | `TODO` | `core` | `src/core/hle/kernel/k_client_port.cpp:135` | Dynamic resource limits |
 | `TD-CORE-3CD459D0` | `TODO` | `core` | `src/core/hle/kernel/k_condition_variable.cpp:228` | (bunnei) We should call CanAccessAtomic(..) here. |
@@ -66,7 +65,7 @@
 | `TD-CORE-FC5F922F` | `TODO` | `core` | `src/core/hle/kernel/k_light_session.h:19` | SupportDynamicExpansion for SlabHeap |
 | `TD-CORE-7699D5E6` | `TODO` | `core` | `src/core/hle/kernel/k_page_heap.h:69` | linear search support? |
 | `TD-CORE-71643A19` | `TODO` | `core` | `src/core/hle/kernel/k_page_table_base.cpp:77` | lock the process list |
-| `TD-CORE-3635C5F7` | `TODO` | `core` | `src/core/hle/kernel/k_page_table_base.cpp:5797` | Free page entries once they are allocated in guest memory. |
+| `TD-CORE-3635C5F7` | `TODO` | `core` | `src/core/hle/kernel/k_page_table_base.cpp:5815` | Free page entries once they are allocated in guest memory. |
 | `TD-CORE-A3112B6A` | `TODO` | `core` | `src/core/hle/kernel/k_page_table_base.h:755` | GetPageTableVirtualAddress |
 | `TD-CORE-11C0DB11` | `TODO` | `core` | `src/core/hle/kernel/k_page_table_base.h:756` | GetPageTablePhysicalAddress |
 | `TD-CORE-9EBE19EE` | `TODO` | `core` | `src/core/hle/kernel/k_page_table_slab_heap.h:75` | (bunnei) Use rc once we support kernel virtual memory allocations. |
@@ -75,9 +74,9 @@
 | `TD-CORE-CC8E1971` | `TODO` | `core` | `src/core/hle/kernel/k_spin_lock.h:28` | (bunnei) Alias for now, in case we want to implement these accurately in the future. |
 | `TD-CORE-1439D4AE` | `TODO` | `core` | `src/core/hle/kernel/k_thread.h:296` | (bunnei) Horizon diagnostic kernels track per-core tick counts; evaluate if needed. |
 | `TD-CORE-AD46D9BD` | `TODO` | `core` | `src/core/hle/kernel/k_thread.h:669` | This shouldn't be defined in kernel namespace |
-| `TD-CORE-18782360` | `TODO` | `core` | `src/core/hle/kernel/kernel.cpp:334` | (bunnei) Pass in address once we support kernel virtual memory allocations. |
-| `TD-CORE-4BC668E4` | `TODO` | `core` | `src/core/hle/kernel/kernel.cpp:767` | (bunnei) These should not be hardcoded regions initialized within the kernel |
-| `TD-CORE-FA79B6D6` | `TODO` | `core` | `src/core/hle/kernel/kernel.cpp:1004` | Reimplement, this |
+| `TD-CORE-18782360` | `TODO` | `core` | `src/core/hle/kernel/kernel.cpp:404` | (bunnei) Pass in address once we support kernel virtual memory allocations. |
+| `TD-CORE-4BC668E4` | `TODO` | `core` | `src/core/hle/kernel/kernel.cpp:837` | (bunnei) These should not be hardcoded regions initialized within the kernel |
+| `TD-CORE-FA79B6D6` | `TODO` | `core` | `src/core/hle/kernel/kernel.cpp:1078` | Reimplement, this |
 | `TD-CORE-F51964F2` | `TODO` | `core` | `src/core/hle/kernel/svc/svc_process.cpp:43` | (bunnei) Handle kernel inspection objects before returning. |
 | `TD-CORE-8DF62CD7` | `TODO` | `core` | `src/core/hle/kernel/svc/svc_session.cpp:28` | Dynamic resource limits |
 | `TD-CORE-BE92FA5F` | `TODO` | `core` | `src/core/hle/kernel/svc/svc_thread.cpp:205` | Filter by handle when kernel event inspection is supported. |
@@ -109,12 +108,12 @@
 | `TD-CORE-1EB6F473` | `TODO` | `core` | `src/core/hle/service/am/process_creation.cpp:108` | (DarkLordZach) When FSController/Game Card Support is added, if |
 | `TD-CORE-F2F4A080` | `TODO` | `core` | `src/core/hle/service/am/service/all_system_applet_proxies_service.cpp:120` | (jarrodnorwell) |
 | `TD-CORE-F71C1E78` | `TODO` | `core` | `src/core/hle/service/am/service/all_system_applet_proxies_service.cpp:128` | (maufeat) |
-| `TD-CORE-12C96792` | `TODO` | `core` | `src/core/hle/service/am/service/application_functions.cpp:180` | (bunnei) This should be configurable |
-| `TD-CORE-C3A3E7B7` | `TODO` | `core` | `src/core/hle/service/am/service/library_applet_self_accessor.cpp:30` | is this actually the application ID? |
-| `TD-CORE-0C674022` | `TODO` | `core` | `src/core/hle/service/am/service/library_applet_self_accessor.cpp:151` | This appears to read the NPDM from state and check the core mask of the applet. |
-| `TD-CORE-98FD1997` | `TODO` | `core` | `src/core/hle/service/am/service/library_applet_self_accessor.cpp:161` | this should be the main applet, not the caller applet |
-| `TD-CORE-4E6E2B32` | `TODO` | `core` | `src/core/hle/service/am/service/library_applet_self_accessor.cpp:247` | (bunnei) This should be configurable |
-| `TD-CORE-0379197F` | `TODO` | `core` | `src/core/hle/service/am/service/library_applet_self_accessor.cpp:284` | this should be the main applet, not the caller applet |
+| `TD-CORE-12C96792` | `TODO` | `core` | `src/core/hle/service/am/service/application_functions.cpp:198` | (bunnei) This should be configurable |
+| `TD-CORE-C3A3E7B7` | `TODO` | `core` | `src/core/hle/service/am/service/library_applet_self_accessor.cpp:32` | is this actually the application ID? |
+| `TD-CORE-0C674022` | `TODO` | `core` | `src/core/hle/service/am/service/library_applet_self_accessor.cpp:153` | This appears to read the NPDM from state and check the core mask of the applet. |
+| `TD-CORE-98FD1997` | `TODO` | `core` | `src/core/hle/service/am/service/library_applet_self_accessor.cpp:163` | this should be the main applet, not the caller applet |
+| `TD-CORE-4E6E2B32` | `TODO` | `core` | `src/core/hle/service/am/service/library_applet_self_accessor.cpp:249` | (bunnei) This should be configurable |
+| `TD-CORE-0379197F` | `TODO` | `core` | `src/core/hle/service/am/service/library_applet_self_accessor.cpp:322` | this should be the main applet, not the caller applet |
 | `TD-CORE-71980A7B` | `TODO` | `core` | `src/core/hle/service/bcat/news/builtin_news.cpp:82` | (crueter) Migrate to use Common::Net |
 | `TD-CORE-62609049` | `TODO` | `core` | `src/core/hle/service/caps/caps_a.cpp:196` | Translate FS error |
 | `TD-CORE-09AD09A8` | `TODO` | `core` | `src/core/hle/service/caps/caps_manager.cpp:312` | Swap this with a blocking operation. |
@@ -134,9 +133,9 @@
 | `TD-CORE-0403B851` | `TODO` | `core` | `src/core/hle/service/filesystem/filesystem.cpp:224` | (DarkLordZach) Find a better error code for this |
 | `TD-CORE-B9FD5370` | `TODO` | `core` | `src/core/hle/service/filesystem/filesystem.cpp:316` | (DarkLordZach) Find a better error code for this |
 | `TD-CORE-51958213` | `TODO` | `core` | `src/core/hle/service/filesystem/filesystem.cpp:332` | (Subv) Some games use the '/' path, find out what this means. |
-| `TD-CORE-F101C780` | `TODO` | `core` | `src/core/hle/service/filesystem/fsp/fsp_srv.cpp:730` | (bunnei): Find the right error code to use here |
-| `TD-CORE-C3F372B4` | `TODO` | `core` | `src/core/hle/service/filesystem/fsp/fsp_srv.cpp:828` | Find the right error code to use here |
-| `TD-CORE-7447C6E1` | `TODO` | `core` | `src/core/hle/service/friend/friend.cpp:558` | (ogniK) This doesn't seem to be used within any IPC returns as of now |
+| `TD-CORE-F101C780` | `TODO` | `core` | `src/core/hle/service/filesystem/fsp/fsp_srv.cpp:777` | (bunnei): Find the right error code to use here |
+| `TD-CORE-C3F372B4` | `TODO` | `core` | `src/core/hle/service/filesystem/fsp/fsp_srv.cpp:903` | Find the right error code to use here |
+| `TD-CORE-7447C6E1` | `TODO` | `core` | `src/core/hle/service/friend/friend.cpp:643` | (ogniK) This doesn't seem to be used within any IPC returns as of now |
 | `TD-CORE-B087204F` | `TODO` | `core` | `src/core/hle/service/glue/arp.cpp:239` | Can this be a span? |
 | `TD-CORE-4E57D560` | `TODO` | `core` | `src/core/hle/service/glue/notif.cpp:131` | Load previous alarms from config |
 | `TD-CORE-2B45802C` | `TODO` | `core` | `src/core/hle/service/glue/time/file_timestamp_worker.cpp:19` | IFileSystemProxy::SetCurrentPosixTime |
@@ -207,26 +206,26 @@
 | `TD-CORE-55B23322` | `TODO` | `core` | `src/core/hle/service/psc/time/alarms.h:59` | (no description) |
 | `TD-CORE-6400BACC` | `TODO` | `core` | `src/core/hle/service/psc/time/alarms.h:71` | (no description) |
 | `TD-CORE-1FD13E46` | `TODO` | `core` | `src/core/hle/service/psc/time/service_manager.cpp:127` | this is a hack! The network clock should be updated independently, from the ntc service |
-| `TD-CORE-856366D1` | `TODO` | `core` | `src/core/hle/service/set/system_settings_server.cpp:367` | Remove this when starter applet is fully functional |
-| `TD-CORE-CB60CF28` | `TODO` | `core` | `src/core/hle/service/set/system_settings_server.cpp:696` | Load overrides from an external system_settings.ini file if present. |
-| `TD-CORE-58766007` | `TODO` | `core` | `src/core/hle/service/set/system_settings_server.cpp:1040` | what do the letters mean? |
-| `TD-CORE-5CC8ADA2` | `TODO` | `core` | `src/core/hle/service/sm/sm.cpp:397` | are these non-TIPC as well? |
-| `TD-CORE-2635CDC2` | `TODO` | `core` | `src/core/hle/service/sm/sm_controller.cpp:131` | where does this come from |
+| `TD-CORE-856366D1` | `TODO` | `core` | `src/core/hle/service/set/system_settings_server.cpp:370` | Remove this when starter applet is fully functional |
+| `TD-CORE-CB60CF28` | `TODO` | `core` | `src/core/hle/service/set/system_settings_server.cpp:701` | Load overrides from an external system_settings.ini file if present. |
+| `TD-CORE-58766007` | `TODO` | `core` | `src/core/hle/service/set/system_settings_server.cpp:992` | what do the letters mean? |
+| `TD-CORE-5CC8ADA2` | `TODO` | `core` | `src/core/hle/service/sm/sm.cpp:408` | are these non-TIPC as well? |
+| `TD-CORE-2635CDC2` | `TODO` | `core` | `src/core/hle/service/sm/sm_controller.cpp:139` | where does this come from |
 | `TD-CORE-A0AC424D` | `TODO` | `core` | `src/core/hle/service/sockets/sfdnsres.cpp:415` | If use_nsd_resolve is true, pass the name through NSD::Resolve |
-| `TD-CORE-513C09C6` | `TODO` | `core` | `src/core/hle/service/ssl/ssl.cpp:703` | (jarrodnorwell) |
-| `TD-CORE-1C019163` | `TODO` | `core` | `src/core/hle/service/ssl/ssl.cpp:711` | (jarrodnorwell) |
-| `TD-CORE-AB2E8087` | `TODO` | `core` | `src/core/hle/service/ssl/ssl.cpp:719` | (jarrodnorwell) |
-| `TD-CORE-B2EC0970` | `TODO` | `core` | `src/core/hle/service/ssl/ssl.cpp:727` | (jarrodnorwell) |
-| `TD-CORE-452DC8E0` | `TODO` | `core` | `src/core/hle/service/ssl/ssl.cpp:735` | (jarrodnorwell) |
-| `TD-CORE-25AC169C` | `TODO` | `core` | `src/core/hle/service/ssl/ssl.cpp:743` | (jarrodnorwell) |
-| `TD-CORE-15373601` | `TODO` | `core` | `src/core/hle/service/ssl/ssl.cpp:751` | (jarrodnorwell) |
-| `TD-CORE-AC6FA60C` | `TODO` | `core` | `src/core/hle/service/ssl/ssl.cpp:759` | (jarrodnorwell) |
-| `TD-CORE-3EAD65AC` | `TODO` | `core` | `src/core/hle/service/ssl/ssl.cpp:767` | (jarrodnorwell) |
-| `TD-CORE-26FB85C5` | `TODO` | `core` | `src/core/hle/service/ssl/ssl.cpp:775` | (jarrodnorwell) |
-| `TD-CORE-EA9B9E35` | `TODO` | `core` | `src/core/hle/service/ssl/ssl.cpp:783` | (jarrodnorwell) |
-| `TD-CORE-4B21EBB7` | `TODO` | `core` | `src/core/hle/service/ssl/ssl.cpp:791` | (jarrodnorwell) |
-| `TD-CORE-7B986B9E` | `TODO` | `core` | `src/core/hle/service/ssl/ssl.cpp:799` | (jarrodnorwell) |
-| `TD-CORE-247B3101` | `TODO` | `core` | `src/core/hle/service/ssl/ssl.cpp:807` | (jarrodnorwell) |
+| `TD-CORE-513C09C6` | `TODO` | `core` | `src/core/hle/service/ssl/ssl.cpp:772` | (jarrodnorwell) |
+| `TD-CORE-1C019163` | `TODO` | `core` | `src/core/hle/service/ssl/ssl.cpp:780` | (jarrodnorwell) |
+| `TD-CORE-AB2E8087` | `TODO` | `core` | `src/core/hle/service/ssl/ssl.cpp:788` | (jarrodnorwell) |
+| `TD-CORE-B2EC0970` | `TODO` | `core` | `src/core/hle/service/ssl/ssl.cpp:796` | (jarrodnorwell) |
+| `TD-CORE-452DC8E0` | `TODO` | `core` | `src/core/hle/service/ssl/ssl.cpp:804` | (jarrodnorwell) |
+| `TD-CORE-25AC169C` | `TODO` | `core` | `src/core/hle/service/ssl/ssl.cpp:812` | (jarrodnorwell) |
+| `TD-CORE-15373601` | `TODO` | `core` | `src/core/hle/service/ssl/ssl.cpp:820` | (jarrodnorwell) |
+| `TD-CORE-AC6FA60C` | `TODO` | `core` | `src/core/hle/service/ssl/ssl.cpp:828` | (jarrodnorwell) |
+| `TD-CORE-3EAD65AC` | `TODO` | `core` | `src/core/hle/service/ssl/ssl.cpp:836` | (jarrodnorwell) |
+| `TD-CORE-26FB85C5` | `TODO` | `core` | `src/core/hle/service/ssl/ssl.cpp:844` | (jarrodnorwell) |
+| `TD-CORE-EA9B9E35` | `TODO` | `core` | `src/core/hle/service/ssl/ssl.cpp:852` | (jarrodnorwell) |
+| `TD-CORE-4B21EBB7` | `TODO` | `core` | `src/core/hle/service/ssl/ssl.cpp:860` | (jarrodnorwell) |
+| `TD-CORE-7B986B9E` | `TODO` | `core` | `src/core/hle/service/ssl/ssl.cpp:868` | (jarrodnorwell) |
+| `TD-CORE-247B3101` | `TODO` | `core` | `src/core/hle/service/ssl/ssl.cpp:876` | (jarrodnorwell) |
 | `TD-CORE-0A3AFA11` | `TODO` | `core` | `src/core/hle/service/vi/shared_buffer_manager.cpp:411` | this could be optimized |
 | `TD-CORE-5F53DA07` | `TODO` | `core` | `src/core/internal_network/network_interface.cpp:114` | This is still horrible, it was worse before (somehow) |
 | `TD-CORE-5D01FD63` | `TODO` | `core` | `src/core/internal_network/socket_proxy.cpp:116` | (flTobi): Verify the timeout behavior and break when connection is lost |
@@ -236,8 +235,7 @@
 | `TD-CORE-20212604` | `TODO` | `core` | `src/core/loader/kip.cpp:91` | this is bad form of ASLR, it sucks |
 | `TD-CORE-57B41D75` | `TODO` | `core` | `src/core/loader/nro.cpp:298` | this is bad form of ASLR, it sucks |
 | `TD-HID-1CDF79A0` | `TODO` | `hid_core` | `src/hid_core/frontend/emulated_controller.cpp:156` | (german77) Use more buttons to detect the correct device |
-| `TD-HID-6C9397E7` | `TODO` | `hid_core` | `src/hid_core/frontend/emulated_controller.cpp:246` | (german77) Replace this with an input profile or something better |
-| `TD-HID-13957411` | `TODO` | `hid_core` | `src/hid_core/frontend/emulated_controller.cpp:301` | (german77) Replace this with an input profile or something better |
+| `TD-HID-6C9397E7` | `TODO` | `hid_core` | `src/hid_core/frontend/emulated_controller.cpp:281` | (german77) Replace this with an input profile or something better |
 | `TD-HID-E3E51E9F` | `TODO` | `hid_core` | `src/hid_core/frontend/input_converter.cpp:416` | (German77) Use deadzone and range of both axis |
 | `TD-HID-63A64602` | `TODO` | `hid_core` | `src/hid_core/hidbus/hidbus_base.h:172` | (German77) All data accessors need to be replaced with a ring lifo object |
 | `TD-HID-06A9B8BA` | `TODO` | `hid_core` | `src/hid_core/hidbus/ringcon.cpp:50` | Increment multitasking counters from motion and sensor data |
@@ -292,9 +290,9 @@
 | `TD-HID-CD327A2F` | `TODO` | `hid_core` | `src/hid_core/resources/vibration/gc_vibration_device.cpp:123` | GetActualVibrationGcErmCommand |
 | `TD-HID-0399EB1F` | `TODO` | `hid_core` | `src/hid_core/resources/vibration/gc_vibration_device.cpp:146` | SendVibrationNotificationPattern |
 | `TD-HID-A8E1DE32` | `TODO` | `hid_core` | `src/hid_core/resources/vibration/n64_vibration_device.cpp:107` | SendVibrationNotificationPattern |
-| `TD-HID-B90B23D1` | `TODO` | `hid_core` | `src/hid_core/resources/vibration/vibration_device.cpp:20` | SendNotificationPattern; |
-| `TD-HID-3D6AAF9C` | `TODO` | `hid_core` | `src/hid_core/resources/vibration/vibration_device.cpp:34` | SendNotificationPattern; |
-| `TD-HID-41CAD3A1` | `TODO` | `hid_core` | `src/hid_core/resources/vibration/vibration_device.cpp:124` | SendVibrationNotificationPattern; |
+| `TD-HID-B90B23D1` | `TODO` | `hid_core` | `src/hid_core/resources/vibration/vibration_device.cpp:75` | SendNotificationPattern; |
+| `TD-HID-3D6AAF9C` | `TODO` | `hid_core` | `src/hid_core/resources/vibration/vibration_device.cpp:89` | SendNotificationPattern; |
+| `TD-HID-41CAD3A1` | `TODO` | `hid_core` | `src/hid_core/resources/vibration/vibration_device.cpp:196` | SendVibrationNotificationPattern; |
 | `TD-SHDR-48D442B8` | `TODO` | `shader_recompiler` | `src/shader_recompiler/backend/glasm/emit_glasm.cpp:278` | Track the shared atomic ops |
 | `TD-SHDR-41E1D21C` | `TODO` | `shader_recompiler` | `src/shader_recompiler/backend/glasm/emit_glasm.cpp:282` | Enable only when MS is used |
 | `TD-SHDR-384F9D56` | `TODO` | `shader_recompiler` | `src/shader_recompiler/backend/glasm/emit_glasm_image.cpp:44` | Support indexed descriptor reads in GLASM |
@@ -305,7 +303,7 @@
 | `TD-SHDR-63D24019` | `TODO` | `shader_recompiler` | `src/shader_recompiler/backend/glasm/glasm_emit_context.h:41` | Remove this |
 | `TD-SHDR-4F56F549` | `TODO` | `shader_recompiler` | `src/shader_recompiler/backend/glasm/glasm_emit_context.h:49` | Remove this |
 | `TD-SHDR-07D24126` | `TODO` | `shader_recompiler` | `src/shader_recompiler/backend/glasm/glasm_emit_context.h:56` | Remove this |
-| `TD-SHDR-8441D447` | `TODO` | `shader_recompiler` | `src/shader_recompiler/backend/glsl/glsl_emit_context.cpp:597` | (no description) |
+| `TD-SHDR-8441D447` | `TODO` | `shader_recompiler` | `src/shader_recompiler/backend/glsl/glsl_emit_context.cpp:625` | (no description) |
 | `TD-SHDR-22352A80` | `TODO` | `shader_recompiler` | `src/shader_recompiler/backend/glsl/glsl_emit_context.h:57` | Remove this |
 | `TD-SHDR-D8F61339` | `TODO` | `shader_recompiler` | `src/shader_recompiler/backend/glsl/glsl_emit_context.h:134` | Remove this |
 | `TD-SHDR-5D1EDB74` | `TODO` | `shader_recompiler` | `src/shader_recompiler/backend/glsl/var_alloc.cpp:56` | Confirm FP64 nan/inf |
@@ -321,27 +319,24 @@
 | `TD-SHDR-014BA117` | `TODO` | `shader_recompiler` | `src/shader_recompiler/frontend/maxwell/translate/impl/load_store_local_shared.cpp:156` | Support storing out of bounds at runtime |
 | `TD-SHDR-A3661B0E` | `TODO` | `shader_recompiler` | `src/shader_recompiler/frontend/maxwell/translate/impl/surface_atomic_operations.cpp:166` | float/64-bit operand |
 | `TD-SHDR-858873AE` | `TODO` | `shader_recompiler` | `src/shader_recompiler/frontend/maxwell/translate/impl/surface_atomic_operations.cpp:197` | confirm offsets |
-| `TD-SHDR-269BB399` | `TODO` | `shader_recompiler` | `src/shader_recompiler/ir_opt/collect_shader_info_pass.cpp:919` | Legacy varyings |
-| `TD-SHDR-EDE7A946` | `TODO` | `shader_recompiler` | `src/shader_recompiler/ir_opt/collect_shader_info_pass.cpp:955` | Legacy varyings |
+| `TD-SHDR-269BB399` | `TODO` | `shader_recompiler` | `src/shader_recompiler/ir_opt/collect_shader_info_pass.cpp:928` | Legacy varyings |
+| `TD-SHDR-EDE7A946` | `TODO` | `shader_recompiler` | `src/shader_recompiler/ir_opt/collect_shader_info_pass.cpp:964` | Legacy varyings |
 | `TD-SHDR-7D4A2602` | `TODO` | `shader_recompiler` | `src/shader_recompiler/ir_opt/global_memory_to_storage_buffer_pass.cpp:446` | Support SSBO arrays |
-| `TD-SHDR-E85C8E63` | `TODO` | `shader_recompiler` | `src/shader_recompiler/ir_opt/ssa_rewrite_pass.cpp:223` | Windows commits sodoku if you use small_vector |
 | `TD-SHDR-A2631C4C` | `TODO` | `shader_recompiler` | `src/shader_recompiler/ir_opt/texture_pass.cpp:743` | Read this from TIC |
 | `TD-SHDR-120D62DF` | `TODO` | `shader_recompiler` | `src/shader_recompiler/ir_opt/texture_pass.cpp:765` | Handle arrays |
 | `TD-SHDR-059AA084` | `TODO` | `shader_recompiler` | `src/shader_recompiler/ir_opt/texture_pass.cpp:886` | Handle arrays |
-| `TD-VID-511AC5EE` | `TODO` | `video_core` | `src/video_core/buffer_cache/buffer_cache.h:1745` | Analyze stride and number of vertices |
+| `TD-VID-511AC5EE` | `TODO` | `video_core` | `src/video_core/buffer_cache/buffer_cache.h:1795` | Analyze stride and number of vertices |
 | `TD-VID-309C9396` | `TODO` | `video_core` | `src/video_core/compatible_formats.cpp:38` | How should we handle 48 bits? |
 | `TD-VID-2A6E8001` | `TODO` | `video_core` | `src/video_core/compatible_formats.cpp:59` | How should we handle 24 bits? |
-| `TD-VID-75812D63` | `TODO` | `video_core` | `src/video_core/engines/maxwell_3d.cpp:119` | (Rodrigo) Most games do not set a point size. I think this is a case of a |
-| `TD-VID-BDBCD4D6` | `TODO` | `video_core` | `src/video_core/engines/maxwell_3d.cpp:123` | (bunnei) Some games do not initialize the color masks (e.g. Sonic Mania). Assuming a |
-| `TD-VID-6C1C268C` | `TODO` | `video_core` | `src/video_core/engines/maxwell_3d.cpp:712` | (Blinkhawk) Under this operation, the GPU waits for the CPU to write a value that |
-| `TD-VID-32376A1E` | `TODO` | `video_core` | `src/video_core/engines/maxwell_3d.h:77` | (Rodrigo) Investigate this number |
-| `TD-VID-C3231199` | `TODO` | `video_core` | `src/video_core/engines/maxwell_dma.cpp:79` | (Subv) Perform more research and implement all features of this engine. |
-| `TD-VID-B02BE085` | `TODO` | `video_core` | `src/video_core/engines/maxwell_dma.cpp:115` | allow multisized components. |
-| `TD-VID-49AF62BA` | `TODO` | `video_core` | `src/video_core/engines/puller.cpp:265` | (kemathe73) figure out how to do the acquire_timeout |
-| `TD-VID-30D14DD1` | `TODO` | `video_core` | `src/video_core/engines/puller.cpp:331` | (Kmather73) Research and implement this method. |
+| `TD-VID-75812D63` | `TODO` | `video_core` | `src/video_core/engines/maxwell_3d.cpp:121` | (Rodrigo) Most games do not set a point size. I think this is a case of a |
+| `TD-VID-BDBCD4D6` | `TODO` | `video_core` | `src/video_core/engines/maxwell_3d.cpp:125` | (bunnei) Some games do not initialize the color masks (e.g. Sonic Mania). Assuming a |
+| `TD-VID-32376A1E` | `TODO` | `video_core` | `src/video_core/engines/maxwell_3d.h:78` | (Rodrigo) Investigate this number |
+| `TD-VID-C3231199` | `TODO` | `video_core` | `src/video_core/engines/maxwell_dma.cpp:77` | (Subv) Perform more research and implement all features of this engine. |
+| `TD-VID-B02BE085` | `TODO` | `video_core` | `src/video_core/engines/maxwell_dma.cpp:113` | allow multisized components. |
+| `TD-VID-30D14DD1` | `TODO` | `video_core` | `src/video_core/engines/puller.cpp:394` | (Kmather73) Research and implement this method. |
 | `TD-VID-A805A59D` | `TODO` | `video_core` | `src/video_core/host1x/codecs/vp8.cpp:60` | (ameerj) Horizontal/Vertical Scale |
 | `TD-VID-285FC28C` | `TODO` | `video_core` | `src/video_core/host1x/host1x.h:124` | this "mapped" prevents us from fully embracing ankerl |
-| `TD-VID-B90BBA75` | `TODO` | `video_core` | `src/video_core/host1x/vic.cpp:476` | Alpha blending. No games I've seen use more than a single surface or supply an alpha |
+| `TD-VID-B90BBA75` | `TODO` | `video_core` | `src/video_core/host1x/vic.cpp:477` | Alpha blending. No games I've seen use more than a single surface or supply an alpha |
 | `TD-VID-E7D4A701` | `TODO` | `video_core` | `src/video_core/macro.cpp:1233` | (ogniK) Optimize delay slot branching |
 | `TD-VID-1376C0D1` | `TODO` | `video_core` | `src/video_core/renderer_opengl/gl_blit_screen.cpp:73` | (no description) |
 | `TD-VID-B56B97F7` | `TODO` | `video_core` | `src/video_core/renderer_opengl/gl_buffer_cache.cpp:201` | finer grained barrier? |
@@ -362,58 +357,57 @@
 | `TD-VID-8307A466` | `TODO` | `video_core` | `src/video_core/renderer_opengl/present/layer.cpp:163` | (Rodrigo) Read this from HLE |
 | `TD-VID-D61C5B6A` | `TODO` | `video_core` | `src/video_core/renderer_vulkan/blit_image.cpp:483` | Support scissored blits |
 | `TD-VID-AA9B59DB` | `TODO` | `video_core` | `src/video_core/renderer_vulkan/blit_image.cpp:1538` | programmable blending |
-| `TD-VID-3220E362` | `TODO` | `video_core` | `src/video_core/renderer_vulkan/fixed_pipeline_state.cpp:287` | C++20 Use templated lambda to deduplicate code |
+| `TD-VID-3220E362` | `TODO` | `video_core` | `src/video_core/renderer_vulkan/fixed_pipeline_state.cpp:306` | C++20 Use templated lambda to deduplicate code |
 | `TD-VID-68BBCB01` | `TODO` | `video_core` | `src/video_core/renderer_vulkan/maxwell_to_vk.cpp:399` | Use VK_PRIMITIVE_TOPOLOGY_QUAD_LIST_EXT/VK_PRIMITIVE_TOPOLOGY_QUAD_STRIP_EXT |
-| `TD-VID-2B281DF0` | `TODO` | `video_core` | `src/video_core/renderer_vulkan/present/layer.cpp:499` | (Rodrigo) Read this from HLE |
-| `TD-VID-9A1E3DF6` | `TODO` | `video_core` | `src/video_core/renderer_vulkan/vk_graphics_pipeline.cpp:265` | (crueter) This is the worst-formatted code I have EVER seen |
-| `TD-VID-297C6CE2` | `TODO` | `video_core` | `src/video_core/renderer_vulkan/vk_graphics_pipeline.cpp:1023` | (alekpop) Transfer from regs |
-| `TD-VID-7D5E74DF` | `TODO` | `video_core` | `src/video_core/renderer_vulkan/vk_rasterizer.cpp:1471` | Implementing tiled barriers requires rewriting a good chunk of the Vulkan backend |
-| `TD-VID-D19C9184` | `TODO` | `video_core` | `src/video_core/renderer_vulkan/vk_texture_cache.cpp:709` | Move this to another API |
-| `TD-VID-B303DA26` | `TODO` | `video_core` | `src/video_core/renderer_vulkan/vk_texture_cache.cpp:2895` | Move this to another API |
-| `TD-VID-8F86928A` | `TODO` | `video_core` | `src/video_core/renderer_vulkan/vk_update_descriptor.h:187` | should these be separate classes instead? |
+| `TD-VID-2B281DF0` | `TODO` | `video_core` | `src/video_core/renderer_vulkan/present/layer.cpp:516` | (Rodrigo) Read this from HLE |
+| `TD-VID-9A1E3DF6` | `TODO` | `video_core` | `src/video_core/renderer_vulkan/vk_graphics_pipeline.cpp:392` | (crueter) This is the worst-formatted code I have EVER seen |
+| `TD-VID-297C6CE2` | `TODO` | `video_core` | `src/video_core/renderer_vulkan/vk_graphics_pipeline.cpp:1272` | (alekpop) Transfer from regs |
+| `TD-VID-7D5E74DF` | `TODO` | `video_core` | `src/video_core/renderer_vulkan/vk_rasterizer.cpp:1566` | Implementing tiled barriers requires rewriting a good chunk of the Vulkan backend |
+| `TD-VID-D19C9184` | `TODO` | `video_core` | `src/video_core/renderer_vulkan/vk_texture_cache.cpp:701` | Move this to another API |
+| `TD-VID-B303DA26` | `TODO` | `video_core` | `src/video_core/renderer_vulkan/vk_texture_cache.cpp:3012` | Move this to another API |
+| `TD-VID-8F86928A` | `TODO` | `video_core` | `src/video_core/renderer_vulkan/vk_update_descriptor.h:201` | should these be separate classes instead? |
 | `TD-VID-1DF86810` | `TODO` | `video_core` | `src/video_core/surface.cpp:286` | (Subv) Implement the other formats |
 | `TD-VID-0C707252` | `TODO` | `video_core` | `src/video_core/texture_cache/image_base.cpp:102` | Consider using binary_search after a threshold |
-| `TD-VID-05A53346` | `TODO` | `video_core` | `src/video_core/texture_cache/texture_cache.h:3058` | Only upload what we need |
-| `TD-VID-C3280CCA` | `TODO` | `video_core` | `src/video_core/texture_cache/texture_cache_base.h:17` | find out which don't require stable iters |
-| `TD-VID-EB9EFF53` | `TODO` | `video_core` | `src/video_core/texture_cache/texture_cache_base.h:99` | still relies on bad iterators :( |
-| `TD-VID-1C7199F4` | `TODO` | `video_core` | `src/video_core/texture_cache/texture_cache_base.h:547` | This data structure is not optimal and it should be reworked |
-| `TD-VID-B3919650` | `TODO` | `video_core` | `src/video_core/texture_cache/util.h:199` | Remove once Debian STABLE no longer has such outdated boost |
+| `TD-VID-05A53346` | `TODO` | `video_core` | `src/video_core/texture_cache/texture_cache.h:3803` | Only upload what we need |
+| `TD-VID-C3280CCA` | `TODO` | `video_core` | `src/video_core/texture_cache/texture_cache_base.h:19` | find out which don't require stable iters |
+| `TD-VID-EB9EFF53` | `TODO` | `video_core` | `src/video_core/texture_cache/texture_cache_base.h:101` | still relies on bad iterators :( |
+| `TD-VID-1C7199F4` | `TODO` | `video_core` | `src/video_core/texture_cache/texture_cache_base.h:592` | This data structure is not optimal and it should be reworked |
+| `TD-VID-B3919650` | `TODO` | `video_core` | `src/video_core/texture_cache/util.h:210` | Remove once Debian STABLE no longer has such outdated boost |
 
-## Priority P3 - Low (Frontend, UI, Common, Cleanups) (116)
+## Priority P3 - Low (Frontend, UI, Common, Cleanups) (115)
 
 | ID | Tag | Subsystem | Location | Summary |
 |---|---|---|---|---|
 | `TD-AND-110C3F9C` | `TODO` | `android` | `src/android/app/src/main/java/org/yuzu/yuzu_emu/dialogs/ChatDialog.kt:47` | (alekpop, crueter) Top drawer for message notifications, perhaps use system notifs? |
 | `TD-AND-320C94E3` | `TODO` | `android` | `src/android/app/src/main/java/org/yuzu/yuzu_emu/dialogs/ChatDialog.kt:48` | (alekpop, crueter) Context menu actions for chat users |
 | `TD-AND-6953F8DE` | `TODO` | `android` | `src/android/app/src/main/java/org/yuzu/yuzu_emu/dialogs/ChatDialog.kt:49` | (alekpop, crueter) Block users (depends on the above) |
-| `TD-AND-A008AE99` | `TODO` | `android` | `src/android/app/src/main/java/org/yuzu/yuzu_emu/dialogs/NetPlayDialog.kt:153` | (alekpop, crueter) Disable context menu for self and if not moderator |
-| `TD-AND-0F1AF110` | `TODO` | `android` | `src/android/app/src/main/java/org/yuzu/yuzu_emu/dialogs/NetPlayDialog.kt:365` | (alekpop, crueter) Properly handle getting banned (both during and in future connects) |
-| `TD-AND-E8153AB8` | `TODO` | `android` | `src/android/app/src/main/java/org/yuzu/yuzu_emu/dialogs/NetPlayDialog.kt:526` | (alekpop, crueter) Lobby descriptions |
-| `TD-AND-04A8B7F1` | `TODO` | `android` | `src/android/app/src/main/java/org/yuzu/yuzu_emu/dialogs/NetPlayDialog.kt:527` | (alekpop, crueter) Preview preferred games |
-| `TD-AND-D00DCEFE` | `TODO` | `android` | `src/android/app/src/main/java/org/yuzu/yuzu_emu/features/settings/ui/SettingsFragmentPresenter.kt:391` | (crueter) Nested menus? |
-| `TD-AND-4E186387` | `TODO` | `android` | `src/android/app/src/main/java/org/yuzu/yuzu_emu/fragments/DriverFetcherFragment.kt:649` | handle malformed input. |
+| `TD-AND-A008AE99` | `TODO` | `android` | `src/android/app/src/main/java/org/yuzu/yuzu_emu/dialogs/NetPlayDialog.kt:154` | (alekpop, crueter) Disable context menu for self and if not moderator |
+| `TD-AND-0F1AF110` | `TODO` | `android` | `src/android/app/src/main/java/org/yuzu/yuzu_emu/dialogs/NetPlayDialog.kt:366` | (alekpop, crueter) Properly handle getting banned (both during and in future connects) |
+| `TD-AND-E8153AB8` | `TODO` | `android` | `src/android/app/src/main/java/org/yuzu/yuzu_emu/dialogs/NetPlayDialog.kt:527` | (alekpop, crueter) Lobby descriptions |
+| `TD-AND-04A8B7F1` | `TODO` | `android` | `src/android/app/src/main/java/org/yuzu/yuzu_emu/dialogs/NetPlayDialog.kt:528` | (alekpop, crueter) Preview preferred games |
+| `TD-AND-D00DCEFE` | `TODO` | `android` | `src/android/app/src/main/java/org/yuzu/yuzu_emu/features/settings/ui/SettingsFragmentPresenter.kt:393` | (crueter) Nested menus? |
 | `TD-AND-52F2A272` | `TODO` | `android` | `src/android/app/src/main/java/org/yuzu/yuzu_emu/fragments/HomeSettingsFragment.kt:510` | Make the click action for this notification lead to a help article |
 | `TD-AND-0D38CF44` | `TODO` | `android` | `src/android/app/src/main/java/org/yuzu/yuzu_emu/network/NetPlayManager.kt:203` | (alekpop, crueter) Improve this, potentially a drawer at the top? |
 | `TD-AND-9DC6B8BC` | `TODO` | `android` | `src/android/app/src/main/java/org/yuzu/yuzu_emu/overlay/InputOverlayDrawableJoystick.kt:77` | Add button support |
-| `TD-AND-54DF8657` | `TODO` | `android` | `src/android/app/src/main/jni/native.cpp:2633` | Pass in a selected user once we get the relevant UI working |
-| `TD-AND-4F0C413D` | `TODO` | `android` | `src/android/app/src/main/jni/native.cpp:2651` | Pass in a selected user once we get the relevant UI working |
+| `TD-AND-54DF8657` | `TODO` | `android` | `src/android/app/src/main/jni/native.cpp:2776` | Pass in a selected user once we get the relevant UI working |
+| `TD-AND-4F0C413D` | `TODO` | `android` | `src/android/app/src/main/jni/native.cpp:2794` | Pass in a selected user once we get the relevant UI working |
 | `TD-CMN-7826F499` | `TODO` | `common` | `src/common/android/multiplayer/multiplayer.cpp:207` | (alekpop) properly handle the compile definition, it's not working right |
 | `TD-CMN-F1A910BA` | `TODO` | `common` | `src/common/bit_field.h:85` | (neobrain) Confirm that this is a proper fix and not just masking |
 | `TD-CMN-2AF970C4` | `TODO` | `common` | `src/common/fs/fs.cpp:374` | (Morph): Replace this with recursive_directory_iterator once it's fixed in MSVC. |
 | `TD-CMN-29C36477` | `TODO` | `common` | `src/common/fs/fs.cpp:392` | (Morph): Remove this when MSVC fixes recursive_directory_iterator. |
 | `TD-CMN-7AF3EADC` | `TODO` | `common` | `src/common/fs/ryujinx_compat.cpp:38` | what's the difference between 0 and 1? |
-| `TD-CMN-0FB70E2F` | `TODO` | `common` | `src/common/host_memory.cpp:299` | (no description) |
+| `TD-CMN-0FB70E2F` | `TODO` | `common` | `src/common/host_memory.cpp:316` | (no description) |
 | `TD-CMN-B46B08E9` | `TODO` | `common` | `src/common/host_memory.h:35` | Implement them with COW if needed. |
 | `TD-CMN-AEA2E141` | `TODO` | `common` | `src/common/net/net.cpp:26` | (crueter) Need better handling for this as a whole. |
 | `TD-CMN-9701BE44` | `TODO` | `common` | `src/common/polyfill_thread.h:8` | remove this file when jthread is supported by all compilation targets |
-| `TD-CMN-1CA04133` | `TODO` | `common` | `src/common/settings.cpp:114` | see if we can move this to uisettings.cpp |
-| `TD-CMN-3F15DD0F` | `TODO` | `common` | `src/common/settings.cpp:774` | Support this |
-| `TD-CMN-96220FDB` | `TODO` | `common` | `src/common/settings.h:60` | (crueter) Move new enums here |
-| `TD-CMN-4E5AE8E6` | `TODO` | `common` | `src/common/settings.h:107` | see if we can move this to uisettings.h |
+| `TD-CMN-1CA04133` | `TODO` | `common` | `src/common/settings.cpp:117` | see if we can move this to uisettings.cpp |
+| `TD-CMN-3F15DD0F` | `TODO` | `common` | `src/common/settings.cpp:802` | Support this |
+| `TD-CMN-96220FDB` | `TODO` | `common` | `src/common/settings.h:61` | (crueter) Move new enums here |
+| `TD-CMN-4E5AE8E6` | `TODO` | `common` | `src/common/settings.h:108` | see if we can move this to uisettings.h |
 | `TD-CMN-9191B989` | `TODO` | `common` | `src/common/settings_enums.h:107` | (lat9nq): Remove explicit definition of AudioEngine/sink_id |
 | `TD-CMN-883D55CC` | `TODO` | `common` | `src/common/slot_vector.h:39` | More "stable" debian fixes... wohoo |
 | `TD-CMN-64099883` | `TODO` | `common` | `src/common/socket_types.h:69` | 3PC, |
-| `TD-CMN-580F0EC0` | `TODO` | `common` | `src/common/thread.cpp:627` | We have priorities for 3D rendering applications - may help lavapipe? |
+| `TD-CMN-580F0EC0` | `TODO` | `common` | `src/common/thread.cpp:639` | We have priorities for 3D rendering applications - may help lavapipe? |
 | `TD-CMN-32535D12` | `TODO` | `common` | `src/common/thread_queue_list.h:14` | (yuriks) If performance proves to be a problem, the std::deques can be replaced with |
 | `TD-CMN-459277B2` | `TODO` | `common` | `src/common/threadsafe_queue.h:57` | (bunnei) This can be replaced with C++20 waitable atomics when properly supported. |
 | `TD-CMN-1B4C89DB` | `TODO` | `common` | `src/common/virtual_buffer.h:19` | Uncomment this and make Common::PageTable::PageInfo trivially constructible |
@@ -433,7 +427,7 @@
 | `TD-CMN-4FD71114` | `TODO` | `common` | `src/common/zbic.c:34454` | Try moving the repcode search into searchMax. After the re-winding |
 | `TD-CMN-B936376C` | `TODO` | `common` | `src/common/zbic.c:35982` | * Test the chunk size. |
 | `TD-CMN-191E0650` | `TODO` | `common` | `src/common/zbic.c:47824` | (cavalcanti) implement a reentrant qsort() when is not available. |
-| `TD-FE-5A49B5B8` | `TODO` | `frontend_common` | `src/frontend_common/firmware_manager.h:107` | (crueter) GET AS STRING |
+| `TD-FE-5A49B5B8` | `TODO` | `frontend_common` | `src/frontend_common/firmware_manager.h:110` | (crueter) GET AS STRING |
 | `TD-FE-63CD0AA6` | `TODO` | `frontend_common` | `src/frontend_common/mod_manager.cpp:15` | Handle cases where the folder appears to contain multiple mods. |
 | `TD-FE-58261DC9` | `TODO` | `frontend_common` | `src/frontend_common/play_time_manager.h:15` | (crueter) Extract this into frontend_common |
 | `TD-INP-CD27C497` | `TODO` | `input_common` | `src/input_common/drivers/sdl_driver.cpp:1239` | (German77) Map SDL button indices to controller-specific display names |
@@ -450,8 +444,8 @@
 | `TD-QT-98D47361` | `TODO` | `qt_common` | `src/qt_common/render/emu_thread.h:36` | Prevent other threads from modifying the state until we finish. |
 | `TD-QT-5B02B66A` | `TODO` | `qt_common` | `src/qt_common/util/applet.h:6` | (no description) |
 | `TD-QT-F26A21CE` | `TODO` | `qt_common` | `src/qt_common/util/compress.cpp:25` | (crueter) QDirListing impl... or fs::recursive_dir_iterator |
-| `TD-QT-098C52D0` | `TODO` | `qt_common` | `src/qt_common/util/content.cpp:199` | (crueter) use QtCompress |
-| `TD-QT-ABB4945D` | `TODO` | `qt_common` | `src/qt_common/util/content.cpp:380` | better solution |
+| `TD-QT-098C52D0` | `TODO` | `qt_common` | `src/qt_common/util/content.cpp:200` | (crueter) use QtCompress |
+| `TD-QT-ABB4945D` | `TODO` | `qt_common` | `src/qt_common/util/content.cpp:381` | better solution |
 | `TD-QT-47A436EB` | `TODO` | `qt_common` | `src/qt_common/util/game.cpp:111` | Migrate fmt::print to std::print in futures STD C++ 23. |
 | `TD-QT-D127A4C4` | `TODO` | `qt_common` | `src/qt_common/util/game.cpp:375` | (crueter) Make QtCommon::Shortcut |
 | `TD-QT-3E4D491C` | `TODO` | `qt_common` | `src/qt_common/util/game.cpp:502` | You want this to be constexpr? Well too bad, clang19 doesn't believe this is a string |
@@ -463,8 +457,8 @@
 | `TD-UI-F5C8F3DE` | `TODO` | `storm_switch` | `src/storm_switch/bootmanager.cpp:425` | These keys can't be obtained with Qt::KeyboardModifier |
 | `TD-UI-811494FC` | `TODO` | `storm_switch` | `src/storm_switch/bootmanager.cpp:788` | Capture directly in the format and resolution needed |
 | `TD-UI-5AD04AF1` | `TODO` | `storm_switch` | `src/storm_switch/bootmanager.cpp:1106` | One of these flags might be interesting: WA_OpaquePaintEvent, WA_NoBackground, |
-| `TD-UI-4AC8939A` | `TODO` | `storm_switch` | `src/storm_switch/breakpad.cpp:67` | If we switch to MinGW builds for Windows, this needs to be wrapped in a C API. |
-| `TD-UI-EAA253F7` | `TODO` | `storm_switch` | `src/storm_switch/configuration/configure_audio.cpp:80` | (lat9nq): Let the system manage sink_id |
+| `TD-UI-4AC8939A` | `TODO` | `storm_switch` | `src/storm_switch/breakpad.cpp:73` | If we switch to MinGW builds for Windows, this needs to be wrapped in a C API. |
+| `TD-UI-EAA253F7` | `TODO` | `storm_switch` | `src/storm_switch/configuration/configure_audio.cpp:85` | (lat9nq): Let the system manage sink_id |
 | `TD-UI-8051833C` | `TODO` | `storm_switch` | `src/storm_switch/configuration/configure_graphics_extensions.cpp:51` | (crueter) should support this natively perhaps? |
 | `TD-UI-7A9C452A` | `TODO` | `storm_switch` | `src/storm_switch/configuration/configure_profile_manager.cpp:322` | MOVE UUID |
 | `TD-UI-735B042D` | `TODO` | `storm_switch` | `src/storm_switch/configuration/configure_profile_manager.h:43` | (crueter) Move this to a .ui def |
@@ -472,30 +466,30 @@
 | `TD-UI-992EBFF9` | `TODO` | `storm_switch` | `src/storm_switch/configuration/system/profile_avatar_dialog.cpp:13` | Move this to a .ui def |
 | `TD-UI-1DD12362` | `TODO` | `storm_switch` | `src/storm_switch/data_dialog.cpp:35` | Should we make this a single widget that pulls data from a model? |
 | `TD-UI-5456462A` | `TODO` | `storm_switch` | `src/storm_switch/debugger/controller.cpp:93` | (german77) Remove TAS from here |
-| `TD-UI-D5A20C7C` | `TODO` | `storm_switch` | `src/storm_switch/game/carousel.cpp:69` | (crueter) get rid of this nonsense |
-| `TD-UI-77042C86` | `TODO` | `storm_switch` | `src/storm_switch/main.cpp:319` | This should be common to all frontends. |
-| `TD-UI-7FA7F277` | `TODO` | `storm_switch` | `src/storm_switch/main.cpp:358` | (lat9nq): Find a better solution for AppImages to start external applications |
-| `TD-UI-AFDBBA7D` | `TODO` | `storm_switch` | `src/storm_switch/main_window.cpp:386` | (crueter) carboxyl does this, is it needed in qml? |
+| `TD-UI-D5A20C7C` | `TODO` | `storm_switch` | `src/storm_switch/game/carousel.cpp:71` | (crueter) get rid of this nonsense |
+| `TD-UI-77042C86` | `TODO` | `storm_switch` | `src/storm_switch/main.cpp:348` | This should be common to all frontends. |
+| `TD-UI-7FA7F277` | `TODO` | `storm_switch` | `src/storm_switch/main.cpp:387` | (lat9nq): Find a better solution for AppImages to start external applications |
+| `TD-UI-AFDBBA7D` | `TODO` | `storm_switch` | `src/storm_switch/main_window.cpp:388` | (crueter) carboxyl does this, is it needed in qml? |
 | `TD-UI-70B106C9` | `TODO` | `storm_switch` | `src/storm_switch/main_window_applets.cpp:335` | (Morph): Remove this |
-| `TD-UI-E0FE1C9D` | `TODO` | `storm_switch` | `src/storm_switch/main_window_boot.cpp:1155` | (crueter) make this common as well (frontend_common?) |
-| `TD-UI-05E5969E` | `TODO` | `storm_switch` | `src/storm_switch/main_window_boot.cpp:1206` | (crueter) Common profile selector |
+| `TD-UI-E0FE1C9D` | `TODO` | `storm_switch` | `src/storm_switch/main_window_boot.cpp:1318` | (crueter) make this common as well (frontend_common?) |
+| `TD-UI-05E5969E` | `TODO` | `storm_switch` | `src/storm_switch/main_window_boot.cpp:1369` | (crueter) Common profile selector |
 | `TD-UI-34D50C95` | `TODO` | `storm_switch` | `src/storm_switch/main_window_dialogs.cpp:1264` | (crueter) does this need to be ported to QML? |
 | `TD-UI-D05B5141` | `TODO` | `storm_switch` | `src/storm_switch/main_window_dialogs.cpp:1373` | (crueter) QtCommon this: game list populate can be a signal? |
 | `TD-UI-C5F29927` | `TODO` | `storm_switch` | `src/storm_switch/main_window_gamelist_actions.cpp:162` | (crueter) All this can be transfered to qt_common |
 | `TD-UI-BC0FEB49` | `TODO` | `storm_switch` | `src/storm_switch/main_window_gamelist_actions.cpp:185` | (crueter) Move removal dispatch to QtCommon (game list refreshes in background below) |
 | `TD-UI-D9931F1E` | `TODO` | `storm_switch` | `src/storm_switch/main_window_gamelist_actions.cpp:421` | (crueter) QtCommon |
-| `TD-UI-D261EA4F` | `TODO` | `storm_switch` | `src/storm_switch/main_window_theme_tray.cpp:165` | (crueter) Use this for game list stuff |
+| `TD-UI-D261EA4F` | `TODO` | `storm_switch` | `src/storm_switch/main_window_theme_tray.cpp:189` | (crueter) Use this for game list stuff |
 | `TD-UI-FC8A8A59` | `TODO` | `storm_switch` | `src/storm_switch/migration_worker.cpp:27` | (crueter) Make these constexpr since they're defaulted |
 | `TD-UI-DCF0051E` | `TODO` | `storm_switch` | `src/storm_switch/multiplayer/chat_room.cpp:383` | (B3N30) Remember which row is selected |
 | `TD-UI-EF6F0C40` | `TODO` | `storm_switch` | `src/storm_switch/multiplayer/chat_room.cpp:426` | (B3N30) Restore row selection |
 | `TD-UI-0A2D4C1F` | `TODO` | `storm_switch` | `src/storm_switch/multiplayer/client_room.cpp:42` | (jroweboy) network was not initialized? |
 | `TD-UI-A3DB7154` | `TODO` | `storm_switch` | `src/storm_switch/multiplayer/direct_connect.cpp:50` | (jroweboy) Show or hide the connection options based on the current value of the combo |
-| `TD-UI-EAF4A260` | `TODO` | `storm_switch` | `src/storm_switch/multiplayer/lobby.cpp:224` | (jroweboy) disable widgets and display a connecting while we wait |
-| `TD-UI-2F86AFD0` | `TODO` | `storm_switch` | `src/storm_switch/multiplayer/lobby.cpp:266` | (jroweboy) Display an error box about announce couldn't be started |
-| `TD-UI-A454CB3B` | `TODO` | `storm_switch` | `src/storm_switch/multiplayer/lobby.cpp:431` | (jroweboy) homebrew often doesn't have a game id and this hides them |
+| `TD-UI-EAF4A260` | `TODO` | `storm_switch` | `src/storm_switch/multiplayer/lobby.cpp:227` | (jroweboy) disable widgets and display a connecting while we wait |
+| `TD-UI-2F86AFD0` | `TODO` | `storm_switch` | `src/storm_switch/multiplayer/lobby.cpp:270` | (jroweboy) Display an error box about announce couldn't be started |
+| `TD-UI-A454CB3B` | `TODO` | `storm_switch` | `src/storm_switch/multiplayer/lobby.cpp:436` | (jroweboy) homebrew often doesn't have a game id and this hides them |
 | `TD-UI-191CA9FF` | `TODO` | `storm_switch` | `src/storm_switch/user_data_migration.cpp:30` | ProfileManager messes with us a bit here, and force-creates the |
 | `TD-UI-FFD6BB15` | `TODO` | `storm_switch` | `src/storm_switch/user_data_migration.h:13` | (crueter) Quick implementation |
-| `TD-UI-3BFF966D` | `TODO` | `storm_switch` | `src/storm_switch/util/overlay_dialog.cpp:47` | (Morph): Remove this when InputInterpreter no longer relies on the HID backend |
-| `TD-UI-54046660` | `TODO` | `storm_switch` | `src/storm_switch/util/overlay_dialog.cpp:121` | (Morph/Rei): Replace this with something that works better |
-| `TD-UI-A0DDAEF1` | `TODO` | `storm_switch` | `src/storm_switch/util/overlay_dialog.cpp:210` | (Morph): Handle QTextBrowser text scrolling |
-| `TD-UI-5F3EDA1E` | `TODO` | `storm_switch` | `src/storm_switch/util/overlay_dialog.cpp:211` | (Morph): focusPrevious/NextChild() doesn't work well with the rich text dialog, fix it |
+| `TD-UI-3BFF966D` | `TODO` | `storm_switch` | `src/storm_switch/util/overlay_dialog.cpp:48` | (Morph): Remove this when InputInterpreter no longer relies on the HID backend |
+| `TD-UI-54046660` | `TODO` | `storm_switch` | `src/storm_switch/util/overlay_dialog.cpp:122` | (Morph/Rei): Replace this with something that works better |
+| `TD-UI-A0DDAEF1` | `TODO` | `storm_switch` | `src/storm_switch/util/overlay_dialog.cpp:211` | (Morph): Handle QTextBrowser text scrolling |
+| `TD-UI-5F3EDA1E` | `TODO` | `storm_switch` | `src/storm_switch/util/overlay_dialog.cpp:212` | (Morph): focusPrevious/NextChild() doesn't work well with the rich text dialog, fix it |

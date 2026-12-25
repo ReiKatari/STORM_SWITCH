@@ -36,7 +36,7 @@
     android:breakStrategy="simple"
     android:hyphenationFrequency="none"
     android:maxLines="1"
-    android:ellipsize="none"/>
+    android:ellipsize="end"/>
 
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/text_input_layout"
@@ -89,7 +89,7 @@
     android:breakStrategy="simple"
     android:hyphenationFrequency="none"
     android:maxLines="1"
-    android:ellipsize="none"/>
+    android:ellipsize="end"/>
 
     </LinearLayout>
 

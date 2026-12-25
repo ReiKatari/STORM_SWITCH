@@ -89,7 +89,7 @@
     android:breakStrategy="simple"
     android:hyphenationFrequency="none"
     android:maxLines="1"
-    android:ellipsize="none"/>
+    android:ellipsize="end"/>
 
             <Button
                 android:id="@+id/button_export"
@@ -105,7 +105,7 @@
     android:breakStrategy="simple"
     android:hyphenationFrequency="none"
     android:maxLines="1"
-    android:ellipsize="none"/>
+    android:ellipsize="end"/>
 
         </LinearLayout>
 

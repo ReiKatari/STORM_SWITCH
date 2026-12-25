@@ -128,10 +128,10 @@ class PostProcessingDialogFragment : DialogFragment() {
 
         val root = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(16.dp(ctx), 14.dp(ctx), 16.dp(ctx), 12.dp(ctx))
+            setPadding(10.dp(ctx), 10.dp(ctx), 10.dp(ctx), 8.dp(ctx))
             background = GradientDrawable().apply {
                 shape = GradientDrawable.RECTANGLE
-                cornerRadius = 18.dp(ctx).toFloat()
+                cornerRadius = 14.dp(ctx).toFloat()
                 setColor(surface)
                 setStroke(1.dp(ctx), outline)
             }
@@ -140,7 +140,7 @@ class PostProcessingDialogFragment : DialogFragment() {
         // Header card
         val headerCard = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(14.dp(ctx), 12.dp(ctx), 14.dp(ctx), 10.dp(ctx))
+            setPadding(10.dp(ctx), 8.dp(ctx), 10.dp(ctx), 6.dp(ctx))
             background = makeCardDrawable(ctx, surfaceCard, outline, primary)
         }
         val titleRow = LinearLayout(ctx).apply {
@@ -150,8 +150,10 @@ class PostProcessingDialogFragment : DialogFragment() {
         val titleView = TextView(ctx).apply {
             text = getString(R.string.post_proc_dialog_title)
             setTextColor(onSurface)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
             paint.isFakeBoldText = true
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         }
         summaryBadge = TextView(ctx).apply {
@@ -382,6 +384,9 @@ class PostProcessingDialogFragment : DialogFragment() {
             text = getString(R.string.post_proc_reset_all)
             isAllCaps = false
             isFocusable = true
+            minHeight = 36.dp(ctx)
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
             cornerRadius = 10.dp(ctx)
             backgroundTintList = ColorStateList.valueOf(error)
             setTextColor(onError)
@@ -389,13 +394,16 @@ class PostProcessingDialogFragment : DialogFragment() {
         }
 
         val spacer = View(ctx).apply {
-            layoutParams = LinearLayout.LayoutParams(0, 1, 1f)
+            layoutParams = LinearLayout.LayoutParams(8.dp(ctx), 1, 1f)
         }
 
         val closeBtn = MaterialButton(ctx).apply {
             text = getString(R.string.close)
             isAllCaps = false
             isFocusable = true
+            minHeight = 36.dp(ctx)
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
             cornerRadius = 10.dp(ctx)
             backgroundTintList = ColorStateList.valueOf(primary)
             setTextColor(onPrimary)
@@ -415,9 +423,21 @@ class PostProcessingDialogFragment : DialogFragment() {
             window?.let { win ->
                 win.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Color.TRANSPARENT))
                 val dm = ctx.resources.displayMetrics
-                val targetW = (dm.widthPixels * 0.92f).toInt().coerceAtMost(640.dp(ctx))
-                val targetH = (dm.heightPixels * 0.88f).toInt().coerceAtMost(760.dp(ctx))
-                win.setLayout(targetW, targetH)
+                val isLandscape = ctx.resources.configuration.orientation ==
+                    android.content.res.Configuration.ORIENTATION_LANDSCAPE
+                if (isLandscape) {
+                    win.setGravity(Gravity.START or Gravity.CENTER_VERTICAL)
+                    win.setDimAmount(0.08f)
+                    val targetW = 310.dp(ctx).coerceAtMost((dm.widthPixels * 0.42f).toInt())
+                    val targetH = (dm.heightPixels * 0.94f).toInt()
+                    win.setLayout(targetW, targetH)
+                } else {
+                    win.setGravity(Gravity.CENTER)
+                    win.setDimAmount(0.15f)
+                    val targetW = (dm.widthPixels * 0.92f).toInt().coerceAtMost(460.dp(ctx))
+                    val targetH = (dm.heightPixels * 0.78f).toInt()
+                    win.setLayout(targetW, targetH)
+                }
             }
             setOnKeyListener { _, keyCode, event ->
                 if (keyCode == KeyEvent.KEYCODE_ESCAPE && event.action == KeyEvent.ACTION_UP) {

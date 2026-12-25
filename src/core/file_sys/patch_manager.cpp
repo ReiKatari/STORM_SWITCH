@@ -1704,10 +1704,16 @@ std::vector<Patch> PatchManager::GetPatches(VirtualFile update_raw) const {
 
         const auto* manual_provider = static_cast<const ManualContentProvider*>(
             content_union->GetSlotProvider(ContentProviderUnionSlot::FrontendManual));
-        if (manual_provider && external_update_patches.empty()) {
+        if (manual_provider) {
             const auto manual_update_versions = manual_provider->ListUpdateVersions(update_tid);
 
             for (const auto& update_entry : manual_update_versions) {
+                const bool dup = std::any_of(
+                    external_update_patches.begin(), external_update_patches.end(),
+                    [&](const Patch& p) { return p.numeric_version == update_entry.version; });
+                if (dup) {
+                    continue;
+                }
                 std::string version_str = update_entry.version_string;
                 if (version_str.empty()) {
                     version_str = FormatTitleVersion(update_entry.version);
@@ -1728,6 +1734,10 @@ std::vector<Patch> PatchManager::GetPatches(VirtualFile update_raw) const {
 
                 external_update_patches.push_back(update_patch);
             }
+            std::stable_sort(external_update_patches.begin(), external_update_patches.end(),
+                             [](const Patch& a, const Patch& b) {
+                                 return a.numeric_version > b.numeric_version;
+                             });
         }
 
         if (external_update_patches.size() > 1) {

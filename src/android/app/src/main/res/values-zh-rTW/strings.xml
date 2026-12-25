@@ -2349,12 +2349,7 @@ Atmosphere DMNT VM 金手指引擎: 啟用中 (60Hz / I-Cache Sync)</string>
     <string name="nx2_frames_ahead_auto">自動（推薦）</string>
     <string name="nx2_frames_ahead_off">關閉（最低延遲）</string>
     <string name="nx2_frames_ahead_on">開啟（更高影格率）</string>
-    <string name="game_engine_mode">執行引擎</string>
-    <string name="game_engine_mode_description">為此遊戲選擇內建 STORM SWITCH 模擬或 Banana Native (nxnative) 原生層。</string>
-    <string name="game_engine_standard">STORM SWITCH 標準模擬</string>
-    <string name="game_engine_banana_native">Banana Native (nxnative)</string>
-    <string name="game_engine_banana_missing_fallback">尚未安裝 Banana Native (dev.nxnative.android)；將使用標準模擬啟動。</string>
-    <string name="nxspack_shader_pack">可攜式著色器包 (.nxspack)</string>
+<string name="nxspack_shader_pack">可攜式著色器包 (.nxspack)</string>
     <string name="nxspack_shader_pack_description">跨裝置匯出、匯入或合併可攜式 Vulkan 著色器快取 (.nxspack)。</string>
     <string name="nxspack_export">匯出 .nxspack</string>
     <string name="nxspack_import_replace">匯入 .nxspack（取代）</string>
@@ -2786,4 +2781,15 @@ Atmosphere DMNT VM 金手指引擎: 啟用中 (60Hz / I-Cache Sync)</string>
     <string name="post_proc_deband_description">平滑天空、霧氣與暗部漸層中的色帶斷層。</string>
     <string name="post_proc_scanlines">掃描線</string>
     <string name="post_proc_scanlines_description">疊加細膩的水平 CRT 掃描線，呈現經典復古顯示效果。</string>
+    <string name="clock_custom">自訂</string>
+    <string name="fast_gpu_custom">自訂</string>
+    <string name="custom_cpu_clock_mhz">自訂 CPU 時脈 (MHz)</string>
+    <string name="custom_cpu_clock_mhz_description">CPU 時脈設為自訂時的模擬頻率 (510-2600 MHz)。</string>
+    <string name="custom_gpu_clock_mhz">自訂 GPU 時脈 (MHz)</string>
+    <string name="custom_gpu_clock_mhz_description">GPU 時脈設為自訂時的模擬頻率 (153-1600 MHz)。</string>
+    <string name="bcn_patching_mode">BCn 紋理處理</string>
+    <string name="bcn_patching_mode_description">控制 BC1-BC7 壓縮紋理處理方式。自動模式會在 PanVK 與 Mali v9/v10+ 保留原生 BCn 支援。</string>
+    <string name="bcn_patching_auto">自動</string>
+    <string name="bcn_patching_native_driver">原生驅動</string>
+    <string name="bcn_patching_software_decode">軟體解碼</string>
 </resources>

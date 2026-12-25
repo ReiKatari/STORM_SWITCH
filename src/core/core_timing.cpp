@@ -33,6 +33,9 @@ constexpr u32 S2_CPU_CLOCK_BOOST_MHZ = 1700;
 constexpr u32 S2_CPU_CLOCK_OVERCLOCK_MHZ = 2040;
 
 inline u32 CpuClockTargetMhz(Settings::CpuClock clock) {
+    if (clock == Settings::CpuClock::Custom) {
+        return std::clamp<u32>(Settings::values.custom_cpu_clock_mhz.GetValue(), 510U, 2600U);
+    }
     if (Settings::IsCurrentProgramSwitch2()) {
         switch (clock) {
         case Settings::CpuClock::Boost:

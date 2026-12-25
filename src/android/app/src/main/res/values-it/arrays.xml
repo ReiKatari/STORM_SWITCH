@@ -1,0 +1,604 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="saveStatesModeNames">
+        <item>@string/save_states_mode_off</item>
+        <item>@string/save_states_mode_verified_only</item>
+        <item>@string/save_states_mode_all_games</item>
+    </string-array>
+    <string-array name="regionNames">
+        <item>@string/region_australia</item>
+        <item>@string/region_china</item>
+        <item>@string/region_europe</item>
+        <item>@string/region_japan</item>
+        <item>@string/region_korea</item>
+        <item>@string/region_taiwan</item>
+        <item>@string/region_usa</item>
+    </string-array>
+    <string-array name="memoryNames">
+        <item>@string/memory_4gb</item>
+        <item>@string/memory_6gb</item>
+        <item>@string/memory_8gb</item>
+        <item>@string/memory_10gb</item>
+        <item>@string/memory_12gb</item>
+    </string-array>
+    <string-array name="clockNames">
+        <item>@string/clock_normal</item>
+        <item>@string/clock_boost</item>
+        <item>@string/clock_fast</item>
+        <item>@string/clock_custom</item>
+    </string-array>
+    <string-array name="languageNames">
+        <item>@string/language_brazilian_portuguese</item>
+        <item>@string/language_british_english</item>
+        <item>@string/language_canadian_french</item>
+        <item>@string/language_chinese</item>
+        <item>@string/language_dutch</item>
+        <item>@string/language_english</item>
+        <item>@string/language_french</item>
+        <item>@string/language_german</item>
+        <item>@string/language_italian</item>
+        <item>@string/language_japanese</item>
+        <item>@string/language_korean</item>
+        <item>@string/language_latin_american_spanish</item>
+        <item>@string/language_portuguese</item>
+        <item>@string/language_russian</item>
+        <item>@string/language_simplified_chinese</item>
+        <item>@string/language_spanish</item>
+        <item>@string/language_taiwanese</item>
+        <item>@string/language_traditional_chinese</item>
+        <item>@string/language_polish</item>
+        <item>@string/language_thai</item>
+    </string-array>
+    <string-array name="rendererApiNames">
+        <item>@string/renderer_vulkan</item>
+    </string-array>
+    <string-array name="rendererAccuracyNames">
+        <item>@string/renderer_accuracy_low</item>
+        <item>@string/renderer_accuracy_normal</item>
+        <item>@string/renderer_accuracy_high</item>
+        <item>@string/renderer_accuracy_extreme</item>
+    </string-array>
+    <string-array name="vramUsageMethodNames">
+        <item>@string/vram_usage_conservative</item>
+        <item>@string/vram_usage_normal</item>
+        <item>@string/vram_usage_aggressive</item>
+    </string-array>
+    <string-array name="astcDecodingMethodNames">
+        <item>@string/accelerate_astc_cpu</item>
+        <item>@string/accelerate_astc_gpu</item>
+        <item>@string/accelerate_astc_async</item>
+        <item>@string/accelerate_astc_hybrid</item>
+    </string-array>
+    <string-array name="astcRecompressionNames">
+        <item>@string/astc_recompression_uncompressed</item>
+        <item>@string/astc_recompression_bc1</item>
+        <item>@string/astc_recompression_bc3</item>
+        <item>@string/astc_recompression_bc5</item>
+    </string-array>
+    <string-array name="nx2FramesAheadNames">
+        <item>@string/nx2_frames_ahead_auto</item>
+        <item>@string/nx2_frames_ahead_off</item>
+        <item>@string/nx2_frames_ahead_on</item>
+    </string-array>
+    <string-array name="consoleHardwareModeNames">
+        <item>@string/console_hardware_mode_auto</item>
+        <item>@string/console_hardware_mode_switch1</item>
+        <item>@string/console_hardware_mode_switch2</item>
+    </string-array>
+    <string-array name="nx2DlssModeNames">
+        <item>@string/nx2_dlss_mode_auto</item>
+        <item>@string/nx2_dlss_mode_off</item>
+        <item>@string/nx2_dlss_mode_quality</item>
+        <item>@string/nx2_dlss_mode_balanced</item>
+        <item>@string/nx2_dlss_mode_performance</item>
+    </string-array>
+    <string-array name="nx2CpuTopologyNames">
+        <item>@string/nx2_cpu_topology_auto</item>
+        <item>@string/nx2_cpu_topology_switch1_4core</item>
+        <item>@string/nx2_cpu_topology_switch2_6core</item>
+        <item>@string/nx2_cpu_topology_switch2_8core</item>
+    </string-array>
+    <string-array name="buttonLayoutNames">
+        <item>@string/button_layout_auto</item>
+        <item>@string/button_layout_standard</item>
+        <item>@string/button_layout_nintendo</item>
+        <item>@string/button_layout_xbox</item>
+    </string-array>
+    <string-array name="nx2RefreshRateNames">
+        <item>@string/nx2_refresh_rate_auto</item>
+        <item>@string/nx2_refresh_rate_60hz</item>
+        <item>@string/nx2_refresh_rate_120hz</item>
+    </string-array>
+    <string-array name="nx2SparseTextureModeNames">
+        <item>@string/nx2_sparse_texture_mode_auto</item>
+        <item>@string/nx2_sparse_texture_mode_strict</item>
+        <item>@string/nx2_sparse_texture_mode_aggressive</item>
+    </string-array>
+    <string-array name="mouseModeNames">
+        <item>@string/mouse_mode_off</item>
+        <item>@string/mouse_mode_hid</item>
+        <item>@string/mouse_mode_panning</item>
+        <item>@string/mouse_mode_touch_cursor</item>
+        <item>@string/mouse_mode_joycon2</item>
+    </string-array>
+    <string-array name="rendererNvdecNames">
+        <item>@string/nvdec_emulation_none</item>
+        <item>@string/nvdec_emulation_cpu</item>
+        <item>@string/nvdec_emulation_gpu</item>
+        <item>@string/nvdec_emulation_hybrid</item>
+    </string-array>
+    <string-array name="rendererResolutionNames">
+        <item>@string/resolution_quarter</item>
+        <item>@string/resolution_half</item>
+        <item>@string/resolution_three_quarter</item>
+        <item>@string/resolution_one</item>
+        <item>@string/resolution_five_quarter</item>
+        <item>@string/resolution_three_half</item>
+        <item>@string/resolution_two</item>
+        <item>@string/resolution_three</item>
+        <item>@string/resolution_four</item>
+        <item>@string/resolution_five</item>
+        <item>@string/resolution_six</item>
+        <item>@string/resolution_seven</item>
+        <item>@string/resolution_eight</item>
+    </string-array>
+    <string-array name="rendererResolutionNamesDocked">
+        <item>@string/resolution_quarter_docked</item>
+        <item>@string/resolution_half_docked</item>
+        <item>@string/resolution_three_quarter_docked</item>
+        <item>@string/resolution_one_docked</item>
+        <item>@string/resolution_five_quarter_docked</item>
+        <item>@string/resolution_three_half_docked</item>
+        <item>@string/resolution_two_docked</item>
+        <item>@string/resolution_three_docked</item>
+        <item>@string/resolution_four_docked</item>
+        <item>@string/resolution_five_docked</item>
+        <item>@string/resolution_six_docked</item>
+        <item>@string/resolution_seven_docked</item>
+        <item>@string/resolution_eight_docked</item>
+    </string-array>
+    <string-array name="rendererResolutionNamesHandheld">
+        <item>@string/resolution_quarter_handheld</item>
+        <item>@string/resolution_half_handheld</item>
+        <item>@string/resolution_three_quarter_handheld</item>
+        <item>@string/resolution_one_handheld</item>
+        <item>@string/resolution_five_quarter_handheld</item>
+        <item>@string/resolution_three_half_handheld</item>
+        <item>@string/resolution_two_handheld</item>
+        <item>@string/resolution_three_handheld</item>
+        <item>@string/resolution_four_handheld</item>
+        <item>@string/resolution_five_handheld</item>
+        <item>@string/resolution_six_handheld</item>
+        <item>@string/resolution_seven_handheld</item>
+        <item>@string/resolution_eight_handheld</item>
+    </string-array>
+    <string-array name="frameGenMultiplierNames">
+        <item>@string/frame_gen_multiplier_2x</item>
+        <item>@string/frame_gen_multiplier_3x</item>
+        <item>@string/frame_gen_multiplier_4x</item>
+    </string-array>
+    <string-array name="frameGenTargetRateNames">
+        <item>@string/frame_gen_target_rate_off</item>
+        <item>@string/frame_gen_target_rate_60</item>
+        <item>@string/frame_gen_target_rate_90</item>
+        <item>@string/frame_gen_target_rate_120</item>
+        <item>@string/frame_gen_target_rate_144</item>
+        <item>@string/frame_gen_target_rate_165</item>
+    </string-array>
+    <string-array name="frameGenQueueTargetNames">
+        <item>@string/frame_gen_queue_target_0</item>
+        <item>@string/frame_gen_queue_target_1</item>
+        <item>@string/frame_gen_queue_target_2</item>
+    </string-array>
+    <string-array name="rendererVSyncNames">
+        <item>@string/renderer_vsync_immediate</item>
+        <item>@string/renderer_vsync_mailbox</item>
+        <item>@string/renderer_vsync_fifo</item>
+        <item>@string/renderer_vsync_fifo_relaxed</item>
+    </string-array>
+    <string-array name="rendererScreenLayoutNames">
+        <item>@string/screen_layout_auto</item>
+        <item>@string/screen_layout_sensor_landscape</item>
+        <item>@string/screen_layout_landscape</item>
+        <item>@string/screen_layout_reverse_landscape</item>
+        <item>@string/screen_layout_sensor_portrait</item>
+        <item>@string/screen_layout_portrait</item>
+        <item>@string/screen_layout_reverse_portrait</item>
+    </string-array>
+    <string-array name="rendererAspectRatioNames">
+        <item>@string/ratio_default</item>
+        <item>@string/ratio_force_four_three</item>
+        <item>@string/ratio_force_twenty_one_nine</item>
+        <item>@string/ratio_force_sixteen_ten</item>
+        <item>@string/ratio_stretch</item>
+        <item>@string/ratio_32_9</item>
+        <item>@string/ratio_1_1</item>
+        <item>@string/ratio_3_2</item>
+        <item>@string/ratio_5_4</item>
+        <item>@string/ratio_18_9</item>
+        <item>@string/ratio_19_5_9</item>
+        <item>@string/ratio_20_9</item>
+        <item>@string/ratio_21_10</item>
+        <item>@string/ratio_24_10</item>
+        <item>@string/ratio_32_10</item>
+        <item>@string/ratio_48_9</item>
+        <item>@string/ratio_auto_window</item>
+    </string-array>
+    <string-array name="rendererScalingFilterNames">
+        <item>@string/scaling_filter_nearest_neighbor</item>
+        <item>@string/scaling_filter_bilinear</item>
+        <item>@string/scaling_filter_bicubic</item>
+        <item>@string/scaling_filter_gaussian</item>
+        <item>@string/scaling_filter_lanczos</item>
+        <item>@string/scaling_filter_scale_force</item>
+        <item>@string/scaling_filter_fsr</item>
+        <item>@string/scaling_filter_fsr3</item>
+        <item>@string/scaling_filter_fsr31</item>
+        <item>@string/scaling_filter_area</item>
+        <item>@string/scaling_filter_zero_tangent</item>
+        <item>@string/scaling_filter_bspline</item>
+        <item>@string/scaling_filter_mitchell</item>
+        <item>@string/scaling_filter_spline1</item>
+        <item>@string/scaling_filter_mmpx</item>
+        <item>@string/scaling_filter_sgsr</item>
+        <item>@string/scaling_filter_sgsr_edge</item>
+        <item>@string/scaling_filter_cas</item>
+        <item>@string/scaling_filter_omniscale</item>
+    </string-array>
+    <string-array name="windowAdaptingFilterNames">
+        <item>@string/scaling_filter_nearest_neighbor</item>
+        <item>@string/scaling_filter_bilinear</item>
+        <item>@string/scaling_filter_bicubic</item>
+        <item>@string/scaling_filter_gaussian</item>
+        <item>@string/scaling_filter_lanczos</item>
+        <item>@string/scaling_filter_scale_force</item>
+        <item>@string/scaling_filter_fsr</item>
+        <item>@string/scaling_filter_fsr3</item>
+        <item>@string/scaling_filter_fsr31</item>
+        <item>@string/scaling_filter_area</item>
+        <item>@string/scaling_filter_zero_tangent</item>
+        <item>@string/scaling_filter_bspline</item>
+        <item>@string/scaling_filter_mitchell</item>
+        <item>@string/scaling_filter_spline1</item>
+        <item>@string/scaling_filter_mmpx</item>
+        <item>@string/scaling_filter_sgsr</item>
+        <item>@string/scaling_filter_sgsr_edge</item>
+        <item>@string/scaling_filter_cas</item>
+        <item>@string/scaling_filter_omniscale</item>
+    </string-array>
+    <string-array name="rendererAntiAliasingNames">
+        <item>@string/anti_aliasing_none</item>
+        <item>@string/anti_aliasing_fxaa</item>
+        <item>@string/anti_aliasing_smaa</item>
+    </string-array>
+    <string-array name="statsPosition">
+        <item>@string/overlay_position_top_left</item>
+        <item>@string/overlay_position_center_top</item>
+        <item>@string/overlay_position_top_right</item>
+        <item>@string/overlay_position_bottom_left</item>
+        <item>@string/overlay_position_center_bottom</item>
+        <item>@string/overlay_position_bottom_right</item>
+    </string-array>
+    <string-array name="cpuBackendArm64Names">
+        <item>@string/cpu_backend_nce</item>
+        <item>@string/cpu_backend_dynarmic</item>
+    </string-array>
+    <string-array name="cpuBackendX86Names">
+        <item>@string/cpu_backend_dynarmic</item>
+    </string-array>
+    <string-array name="stormCompilerNames">
+        <item>STORM COMPILER</item>
+    </string-array>
+    <string-array name="cpuAccuracyNames">
+        <item>@string/auto</item>
+        <item>@string/cpu_accuracy_accurate</item>
+        <item>@string/cpu_accuracy_unsafe</item>
+        <item>@string/cpu_accuracy_paranoid</item>
+        <item>@string/cpu_accuracy_debugging</item>
+    </string-array>
+    <string-array name="gamepadButtons">
+        <item>A</item>
+        <item>B</item>
+        <item>X</item>
+        <item>Y</item>
+        <item>+</item>
+        <item>-</item>
+        <item>@string/gamepad_home</item>
+        <item>@string/gamepad_screenshot</item>
+        <item>L</item>
+        <item>R</item>
+        <item>ZL</item>
+        <item>ZR</item>
+        <item>L3</item>
+        <item>R3</item>
+        <item>@string/gamepad_left_stick</item>
+        <item>@string/gamepad_right_stick</item>
+        <item>@string/gamepad_d_pad</item>
+    </string-array>
+    <string-array name="themeEntries">
+        <item>@string/theme_default</item>
+    </string-array>
+    <string-array name="themeEntriesA12">
+        <item>@string/theme_default</item>
+        <item>@string/theme_material_you</item>
+    </string-array>
+    <string-array name="themeModeEntries">
+        <item>@string/theme_mode_follow_system</item>
+        <item>@string/theme_mode_light</item>
+        <item>@string/theme_mode_dark</item>
+    </string-array>
+    <string-array name="appLanguageNames">
+        <item>@string/app_language_system</item>
+        <item>@string/app_language_english</item>
+        <item>@string/app_language_spanish</item>
+        <item>@string/app_language_french</item>
+        <item>@string/app_language_german</item>
+        <item>@string/app_language_italian</item>
+        <item>@string/app_language_portuguese</item>
+        <item>@string/app_language_brazilian_portuguese</item>
+        <item>@string/app_language_russian</item>
+        <item>@string/app_language_japanese</item>
+        <item>@string/app_language_korean</item>
+        <item>@string/app_language_simplified_chinese</item>
+        <item>@string/app_language_traditional_chinese</item>
+        <item>@string/app_language_hindi</item>
+    </string-array>
+    <string-array name="outputEngineEntries">
+        <item>@string/auto</item>
+        <item>@string/sdl3</item>
+        <item>@string/cubeb</item>
+        <item>@string/string_null</item>
+    </string-array>
+    <string-array name="staticThemeNames">
+        <item>@string/theme_storm_dark</item>
+        <item>@string/theme_storm_night</item>
+        <item>@string/theme_storm_day</item>
+        <item>@string/theme_storm_midnight</item>
+        <item>@string/theme_storm_matrix</item>
+        <item>@string/theme_storm_cyberpunk</item>
+        <item>@string/theme_storm_fantasy</item>
+        <item>@string/theme_storm_warhammer_40k</item>
+        <item>@string/theme_storm_elemental</item>
+        <item>@string/theme_storm_flagship</item>
+        <item>@string/theme_storm_gothic</item>
+    </string-array>
+    <string-array name="uiDesignStyleNames">
+        <item>@string/ui_design_style_hyperion</item>
+        <item>@string/ui_design_style_cyberdeck</item>
+        <item>@string/ui_design_style_aurora</item>
+        <item>@string/ui_design_style_orbital</item>
+        <item>@string/ui_design_style_chrono</item>
+    </string-array>
+    <string-array name="anisoEntries">
+        <item>@string/auto</item>
+        <item>@string/slider_default</item>
+        <item>@string/multiplier_x2</item>
+        <item>@string/multiplier_x4</item>
+        <item>@string/multiplier_x8</item>
+        <item>@string/multiplier_x16</item>
+        <item>@string/multiplier_x32</item>
+        <item>@string/multiplier_x64</item>
+        <item>@string/multiplier_none</item>
+    </string-array>
+    <string-array name="verticalAlignmentEntries">
+        <item>@string/top</item>
+        <item>@string/center</item>
+        <item>@string/bottom</item>
+    </string-array>
+    <string-array name="optimizeSpirvOutputEntries">
+        <item>@string/never</item>
+        <item>@string/on_load</item>
+        <item>@string/always</item>
+    </string-array>
+    <string-array name="dmaAccuracyNames">
+        <item>@string/dma_accuracy_default</item>
+        <item>@string/dma_accuracy_normal</item>
+        <item>@string/dma_accuracy_unsafe</item>
+        <item>@string/dma_accuracy_safe</item>
+    </string-array>
+    <string-array name="gpuFenceBehaviorNames">
+        <item>@string/gpu_fence_behavior_default</item>
+        <item>@string/gpu_fence_behavior_immediate</item>
+        <item>@string/gpu_fence_behavior_balanced</item>
+        <item>@string/gpu_fence_behavior_accurate</item>
+        <item>@string/gpu_fence_behavior_strict</item>
+    </string-array>
+    <string-array name="appletEntries">
+        <item>@string/applet_hle</item>
+        <item>@string/applet_lle</item>
+    </string-array>
+    <string-array name="gpuEntries">
+        <item>@string/fast_gpu_normal</item>
+        <item>@string/fast_gpu_medium</item>
+        <item>@string/fast_gpu_high</item>
+        <item>@string/fast_gpu_custom</item>
+    </string-array>
+    <string-array name="gpuTextureSizeSwizzleEntries">
+        <item>@string/gpu_texturesizeswizzle_verysmall</item>
+        <item>@string/gpu_texturesizeswizzle_small</item>
+        <item>@string/gpu_texturesizeswizzle_normal</item>
+        <item>@string/gpu_texturesizeswizzle_large</item>
+        <item>@string/gpu_texturesizeswizzle_verylarge</item>
+    </string-array>
+    <string-array name="gpuSwizzleEntries">
+        <item>@string/gpu_swizzle_verylow</item>
+        <item>@string/gpu_swizzle_low</item>
+        <item>@string/gpu_swizzle_normal</item>
+        <item>@string/gpu_swizzle_medium</item>
+        <item>@string/gpu_swizzle_high</item>
+    </string-array>
+    <string-array name="gpuSwizzleChunkEntries">
+        <item>@string/gpu_swizzlechunk_verylow</item>
+        <item>@string/gpu_swizzlechunk_low</item>
+        <item>@string/gpu_swizzlechunk_normal</item>
+        <item>@string/gpu_swizzlechunk_medium</item>
+        <item>@string/gpu_swizzlechunk_high</item>
+    </string-array>
+    <string-array name="temperatureUnitEntries">
+        <item>@string/temperature_celsius</item>
+        <item>@string/temperature_fahrenheit</item>
+    </string-array>
+    <string-array name="dynaStateEntries">
+        <item>@string/disabled</item>
+        <item>Stato dinamico esteso 1</item>
+        <item>Stato dinamico esteso 2</item>
+        <item>Stato dinamico esteso 3</item>
+    </string-array>
+    <string-array name="installKeysResults">
+        <item>""</item>
+        <item>""</item>
+        <item>@string/error_keys_copy_failed</item>
+        <item>@string/error_keys_invalid_filename</item>
+        <item>@string/error_keys_failed_init</item>
+    </string-array>
+    <string-array name="losslessDllResults">
+        <item>""</item>
+        <item>@string/error_lossless_copy_failed</item>
+        <item>@string/error_lossless_unreadable</item>
+        <item>@string/error_lossless_not_pe</item>
+        <item>@string/error_lossless_missing_shaders</item>
+        <item>@string/error_lossless_translation_failed</item>
+        <item>@string/error_lossless_cache_failed</item>
+    </string-array>
+    <string-array name="gpuLogLevelEntries">
+        <item>@string/gpu_log_level_off</item>
+        <item>@string/gpu_log_level_errors_only</item>
+        <item>@string/gpu_log_level_standard</item>
+        <item>@string/gpu_log_level_verbose</item>
+        <item>@string/gpu_log_level_all</item>
+    </string-array>
+    <string-array name="thermalEmergencyLimitEntries">
+        <item>44°C</item>
+        <item>46°C</item>
+        <item>48°C</item>
+        <item>50°C</item>
+        <item>52°C</item>
+        <item>55°C</item>
+    </string-array>
+    <string-array name="postProcessingShaderNames">
+        <item>@string/anti_aliasing_none</item>
+        <item>@string/post_shader_1</item>
+        <item>@string/post_shader_2</item>
+        <item>@string/post_shader_3</item>
+        <item>@string/post_shader_4</item>
+        <item>@string/post_shader_5</item>
+        <item>@string/post_shader_6</item>
+        <item>@string/post_shader_7</item>
+        <item>@string/post_shader_8</item>
+        <item>@string/post_shader_9</item>
+        <item>@string/post_shader_10</item>
+        <item>@string/post_shader_11</item>
+        <item>@string/post_shader_12</item>
+        <item>@string/post_shader_13</item>
+        <item>@string/post_shader_14</item>
+        <item>@string/post_shader_15</item>
+        <item>@string/post_shader_16</item>
+        <item>@string/post_shader_17</item>
+        <item>@string/post_shader_18</item>
+        <item>@string/post_shader_19</item>
+        <item>@string/post_shader_20</item>
+        <item>@string/post_shader_21</item>
+        <item>@string/post_shader_22</item>
+        <item>@string/post_shader_23</item>
+        <item>@string/post_shader_24</item>
+        <item>@string/post_shader_25</item>
+        <item>@string/post_shader_26</item>
+        <item>@string/post_shader_27</item>
+        <item>@string/post_shader_28</item>
+        <item>@string/post_shader_29</item>
+        <item>@string/post_shader_30</item>
+        <item>@string/post_shader_31</item>
+        <item>@string/post_shader_32</item>
+        <item>@string/post_shader_33</item>
+        <item>@string/post_shader_34</item>
+        <item>@string/post_shader_35</item>
+        <item>@string/post_shader_36</item>
+        <item>@string/post_shader_37</item>
+        <item>@string/post_shader_38</item>
+        <item>@string/post_shader_39</item>
+        <item>@string/post_shader_40</item>
+        <item>@string/post_shader_41</item>
+        <item>@string/post_shader_42</item>
+        <item>@string/post_shader_43</item>
+        <item>@string/post_shader_44</item>
+        <item>@string/post_shader_45</item>
+        <item>@string/post_shader_46</item>
+        <item>@string/post_shader_47</item>
+        <item>@string/post_shader_48</item>
+        <item>@string/post_shader_49</item>
+        <item>@string/post_shader_50</item>
+        <item>@string/post_shader_51</item>
+        <item>@string/post_shader_52</item>
+        <item>@string/post_shader_53</item>
+        <item>@string/post_shader_54</item>
+        <item>@string/post_shader_55</item>
+        <item>@string/post_shader_56</item>
+        <item>@string/post_shader_57</item>
+        <item>@string/post_shader_58</item>
+        <item>@string/post_shader_59</item>
+        <item>@string/post_shader_60</item>
+        <item>@string/post_shader_61</item>
+        <item>@string/post_shader_62</item>
+        <item>@string/post_shader_63</item>
+        <item>@string/post_shader_64</item>
+        <item>@string/post_shader_65</item>
+        <item>@string/post_shader_66</item>
+        <item>@string/post_shader_67</item>
+        <item>@string/post_shader_68</item>
+        <item>@string/post_shader_69</item>
+        <item>@string/post_shader_70</item>
+        <item>@string/post_shader_71</item>
+        <item>@string/post_shader_72</item>
+        <item>@string/post_shader_73</item>
+        <item>@string/post_shader_74</item>
+    </string-array>
+    <string-array name="fsr2QualityModeNames">
+        <item>@string/fsr2_quality_native_aa</item>
+        <item>@string/fsr2_quality_ultra_quality</item>
+        <item>@string/fsr2_quality_quality</item>
+        <item>@string/fsr2_quality_balanced</item>
+        <item>@string/fsr2_quality_performance</item>
+        <item>@string/fsr2_quality_ultra_performance</item>
+    </string-array>
+    <string-array name="depth3DModeNames">
+        <item>@string/depth_3d_off</item>
+        <item>@string/depth_3d_gyro_parallax</item>
+        <item>@string/depth_3d_anaglyph</item>
+        <item>@string/depth_3d_sbs</item>
+        <item>@string/depth_3d_sbs_full</item>
+        <item>@string/depth_3d_interlaced</item>
+        <item>@string/depth_3d_reverse_interlaced</item>
+        <item>@string/depth_3d_wiggle</item>
+    </string-array>
+    <string-array name="performancePresetNames">
+        <item>@string/performance_preset_battery</item>
+        <item>@string/performance_preset_balanced</item>
+        <item>@string/performance_preset_quality</item>
+        <item>@string/performance_preset_custom</item>
+    </string-array>
+    <string-array name="networkModeNames">
+        <item>@string/network_mode_offline</item>
+        <item>@string/network_mode_lan</item>
+        <item>@string/network_mode_relay</item>
+        <item>@string/network_mode_nx2</item>
+    </string-array>
+    <string-array name="dnsPresetNames">
+        <item>@string/dns_preset_auto</item>
+        <item>@string/dns_preset_cloudflare</item>
+        <item>@string/dns_preset_google</item>
+        <item>@string/dns_preset_quad9</item>
+        <item>@string/dns_preset_adguard</item>
+        <item>@string/dns_preset_storm</item>
+        <item>@string/dns_preset_custom</item>
+    </string-array>
+    <string-array name="webMirrorModeNames">
+        <item>@string/web_mirror_auto</item>
+        <item>@string/web_mirror_github</item>
+        <item>@string/web_mirror_sgw</item>
+    </string-array>
+    <string-array name="bcnPatchingModeNames">
+        <item>@string/bcn_patching_auto</item>
+        <item>@string/bcn_patching_native_driver</item>
+        <item>@string/bcn_patching_software_decode</item>
+    </string-array>
+</resources>

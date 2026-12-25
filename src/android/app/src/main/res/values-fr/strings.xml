@@ -2405,12 +2405,7 @@ Moteur de triche Atmosphere DMNT VM : Actif (60Hz / I-Cache Sync)</string>
     <string name="nx2_frames_ahead_auto">Automatique (Recommandé)</string>
     <string name="nx2_frames_ahead_off">Désactivé (Latence minimale)</string>
     <string name="nx2_frames_ahead_on">Activé (Plus d\'images par seconde)</string>
-    <string name="game_engine_mode">Moteur d\'exécution</string>
-    <string name="game_engine_mode_description">Choisissez entre l\'émulation standard STORM SWITCH et Banana Native (nxnative) pour ce jeu.</string>
-    <string name="game_engine_standard">Émulation standard STORM SWITCH</string>
-    <string name="game_engine_banana_native">Banana Native (nxnative)</string>
-    <string name="game_engine_banana_missing_fallback">Banana Native (dev.nxnative.android) n\'est pas installé ; lancement avec l\'émulation standard.</string>
-    <string name="nxspack_shader_pack">Pack de nuanceurs portable (.nxspack)</string>
+<string name="nxspack_shader_pack">Pack de nuanceurs portable (.nxspack)</string>
     <string name="nxspack_shader_pack_description">Exportez, importez ou fusionnez les caches de nuanceurs Vulkan portables (.nxspack) entre appareils.</string>
     <string name="nxspack_export">Exporter .nxspack</string>
     <string name="nxspack_import_replace">Importer .nxspack (Remplacer)</string>
@@ -2818,4 +2813,15 @@ Moteur de triche Atmosphere DMNT VM : Actif (60Hz / I-Cache Sync)</string>
     <string name="post_proc_deband_description">Lisse les bandes de couleur visibles dans le ciel, le brouillard et les dégradés sombres.</string>
     <string name="post_proc_scanlines">Lignes de balayage</string>
     <string name="post_proc_scanlines_description">Applique de fines lignes horizontales CRT pour un rendu rétro classique.</string>
+    <string name="clock_custom">Personnalisé</string>
+    <string name="fast_gpu_custom">Personnalisé</string>
+    <string name="custom_cpu_clock_mhz">Fréquence CPU personnalisée (MHz)</string>
+    <string name="custom_cpu_clock_mhz_description">Fréquence CPU émulée personnalisée en MHz (510-2600) lorsque le mode Personnalisé est actif.</string>
+    <string name="custom_gpu_clock_mhz">Fréquence GPU personnalisée (MHz)</string>
+    <string name="custom_gpu_clock_mhz_description">Fréquence GPU émulée personnalisée en MHz (153-1600) lorsque le mode Personnalisé est actif.</string>
+    <string name="bcn_patching_mode">Gestion des textures BCn</string>
+    <string name="bcn_patching_mode_description">Contrôle la gestion des textures compressées BC1-BC7. Auto conserve le BCn natif sur PanVK et Mali v9/v10+.</string>
+    <string name="bcn_patching_auto">Automatique</string>
+    <string name="bcn_patching_native_driver">Pilote natif</string>
+    <string name="bcn_patching_software_decode">Décodage logiciel</string>
 </resources>

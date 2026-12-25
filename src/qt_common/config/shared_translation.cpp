@@ -59,6 +59,15 @@ static QString TranslateConfigText(const char* text, const char* disambiguation 
         {"Quick Load (Experimental)", "Быстрая загрузка (экспериментально)", "تحميل سريع (تجريبي)", "Schnellladen (experimentell)", "Chargement rapide (expérimental)", "快速读取 (实验性)", "クイックロード (実験的)", "Carga rápida (experimental)", "빠른 불러오기 (실험적)", "Caricamento rapido (sperimentale)", "Carregamento rápido (experimental)", "क्विक लोड (प्रायोगिक)"},
         {"CPU Clocks", "Частоты ЦП", "ترددات المعالج", "CPU-Takte", "Fréquences CPU", "CPU 时钟", "CPU クロック", "Frecuencias CPU", "CPU 클럭", "Frequenze CPU", "Frequências da CPU", "CPU क्लॉक"},
         {"GPU Clocks", "Частоты ГПУ", "ترددات معالج الرسوميات", "GPU-Takte", "Fréquences GPU", "GPU 时钟", "GPU クロック", "Frecuencias GPU", "GPU 클럭", "Frequenze GPU", "Frequências da GPU", "GPU क्लॉक"},
+        {"Custom", "Пользовательский", "مخصص", "Benutzerdefiniert", "Personnalisé", "自定义", "カスタム", "Personalizado", "사용자 지정", "Personalizzato", "Personalizado", "कस्टम"},
+        {"Custom CPU Clock (MHz):", "Пользовательская частота ЦП (МГц):", "تردد معالج مخصص (ميجاهرتز):", "Benutzerdefinierter CPU-Takt (MHz):", "Fréquence CPU personnalisée (MHz) :", "自定义 CPU 频率 (MHz):", "カスタム CPU クロック (MHz):", "Frecuencia CPU personalizada (MHz):", "사용자 지정 CPU 클럭 (MHz):", "Frequenza CPU personalizzata (MHz):", "Frequência personalizada da CPU (MHz):", "कस्टम CPU क्लॉक (MHz):"},
+        {"Sets a custom emulated CPU clock frequency in MHz (510-2600) when CPU Clocks is set to Custom.", "Задает пользовательскую частоту эмулируемого ЦП в МГц (510-2600), когда для частот ЦП выбран режим «Пользовательский».", "يضبط تردد المعالج المحاكى المخصص بالميجاهرتز (510-2600) عند ضبط ترددات المعالج على مخصص.", "Legt einen benutzerdefinierten CPU-Takt in MHz (510-2600) fest, wenn CPU-Takte auf Benutzerdefiniert steht.", "Définit une fréquence CPU émulée personnalisée en MHz (510-2600) lorsque Fréquences CPU est sur Personnalisé.", "当 CPU 时钟设为自定义时，设置自定义模拟 CPU 频率 (510-2600 MHz)。", "CPU クロックがカスタムの場合にエミュレート CPU 周波数を MHz (510-2600) で指定します。", "Establece una frecuencia de CPU emulada personalizada en MHz (510-2600) cuando Frecuencias CPU está en Personalizado.", "CPU 클럭이 사용자 지정일 때 에뮬레이션 CPU 주파수를 MHz (510-2600) 단위로 설정합니다.", "Imposta una frequenza CPU emulata personalizzata in MHz (510-2600) quando Frequenze CPU è su Personalizzato.", "Define uma frequência personalizada da CPU emulada em MHz (510-2600) quando Frequências da CPU está em Personalizado.", "जब CPU क्लॉक कस्टम पर सेट हो तो MHz (510-2600) में कस्टम CPU फ़्रीक्वेंसी सेट करता है।"},
+        {"Custom GPU Clock (MHz):", "Пользовательская частота ГПУ (МГц):", "تردد رسوميات مخصص (ميجاهرتز):", "Benutzerdefinierter GPU-Takt (MHz):", "Fréquence GPU personnalisée (MHz) :", "自定义 GPU 频率 (MHz):", "カスタム GPU クロック (MHz):", "Frecuencia GPU personalizada (MHz):", "사용자 지정 GPU 클럭 (MHz):", "Frequenza GPU personalizzata (MHz):", "Frequência personalizada da GPU (MHz):", "कस्टम GPU क्लॉक (MHz):"},
+        {"Sets a custom emulated GPU clock frequency in MHz (153-1600) when GPU Clocks is set to Custom.", "Задает пользовательскую частоту эмулируемого ГПУ в МГц (153-1600), когда для частот ГПУ выбран режим «Пользовательский».", "يضبط تردد معالج الرسوميات المحاكى المخصص بالميجاهرتز (153-1600) عند ضبط ترددات الرسوميات على مخصص.", "Legt einen benutzerdefinierten GPU-Takt in MHz (153-1600) fest, wenn GPU-Takte auf Benutzerdefiniert steht.", "Définit une fréquence GPU émulée personnalisée en MHz (153-1600) lorsque Fréquences GPU est sur Personnalisé.", "当 GPU 时钟设为自定义时，设置自定义模拟 GPU 频率 (153-1600 MHz)。", "GPU クロックがカスタムの場合にエミュレート GPU 周波数を MHz (153-1600) で指定します。", "Establece una frecuencia de GPU emulada personalizada en MHz (153-1600) cuando Frecuencias GPU está en Personalizado.", "GPU 클럭이 사용자 지정일 때 에뮬레이션 GPU 주파수를 MHz (153-1600) 단위로 설정합니다.", "Imposta una frequenza GPU emulata personalizzata in MHz (153-1600) quando Frequenze GPU è su Personalizzato.", "Define uma frequência personalizada da GPU emulada em MHz (153-1600) quando Frequências da GPU está em Personalizado.", "जब GPU क्लॉक कस्टम पर सेट हो तो MHz (153-1600) में कस्टम GPU फ़्रीक्वेंसी सेट करता है।"},
+        {"BCn Texture Handling:", "Обработка текстур BCn:", "معالجة نُسج BCn:", "BCn-Texturverarbeitung:", "Gestion des textures BCn :", "BCn 纹理处理:", "BCn テクスチャ処理:", "Gestión de texturas BCn:", "BCn 텍스처 처리:", "Gestione texture BCn:", "Tratamento de texturas BCn:", "BCn टेक्सचर हैंडलिंग:"},
+        {"Controls BC1-BC7 compressed texture handling. Auto preserves native driver BCn support on PanVK and Mali v9/v10+ drivers to avoid unnecessary patching or decoding overhead.", "Управляет обработкой сжатых текстур BC1-BC7. Авто сохраняет нативную поддержку BCn драйвера на PanVK и Mali v9/v10+, избегая лишнего патчинга и декодирования.", "يتحكم في معالجة نُسج BC1-BC7 المضغوطة. الوضع التلقائي يحافظ على دعم BCn الأصلي في تعريفات PanVK وMali.", "Steuert die Verarbeitung komprimierter BC1-BC7-Texturen. Auto behält native BCn-Unterstützung auf PanVK- und Mali-Treibern bei.", "Contrôle la gestion des textures compressées BC1-BC7. Auto conserve le support BCn natif des pilotes PanVK et Mali.", "控制 BC1-BC7 压缩纹理的处理方式。自动模式会在 PanVK 与 Mali 驱动上保留原生 BCn 支持，避免额外修补与解码开销。", "BC1-BC7 圧縮テクスチャの処理方法を設定します。自動では PanVK や Mali ドライバのネイティブ BCn サポートを維持します。", "Controla el manejo de texturas comprimidas BC1-BC7. Automático conserva el soporte BCn nativo en controladores PanVK y Mali.", "BC1-BC7 압축 텍스처 처리 방식을 제어합니다. 자동은 PanVK 및 Mali 드라이버의 네이티브 BCn 지원을 유지합니다.", "Controlla la gestione delle texture compresse BC1-BC7. Automatico mantiene il supporto BCn nativo su driver PanVK e Mali.", "Controla o tratamento de texturas compactadas BC1-BC7. Automático preserva o suporte BCn nativo nos drivers PanVK e Mali.", "BC1-BC7 संपीड़ित टेक्सचर हैंडलिंग को नियंत्रित करता है। स्वचालित मोड PanVK और Mali ड्राइवर पर मूल BCn समर्थन बनाए रखता है।"},
+        {"Native driver", "Нативный драйвер", "التعريف الأصلي", "Nativer Treiber", "Pilote natif", "原生驱动", "ネイティブドライバ", "Controlador nativo", "네이티브 드라이버", "Driver nativo", "Driver nativo", "मूल ड्राइवर"},
+        {"Software decode", "Программное декодирование", "فك التشفير البرمجي", "Software-Dekodierung", "Décodage logiciel", "软件解码", "ソフトウェアデコード", "Decodificación por software", "소프트웨어 디코딩", "Decodifica software", "Decodificação por software", "सॉफ़्टवेयर डिकोड"},
         {"Eco Thermal Mode", "Эко-термальный режим", "الوضع الحراري الاقتصادي", "Eco-Thermal-Modus", "Mode thermique éco", "环保节能模式", "エコ熱管理モード", "Modo térmico ecológico", "에코 발열 제어 모드", "Modalità termica Eco", "Modo térmico ecológico", "इको थर्मल मोड"},
         {"Low-End Turbo", "Турбо для слабых ПК", "وضع التوربو للأجهزة الضعيفة", "Low-End-Turbo", "Turbo pour machines modestes", "低端设备加速", "低スペック高速化", "Turbo para gama baja", "저사양 PC 터보", "Turbo per PC di fascia bassa", "Turbo para PCs fracos", "लो-एंड टर्बो"},
         {"Thermal Governor", "Термоконтроллер", "متحكم الحرارة", "Thermal Governor", "Régulateur thermique", "温度调节器", "温度ガバナー", "Regulador térmico", "발열 제어기", "Regolatore termico", "Controlador térmico", "थर्मल गवर्नर"},
@@ -624,6 +633,8 @@ INSERT(Settings, memory_layout_mode, tr("Memory Layout (DRAM)"),
     INSERT(Settings, cpu_clock, tr("CPU Clocks"),
            tr("Raises the clock the emulated CPU reports, which removes some FPS limiters.\n"
               "Weaker CPUs may see reduced performance, and certain games may behave improperly."));
+    INSERT(Settings, custom_cpu_clock_mhz, tr("Custom CPU Clock (MHz):"),
+           tr("Sets a custom emulated CPU clock frequency in MHz (510-2600) when CPU Clocks is set to Custom."));
 
     INSERT(Settings, use_custom_cpu_ticks, tr("Custom CPU Ticks"), tr("Overrides the number of emulated CPU ticks executed per slice for fine-tuning timing."));
     INSERT(Settings, cpu_ticks, tr("Custom CPU Ticks"),
@@ -786,6 +797,10 @@ INSERT(Settings, memory_layout_mode, tr("Memory Layout (DRAM)"),
     INSERT(Settings, gpu_clock, tr("GPU Clocks"),
            tr("Makes the game believe GPU work finishes faster than it does, so it stops lowering "
               "resolution and render distance to fit the Switch's clocks."));
+    INSERT(Settings, custom_gpu_clock_mhz, tr("Custom GPU Clock (MHz):"),
+           tr("Sets a custom emulated GPU clock frequency in MHz (153-1600) when GPU Clocks is set to Custom."));
+    INSERT(Settings, bcn_patching_mode, tr("BCn Texture Handling:"),
+           tr("Controls BC1-BC7 compressed texture handling. Auto preserves native driver BCn support on PanVK and Mali v9/v10+ drivers to avoid unnecessary patching or decoding overhead."));
     INSERT(Settings, gpu_unswizzle_enabled, tr("GPU Unswizzle"),
            tr("Accelerates BCn 3D texture decoding using GPU compute.\n"
               "Disable if experiencing crashes or graphical glitches."));
@@ -1382,6 +1397,7 @@ std::unique_ptr<ComboboxTranslationMap> ComboboxEnumeration(QObject* parent) {
                               PAIR(CpuClock, Normal, tr("Normal")),
                               PAIR(CpuClock, Boost, tr("Boost")),
                               PAIR(CpuClock, Overclock, tr("Overclock")),
+                              PAIR(CpuClock, Custom, tr("Custom")),
                           }});
     translations->insert(
         {Settings::EnumMetadata<Settings::ConfirmStop>::Index(),
@@ -1395,6 +1411,13 @@ std::unique_ptr<ComboboxTranslationMap> ComboboxEnumeration(QObject* parent) {
                               PAIR(GpuClock, Normal, tr("Normal")),
                               PAIR(GpuClock, Boost, tr("Boost")),
                               PAIR(GpuClock, Overclock, tr("Overclock")),
+                              PAIR(GpuClock, Custom, tr("Custom")),
+                          }});
+    translations->insert({Settings::EnumMetadata<Settings::BcnPatchingMode>::Index(),
+                          {
+                              PAIR(BcnPatchingMode, Auto, tr("Auto")),
+                              PAIR(BcnPatchingMode, NativeDriver, tr("Native driver")),
+                              PAIR(BcnPatchingMode, SoftwareDecode, tr("Software decode")),
                           }});
     translations->insert({Settings::EnumMetadata<Settings::GpuUnswizzleSize>::Index(),
                           {

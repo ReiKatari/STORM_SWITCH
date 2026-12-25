@@ -12,6 +12,7 @@
 #include <QComboBox>
 #include <QHBoxLayout>
 #include <QSizePolicy>
+#include <QSpinBox>
 #include "common/common_types.h"
 #include "common/settings.h"
 #include "common/settings_enums.h"
@@ -66,6 +67,7 @@ void ConfigureCpu::SetConfiguration() {
         }
     }
     UpdateGroup();
+    UpdateCustomCpuClockState();
 }
 void ConfigureCpu::Setup(const ConfigurationShared::Builder& builder) {
     auto* accuracy_layout = ui->widget_accuracy->layout();
@@ -108,7 +110,14 @@ void ConfigureCpu::Setup(const ConfigurationShared::Builder& builder) {
             });
             continue;
         }
-        auto* widget = builder.BuildWidget(setting, apply_funcs);
+        auto* widget = [&]() {
+            if (setting->Id() == Settings::values.custom_cpu_clock_mhz.Id()) {
+                return builder.BuildWidget(setting, apply_funcs,
+                                           ConfigurationShared::RequestType::SpinBox, false, 1.0f,
+                                           nullptr, tr(" MHz"));
+            }
+            return builder.BuildWidget(setting, apply_funcs);
+        }();
 
         if (widget == nullptr) {
             continue;
@@ -132,7 +141,21 @@ void ConfigureCpu::Setup(const ConfigurationShared::Builder& builder) {
                    setting->Id() == Settings::values.cpu_affinity_pinning.Id() ||
                    setting->Id() == Settings::values.use_storm_tier2_compiler.Id() ||
                    setting->Id() == Settings::values.cpu_clock.Id() ||
+                   setting->Id() == Settings::values.custom_cpu_clock_mhz.Id() ||
                    setting->Id() == Settings::values.nx2_cpu_topology.Id()) {
+            if (setting->Id() == Settings::values.cpu_clock.Id()) {
+                cpu_clock_combobox = widget->combobox;
+                if (cpu_clock_combobox) {
+                    connect(cpu_clock_combobox, QOverload<int>::of(&QComboBox::currentIndexChanged),
+                            this, [this](int) { UpdateCustomCpuClockState(); });
+                }
+            } else if (setting->Id() == Settings::values.custom_cpu_clock_mhz.Id()) {
+                custom_cpu_clock_widget = widget;
+                custom_cpu_clock_spinbox = widget->spinbox;
+                if (custom_cpu_clock_spinbox) {
+                    custom_cpu_clock_spinbox->setRange(510, 2600);
+                }
+            }
             if (widget->IsInputOrSelectionControl()) {
                 general_inputs.push_back(widget);
             } else {
@@ -165,6 +188,24 @@ void ConfigureCpu::Setup(const ConfigurationShared::Builder& builder) {
     }
 
     UpdateGroup();
+    UpdateCustomCpuClockState();
+}
+
+void ConfigureCpu::UpdateCustomCpuClockState() {
+    bool is_custom = Settings::values.cpu_clock.GetValue() == Settings::CpuClock::Custom;
+    if (cpu_clock_combobox && cpu_clock_combobox->currentIndex() >= 0) {
+        const QVariant item_data = cpu_clock_combobox->currentData();
+        const u32 val = item_data.isValid()
+                            ? item_data.toUInt()
+                            : static_cast<u32>(cpu_clock_combobox->currentIndex());
+        is_custom = (static_cast<Settings::CpuClock>(val) == Settings::CpuClock::Custom);
+    }
+    if (custom_cpu_clock_widget) {
+        custom_cpu_clock_widget->setEnabled(is_custom);
+    }
+    if (custom_cpu_clock_spinbox) {
+        custom_cpu_clock_spinbox->setEnabled(is_custom);
+    }
 }
 
 void ConfigureCpu::UpdateGroup() {

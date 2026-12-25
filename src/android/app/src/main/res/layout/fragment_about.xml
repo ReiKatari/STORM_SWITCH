@@ -365,7 +365,7 @@
     android:breakStrategy="simple"
     android:hyphenationFrequency="none"
     android:maxLines="1"
-    android:ellipsize="none"/>
+    android:ellipsize="end"/>
 
                 <com.google.android.material.button.MaterialButton
                     style="@style/StormButton.Faceted.Secondary"
@@ -383,7 +383,7 @@
     android:breakStrategy="simple"
     android:hyphenationFrequency="none"
     android:maxLines="1"
-    android:ellipsize="none"/>
+    android:ellipsize="end"/>
 
                 <com.google.android.material.button.MaterialButton
                     style="@style/StormButton.Faceted.Secondary"
@@ -401,7 +401,7 @@
     android:breakStrategy="simple"
     android:hyphenationFrequency="none"
     android:maxLines="1"
-    android:ellipsize="none"/>
+    android:ellipsize="end"/>
 
                 <com.google.android.material.button.MaterialButton
                     style="@style/StormButton.Faceted.Secondary"
@@ -419,7 +419,7 @@
     android:breakStrategy="simple"
     android:hyphenationFrequency="none"
     android:maxLines="1"
-    android:ellipsize="none"/>
+    android:ellipsize="end"/>
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/button_github"
@@ -437,7 +437,7 @@
     android:breakStrategy="simple"
     android:hyphenationFrequency="none"
     android:maxLines="1"
-    android:ellipsize="none"/>
+    android:ellipsize="end"/>
 
             </LinearLayout>
 

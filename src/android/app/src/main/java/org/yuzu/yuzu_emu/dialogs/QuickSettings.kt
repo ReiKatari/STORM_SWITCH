@@ -314,9 +314,7 @@ class QuickSettings(val emulationFragment: EmulationFragment) {
     ): View {
         applySafeWindowInsets(container)
         val ctx = emulationFragment.requireContext()
-        val isLandscape = emulationFragment.resources.configuration.orientation ==
-            Configuration.ORIENTATION_LANDSCAPE
-        val columns = if (isLandscape) 3 else 2
+        val columns = 2
 
         val grid = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
@@ -324,7 +322,7 @@ class QuickSettings(val emulationFragment: EmulationFragment) {
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
             ).apply {
-                setMargins(dp(12f), dp(2f), dp(12f), dp(4f))
+                setMargins(dp(10f), dp(2f), dp(10f), dp(4f))
             }
         }
 
@@ -336,7 +334,7 @@ class QuickSettings(val emulationFragment: EmulationFragment) {
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT
                 ).apply {
-                    if (rowIdx > 0) topMargin = dp(6f)
+                    if (rowIdx > 0) topMargin = dp(5f)
                 }
             }
 
@@ -346,8 +344,8 @@ class QuickSettings(val emulationFragment: EmulationFragment) {
                     id = View.generateViewId()
                     orientation = LinearLayout.HORIZONTAL
                     gravity = Gravity.CENTER_VERTICAL
-                    minimumHeight = dp(44f)
-                    setPadding(dp(10f), dp(8f), dp(10f), dp(8f))
+                    minimumHeight = dp(40f)
+                    setPadding(dp(8f), dp(6f), dp(8f), dp(6f))
                     setBackgroundResource(R.drawable.qs_chip_bg)
                     isClickable = true
                     isFocusable = true

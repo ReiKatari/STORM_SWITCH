@@ -54,7 +54,7 @@
     android:breakStrategy="simple"
     android:hyphenationFrequency="none"
     android:maxLines="1"
-    android:ellipsize="none"/>
+    android:ellipsize="end"/>
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/button_shortcut"
@@ -79,7 +79,7 @@
     android:breakStrategy="simple"
     android:hyphenationFrequency="none"
     android:maxLines="1"
-    android:ellipsize="none"/>
+    android:ellipsize="end"/>
 
             </androidx.constraintlayout.widget.ConstraintLayout>
 

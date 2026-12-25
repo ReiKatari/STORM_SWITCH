@@ -1023,6 +1023,9 @@ void FoldImageSampleImplicitLod(IR::Block& block, IR::Inst& inst) {
     if (orig_opcode == IR::Opcode::ImageSampleImplicitLod) {
         new_inst->ReplaceOpcode(IR::Opcode::ImageGradient);
     }
+    if (inst.HasAssociatedPseudoOperation()) {
+        return;
+    }
     inst.ReplaceUsesWith(new_gradient_instruction);
 }
 

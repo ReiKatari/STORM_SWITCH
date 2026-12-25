@@ -632,7 +632,9 @@ void Scheduler::EndRenderPass()
         state.has_xfb = false;
 
         const bool skip_discarded_msaa_barrier =
-            renderpass_discards_msaa_color && (!device.IsMali() || device.IsMalisx2());
+            renderpass_discards_msaa_color &&
+            (!device.IsMali() || device.IsMalisx2() ||
+             device.GetDriverID() == VK_DRIVER_ID_MESA_PANVK);
         Record([num_images = num_renderpass_images,
                        discards_msaa_color = skip_discarded_msaa_barrier,
                        images = renderpass_images,

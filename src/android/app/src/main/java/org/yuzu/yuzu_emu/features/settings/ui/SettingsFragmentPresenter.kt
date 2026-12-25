@@ -360,7 +360,9 @@ class SettingsFragmentPresenter(
 
             add(HeaderSetting(R.string.clocks))
             add(IntSetting.FAST_CPU_TIME.key)
+            add(ShortSetting.CUSTOM_CPU_CLOCK_MHZ.key)
             add(IntSetting.FAST_GPU_TIME.key)
+            add(ShortSetting.CUSTOM_GPU_CLOCK_MHZ.key)
             add(BooleanSetting.CORE_SYNC_CORE_SPEED.key)
             add(BooleanSetting.ENABLE_CHEATS_BY_DEFAULT.key)
 
@@ -396,9 +398,8 @@ class SettingsFragmentPresenter(
             add(IntSetting.RENDERER_FRAME_SKIP.key)
             add(IntSetting.RENDERER_VSYNC.key)
             add(IntSetting.RENDERER_SCALING_FILTER.key)
-            if (isSharpnessScalingFilterSelected()) {
-                add(IntSetting.FSR_SHARPENING_SLIDER.key)
-            }
+            // Issue #120: Independent sharpening applies to all window adapting filters.
+            add(IntSetting.FSR_SHARPENING_SLIDER.key)
             if (isFsrScalingFilterSelected()) {
                 add(IntSetting.RENDERER_FSR2_QUALITY_MODE.key)
             }
@@ -458,6 +459,7 @@ class SettingsFragmentPresenter(
             }
             add(IntSetting.RENDERER_ASTC_DECODE_METHOD.key)
             add(IntSetting.ASTC_RECOMPRESSION.key)
+            add(IntSetting.BCN_PATCHING_MODE.key)
 
             add(BooleanSetting.SYNC_MEMORY_OPERATIONS.key)
             add(BooleanSetting.RENDERER_USE_DISK_SHADER_CACHE.key)

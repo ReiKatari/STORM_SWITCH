@@ -1709,7 +1709,8 @@ std::string GameFixDatabase::NormalizeGpuVendor(u32 vendor_id, const std::string
     if (vendor_id == 0x144D || s.find("samsung") != std::string::npos) {
         return "xclipse";
     }
-    if (s.find("mali") != std::string::npos || s.find("immortalis") != std::string::npos ||
+    if (s == "arm" || s.rfind("arm ", 0) == 0 || s.find("arm ltd") != std::string::npos ||
+        s.find("mali") != std::string::npos || s.find("immortalis") != std::string::npos ||
         s.find("panfrost") != std::string::npos || s.find("panvk") != std::string::npos ||
         s.find("valhall") != std::string::npos || s.find("bifrost") != std::string::npos) {
         return "mali";

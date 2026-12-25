@@ -24,6 +24,7 @@ enum class IntSetting(override val key: String) : AbstractIntSetting {
     RENDERER_NVDEC_EMULATION("nvdec_emulation"),
     RENDERER_ASTC_DECODE_METHOD("accelerate_astc"),
     ASTC_RECOMPRESSION("astc_recompression"),
+    BCN_PATCHING_MODE("bcn_patching_mode"),
     RENDERER_ACCURACY("gpu_accuracy"),
     PERFORMANCE_PRESET("performance_preset") {
         override fun getInt(needsGlobal: Boolean): Int {

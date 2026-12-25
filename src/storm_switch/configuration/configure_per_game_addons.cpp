@@ -540,15 +540,19 @@ void ConfigurePerGameAddons::LoadConfiguration() {
         QString version_display = QString::fromStdString(patch.version);
 
         if (patch.type == FileSys::PatchType::Update || patch.name == "Update") {
-            if (update_added) {
-                continue;
-            }
-
             name = tr("Обновление");
 
-            if (!game_version_str.isEmpty() && game_version_str != QStringLiteral("1.0.0") && game_version_str != QStringLiteral("0")) {
+            // Issue #121: Preserve each external update row's own version when multiple update
+            // NSP/NSZ files exist instead of overwriting every row with game_version_str.
+            const bool is_ext_multi = patch.source == FileSys::PatchSource::External &&
+                                      !version_display.isEmpty() &&
+                                      version_display != QStringLiteral("0") &&
+                                      version_display != QStringLiteral("PACKED");
+            if (!is_ext_multi && !game_version_str.isEmpty() &&
+                game_version_str != QStringLiteral("1.0.0") &&
+                game_version_str != QStringLiteral("0")) {
                 version_display = game_version_str;
-            } else if (file != nullptr) {
+            } else if (!is_ext_multi && file != nullptr) {
                 static const QRegularExpression fn_pair_ver_regex{QStringLiteral(R"(\(([0-9]+\.[0-9]+(?:\.[0-9]+)*)\s*-\s*([0-9]+))")};
                 const auto fm = fn_pair_ver_regex.match(QString::fromStdString(file->GetName()));
                 if (fm.hasMatch() && !fm.captured(1).isEmpty()) {
@@ -626,7 +630,9 @@ void ConfigurePerGameAddons::LoadConfiguration() {
                 std::find(disabled.begin(), disabled.end(), key) != disabled.end();
         }
 
-        bool should_enable = !patch_disabled;
+        bool should_enable = (patch.type == FileSys::PatchType::Update)
+                                 ? (patch.enabled && !patch_disabled)
+                                 : !patch_disabled;
         first_item->setCheckState(should_enable ? Qt::Checked : Qt::Unchecked);
 
         if (patch.type == FileSys::PatchType::Update) {

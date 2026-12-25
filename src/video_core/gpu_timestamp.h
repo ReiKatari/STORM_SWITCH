@@ -1,18 +1,26 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include <algorithm>
+
 #include "common/common_types.h"
+#include "common/settings.h"
 #include "common/settings_enums.h"
 
 namespace Tegra {
 
-/// How much faster Boost and Overclock make Switch 2 GPU work look.
-[[nodiscard]] constexpr u64 AmpereClockDivisor(Settings::GpuClock clock) noexcept {
+/// How much faster Boost, Overclock, and Custom make Switch 2 GPU work look.
+[[nodiscard]] inline u64 AmpereClockDivisor(Settings::GpuClock clock) noexcept {
     switch (clock) {
     case Settings::GpuClock::Boost:
         return 4;
     case Settings::GpuClock::Overclock:
         return 16;
+    case Settings::GpuClock::Custom: {
+        const u32 mhz =
+            std::clamp<u32>(Settings::values.custom_gpu_clock_mhz.GetValue(), 153U, 1600U);
+        return (std::max)(1U, (mhz * 4U) / 384U);
+    }
     default:
         return 1;
     }
@@ -67,6 +75,12 @@ template <typename Timing>
         return ticks / 256;
     case Settings::GpuClock::Overclock:
         return ticks / 512;
+    case Settings::GpuClock::Custom: {
+        const u32 mhz =
+            std::clamp<u32>(Settings::values.custom_gpu_clock_mhz.GetValue(), 153U, 1600U);
+        const u64 div = (std::max<u64>)(1ULL, (static_cast<u64>(mhz) * 256ULL) / 768ULL);
+        return ticks / div;
+    }
     default:
         return ticks;
     }

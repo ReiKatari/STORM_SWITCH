@@ -177,10 +177,7 @@ internal class EmulationMenuController(
             R.drawable.ic_filter
         ) {
             val filterVal = IntSetting.RENDERER_SCALING_FILTER.getInt(needsGlobal = false)
-            if (filterVal in setOf(6, 17, 18)) {
-                IntSetting.FSR_SHARPENING_SLIDER.setInt(85)
-            }
-            fsrSliderView?.visibility = if (isSharpnessScalingFilterSelected()) View.VISIBLE else View.GONE
+            fsrSliderView?.visibility = View.VISIBLE
             fsr2QualityView?.visibility = if (filterVal in setOf(6, 17, 18)) View.VISIBLE else View.GONE
             try {
                 NativeLibrary.applySettings()
@@ -197,7 +194,7 @@ internal class EmulationMenuController(
             maxValue = 100,
             units = "%"
         )
-        fsrSliderView.visibility = if (isSharpnessFilterSelected) View.VISIBLE else View.GONE
+        fsrSliderView.visibility = View.VISIBLE
 
         fsr2QualityView = quickSettings.addIntSetting(
             R.string.fsr2_quality_mode,
@@ -775,19 +772,29 @@ internal class EmulationMenuController(
         b.drawerLayout.closeDrawer(b.inGameMenu)
         addQuickSettings()
         val sheet = b.quickSettingsSheet
+        val isLandscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+        val dm = resources.displayMetrics
+        val behavior = BottomSheetBehavior.from(sheet)
         val lp = sheet.layoutParams
         if (lp is androidx.coordinatorlayout.widget.CoordinatorLayout.LayoutParams) {
-            val isLandscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-            val dm = resources.displayMetrics
-            lp.width = if (isLandscape) {
-                minOf((dm.widthPixels * 0.78f).toInt(), (720 * dm.density).toInt())
+            if (isLandscape) {
+                lp.width = minOf((dm.widthPixels * 0.36f).toInt(), (360 * dm.density).toInt())
+                lp.height = ViewGroup.LayoutParams.MATCH_PARENT
+                lp.gravity = android.view.Gravity.END or android.view.Gravity.TOP
+                sheet.alpha = 0.94f
+                behavior.peekHeight = dm.heightPixels
+                behavior.skipCollapsed = true
             } else {
-                ViewGroup.LayoutParams.MATCH_PARENT
+                lp.width = ViewGroup.LayoutParams.MATCH_PARENT
+                lp.height = ViewGroup.LayoutParams.WRAP_CONTENT
+                lp.gravity = android.view.Gravity.BOTTOM or android.view.Gravity.CENTER_HORIZONTAL
+                sheet.alpha = 0.97f
+                behavior.peekHeight = (dm.heightPixels * 0.62f).toInt()
+                behavior.skipCollapsed = false
+                behavior.maxHeight = (dm.heightPixels * 0.68f).toInt()
             }
-            lp.gravity = android.view.Gravity.BOTTOM or android.view.Gravity.CENTER_HORIZONTAL
             sheet.layoutParams = lp
         }
-        val behavior = BottomSheetBehavior.from(sheet)
         behavior.state = BottomSheetBehavior.STATE_EXPANDED
         sheet.post {
             sheet.findViewById<View>(R.id.quick_settings_close_btn)?.requestFocus()

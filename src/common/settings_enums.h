@@ -153,7 +153,7 @@ ENUM(DmaAccuracy, Default, Normal, Unsafe, Safe);
 ENUM(GpuFenceBehavior, Default, Immediate, Balanced, Accurate, Strict);
 ENUM(CpuBackend, Dynarmic, Nce);
 ENUM(CpuAccuracy, Auto, Accurate, Unsafe, Paranoid, Debugging);
-ENUM(CpuClock, Normal, Boost, Overclock)
+ENUM(CpuClock, Normal, Boost, Overclock, Custom)
 ENUM(MemoryLayout, Memory_4Gb, Memory_6Gb, Memory_8Gb, Memory_10Gb, Memory_12Gb);
 ENUM(ConfirmStop, Ask_Always, Ask_Based_On_Game, Ask_Never);
 ENUM(FullscreenMode, Borderless, Exclusive);
@@ -176,7 +176,8 @@ ENUM(AspectRatio, R16_9, R4_3, R21_9, R16_10, Stretch, R32_9, R1_1, R3_2, R5_4, 
 ENUM(ConsoleMode, Handheld, Docked);
 ENUM(AppletMode, HLE, LLE);
 ENUM(SpirvOptimizeMode, Never, OnLoad, Always);
-ENUM(GpuClock, Normal, Boost, Overclock)
+ENUM(GpuClock, Normal, Boost, Overclock, Custom)
+ENUM(BcnPatchingMode, Auto, NativeDriver, SoftwareDecode)
 ENUM(GpuUnswizzleSize, VerySmall, Small, Normal, Large, VeryLarge)
 ENUM(GpuUnswizzle, VeryLow, Low, Normal, Medium, High)
 ENUM(GpuUnswizzleChunk, VeryLow, Low, Normal, Medium, High)

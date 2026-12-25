@@ -8,6 +8,7 @@
 #include "common/common_types.h"
 #include "common/settings.h"
 #include "video_core/host_shaders/full_screen_triangle_vert_spv.h"
+#include "common/settings.h"
 #include "video_core/host_shaders/vulkan_post_process_stack_frag_spv.h"
 #include "video_core/renderer_vulkan/present/post_process_pass.h"
 #include "video_core/renderer_vulkan/present/util.h"
@@ -169,7 +170,35 @@ static_assert(sizeof(PostProcessPushConstants) <= 128,
 
 PostProcessPass::~PostProcessPass() = default;
 
+namespace {
+
+// Issue #120: Returns 0..1 independent CAS sharpening for scaling filters that do not run
+// native FSR/FSR3/SGSR sharpening inside Layer (preventing double-sharpening).
+[[nodiscard]] f32 EffectiveIndependentSharpness() noexcept {
+    const auto& v = Settings::values;
+    const auto filter = v.scaling_filter.GetValue();
+    if (filter == Settings::ScalingFilter::Fsr ||
+        filter == Settings::ScalingFilter::Fsr3 ||
+        filter == Settings::ScalingFilter::Fsr31 ||
+        filter == Settings::ScalingFilter::Sgsr ||
+        filter == Settings::ScalingFilter::SgsrEdge) {
+        return 0.0f;
+    }
+    const int raw = v.fsr_sharpening_slider.GetValue();
+#ifdef ANDROID
+    return std::clamp(static_cast<f32>(raw) / 100.0f, 0.0f, 1.0f);
+#else
+    // Desktop ReverseSlider maps UI 0% -> 200, UI 100% -> 0.
+    return std::clamp(static_cast<f32>(200 - std::clamp(raw, 0, 200)) / 200.0f, 0.0f, 1.0f);
+#endif
+}
+
+} // namespace
+
 bool PostProcessPass::IsActive() noexcept {
+    if (EffectiveIndependentSharpness() > 0.001f) {
+        return true;
+    }
     const auto& v = Settings::values;
     if (!v.post_proc_enabled.GetValue()) {
         return false;
@@ -338,27 +367,34 @@ void PostProcessPass::Apply(const Device&, Scheduler& scheduler, size_t image_in
     }
 
     const auto& v = Settings::values;
-    const f32 gamma_val = std::clamp(static_cast<f32>(v.post_proc_gamma.GetValue()) / 100.0f, 0.5f, 2.0f);
+    const bool pp_on = v.post_proc_enabled.GetValue();
+    const f32 indep_sharp = EffectiveIndependentSharpness();
+    const f32 pp_sharp = pp_on
+                             ? std::clamp(static_cast<f32>(v.post_proc_sharpening.GetValue()) / 100.0f, 0.0f, 1.0f)
+                             : 0.0f;
+    const f32 gamma_val =
+        pp_on ? std::clamp(static_cast<f32>(v.post_proc_gamma.GetValue()) / 100.0f, 0.5f, 2.0f)
+              : 1.0f;
     const PostProcessPushConstants push{
         .tex_scale = {1.0f, 1.0f},
         .tex_offset = {0.0f, 0.0f},
         .params0 = {
-            std::clamp(static_cast<f32>(v.post_proc_sharpening.GetValue()) / 100.0f, 0.0f, 1.0f),
-            std::clamp(static_cast<f32>(v.post_proc_vibrance.GetValue()) / 100.0f, -0.5f, 1.0f),
-            std::clamp(static_cast<f32>(v.post_proc_saturation.GetValue()) / 100.0f, 0.0f, 2.0f),
-            std::clamp(static_cast<f32>(v.post_proc_contrast.GetValue()) / 100.0f, 0.5f, 1.5f),
+            (std::max)(pp_sharp, indep_sharp),
+            pp_on ? std::clamp(static_cast<f32>(v.post_proc_vibrance.GetValue()) / 100.0f, -0.5f, 1.0f) : 0.0f,
+            pp_on ? std::clamp(static_cast<f32>(v.post_proc_saturation.GetValue()) / 100.0f, 0.0f, 2.0f) : 1.0f,
+            pp_on ? std::clamp(static_cast<f32>(v.post_proc_contrast.GetValue()) / 100.0f, 0.5f, 1.5f) : 1.0f,
         },
         .params1 = {
-            std::clamp(static_cast<f32>(v.post_proc_brightness.GetValue()) / 100.0f, -0.5f, 0.5f),
+            pp_on ? std::clamp(static_cast<f32>(v.post_proc_brightness.GetValue()) / 100.0f, -0.5f, 0.5f) : 0.0f,
             1.0f / gamma_val,
-            std::clamp(static_cast<f32>(v.post_proc_bloom.GetValue()) / 100.0f, 0.0f, 1.0f),
-            std::clamp(static_cast<f32>(v.post_proc_hdr_tonemap.GetValue()) / 100.0f, 0.0f, 1.0f),
+            pp_on ? std::clamp(static_cast<f32>(v.post_proc_bloom.GetValue()) / 100.0f, 0.0f, 1.0f) : 0.0f,
+            pp_on ? std::clamp(static_cast<f32>(v.post_proc_hdr_tonemap.GetValue()) / 100.0f, 0.0f, 1.0f) : 0.0f,
         },
         .params2 = {
-            std::clamp(static_cast<f32>(v.post_proc_temperature.GetValue()) / 100.0f, -0.5f, 0.5f),
-            std::clamp(static_cast<f32>(v.post_proc_vignette.GetValue()) / 100.0f, 0.0f, 1.0f),
-            std::clamp(static_cast<f32>(v.post_proc_deband.GetValue()) / 100.0f, 0.0f, 1.0f),
-            std::clamp(static_cast<f32>(v.post_proc_scanlines.GetValue()) / 100.0f, 0.0f, 1.0f),
+            pp_on ? std::clamp(static_cast<f32>(v.post_proc_temperature.GetValue()) / 100.0f, -0.5f, 0.5f) : 0.0f,
+            pp_on ? std::clamp(static_cast<f32>(v.post_proc_vignette.GetValue()) / 100.0f, 0.0f, 1.0f) : 0.0f,
+            pp_on ? std::clamp(static_cast<f32>(v.post_proc_deband.GetValue()) / 100.0f, 0.0f, 1.0f) : 0.0f,
+            pp_on ? std::clamp(static_cast<f32>(v.post_proc_scanlines.GetValue()) / 100.0f, 0.0f, 1.0f) : 0.0f,
         },
         .params3 = {
             1.0f / static_cast<f32>((std::max)(1U, slot.width)),

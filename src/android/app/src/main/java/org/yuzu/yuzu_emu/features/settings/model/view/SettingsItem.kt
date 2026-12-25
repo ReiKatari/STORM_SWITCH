@@ -1055,6 +1055,25 @@ abstract class SettingsItem(
                 )
             )
             put(
+                SliderSetting(
+                    ShortSetting.CUSTOM_GPU_CLOCK_MHZ,
+                    titleId = R.string.custom_gpu_clock_mhz,
+                    descriptionId = R.string.custom_gpu_clock_mhz_description,
+                    min = 153,
+                    max = 1600,
+                    units = " MHz"
+                )
+            )
+            put(
+                SingleChoiceSetting(
+                    IntSetting.BCN_PATCHING_MODE,
+                    titleId = R.string.bcn_patching_mode,
+                    descriptionId = R.string.bcn_patching_mode_description,
+                    choicesId = R.array.bcnPatchingModeNames,
+                    valuesId = R.array.bcnPatchingModeValues
+                )
+            )
+            put(
                 SingleChoiceSetting(
                     IntSetting.GPU_UNSWIZZLE_TEXTURE_SIZE,
                     titleId = R.string.gpu_unswizzle_texture_size,
@@ -1100,6 +1119,16 @@ abstract class SettingsItem(
                     descriptionId = R.string.fast_cpu_time_description,
                     choicesId = R.array.clockNames,
                     valuesId = R.array.clockValues
+                )
+            )
+            put(
+                SliderSetting(
+                    ShortSetting.CUSTOM_CPU_CLOCK_MHZ,
+                    titleId = R.string.custom_cpu_clock_mhz,
+                    descriptionId = R.string.custom_cpu_clock_mhz_description,
+                    min = 510,
+                    max = 2600,
+                    units = " MHz"
                 )
             )
             put(

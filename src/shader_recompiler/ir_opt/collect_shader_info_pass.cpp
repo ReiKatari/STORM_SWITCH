@@ -18,6 +18,9 @@ void AddConstantBufferDescriptor(Info& info, u32 index, u32 count) {
     if (count != 1) {
         throw NotImplementedException("Constant buffer descriptor indexing");
     }
+    if (index >= Info::MAX_CBUFS) {
+        return;
+    }
     if ((info.constant_buffer_mask & (1U << index)) != 0) {
         return;
     }
@@ -458,7 +461,9 @@ void VisitUsages(Info& info, IR::Inst& inst) {
         info.stores_indexed_attributes = true;
         break;
     case IR::Opcode::SetFragColor:
-        info.stores_frag_color[inst.Arg(0).U32()] = true;
+        if (const u32 rt_index = inst.Arg(0).U32(); rt_index < info.stores_frag_color.size()) {
+            info.stores_frag_color[rt_index] = true;
+        }
         break;
     case IR::Opcode::SetSampleMask:
         info.stores_sample_mask = true;
@@ -512,9 +517,13 @@ void VisitUsages(Info& info, IR::Inst& inst) {
         const IR::Value index{inst.Arg(0)};
         const IR::Value offset{inst.Arg(1)};
         if (index.IsImmediate()) {
-            AddConstantBufferDescriptor(info, index.U32(), 1);
+            const u32 cbuf_idx = index.U32();
+            if (cbuf_idx >= Info::MAX_CBUFS) {
+                break;
+            }
+            AddConstantBufferDescriptor(info, cbuf_idx, 1);
             u32 element_size = GetElementSize(info.used_constant_buffer_types, inst.GetOpcode());
-            u32& size{info.constant_buffer_used_sizes[index.U32()]};
+            u32& size{info.constant_buffer_used_sizes[cbuf_idx]};
             if (offset.IsImmediate()) {
                 size = Common::AlignUp((std::max)(size, offset.U32() + element_size), 16u);
             } else {

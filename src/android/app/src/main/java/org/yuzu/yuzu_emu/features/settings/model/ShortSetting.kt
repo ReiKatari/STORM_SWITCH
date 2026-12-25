@@ -13,6 +13,8 @@ enum class ShortSetting(override val key: String) : AbstractShortSetting {
     RENDERER_TURBO_SPEED_LIMIT("turbo_speed_limit"),
     RENDERER_SLOW_SPEED_LIMIT("slow_speed_limit"),
     CUSTOM_FPS_LIMIT("custom_fps_limit"),
+    CUSTOM_CPU_CLOCK_MHZ("custom_cpu_clock_mhz"),
+    CUSTOM_GPU_CLOCK_MHZ("custom_gpu_clock_mhz"),
     DEBUG_KNOBS("debug_knobs")
     ;
 

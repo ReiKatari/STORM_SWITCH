@@ -149,7 +149,7 @@ object GameFixDatabase {
             v.contains("amd") || v.contains("radeon") -> "amd"
             v.contains("intel") || v.contains("arc") -> "intel"
             v.contains("adreno") || v.contains("qualcomm") || v.contains("freedreno") || v.contains("turnip") -> "adreno"
-            v.contains("mali") || v.contains("immortalis") || v.contains("panfrost") || v.contains("panvk") -> "mali"
+            v == "arm" || v.startsWith("arm ") || v.contains("arm ltd") || v.contains("mali") || v.contains("immortalis") || v.contains("panfrost") || v.contains("panvk") -> "mali"
             v.contains("xclipse") || v.contains("samsung") -> "xclipse"
             else -> "other"
         }

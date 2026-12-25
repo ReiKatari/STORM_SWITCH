@@ -17,6 +17,8 @@ RC_MINOR_RE = re.compile(r"(#define\s+STORM_RC_VERSION_MINOR\s+)(\d+)")
 RC_PATCH_RE = re.compile(r"(#define\s+STORM_RC_VERSION_PATCH\s+)(\d+)")
 RC_STR_RE = re.compile(r'(#define\s+STORM_SWITCH_VERSION_LITERAL\s+")([^"]+)(")')
 CSPROJ_FALLBACK_RE = re.compile(r"(<StormVersion Condition=\"'\$\(StormVersion\)' == ''\">)([^<]+)(</StormVersion>)")
+MANIFEST_VERSION_RE = re.compile(r'(<assemblyIdentity\s+version=")([^"]+)("\s+name="STORM\.SWITCH\.Setup"\s*/>)')
+ISS_VERSION_RE = re.compile(r'(#define\s+MyAppVersion\s+")([^"]+)(")')
 STALE_VERSION_RE = re.compile(r'"(?:15\.2\.0|16\.3\.1|18\.4\.1)"')
 
 
@@ -118,6 +120,24 @@ def sync_derived_files(repo_root: pathlib.Path, version: str) -> list[str]:
         new_txt = CSPROJ_FALLBACK_RE.sub(rf"\g<1>{version}\g<3>", txt, count=1)
         _write_if_changed(csproj, new_txt)
 
+    # 6. installer/app.manifest assemblyIdentity version
+    manifest = repo_root.parent / "installer" / "app.manifest"
+    if manifest.is_file():
+        txt = manifest.read_text(encoding="utf-8")
+        new_txt = MANIFEST_VERSION_RE.sub(rf"\g<1>{version}.0\g<3>", txt, count=1)
+        _write_if_changed(manifest, new_txt)
+
+    # 7. Legacy Inno Setup scripts (.iss)
+    for iss_rel in (
+        ("installer", "STORM_SWITCH.iss"),
+        ("dist", "installer", "storm_switch_setup.iss"),
+    ):
+        iss_path = repo_root.joinpath(*iss_rel)
+        if iss_path.is_file():
+            txt = iss_path.read_text(encoding="utf-8")
+            new_txt = ISS_VERSION_RE.sub(rf"\g<1>{version}\g<3>", txt, count=1)
+            _write_if_changed(iss_path, new_txt)
+
     return updated
 
 
@@ -214,12 +234,28 @@ def verify_version_parity(
         if STALE_VERSION_RE.search(code_part):
             errors.append(f"main_window.cpp:{lineno} contains stale hardcoded version literal")
 
-    # 6. Installer reads GIT-TAG dynamically
+    # 6. Installer reads GIT-TAG dynamically + manifest & legacy .iss scripts match GIT-TAG
     csproj = repo_root.parent / "installer" / "StormInstaller.csproj"
     if csproj.is_file():
         cs_txt = csproj.read_text(encoding="utf-8")
         if "Build\\GIT-TAG" not in cs_txt or "$(StormVersion)" not in cs_txt:
             errors.append("StormInstaller.csproj does not read StormVersion from Build\\GIT-TAG")
+
+    manifest = repo_root.parent / "installer" / "app.manifest"
+    if manifest.is_file():
+        m_man = MANIFEST_VERSION_RE.search(manifest.read_text(encoding="utf-8"))
+        if not m_man or m_man.group(2) != f"{version}.0":
+            errors.append(f"installer/app.manifest ({m_man.group(2) if m_man else 'missing'}) != {version}.0")
+
+    for iss_rel in (
+        ("installer", "STORM_SWITCH.iss"),
+        ("dist", "installer", "storm_switch_setup.iss"),
+    ):
+        iss_path = repo_root.joinpath(*iss_rel)
+        if iss_path.is_file():
+            m_iss = ISS_VERSION_RE.search(iss_path.read_text(encoding="utf-8"))
+            if not m_iss or m_iss.group(2) != version:
+                errors.append(f"{'/'.join(iss_rel)} ({m_iss.group(2) if m_iss else 'missing'}) != GIT-TAG ({version})")
 
     # 7. --require-version-bump gate (Global Rule 15 / E241)
     if require_bump:

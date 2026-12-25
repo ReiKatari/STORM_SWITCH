@@ -117,7 +117,8 @@ public:
                            TextureCache& texture_cache, VideoCore::ShaderNotify& shader_notify_);
     ~PipelineCache();
 
-    [[nodiscard]] GraphicsPipeline* CurrentGraphicsPipeline(bool is_indexed = false);
+    [[nodiscard]] GraphicsPipeline* CurrentGraphicsPipeline(bool is_indexed = false,
+                                                            bool skip_unbuilt = false);
 
     [[nodiscard]] ComputePipeline* CurrentComputePipeline(u64& native_key);
 
@@ -146,10 +147,11 @@ public:
 
 private:
     [[nodiscard]] bool WaitGraphicsPipelineBuilt(GraphicsPipeline* pipeline) const noexcept;
-    [[nodiscard]] GraphicsPipeline* CurrentGraphicsPipelineSlowPath(bool is_indexed = false);
+    [[nodiscard]] GraphicsPipeline* CurrentGraphicsPipelineSlowPath(bool is_indexed = false,
+                                                                    bool skip_unbuilt = false);
 
-    [[nodiscard]] GraphicsPipeline* BuiltPipeline(GraphicsPipeline* pipeline,
-                                                  u32 draw_size) const noexcept;
+    [[nodiscard]] GraphicsPipeline* BuiltPipeline(GraphicsPipeline* pipeline, u32 draw_size,
+                                                  bool skip_unbuilt = false) const noexcept;
 
     std::unique_ptr<GraphicsPipeline> CreateGraphicsPipeline(bool* shader_failed = nullptr);
 

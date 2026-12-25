@@ -22,6 +22,8 @@ void MainWindow::StormSessionBackup::Capture() {
     use_reactive_flushing = capture_switchable(Settings::values.use_reactive_flushing);
     sync_memory_operations = capture_switchable(Settings::values.sync_memory_operations);
     gpu_clock = capture_switchable(Settings::values.gpu_clock);
+    custom_gpu_clock_mhz = capture_switchable(Settings::values.custom_gpu_clock_mhz);
+    bcn_patching_mode = capture_switchable(Settings::values.bcn_patching_mode);
     eco_frame_pacing = capture_switchable(Settings::values.eco_frame_pacing);
     max_anisotropy = capture_switchable(Settings::values.max_anisotropy);
     anti_aliasing = capture_switchable(Settings::values.anti_aliasing);
@@ -57,6 +59,7 @@ void MainWindow::StormSessionBackup::Capture() {
     renderer_force_max_clock = capture_switchable(Settings::values.renderer_force_max_clock);
     skip_cpu_inner_invalidation = capture_switchable(Settings::values.skip_cpu_inner_invalidation);
     cpu_clock = capture_switchable(Settings::values.cpu_clock);
+    custom_cpu_clock_mhz = capture_switchable(Settings::values.custom_cpu_clock_mhz);
     use_custom_cpu_ticks = capture_switchable(Settings::values.use_custom_cpu_ticks);
     cpu_ticks = capture_switchable(Settings::values.cpu_ticks);
     cpu_backend = capture_switchable(Settings::values.cpu_backend);
@@ -138,6 +141,8 @@ bool MainWindow::StormSessionBackup::Restore() {
     restore_switchable(Settings::values.use_reactive_flushing, use_reactive_flushing);
     restore_switchable(Settings::values.sync_memory_operations, sync_memory_operations);
     restore_switchable(Settings::values.gpu_clock, gpu_clock);
+    restore_switchable(Settings::values.custom_gpu_clock_mhz, custom_gpu_clock_mhz);
+    restore_switchable(Settings::values.bcn_patching_mode, bcn_patching_mode);
     restore_switchable(Settings::values.eco_frame_pacing, eco_frame_pacing);
     restore_switchable(Settings::values.max_anisotropy, max_anisotropy);
     restore_switchable(Settings::values.anti_aliasing, anti_aliasing);
@@ -173,6 +178,7 @@ bool MainWindow::StormSessionBackup::Restore() {
     restore_switchable(Settings::values.renderer_force_max_clock, renderer_force_max_clock);
     restore_switchable(Settings::values.skip_cpu_inner_invalidation, skip_cpu_inner_invalidation);
     restore_switchable(Settings::values.cpu_clock, cpu_clock);
+    restore_switchable(Settings::values.custom_cpu_clock_mhz, custom_cpu_clock_mhz);
     restore_switchable(Settings::values.use_custom_cpu_ticks, use_custom_cpu_ticks);
     restore_switchable(Settings::values.cpu_ticks, cpu_ticks);
     restore_switchable(Settings::values.cpu_backend, cpu_backend);

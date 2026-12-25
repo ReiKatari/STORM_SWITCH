@@ -9,15 +9,15 @@
 
 > 100% бесплатный открытый мультиплатформенный эмулятор **Nintendo Switch** и **Nintendo Switch 2** для Windows PC и Android с 4-компонентным Vulkan GPL, NCE / Dynarmic JIT, архитектурой Tegra T239 (Ampere), потоковыми архивами `NSZ / NCZ / XCZ` и базой автопрофилей GameFix Database.
 
-**Версия:** `20.3.0` | **GitHub:** [ReiKatari/STORM_SWITCH](https://github.com/ReiKatari/STORM_SWITCH) | **Релизы:** [20.3.0](https://github.com/ReiKatari/STORM_SWITCH/releases/tag/20.3.0) | **STORM GAMES WORLD:** [Страница проекта](https://stormgamesworld.ru/programs?repo=STORM_SWITCH) | **Конфиденциальность:** [PRIVACY_POLICY.md](PRIVACY_POLICY.md) | **Лицензии:** [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)
+**GitHub:** [ReiKatari/STORM_SWITCH](https://github.com/ReiKatari/STORM_SWITCH) | **Релизы:** [GitHub Releases](https://github.com/ReiKatari/STORM_SWITCH/releases/latest) | **STORM GAMES WORLD:** [Страница проекта](https://stormgamesworld.ru/programs?repo=STORM_SWITCH) | **Конфиденциальность:** [PRIVACY_POLICY.md](PRIVACY_POLICY.md) | **Лицензии:** [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)
 
-## О проекте
+## **О проекте**
 
 **STORM SWITCH** - высокопроизводительный мультиплатформенный эмулятор гибридных игровых консолей **Nintendo Switch** и **Nintendo Switch 2** для платформ **Windows PC** и **Android**. Проект ориентирован на максимальную производительность, оптимизацию компиляторов JIT и NCE, универсальную стабильность конвейера Vulkan на настольных и мобильных видеочипах, потоковую поддержку сжатых игровых контейнеров (`NSZ / NCZ / XCZ` на лету), нативную поддержку пакетов нового поколения (`.nup`), архитектуру Tegra T239 (Ampere), сетевые сервисы NPLN, облачную синхронизацию сохранений **STORM SAVE SYNC**, расширенную базу автопрофилей **GameFix Database** и фирменную визуальную систему **STORM AURORA FLUID**.
 
 **Происхождение и форки:** **STORM SWITCH** является высокопроизводительным форком эмулятора **Eden**, объединяющим и развивающим инженерные наработки проектов **Yuzu**, **Citron**, **Sudachi**, **Ryujinx**, **Lemon-Project**, **Skyline / Strato**, а также исследовательских проектов архитектуры следующего поколения **Eglantine**, **Orchid**, **BananaNative**, **Lichii**, **playDB-CNT**, **Pound** и **Oboromi**.
 
-## Технологический стек
+## **Технологический стек**
 
 - **Языки программирования**: C++20, C, Kotlin, Java, CMake
 - **Графический стек**: Vulkan (Desktop и Mobile), 4-компонентный `VK_EXT_graphics_pipeline_library` (GPL) с быстрой линковкой и фоновой LTO, Qualcomm Adreno Turnip / Freedreno Extensions, ARM Mali / PanVK / `malisx2` и Samsung Xclipse Optimizations, SPIRV-Cross, Sirit, Shader Recompiler, AMD FidelityFX (FSR / CAS), DLSS Active Rectangles, скалярная декомпозиция невыровненных SSBO в SPIR-V, транслятор микрокода Ampere SM 8.7 и нативная эмуляция Tensor Core (HMMA)
@@ -30,7 +30,7 @@
 - **Сеть и экосистема**: Локальный мультиплеер, протокол NPLN (`playDB-CNT`), каталог **STORM GAMES WORLD**, облако **STORM SAVE SYNC**, интеграция **GameBanana Mods**, **TitleDB** и **AmiiboAPI**
 - **Пользовательский интерфейс**: Qt (Windows), Material / Native Android UI (Android), дизайн-система **STORM AURORA FLUID**
 
-## Поддерживаемые платформы и форматы
+## **Поддерживаемые платформы и форматы**
 
 | Параметр | Значение |
 | --- | --- |
@@ -44,14 +44,14 @@
 
 | Платформа | Файл | Описание |
 | --- | --- | --- |
-| **Windows x64 (Установщик)** | `STORM_SWITCH_20.3.0_Setup.exe` | Подписанный автономный установщик (стандартный или портативный режим) |
-| **Windows 11 x64 (Портативная)** | `STORM_SWITCH_20.3.0_Windows11.zip` | Портативный архив (`STORM_SWITCH.exe`, встроенные MSVC CRT) |
-| **Windows 10 x64 (Портативная)** | `STORM_SWITCH_20.3.0_Windows10.zip` | Портативный архив для Windows 10 x64 |
-| **Android (Основной APK)** | `STORM_SWITCH_20.3.0.apk` | Современные устройства ARM64 с поддержкой драйверов Qualcomm / Turnip |
-| **Android (Legacy APK)** | `STORM_SWITCH_20.3.0_LEGACY.apk` | Расширенная совместимость для ARM Mali, PowerVR, Xclipse и ранних Adreno |
-| **Android (SDK 27 APK)** | `STORM_SWITCH_20.3.0_SDK27.apk` | Максимальная совместимость для предыдущих поколений Android |
+| **Windows x64 (Установщик)** | `STORM_SWITCH_<версия>_Setup.exe` | Подписанный автономный установщик (стандартный или портативный режим) |
+| **Windows 11 x64 (Портативная)** | `STORM_SWITCH_<версия>_Windows11.zip` | Портативный архив (`STORM_SWITCH.exe`, встроенные MSVC CRT) |
+| **Windows 10 x64 (Портативная)** | `STORM_SWITCH_<версия>_Windows10.zip` | Портативный архив для Windows 10 x64 |
+| **Android (Основной APK)** | `STORM_SWITCH_<версия>.apk` | Современные устройства ARM64 с поддержкой драйверов Qualcomm / Turnip |
+| **Android (Legacy APK)** | `STORM_SWITCH_<версия>_LEGACY.apk` | Расширенная совместимость для ARM Mali, PowerVR, Xclipse и ранних Adreno |
+| **Android (SDK 27 APK)** | `STORM_SWITCH_<версия>_SDK27.apk` | Максимальная совместимость для предыдущих поколений Android |
 
-## Ключевые возможности
+## **Ключевые возможности**
 
 - **Прямая потоковая работа со сжатыми архивами (`NSZ / NCZ / XCZ`)**: Мгновенный запуск сжатых дампов и объединённых контейнеров (`Base + Update + DLC`) на лету без предварительной распаковки на диск с кольцевым LRU-кэшем Zstandard.
 - **Расширенная база автопрофилей (`GameFix Database`)**: Более 350 проверенных профилей (с охватом региональных и альтернативных Title ID) для автоматической настройки памяти, точности компилятора CPU, синхронных/асинхронных шейдеров, барьеров обратной связи Vulkan, декодера NVDEC и текстур ASTC под конкретные коммерческие игры (*Fire Emblem: Fortune's Weave*, *Mario Kart World*, *Mario Tennis Fever*, *Xenoblade Chronicles X / 2 / DE*, *The Legend of Zelda: Ocarina of Time*, *Tears of the Kingdom*, *Breath of the Wild*, *Unravel Two*, *Cricket 24*, *Sonic Origins Plus*, *Graveyard Keeper*, *Kingdom Hearts HD 1.5+2.5 ReMIX* и др.).
@@ -61,12 +61,12 @@
 - **Единый центр каталогов и модификаций**: Встроенные модули **STORM GAMES WORLD**, **STORM SAVE SYNC** (трёхстороннее разрешение конфликтов сохранений между ПК и Android), **Менеджер читов**, **Менеджер Amiibo**, **Моды GameBanana / LayeredFS** и живое превью всех 74 шейдеров RetroArch.
 - **Поддержка архитектуры Nintendo Switch 2 (Tegra T239 / Ampere)**: Изоляция очередей VEID, понижение инструкций шейдеров Ampere SM 8.7 (`IMAD.HI`, `OUT`, `LEPC`, `MUFU`, `TEX`, `HMMA`), масштабирование compute `ImageWrite`, выравнивание вершинных буферов `69B -> 72B`, контейнеры `.nup`, наследование DLC Switch 1, области апскейла DLSS, Sparse Tile Mapping и редирект NPLN.
 
-## Инструкция по использованию и горячие клавиши
+## **Инструкция по использованию и горячие клавиши**
 
 ### Быстрый старт (Android и Windows)
 1. Перейдите в раздел **Releases** репозитория GitHub или на страницу проекта в каталоге **STORM GAMES WORLD**.
-2. **Для Windows**: скачайте установщик `STORM_SWITCH_20.3.0_Setup.exe` либо портативный архив `STORM_SWITCH_20.3.0_Windows11.zip` / `STORM_SWITCH_20.3.0_Windows10.zip`, распакуйте в удобную папку и запустите `STORM_SWITCH.exe`.
-3. **Для Android**: установите подходящий подписанный APK (`STORM_SWITCH_20.3.0.apk`, `_LEGACY.apk` или `_SDK27.apk`; поддерживается бесшовное обновление поверх предыдущих сборок по схеме APK Signature Scheme V1+V2+V3).
+2. **Для Windows**: скачайте установщик `STORM_SWITCH_<версия>_Setup.exe` либо портативный архив `STORM_SWITCH_<версия>_Windows11.zip` / `STORM_SWITCH_<версия>_Windows10.zip`, распакуйте в удобную папку и запустите `STORM_SWITCH.exe`.
+3. **Для Android**: установите подходящий подписанный APK (`STORM_SWITCH_<версия>.apk`, `_LEGACY.apk` или `_SDK27.apk`; поддерживается бесшовное обновление поверх предыдущих сборок по схеме APK Signature Scheme V1+V2+V3).
 4. Укажите папку с играми, установите системные ключи (`prod.keys`) и прошивку (Firmware) через меню настроек эмулятора.
 
 ### Горячие клавиши (Windows)
@@ -76,7 +76,7 @@
 - **`Esc`** - Пауза / меню выхода из полноэкранного режима
 - **`F11`** - Переключение полноэкранного режима
 
-## Сборка из исходного кода
+## **Сборка из исходного кода**
 
 ### Требования
 - **Windows x64**: Visual Studio 2022 / Insiders (MSVC), CMake `3.22+`, Ninja, Qt 6, Vulkan SDK, Inno Setup 6
@@ -96,7 +96,7 @@ cd src/android
 ./gradlew :app:assembleRelease --max-workers=2 -Dorg.gradle.priority=low
 ```
 
-## Благодарности и открытые проекты (Credits)
+## **Благодарности и открытые проекты (Credits)**
 
 Проект **STORM SWITCH** создан благодаря многолетнему труду, открытым исследованиям и инженерному мастерству разработчиков мирового сообщества эмуляции и свободного ПО. Выражаем глубокую признательность и уважение всем авторам, командам и участникам:
 
@@ -145,7 +145,7 @@ cd src/android
 - **Авторы технических патчей 60 FPS, Dynamic FPS и Ultrawide (ChanseyIsTheBest, StevensND, Fl4sh, KeatonTheBot, boy181 и др.)** - за развитие патчей производительности и совместимости для библиотеки игр Switch.
 - **Участники сообщества, авторы баг-репортов и тестировщики с 4PDA, GitHub, Discord и профильных форумов** - за тестирование сотен игр на самых разных конфигурациях ПК и смартфонов, подробные отчёты, логи и неоценимую обратную связь.
 
-## Лицензия, конфиденциальность и информация о бесплатности
+## **Лицензия, конфиденциальность и информация о бесплатности**
 
 **STORM SWITCH** - **100% бесплатное программное обеспечение с открытым исходным кодом**. В приложении нет рекламы, платных подписок, встроенных покупок и скрытой телеметрии. Эмулятор не содержит защищённых авторским правом файлов прошивки, ключей (`prod.keys`) или игровых образов.
 

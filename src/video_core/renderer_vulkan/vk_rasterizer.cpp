@@ -288,6 +288,19 @@ void RasterizerVulkan::PrepareDraw(bool is_indexed, Func&& draw_func) {
     SCOPE_EXIT {
         gpu.TickWork();
     };
+    // Issue #132: Avoid FlushWork() and blocking pipeline waits on skippable frame-skip draws.
+    const bool targets_repeat = frameskip_active && FrameskipTargetsRepeat();
+    if (frame_draws_skipped && targets_repeat && maxwell3d->regs.transform_feedback_enabled == 0) {
+        GraphicsPipeline* skip_check{};
+        {
+            VideoCommon::Nx2Profile::Scope pscope{VideoCommon::Nx2Profile::Zone::PipelineLookup};
+            skip_check = pipeline_cache.CurrentGraphicsPipeline(is_indexed, true);
+        }
+        if (!skip_check || !skip_check->WritesMemory()) {
+            ++frameskip_dropped_draws;
+            return;
+        }
+    }
     FlushWork();
     if (gpu_memory->HasPendingInvalidations()) [[unlikely]] {
         gpu_memory->FlushCaching();
@@ -303,7 +316,6 @@ void RasterizerVulkan::PrepareDraw(bool is_indexed, Func&& draw_func) {
     }
     // A skipped frame still runs draws whose shaders store to memory or that capture transform
     // feedback: the game reads what they write (Mario Tennis Fever panicked in its menu).
-    const bool targets_repeat = frameskip_active && FrameskipTargetsRepeat();
     if (frame_draws_skipped && targets_repeat && !pipeline->WritesMemory() &&
         maxwell3d->regs.transform_feedback_enabled == 0) {
         ++frameskip_dropped_draws;

@@ -157,7 +157,7 @@
     android:breakStrategy="simple"
     android:hyphenationFrequency="none"
     android:maxLines="1"
-    android:ellipsize="none"/>
+    android:ellipsize="end"/>
                     </LinearLayout>
 
                     <TextView
@@ -237,7 +237,7 @@
     android:breakStrategy="simple"
     android:hyphenationFrequency="none"
     android:maxLines="1"
-    android:ellipsize="none"/>
+    android:ellipsize="end"/>
                     </LinearLayout>
 
                     <LinearLayout
@@ -267,7 +267,7 @@
     android:breakStrategy="simple"
     android:hyphenationFrequency="none"
     android:maxLines="1"
-    android:ellipsize="none"/>
+    android:ellipsize="end"/>
 
                         <Spinner
                             android:id="@+id/spinner_discovered"
@@ -341,7 +341,7 @@
     android:breakStrategy="simple"
     android:hyphenationFrequency="none"
     android:maxLines="1"
-    android:ellipsize="none"/>
+    android:ellipsize="end"/>
             </LinearLayout>
 
             <!-- Search Saves -->

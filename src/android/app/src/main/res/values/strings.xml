@@ -3132,12 +3132,7 @@ Atmosphere DMNT VM cheat engine: active (60Hz / I-cache sync)</string>
     <string name="nx2_frames_ahead_auto">Auto (recommended)</string>
     <string name="nx2_frames_ahead_off">Off (lowest latency)</string>
     <string name="nx2_frames_ahead_on">On (higher FPS)</string>
-    <string name="game_engine_mode">Execution engine</string>
-    <string name="game_engine_mode_description">Choose between built-in STORM SWITCH emulation or Banana Native (nxnative) execution for this game.</string>
-    <string name="game_engine_standard">STORM SWITCH standard emulation</string>
-    <string name="game_engine_banana_native">Banana Native (nxnative)</string>
-    <string name="game_engine_banana_missing_fallback">Banana Native (dev.nxnative.android) is not installed; launching with standard emulation.</string>
-    <string name="nxspack_shader_pack">Portable shader pack (.nxspack)</string>
+<string name="nxspack_shader_pack">Portable shader pack (.nxspack)</string>
     <string name="nxspack_shader_pack_description">Export, import, or merge portable Vulkan shader caches (.nxspack) across devices.</string>
     <string name="nxspack_export">Export .nxspack</string>
     <string name="nxspack_import_replace">Import .nxspack (replace)</string>
@@ -3564,4 +3559,15 @@ Atmosphere DMNT VM cheat engine: active (60Hz / I-cache sync)</string>
     <string name="post_proc_deband_description">Smooths visible color banding artifacts in skies, fog, and dark gradients.</string>
     <string name="post_proc_scanlines">Scanlines</string>
     <string name="post_proc_scanlines_description">Applies subtle horizontal CRT scanlines for a classic retro display look.</string>
+    <string name="clock_custom">Custom</string>
+    <string name="fast_gpu_custom">Custom</string>
+    <string name="custom_cpu_clock_mhz">Custom CPU clock (MHz)</string>
+    <string name="custom_cpu_clock_mhz_description">Custom emulated CPU clock frequency in MHz (510-2600) when CPU clocks is set to Custom.</string>
+    <string name="custom_gpu_clock_mhz">Custom GPU clock (MHz)</string>
+    <string name="custom_gpu_clock_mhz_description">Custom emulated GPU clock frequency in MHz (153-1600) when GPU clocks is set to Custom.</string>
+    <string name="bcn_patching_mode">BCn texture handling</string>
+    <string name="bcn_patching_mode_description">Controls BC1-BC7 compressed texture handling. Auto preserves native driver BCn support on PanVK and Mali v9/v10+.</string>
+    <string name="bcn_patching_auto">Auto</string>
+    <string name="bcn_patching_native_driver">Native driver</string>
+    <string name="bcn_patching_software_decode">Software decode</string>
 </resources>

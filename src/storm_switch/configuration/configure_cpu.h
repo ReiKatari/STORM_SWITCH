@@ -13,6 +13,7 @@
 #include "storm_switch/configuration/configuration_shared.h"
 
 class QComboBox;
+class QSpinBox;
 
 namespace Core {
 class System;
@@ -44,6 +45,7 @@ private:
     void UpdateCompilerLabels();
 
     void UpdateGroup();
+    void UpdateCustomCpuClockState();
 
     void Setup(const ConfigurationShared::Builder& builder);
 
@@ -56,6 +58,9 @@ private:
 
     QComboBox* accuracy_combobox;
     QComboBox* backend_combobox;
+    QComboBox* cpu_clock_combobox{nullptr};
+    QWidget* custom_cpu_clock_widget{nullptr};
+    QSpinBox* custom_cpu_clock_spinbox{nullptr};
     QWidget* m_compiler_row{nullptr};
     class QLabel* m_compiler_label{nullptr};
     QComboBox* m_compiler_combobox{nullptr};

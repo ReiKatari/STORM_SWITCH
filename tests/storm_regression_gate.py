@@ -265,7 +265,7 @@ class TestFeatures1880(unittest.TestCase):
         self.assertNotIn("Экстр.", po)
         ea = read_src("src/android/app/src/main/java/org/yuzu/yuzu_emu/activities/EmulationActivity.kt")
         self.assertIn("isL1Pressed && isR1Pressed", ea)
-        self.assertIn("launchWithBananaNative", ea)
+        self.assertNotIn("launchWithBananaNative", ea)
         sdl = read_src("src/input_common/drivers/sdl_driver.cpp")
         self.assertIn("HasXInput360UsbDevice", sdl)
         self.assertIn("SDL_RumbleGamepadTriggers", sdl)
@@ -647,7 +647,6 @@ class TestLocalizationAndDashes(unittest.TestCase):
             "src/qt_common/config/shared_translation.cpp",
             "src/storm_switch/configuration/configure_mouse_panning.ui",
             "src/storm_switch/applets/qt_controller.cpp",
-            "src/android/app/src/main/java/org/yuzu/yuzu_emu/utils/GameEngine.kt",
             "src/android/app/src/main/java/org/yuzu/yuzu_emu/fragments/GamePropertiesFragment.kt",
             "src/android/app/src/main/java/org/yuzu/yuzu_emu/fragments/EmulationFragment.kt",
             "src/android/app/src/main/java/org/yuzu/yuzu_emu/activities/EmulationActivity.kt",
@@ -677,11 +676,6 @@ class TestLocalizationAndDashes(unittest.TestCase):
             "nx2_frames_ahead_auto",
             "nx2_frames_ahead_off",
             "nx2_frames_ahead_on",
-            "game_engine_mode",
-            "game_engine_mode_description",
-            "game_engine_standard",
-            "game_engine_banana_native",
-            "game_engine_banana_missing_fallback",
             "nxspack_shader_pack",
             "nxspack_shader_pack_description",
             "nxspack_export",
@@ -815,13 +809,13 @@ class TestImprovements1890(unittest.TestCase):
         self.assertIn("<item>26</item>", arr)
 
         gr = read_src("src/android/app/build.gradle.kts")
-        self.assertIn("34800100", gr)
-        self.assertIn('"20.0.0"', gr)
-        self.assertEqual(read_src("GIT-RELEASE").strip(), "20.0.0")
+        self.assertIn("computeSemanticVersionCode", gr)
+        self.assertIn("readCanonicalGitTag(", gr)
+        self.assertEqual(read_src("GIT-RELEASE").strip(), read_src("GIT-TAG").strip())
 
         inst_p = REPO.parent / "installer" / "Program.cs"
         inst = inst_p.read_text(encoding="utf-8")
-        self.assertIn('AppVersion = "20.0.0"', inst)
+        self.assertIn("ResolveAppVersion()", inst)
         self.assertIn("Blocked unsafe archive entry path", inst)
         self.assertIn("btnCancel.Enabled = false;", inst)
 
@@ -944,11 +938,15 @@ class TestImprovements1893(unittest.TestCase):
         self.assertIn("dedup_map.size() > 4096", lc)
 
     def test_03_yuzu_rc_numeric_version_1893(self):
-        rc = read_src("src/storm_switch/yuzu.rc")
-        self.assertIn("FILEVERSION     20,0,0,0", rc)
-        self.assertIn("PRODUCTVERSION  20,0,0,0", rc)
-        self.assertIn('"20.0.0.0\\0"', rc)
-        self.assertIn('"20.0.0\\0"', rc)
+        ver = read_src("GIT-TAG").strip()
+        maj, minor, pat = ver.split(".")
+        rc = read_src("src/storm_switch/storm_switch.rc")
+        self.assertIn(f"#define STORM_RC_VERSION_MAJOR {maj}", rc)
+        self.assertIn(f"#define STORM_RC_VERSION_MINOR {minor}", rc)
+        self.assertIn(f"#define STORM_RC_VERSION_PATCH {pat}", rc)
+        self.assertIn(f'#define STORM_SWITCH_VERSION_LITERAL "{ver}"', rc)
+        self.assertIn("FILEVERSION     STORM_RC_VERSION_MAJOR,STORM_RC_VERSION_MINOR,STORM_RC_VERSION_PATCH,0", rc)
+        self.assertIn("PRODUCTVERSION  STORM_RC_VERSION_MAJOR,STORM_RC_VERSION_MINOR,STORM_RC_VERSION_PATCH,0", rc)
 
 
 class TestImprovements1894(unittest.TestCase):
@@ -1213,7 +1211,8 @@ class TestImprovements1900(unittest.TestCase):
         self.assertIn("TestMirrorsLatency", cw)
 
         csproj = (REPO.parent / "installer" / "StormInstaller.csproj").read_text(encoding="utf-8")
-        self.assertIn("STORM_SWITCH_20.0.0_Setup", csproj)
+        self.assertIn("STORM_SWITCH_$(StormVersion)_Setup", csproj)
+        self.assertIn("Build\\GIT-TAG", csproj)
 
     def test_04_1900_shader_spirv_cache_icache_and_pacing_fixes(self):
         tp = read_src("src/shader_recompiler/frontend/maxwell/translate_program.cpp")

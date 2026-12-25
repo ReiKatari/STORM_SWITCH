@@ -48,8 +48,31 @@ std::span<const u32> GetPossibleRatesForDevice(DeviceCode code) {
     }
 }
 
+std::vector<u32> GetEffectivePossibleRatesForDevice(DeviceCode code) {
+    const auto base = GetPossibleRatesForDevice(code);
+    std::vector<u32> rates(base.begin(), base.end());
+    if (code == DeviceCode::Cpu &&
+        Settings::values.cpu_clock.GetValue() == Settings::CpuClock::Custom) {
+        const u32 mhz = std::clamp<u32>(Settings::values.custom_cpu_clock_mhz.GetValue(), 510U, 2600U);
+        const u32 custom_hz = mhz * 1000000U;
+        if (std::find(rates.begin(), rates.end(), custom_hz) == rates.end()) {
+            rates.push_back(custom_hz);
+            std::sort(rates.begin(), rates.end());
+        }
+    } else if (code == DeviceCode::Gpu &&
+               Settings::values.gpu_clock.GetValue() == Settings::GpuClock::Custom) {
+        const u32 mhz = std::clamp<u32>(Settings::values.custom_gpu_clock_mhz.GetValue(), 153U, 1600U);
+        const u32 custom_hz = mhz * 1000000U;
+        if (std::find(rates.begin(), rates.end(), custom_hz) == rates.end()) {
+            rates.push_back(custom_hz);
+            std::sort(rates.begin(), rates.end());
+        }
+    }
+    return rates;
+}
+
 std::vector<DvfsEntry> GetDvfsEntriesForDevice(DeviceCode code) {
-    const auto rates = GetPossibleRatesForDevice(code);
+    const auto rates = GetEffectivePossibleRatesForDevice(code);
     std::vector<DvfsEntry> entries;
     entries.reserve(rates.size());
     u32 mv = 725;
@@ -61,7 +84,7 @@ std::vector<DvfsEntry> GetDvfsEntriesForDevice(DeviceCode code) {
 }
 
 void WriteClockRatesResponse(HLERequestContext& ctx, DeviceCode code) {
-    const auto rates = GetPossibleRatesForDevice(code);
+    const auto rates = GetEffectivePossibleRatesForDevice(code);
     const std::size_t max_bytes = ctx.GetWriteBufferSize();
     const std::size_t max_count = max_bytes / sizeof(u32);
     const std::size_t copy_count = (std::min)(rates.size(), max_count);
@@ -142,8 +165,19 @@ private:
     void GetClockRate(HLERequestContext& ctx) {
         IPC::RequestParser rp{ctx};
         const auto code = static_cast<DeviceCode>(rp.Pop<u32>());
-        const auto rates = GetPossibleRatesForDevice(code);
-        const u32 rate = last_rate != 0 ? last_rate : (rates.empty() ? 0U : rates.front());
+        u32 rate = 0;
+        if (code == DeviceCode::Cpu &&
+            Settings::values.cpu_clock.GetValue() == Settings::CpuClock::Custom) {
+            rate = std::clamp<u32>(Settings::values.custom_cpu_clock_mhz.GetValue(), 510U, 2600U) *
+                   1000000U;
+        } else if (code == DeviceCode::Gpu &&
+                   Settings::values.gpu_clock.GetValue() == Settings::GpuClock::Custom) {
+            rate = std::clamp<u32>(Settings::values.custom_gpu_clock_mhz.GetValue(), 153U, 1600U) *
+                   1000000U;
+        } else {
+            const auto rates = GetPossibleRatesForDevice(code);
+            rate = last_rate != 0 ? last_rate : (rates.empty() ? 0U : rates.front());
+        }
         IPC::ResponseBuilder rb{ctx, 3};
         rb.Push(ResultSuccess);
         rb.Push<u32>(rate);
@@ -224,6 +258,11 @@ private:
             case Settings::CpuClock::Overclock:
                 reported_rate = is_sw2 ? 1700000000U : 2040000000U;
                 break;
+            case Settings::CpuClock::Custom:
+                reported_rate =
+                    std::clamp<u32>(Settings::values.custom_cpu_clock_mhz.GetValue(), 510U, 2600U) *
+                    1000000U;
+                break;
             default:
                 if (reported_rate == 0) {
                     reported_rate = is_sw2 ? 1101000000U : 1020000000U;
@@ -237,6 +276,11 @@ private:
                 break;
             case Settings::GpuClock::Overclock:
                 reported_rate = is_sw2 ? 1100000000U : 1228800000U;
+                break;
+            case Settings::GpuClock::Custom:
+                reported_rate =
+                    std::clamp<u32>(Settings::values.custom_gpu_clock_mhz.GetValue(), 153U, 1600U) *
+                    1000000U;
                 break;
             default:
                 if (reported_rate == 0) {

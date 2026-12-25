@@ -54,12 +54,14 @@
         <item>@string/clock_normal</item>
         <item>@string/clock_boost</item>
         <item>@string/clock_fast</item>
+        <item>@string/clock_custom</item>
     </string-array>
 
     <integer-array name="clockValues">
         <item>0</item>
         <item>1</item>
         <item>2</item>
+        <item>3</item>
     </integer-array>
 
     <string-array name="languageNames">
@@ -857,12 +859,14 @@
         <item>@string/fast_gpu_normal</item>
         <item>@string/fast_gpu_medium</item>
         <item>@string/fast_gpu_high</item>
+        <item>@string/fast_gpu_custom</item>
     </string-array>
 
     <integer-array name="gpuValues">
         <item>0</item>
         <item>1</item>
         <item>2</item>
+        <item>3</item>
     </integer-array>
 
     <string-array name="gpuTextureSizeSwizzleEntries">
@@ -1261,5 +1265,15 @@
         <item>7</item>
         <item>8</item>
         <item>9</item>
+    </integer-array>
+    <string-array name="bcnPatchingModeNames">
+        <item>@string/bcn_patching_auto</item>
+        <item>@string/bcn_patching_native_driver</item>
+        <item>@string/bcn_patching_software_decode</item>
+    </string-array>
+    <integer-array name="bcnPatchingModeValues">
+        <item>0</item>
+        <item>1</item>
+        <item>2</item>
     </integer-array>
 </resources>

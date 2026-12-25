@@ -653,6 +653,8 @@ private:
         std::pair<bool, bool> use_reactive_flushing;
         std::pair<bool, bool> sync_memory_operations;
         std::pair<Settings::GpuClock, bool> gpu_clock;
+        std::pair<u16, bool> custom_gpu_clock_mhz;
+        std::pair<Settings::BcnPatchingMode, bool> bcn_patching_mode;
         std::pair<bool, bool> eco_frame_pacing;
         std::pair<Settings::AnisotropyMode, bool> max_anisotropy;
         std::pair<Settings::AntiAliasing, bool> anti_aliasing;
@@ -688,6 +690,7 @@ private:
         std::pair<bool, bool> renderer_force_max_clock;
         std::pair<bool, bool> skip_cpu_inner_invalidation;
         std::pair<Settings::CpuClock, bool> cpu_clock;
+        std::pair<u16, bool> custom_cpu_clock_mhz;
         std::pair<bool, bool> use_custom_cpu_ticks;
         std::pair<u32, bool> cpu_ticks;
         std::pair<Settings::CpuBackend, bool> cpu_backend;

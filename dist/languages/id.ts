@@ -1,17 +1,17 @@
-<?xml version="1.0"?>
-<!DOCTYPE TS[]>
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE TS>
 <TS version="2.1" language="id" sourcelanguage="en_US">
   <context>
     <name>AboutDialog</name>
     <message>
       <location filename="../../src/yuzu/aboutdialog.ui" line="14" />
       <source>About Eden</source>
-      <translation>Tentang Eden</translation>
+      <translation>Tentang STORM SWITCH</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/aboutdialog.ui" line="72" />
       <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=" font-size:28pt;"&gt;Eden&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-      <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=" font-size:28pt;"&gt;Eden&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+      <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=" font-size:28pt;"&gt;STORM SWITCH&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/aboutdialog.ui" line="85" />
@@ -35,17 +35,17 @@ hr { height: 1px; border-width: 0; }
 li.unchecked::marker { content: "\2610"; }
 li.checked::marker { content: "\2612"; }
 &lt;/style&gt;&lt;/head&gt;&lt;body style=" font-family:'Noto Sans'; font-size:9pt; font-weight:400; font-style:normal;"&gt;
-&lt;p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;"&gt;&lt;span style=" font-family:'MS Shell Dlg 2'; font-size:12pt;"&gt;Eden merupakan emulator eksperimental open-source untuk Nintendo Switch berlisensi GPLv3.0+ yang memiliki basis dari emulator yuzu setelah pengembangannya terhenti di Maret 2024. &lt;br /&gt;&lt;br /&gt; Perangkat lunak ini tidak digunakan untuk memainkan game yang tidak Anda dapatkan secara legal. &lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt; </translation>
+&lt;p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;"&gt;&lt;span style=" font-family:'MS Shell Dlg 2'; font-size:12pt;"&gt;STORM SWITCH merupakan emulator eksperimental open-source untuk Nintendo Switch berlisensi GPLv3.0+ yang memiliki basis dari emulator yuzu setelah pengembangannya terhenti di Maret 2024. &lt;br /&gt;&lt;br /&gt; Perangkat lunak ini tidak digunakan untuk memainkan game yang tidak Anda dapatkan secara legal. &lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt; </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/aboutdialog.ui" line="131" />
       <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;a href="https://eden-emulator.github.io/"&gt;&lt;span style=" text-decoration: underline; color:#039be5;"&gt;Website&lt;/span&gt;&lt;/a&gt; | &lt;a href="https://git.eden-emu.dev"&gt;&lt;span style=" text-decoration: underline; color:#039be5;"&gt;Source Code&lt;/span&gt;&lt;/a&gt; | &lt;a href="https://git.eden-emu.dev/eden-emu/eden/activity/contributors"&gt;&lt;span style=" text-decoration: underline; color:#039be5;"&gt;Contributors&lt;/span&gt;&lt;/a&gt; | &lt;a href="https://discord.gg/HstXbPch7X"&gt;&lt;span style=" text-decoration: underline; color:#039be5;"&gt;Discord&lt;/span&gt;&lt;/a&gt; | &lt;a href="https://stt.gg/qKgFEAbH"&gt;&lt;span style=" text-decoration: underline; color:#039be5;"&gt;Stoat&lt;/span&gt;&lt;/a&gt; | &lt;a href="https://nitter.poast.org/edenemuofficial"&gt;&lt;span style=" text-decoration: underline; color:#039be5;"&gt;Twitter&lt;/span&gt;&lt;/a&gt; | &lt;a href="https://git.eden-emu.dev/eden-emu/eden/src/branch/master/LICENSE.txt"&gt;&lt;span style=" text-decoration: underline; color:#039be5;"&gt;License&lt;/span&gt;&lt;/a&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-      <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;a href="https://eden-emulator.github.io/"&gt;&lt;span style=" text-decoration: underline; color:#039be5;"&gt;Website&lt;/span&gt;&lt;/a&gt; | &lt;a href="https://git.eden-emu.dev"&gt;&lt;span style=" text-decoration: underline; color:#039be5;"&gt;Source Code&lt;/span&gt;&lt;/a&gt; | &lt;a href="https://git.eden-emu.dev/eden-emu/eden/activity/contributors"&gt;&lt;span style=" text-decoration: underline; color:#039be5;"&gt;Contributors&lt;/span&gt;&lt;/a&gt; | &lt;a href="https://discord.gg/HstXbPch7X"&gt;&lt;span style=" text-decoration: underline; color:#039be5;"&gt;Discord&lt;/span&gt;&lt;/a&gt; | &lt;a href="https://stt.gg/qKgFEAbH"&gt;&lt;span style=" text-decoration: underline; color:#039be5;"&gt;Stoat&lt;/span&gt;&lt;/a&gt; | &lt;a href="https://nitter.poast.org/edenemuofficial"&gt;&lt;span style=" text-decoration: underline; color:#039be5;"&gt;Twitter&lt;/span&gt;&lt;/a&gt; | &lt;a href="https://git.eden-emu.dev/eden-emu/eden/src/branch/master/LICENSE.txt"&gt;&lt;span style=" text-decoration: underline; color:#039be5;"&gt;License&lt;/span&gt;&lt;/a&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+      <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;a href="https://eden-emulator.github.io/"&gt;&lt;span style=" text-decoration: underline; color:#039be5;"&gt;Situs Web&lt;/span&gt;&lt;/a&gt; | &lt;a href="https://git.eden-emu.dev"&gt;&lt;span style=" text-decoration: underline; color:#039be5;"&gt;Kode Sumber&lt;/span&gt;&lt;/a&gt; | &lt;a href="https://git.eden-emu.dev/eden-emu/eden/activity/contributors"&gt;&lt;span style=" text-decoration: underline; color:#039be5;"&gt;Kontributor&lt;/span&gt;&lt;/a&gt; | &lt;a href="https://discord.gg/HstXbPch7X"&gt;&lt;span style=" text-decoration: underline; color:#039be5;"&gt;Discord&lt;/span&gt;&lt;/a&gt; | &lt;a href="https://stt.gg/qKgFEAbH"&gt;&lt;span style=" text-decoration: underline; color:#039be5;"&gt;Stoat&lt;/span&gt;&lt;/a&gt; | &lt;a href="https://nitter.poast.org/edenemuofficial"&gt;&lt;span style=" text-decoration: underline; color:#039be5;"&gt;Twitter&lt;/span&gt;&lt;/a&gt; | &lt;a href="https://git.eden-emu.dev/eden-emu/eden/src/branch/master/LICENSE.txt"&gt;&lt;span style=" text-decoration: underline; color:#039be5;"&gt;Lisensi&lt;/span&gt;&lt;/a&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/aboutdialog.ui" line="147" />
       <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=" font-size:7pt;"&gt;&amp;quot;Nintendo Switch&amp;quot; is a trademark of Nintendo. Eden is not affiliated with Nintendo in any way.&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-      <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=" font-size:7pt;"&gt;&amp;quot;Nintendo Switch&amp;quot; merupakan merek dagang milik Nintendo. eden tidak berafiliasi dengan Nintendo dalam maksud apapun.&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+      <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=" font-size:7pt;"&gt;&amp;quot;Nintendo Switch&amp;quot; merupakan merek dagang milik Nintendo. STORM SWITCH tidak berafiliasi dengan Nintendo dalam maksud apapun.&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
   </context>
   <context>
@@ -78,7 +78,7 @@ li.checked::marker { content: "\2612"; }
     <message>
       <location filename="../../src/yuzu/configuration/configure_motion_touch.cpp" line="59" />
       <source>OK</source>
-      <translation>OK</translation>
+      <translation>OKE</translation>
     </message>
   </context>
   <context>
@@ -152,7 +152,7 @@ li.checked::marker { content: "\2612"; }
     <message>
       <location filename="../../src/yuzu/multiplayer/chat_room.cpp" line="484" />
       <source>Ban</source>
-      <translation>Ban</translation>
+      <translation>Blokir</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/multiplayer/chat_room.cpp" line="488" />
@@ -270,7 +270,7 @@ Ini akan melarang nama pengguna forum mereka dan alamat IP mereka.</translation>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="42" />
       <source>Online web</source>
-      <translation>Online web</translation>
+      <translation>Web daring</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="43" />
@@ -285,7 +285,7 @@ Ini akan melarang nama pengguna forum mereka dan alamat IP mereka.</translation>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="45" />
       <source>Offline web</source>
-      <translation>Offline web</translation>
+      <translation>Web luring</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="46" />
@@ -305,12 +305,12 @@ Ini akan melarang nama pengguna forum mereka dan alamat IP mereka.</translation>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="49" />
       <source>Enable Overlay Applet</source>
-      <translation>Enable Overlay Applet</translation>
+      <translation>Aktifkan Applet Overlay</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="50" />
       <source>Enables Horizon's built-in overlay applet. Press and hold the home button for 1 second to show it.</source>
-      <translation>Enables Horizon's built-in overlay applet. Press and hold the home button for 1 second to show it.</translation>
+      <translation>Mengaktifkan applet overlay bawaan Horizon. Tekan dan tahan tombol Home selama 1 detik untuk menampilkannya.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="54" />
@@ -363,8 +363,8 @@ Ini terutama merupakan opsi debug dan sebaiknya tidak dinonaktifkan.</translatio
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="67" />
       <source>Increases the amount of emulated RAM.
 Doesn't affect performance/stability but may allow HD texture mods to load.</source>
-      <translation>Increases the amount of emulated RAM.
-Doesn't affect performance/stability but may allow HD texture mods to load.</translation>
+      <translation>Menambah jumlah RAM yang diemulasi.
+Tidak memengaruhi performa/stabilitas tetapi dapat memungkinkan mod tekstur HD dimuat.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="72" />
@@ -376,29 +376,29 @@ Doesn't affect performance/stability but may allow HD texture mods to load.</tra
       <source>Controls the game's maximum rendering speed, but it's up to each game if it runs faster or not.
 200% for a 30 FPS game is 60 FPS, and for a 60 FPS game it will be 120 FPS.
 Disabling it means unlocking the framerate to the maximum your PC can reach.</source>
-      <translation>Controls the game's maximum rendering speed, but it's up to each game if it runs faster or not.
-200% for a 30 FPS game is 60 FPS, and for a 60 FPS game it will be 120 FPS.
-Disabling it means unlocking the framerate to the maximum your PC can reach.</translation>
+      <translation>Mengontrol kecepatan rendering maksimum game, tetapi bergantung pada masing-masing game apakah dapat berjalan lebih cepat atau tidak.
+200% untuk game 30 FPS adalah 60 FPS, dan untuk game 60 FPS akan menjadi 120 FPS.
+Menonaktifkannya berarti membuka batas framerate hingga maksimum yang dapat dicapai PC Anda.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="78" />
       <source>Turbo Speed</source>
-      <translation>Turbo Speed</translation>
+      <translation>Kecepatan Turbo</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="79" />
       <source>When the Turbo Speed hotkey is pressed, the speed will be limited to this percentage.</source>
-      <translation>When the Turbo Speed hotkey is pressed, the speed will be limited to this percentage.</translation>
+      <translation>Saat tombol pintas Kecepatan Turbo ditekan, kecepatan akan dibatasi pada persentase ini.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="81" />
       <source>Slow Speed</source>
-      <translation>Slow Speed</translation>
+      <translation>Kecepatan Lambat</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="82" />
       <source>When the Slow Speed hotkey is pressed, the speed will be limited to this percentage.</source>
-      <translation>When the Slow Speed hotkey is pressed, the speed will be limited to this percentage.</translation>
+      <translation>Saat tombol pintas Kecepatan Lambat ditekan, kecepatan akan dibatasi pada persentase ini.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="85" />
@@ -409,8 +409,8 @@ Disabling it means unlocking the framerate to the maximum your PC can reach.</tr
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="86" />
       <source>Synchronizes CPU core speed with the game's maximum rendering speed to boost FPS without affecting game speed (animations, physics, etc.).
 Can help reduce stuttering at lower framerates.</source>
-      <translation>Synchronizes CPU core speed with the game's maximum rendering speed to boost FPS without affecting game speed (animations, physics, etc.).
-Can help reduce stuttering at lower framerates.</translation>
+      <translation>Menyinkronkan kecepatan inti CPU dengan kecepatan rendering maksimum game untuk meningkatkan FPS tanpa memengaruhi kecepatan game (animasi, fisika, dll.).
+Dapat membantu mengurangi stutter pada framerate rendah.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="91" />
@@ -420,7 +420,7 @@ Can help reduce stuttering at lower framerates.</translation>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="92" />
       <source>Change the accuracy of the emulated CPU (for debugging only).</source>
-      <translation>Change the accuracy of the emulated CPU (for debugging only).</translation>
+      <translation>Ubah akurasi CPU yang diemulasi (hanya untuk debugging).</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="93" />
@@ -431,7 +431,7 @@ Can help reduce stuttering at lower framerates.</translation>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="95" />
       <source>CPU Overclock</source>
-      <translation>CPU Overclock</translation>
+      <translation>Overclock CPU</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="96" />
@@ -448,7 +448,7 @@ untuk menjalankan clock asli tertingi Switch, Gunakan Boost (1700MHz), atau Fast
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="104" />
       <source>Set a custom value of CPU ticks. Higher values can increase performance, but may cause deadlocks. A range of 77-21000 is recommended.</source>
-      <translation>Set a custom value of CPU ticks. Higher values can increase performance, but may cause deadlocks. A range of 77-21000 is recommended.</translation>
+      <translation>Atur nilai kustom CPU ticks. Nilai lebih tinggi dapat meningkatkan performa, tetapi dapat menyebabkan kebuntuan (deadlock). Rentang 77-21000 disarankan.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="112" />
@@ -515,8 +515,8 @@ Harap dicatat ini juga mengurangi akurasi instruksi titik mengambang tertentu.</
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="133" />
       <source>This option improves speed by eliminating a safety check before every memory operation.
 Disabling it may allow arbitrary code execution.</source>
-      <translation>This option improves speed by eliminating a safety check before every memory operation.
-Disabling it may allow arbitrary code execution.</translation>
+      <translation>Opsi ini meningkatkan kecepatan dengan menghilangkan pemeriksaan keamanan sebelum setiap operasi memori.
+Menonaktifkannya dapat memungkinkan eksekusi kode arbitrer.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="136" />
@@ -539,8 +539,8 @@ Harap dicatat ini dapat menyebabkan deadlock dan kondisi perlombaan lainnya.</tr
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="143" />
       <source>Changes the output graphics API.
 Vulkan is recommended.</source>
-      <translation>Changes the output graphics API.
-Vulkan is recommended.</translation>
+      <translation>Mengubah API grafis keluaran.
+Vulkan direkomendasikan.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="144" />
@@ -562,9 +562,9 @@ Vulkan is recommended.</translation>
       <source>Forces to render at a different resolution.
 Higher resolutions require more VRAM and bandwidth.
 Options lower than 1X can cause artifacts.</source>
-      <translation>Forces to render at a different resolution.
-Higher resolutions require more VRAM and bandwidth.
-Options lower than 1X can cause artifacts.</translation>
+      <translation>Memaksa render pada resolusi berbeda.
+Resolusi lebih tinggi memerlukan lebih banyak VRAM dan bandwidth.
+Opsi lebih rendah dari 1X dapat menyebabkan artefak.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="150" />
@@ -579,7 +579,7 @@ Options lower than 1X can cause artifacts.</translation>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="152" />
       <source>Determines how sharpened the image will look using FSR's or SGSR's dynamic contrast.</source>
-      <translation>Determines how sharpened the image will look using FSR's or SGSR's dynamic contrast.</translation>
+      <translation>Menentukan seberapa tajam gambar terlihat menggunakan kontras dinamis FSR atau SGSR.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="153" />
@@ -591,9 +591,9 @@ Options lower than 1X can cause artifacts.</translation>
       <source>The anti-aliasing method to use.
 SMAA offers the best quality.
 FXAA can produce a more stable picture in lower resolutions.</source>
-      <translation>The anti-aliasing method to use.
-SMAA offers the best quality.
-FXAA can produce a more stable picture in lower resolutions.</translation>
+      <translation>Metode anti-aliasing yang digunakan.
+SMAA menawarkan kualitas terbaik.
+FXAA dapat menghasilkan gambar yang lebih stabil pada resolusi lebih rendah.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="156" />
@@ -619,14 +619,14 @@ Layar penuh eksklusif mungkin menawarkan performa yang lebih baik dan dukungan F
       <source>Stretches the renderer to fit the specified aspect ratio.
 Most games only support 16:9, so modifications are required to get other ratios.
 Also controls the aspect ratio of captured screenshots.</source>
-      <translation>Stretches the renderer to fit the specified aspect ratio.
-Most games only support 16:9, so modifications are required to get other ratios.
-Also controls the aspect ratio of captured screenshots.</translation>
+      <translation>Meregangkan perender agar sesuai dengan rasio aspek yang ditentukan.
+Sebagian besar game hanya mendukung 16:9, sehingga modifikasi diperlukan untuk rasio lain.
+Juga mengatur rasio aspek tangkapan layar yang diambil.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="165" />
       <source>Use persistent pipeline cache</source>
-      <translation>Use persistent pipeline cache</translation>
+      <translation>Gunakan cache pipeline persisten</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="166" />
@@ -638,14 +638,14 @@ Menonaktifkannya hanya dimaksudkan untuk debugging.</translation>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="169" />
       <source>Use asynchronous GPU emulation</source>
-      <translation>Use asynchronous GPU emulation</translation>
+      <translation>Gunakan emulasi GPU asinkron</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="170" />
       <source>Uses an extra CPU thread for rendering.
 This option should always remain enabled.</source>
-      <translation>Uses an extra CPU thread for rendering.
-This option should always remain enabled.</translation>
+      <translation>Menggunakan thread CPU tambahan untuk rendering.
+Opsi ini harus selalu tetap aktif.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="171" />
@@ -673,11 +673,10 @@ CPU: Use the CPU for decoding.
 GPU: Use the GPU's compute shaders to decode ASTC textures (recommended).
 CPU Asynchronously: Use the CPU to decode ASTC textures on demand. EliminatesASTC decoding
 stuttering but may present artifacts.</source>
-      <translation>This option controls how ASTC textures should be decoded.
-CPU: Use the CPU for decoding.
-GPU: Use the GPU's compute shaders to decode ASTC textures (recommended).
-CPU Asynchronously: Use the CPU to decode ASTC textures on demand. EliminatesASTC decoding
-stuttering but may present artifacts.</translation>
+      <translation>Opsi ini mengatur cara tekstur ASTC didekodekan.
+CPU: Gunakan CPU untuk mendekode.
+GPU: Gunakan compute shader GPU untuk mendekode tekstur ASTC (disarankan).
+CPU Asinkron: Gunakan CPU untuk mendekode tekstur ASTC sesuai permintaan. Menghilangkan stutter dekode ASTC tetapi dapat memunculkan artefak.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="181" />
@@ -689,9 +688,9 @@ stuttering but may present artifacts.</translation>
       <source>Most GPUs lack support for ASTC textures and must decompress to anintermediate format: RGBA8.
 BC1/BC3: The intermediate format will be recompressed to BC1 or BC3 format,
  saving VRAM but degrading image quality.</source>
-      <translation>Most GPUs lack support for ASTC textures and must decompress to anintermediate format: RGBA8.
-BC1/BC3: The intermediate format will be recompressed to BC1 or BC3 format,
- saving VRAM but degrading image quality.</translation>
+      <translation>Sebagian besar GPU tidak mendukung tekstur ASTC dan harus mendekompresinya ke format perantara: RGBA8.
+BC1/BC3: Format perantara akan dikompresi ulang ke format BC1 atau BC3,
+ menghemat VRAM tetapi menurunkan kualitas gambar.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="186" />
@@ -701,7 +700,7 @@ BC1/BC3: The intermediate format will be recompressed to BC1 or BC3 format,
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="187" />
       <source>Controls how the emulator manages frame pacing to reduce stuttering and make the frame rate smoother and more consistent.</source>
-      <translation>Controls how the emulator manages frame pacing to reduce stuttering and make the frame rate smoother and more consistent.</translation>
+      <translation>Mengontrol bagaimana emulator mengelola frame pacing untuk mengurangi tersendat dan membuat frame rate lebih mulus dan konsisten.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="189" />
@@ -712,8 +711,8 @@ BC1/BC3: The intermediate format will be recompressed to BC1 or BC3 format,
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="190" />
       <source>Selects whether the emulator should prefer to conserve memory or make maximum usage of available video memory for performance.
 Aggressive mode may impact performance of other applications such as recording software.</source>
-      <translation>Selects whether the emulator should prefer to conserve memory or make maximum usage of available video memory for performance.
-Aggressive mode may impact performance of other applications such as recording software.</translation>
+      <translation>Memilih apakah emulator harus mengutamakan penghematan memori atau memanfaatkan memori video yang tersedia secara maksimal demi performa.
+Mode agresif dapat memengaruhi performa aplikasi lain seperti perangkat lunak perekam layar.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="193" />
@@ -723,7 +722,7 @@ Aggressive mode may impact performance of other applications such as recording s
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="194" />
       <source>Skips certain cache invalidations during memory updates, reducing CPU usage and improving latency. This may cause soft-crashes.</source>
-      <translation>Skips certain cache invalidations during memory updates, reducing CPU usage and improving latency. This may cause soft-crashes.</translation>
+      <translation>Melewati invalidasi cache tertentu selama pembaruan memori, mengurangi penggunaan CPU dan memperbaiki latensi. Ini dapat menyebabkan soft-crash.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="196" />
@@ -751,9 +750,9 @@ Immediate presents whatever is available and can exhibit tearing.</translation>
       <source>Ensures data consistency between compute and memory operations.
 This option fixes issues in games, but may degrade performance.
 Unreal Engine 4 games often see the most significant changes thereof.</source>
-      <translation>Ensures data consistency between compute and memory operations.
-This option fixes issues in games, but may degrade performance.
-Unreal Engine 4 games often see the most significant changes thereof.</translation>
+      <translation>Memastikan konsistensi data antara operasi komputasi dan memori.
+Opsi ini memperbaiki masalah dalam game, tetapi dapat menurunkan performa.
+Game Unreal Engine 4 sering kali paling merasakan perbedaannya.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="213" />
@@ -778,14 +777,14 @@ Unreal Engine 4 games often see the most significant changes thereof.</translati
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="219" />
       <source>Anisotropic Filtering:</source>
-      <translation>Anisotropic Filtering:</translation>
+      <translation>Pemfilteran Anisotropik:</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="220" />
       <source>Controls the quality of texture rendering at oblique angles.
 Safe to set at 16x on most GPUs.</source>
-      <translation>Controls the quality of texture rendering at oblique angles.
-Safe to set at 16x on most GPUs.</translation>
+      <translation>Mengontrol kualitas rendering tekstur pada sudut miring.
+Aman diatur ke 16x pada sebagian besar GPU.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="222" />
@@ -797,9 +796,9 @@ Safe to set at 16x on most GPUs.</translation>
       <source>Controls the GPU emulation mode.
 Most games render fine with Fast, but Accurate is still required for some.
 Particles tend to only render correctly with Accurate mode.</source>
-      <translation>Controls the GPU emulation mode.
-Most games render fine with Fast, but Accurate is still required for some.
-Particles tend to only render correctly with Accurate mode.</translation>
+      <translation>Mengontrol mode emulasi GPU.
+Sebagian besar game dirender dengan baik menggunakan Cepat, tetapi Akurat tetap diperlukan untuk beberapa game.
+Partikel cenderung hanya dirender dengan benar menggunakan mode Akurat.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="225" />
@@ -811,14 +810,14 @@ Particles tend to only render correctly with Accurate mode.</translation>
       <source>Controls the DMA read mode.
 Unsafe is faster, while Safe is more stable and can fix issues in some games.
 Default follows the GPU Accuracy setting.</source>
-      <translation>Controls the DMA read mode.
-Unsafe is faster, while Safe is more stable and can fix issues in some games.
-Default follows the GPU Accuracy setting.</translation>
+      <translation>Mengontrol mode pembacaan DMA.
+Tidak aman lebih cepat, sedangkan Aman lebih stabil dan dapat memperbaiki masalah di beberapa game.
+Default mengikuti pengaturan Akurasi GPU.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="227" />
       <source>GPU Fence Behavior:</source>
-      <translation>GPU Fence Behavior:</translation>
+      <translation>Perilaku Fence GPU:</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="228" />
@@ -828,24 +827,24 @@ Balanced offers better compatibility and may fix issues in some games.
 Accurate further improves compatibility at the cost of some performance.
 Strict is the slowest option, but can fix issues that require stricter synchronization.
 Default follows the GPU Accuracy setting.</source>
-      <translation>Controls the GPU fence synchronization behavior.
-Immediate is the fastest option, but can introduce some issues.
-Balanced offers better compatibility and may fix issues in some games.
-Accurate further improves compatibility at the cost of some performance.
-Strict is the slowest option, but can fix issues that require stricter synchronization.
-Default follows the GPU Accuracy setting.</translation>
+      <translation>Mengontrol perilaku sinkronisasi fence GPU.
+Segera adalah opsi tercepat, tetapi dapat menimbulkan beberapa masalah.
+Seimbang menawarkan kompatibilitas lebih baik dan dapat memperbaiki masalah di beberapa game.
+Akurat semakin meningkatkan kompatibilitas dengan sedikit mengorbankan performa.
+Ketat adalah opsi terlambat, tetapi dapat memperbaiki masalah yang memerlukan sinkronisasi lebih ketat.
+Default mengikuti pengaturan Akurasi GPU.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="229" />
       <source>Enable GPU buffer readback</source>
-      <translation>Enable GPU buffer readback</translation>
+      <translation>Enable GPU Buffer Readback</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="230" />
       <source>Preserves GPU-modified data by reading it back before uploading.
 Some games require this to render certain effects properly.</source>
-      <translation>Preserves GPU-modified data by reading it back before uploading.
-Some games require this to render certain effects properly.</translation>
+      <translation>Mempertahankan data yang dimodifikasi GPU dengan membacanya kembali sebelum diunggah.
+Beberapa game memerlukan ini untuk merender efek tertentu dengan benar.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="231" />
@@ -855,7 +854,7 @@ Some games require this to render certain effects properly.</translation>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="232" />
       <source>May reduce shader stutter.</source>
-      <translation>May reduce shader stutter.</translation>
+      <translation>Dapat mengurangi tersendat shader.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="233" />
@@ -866,58 +865,58 @@ Some games require this to render certain effects properly.</translation>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="234" />
       <source>Overclocks the emulated GPU to increase dynamic resolution and render distance.
 Use 256 for maximal performance and 512 for maximal graphics fidelity.</source>
-      <translation>Overclocks the emulated GPU to increase dynamic resolution and render distance.
-Use 256 for maximal performance and 512 for maximal graphics fidelity.</translation>
+      <translation>Melakukan overclock pada GPU yang diemulasi untuk meningkatkan resolusi dinamis dan jarak render.
+Gunakan 256 untuk performa maksimal dan 512 untuk kualitas grafis maksimal.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="236" />
       <source>GPU Unswizzle</source>
-      <translation>GPU Unswizzle</translation>
+      <translation>Unswizzle GPU</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="237" />
       <source>Accelerates BCn 3D texture decoding using GPU compute.
 Disable if experiencing crashes or graphical glitches.</source>
-      <translation>Accelerates BCn 3D texture decoding using GPU compute.
-Disable if experiencing crashes or graphical glitches.</translation>
+      <translation>Mempercepat dekode tekstur 3D BCn menggunakan komputasi GPU.
+Nonaktifkan jika mengalami crash atau gangguan grafis.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="239" />
       <source>GPU Unswizzle Max Texture Size</source>
-      <translation>GPU Unswizzle Max Texture Size</translation>
+      <translation>Ukuran Tekstur Maks Unswizzle GPU</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="240" />
       <source>Sets the maximum size (MiB) for GPU-based texture unswizzling.
 While the GPU is faster for medium and large textures, the CPU may be more efficient for very small ones.
 Adjust this to find the balance between GPU acceleration and CPU overhead.</source>
-      <translation>Sets the maximum size (MiB) for GPU-based texture unswizzling.
-While the GPU is faster for medium and large textures, the CPU may be more efficient for very small ones.
-Adjust this to find the balance between GPU acceleration and CPU overhead.</translation>
+      <translation>Mengatur ukuran maksimum (MiB) untuk unswizzling tekstur berbasis GPU.
+Meskipun GPU lebih cepat untuk tekstur sedang dan besar, CPU mungkin lebih efisien untuk tekstur yang sangat kecil.
+Sesuaikan ini untuk menemukan keseimbangan antara akselerasi GPU dan beban CPU.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="244" />
       <source>GPU Unswizzle Stream Size</source>
-      <translation>GPU Unswizzle Stream Size</translation>
+      <translation>Ukuran Aliran Unswizzle GPU</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="245" />
       <source>Sets the maximum amount of texture data (in MiB) processed per frame.
 Higher values can reduce stutter during texture loading but may impact frame consistency.</source>
-      <translation>Sets the maximum amount of texture data (in MiB) processed per frame.
-Higher values can reduce stutter during texture loading but may impact frame consistency.</translation>
+      <translation>Mengatur jumlah maksimum data tekstur (dalam MiB) yang diproses per frame.
+Nilai lebih tinggi dapat mengurangi stutter saat pemuatan tekstur tetapi dapat memengaruhi konsistensi frame.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="248" />
       <source>GPU Unswizzle Chunk Size</source>
-      <translation>GPU Unswizzle Chunk Size</translation>
+      <translation>Ukuran Potongan Unswizzle GPU</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="249" />
       <source>Determines the number of depth slices processed in a single dispatch.
 Increasing this can improve throughput on high-end GPUs but may cause TDR or driver timeouts on weaker hardware.</source>
-      <translation>Determines the number of depth slices processed in a single dispatch.
-Increasing this can improve throughput on high-end GPUs but may cause TDR or driver timeouts on weaker hardware.</translation>
+      <translation>Menentukan jumlah irisan kedalaman yang diproses dalam satu dispatch.
+Meningkatkannya dapat meningkatkan throughput pada GPU kelas atas tetapi dapat menyebabkan TDR atau timeout driver pada perangkat keras yang lebih lemah.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="253" />
@@ -941,9 +940,9 @@ Opsi ini dapat meningkatkan waktu pemuatan shader secara signifikan dalam kasus 
       <source>Required by some games.
 This setting only exists for Intel proprietary drivers and may crash if enabled.
 Compute pipelines are always enabled on all other drivers.</source>
-      <translation>Required by some games.
-This setting only exists for Intel proprietary drivers and may crash if enabled.
-Compute pipelines are always enabled on all other drivers.</translation>
+      <translation>Diperlukan oleh beberapa game.
+Pengaturan ini hanya ada untuk driver proprietary Intel dan dapat menyebabkan crash jika diaktifkan.
+Compute pipeline selalu aktif pada semua driver lainnya.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="262" />
@@ -978,14 +977,14 @@ Compute pipelines are always enabled on all other drivers.</translation>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="270" />
       <source>Enable buffer history</source>
-      <translation>Enable buffer history</translation>
+      <translation>Aktifkan riwayat buffer</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="271" />
       <source>Enables access to previous buffer states.
 This option may improve rendering quality and performance consistency in some games.</source>
-      <translation>Enables access to previous buffer states.
-This option may improve rendering quality and performance consistency in some games.</translation>
+      <translation>Mengaktifkan akses ke state buffer sebelumnya.
+Opsi ini dapat meningkatkan kualitas rendering dan konsistensi performa di beberapa game.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="273" />
@@ -995,19 +994,19 @@ This option may improve rendering quality and performance consistency in some ga
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="273" />
       <source>Removes bloom in Burnout.</source>
-      <translation>Removes bloom in Burnout.</translation>
+      <translation>Menghapus efek bloom di Burnout.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="275" />
       <source>Enable Legacy Rescale Pass</source>
-      <translation>Enable Legacy Rescale Pass</translation>
+      <translation>Aktifkan Pass Penskalaan Ulang Lama</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="276" />
       <source>May fix rescale issues in some games by relying on behavior from the previous implementation.
 Legacy behavior workaround that fixes line artifacts on AMD and Intel GPUs, and grey texture flicker on Nvidia GPUs in Luigis Mansion 3.</source>
-      <translation>May fix rescale issues in some games by relying on behavior from the previous implementation.
-Legacy behavior workaround that fixes line artifacts on AMD and Intel GPUs, and grey texture flicker on Nvidia GPUs in Luigis Mansion 3.</translation>
+      <translation>Dapat memperbaiki masalah penskalaan ulang di beberapa game dengan mengandalkan perilaku dari implementasi sebelumnya.
+Solusi sementara perilaku lama yang memperbaiki artefak garis pada GPU AMD dan Intel, serta kedipan tekstur abu-abu pada GPU Nvidia di Luigi's Mansion 3.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="282" />
@@ -1018,18 +1017,18 @@ Legacy behavior workaround that fixes line artifacts on AMD and Intel GPUs, and 
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="283" />
       <source>Controls the number of features that can be used in Extended Dynamic State.
 Higher states allow for more features and can increase performance, but may cause additional graphical issues.</source>
-      <translation>Controls the number of features that can be used in Extended Dynamic State.
-Higher states allow for more features and can increase performance, but may cause additional graphical issues.</translation>
+      <translation>Mengontrol jumlah fitur yang dapat digunakan dalam Extended Dynamic State.
+State yang lebih tinggi memungkinkan lebih banyak fitur dan dapat meningkatkan performa, tetapi dapat menyebabkan masalah grafis tambahan.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="287" />
       <source>Vertex Input Dynamic State</source>
-      <translation>Vertex Input Dynamic State</translation>
+      <translation>Status Dinamis Input Vertex</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="288" />
       <source>Enables vertex input dynamic state feature for better quality and performance.</source>
-      <translation>Enables vertex input dynamic state feature for better quality and performance.</translation>
+      <translation>Mengaktifkan fitur state dinamis input vertex untuk kualitas dan performa yang lebih baik.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="291" />
@@ -1040,8 +1039,8 @@ Higher states allow for more features and can increase performance, but may caus
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="292" />
       <source>Allows the fragment shader to execute per sample in a multi-sampled fragment instead of once per fragment. Improves graphics quality at the cost of performance.
 Higher values improve quality but degrade performance.</source>
-      <translation>Allows the fragment shader to execute per sample in a multi-sampled fragment instead of once per fragment. Improves graphics quality at the cost of performance.
-Higher values improve quality but degrade performance.</translation>
+      <translation>Memungkinkan fragment shader dijalankan per sampel dalam fragmen multi-sampel, bukan sekali per fragmen. Meningkatkan kualitas grafis dengan mengorbankan performa.
+Nilai lebih tinggi meningkatkan kualitas tetapi menurunkan performa.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="299" />
@@ -1052,8 +1051,8 @@ Higher values improve quality but degrade performance.</translation>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="300" />
       <source>Controls the seed of the random number generator.
 Mainly used for speedrunning.</source>
-      <translation>Controls the seed of the random number generator.
-Mainly used for speedrunning.</translation>
+      <translation>Mengontrol seed dari generator angka acak.
+Terutama digunakan untuk speedrunning.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="302" />
@@ -1063,17 +1062,17 @@ Mainly used for speedrunning.</translation>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="302" />
       <source>The name of the console.</source>
-      <translation>The name of the console.</translation>
+      <translation>Nama konsol.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="303" />
       <source>Homebrew Args</source>
-      <translation>Homebrew Args</translation>
+      <translation>Argumen Homebrew</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="304" />
       <source>Command-line arguments passed to homebrew at launch (e.g. -noglsl).</source>
-      <translation>Command-line arguments passed to homebrew at launch (e.g. -noglsl).</translation>
+      <translation>Argumen baris perintah yang diteruskan ke homebrew saat diluncurkan (mis. -noglsl).</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="305" />
@@ -1084,13 +1083,13 @@ Mainly used for speedrunning.</translation>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="306" />
       <source>This option allows to change the clock of the console.
 Can be used to manipulate time in games.</source>
-      <translation>This option allows to change the clock of the console.
-Can be used to manipulate time in games.</translation>
+      <translation>Opsi ini memungkinkan Anda mengubah jam konsol.
+Dapat digunakan untuk memanipulasi waktu di dalam game.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="310" />
       <source>The number of seconds from the current unix time</source>
-      <translation>The number of seconds from the current unix time</translation>
+      <translation>Jumlah detik dari waktu unix saat ini</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="311" />
@@ -1100,7 +1099,7 @@ Can be used to manipulate time in games.</translation>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="312" />
       <source>This option can be overridden when region setting is auto-select</source>
-      <translation>This option can be overridden when region setting is auto-select</translation>
+      <translation>Opsi ini dapat ditimpa saat pengaturan wilayah disetel ke pilih-otomatis</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="313" />
@@ -1110,7 +1109,7 @@ Can be used to manipulate time in games.</translation>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="313" />
       <source>The region of the console.</source>
-      <translation>The region of the console.</translation>
+      <translation>Wilayah konsol.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="314" />
@@ -1120,7 +1119,7 @@ Can be used to manipulate time in games.</translation>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="314" />
       <source>The time zone of the console.</source>
-      <translation>The time zone of the console.</translation>
+      <translation>Zona waktu konsol.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="315" />
@@ -1137,29 +1136,29 @@ Can be used to manipulate time in games.</translation>
       <source>Selects if the console is in Docked or Handheld mode.
 Games will change their resolution, details and supported controllers and depending on this setting.
 Setting to Handheld can help improve performance for low end systems.</source>
-      <translation>Selects if the console is in Docked or Handheld mode.
-Games will change their resolution, details and supported controllers and depending on this setting.
-Setting to Handheld can help improve performance for low end systems.</translation>
+      <translation>Memilih apakah konsol berada dalam mode Docked atau Handheld.
+Game akan mengubah resolusi, detail, dan pengontrol yang didukung bergantung pada pengaturan ini.
+Mengatur ke Handheld dapat membantu meningkatkan performa pada sistem berspesifikasi rendah.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="337" />
       <source>Prompt for user profile on boot</source>
-      <translation>Prompt for user profile on boot</translation>
+      <translation>Minta profil pengguna saat booting</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="338" />
       <source>Useful if multiple people use the same PC.</source>
-      <translation>Useful if multiple people use the same PC.</translation>
+      <translation>Berguna jika beberapa orang menggunakan PC yang sama.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="339" />
       <source>Pause when not in focus</source>
-      <translation>Pause when not in focus</translation>
+      <translation>Jeda saat tidak fokus</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="340" />
       <source>Pauses emulation when focusing on other windows.</source>
-      <translation>Pauses emulation when focusing on other windows.</translation>
+      <translation>Menjeda emulasi saat fokus berpindah ke jendela lain.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="341" />
@@ -1170,8 +1169,8 @@ Setting to Handheld can help improve performance for low end systems.</translati
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="342" />
       <source>Overrides prompts asking to confirm stopping the emulation.
 Enabling it bypasses such prompts and directly exits the emulation.</source>
-      <translation>Overrides prompts asking to confirm stopping the emulation.
-Enabling it bypasses such prompts and directly exits the emulation.</translation>
+      <translation>Mengabaikan dialog konfirmasi penghentian emulasi.
+Mengaktifkannya akan melewati dialog tersebut dan langsung keluar dari emulasi.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="344" />
@@ -1181,7 +1180,7 @@ Enabling it bypasses such prompts and directly exits the emulation.</translation
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="345" />
       <source>Hides the mouse after 2.5s of inactivity.</source>
-      <translation>Hides the mouse after 2.5s of inactivity.</translation>
+      <translation>Menyembunyikan mouse setelah 2,5 detik tidak aktif.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="346" />
@@ -1192,8 +1191,8 @@ Enabling it bypasses such prompts and directly exits the emulation.</translation
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="347" />
       <source>Forcibly disables the use of the controller applet in emulated programs.
 When a program attempts to open the controller applet, it is immediately closed.</source>
-      <translation>Forcibly disables the use of the controller applet in emulated programs.
-When a program attempts to open the controller applet, it is immediately closed.</translation>
+      <translation>Menonaktifkan secara paksa penggunaan applet pengontrol dalam program yang diemulasi.
+Saat program mencoba membuka applet pengontrol, applet langsung ditutup.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="349" />
@@ -1203,7 +1202,7 @@ When a program attempts to open the controller applet, it is immediately closed.
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="350" />
       <source>Whether or not to check for updates upon startup.</source>
-      <translation>Whether or not to check for updates upon startup.</translation>
+      <translation>Apakah akan memeriksa pembaruan saat memulai.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="353" />
@@ -1213,7 +1212,7 @@ When a program attempts to open the controller applet, it is immediately closed.
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="355" />
       <source>Force X11 as Graphics Backend</source>
-      <translation>Force X11 as Graphics Backend</translation>
+      <translation>Paksa X11 sebagai Backend Grafis</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="382" />
@@ -1319,12 +1318,12 @@ When a program attempts to open the controller applet, it is immediately closed.
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="423" />
       <source>OpenGL GLASM (Assembly Shaders, NVIDIA Only)</source>
-      <translation>OpenGL GLASM (Assembly Shaders, NVIDIA Only)</translation>
+      <translation>OpenGL GLASM (Shader Assembly, Khusus NVIDIA)</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="424" />
       <source>OpenGL SPIR-V (Experimental, AMD/Mesa Only)</source>
-      <translation>OpenGL SPIR-V (Experimental, AMD/Mesa Only)</translation>
+      <translation>OpenGL SPIR-V (Eksperimental, Khusus AMD/Mesa)</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="426" />
@@ -1353,17 +1352,17 @@ When a program attempts to open the controller applet, it is immediately closed.
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="435" />
       <source>Unsafe (fast)</source>
-      <translation>Unsafe (fast)</translation>
+      <translation>Tidak aman (cepat)</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="436" />
       <source>Safe (stable)</source>
-      <translation>Safe (stable)</translation>
+      <translation>Aman (stabil)</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="441" />
       <source>Immediate</source>
-      <translation>Immediate</translation>
+      <translation>Segera</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="442" />
@@ -1373,7 +1372,7 @@ When a program attempts to open the controller applet, it is immediately closed.
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="444" />
       <source>Strict</source>
-      <translation>Strict</translation>
+      <translation>Ketat</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="451" />
@@ -1428,7 +1427,7 @@ When a program attempts to open the controller applet, it is immediately closed.
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="474" />
       <source>0.25X (180p/270p) [EXPERIMENTAL]</source>
-      <translation>0.25X (180p/270p) [EXPERIMENTAL]</translation>
+      <translation>0.25X (180p/270p) [EKSPERIMENTAL]</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="475" />
@@ -1448,7 +1447,7 @@ When a program attempts to open the controller applet, it is immediately closed.
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="478" />
       <source>1.25X (900p/1350p) [EXPERIMENTAL]</source>
-      <translation>1.25X (900p/1350p) [EXPERIMENTAL]</translation>
+      <translation>1.25X (900p/1350p) [EKSPERIMENTAL]</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="479" />
@@ -1739,7 +1738,7 @@ When a program attempts to open the controller applet, it is immediately closed.
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="554" />
       <source>Thai</source>
-      <translation>Thai</translation>
+      <translation>Bahasa Thai</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="558" />
@@ -1997,17 +1996,17 @@ When a program attempts to open the controller applet, it is immediately closed.
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="618" />
       <source>WET</source>
-      <translation>WET</translation>
+      <translation>BASAH</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="619" />
       <source>Zulu</source>
-      <translation>Zulu</translation>
+      <translation>isiZulu</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="623" />
       <source>Mono</source>
-      <translation>Mono</translation>
+      <translation>Suara Mono</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="624" />
@@ -2068,7 +2067,7 @@ When a program attempts to open the controller applet, it is immediately closed.
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="644" />
       <source>Fast (2000MHz)</source>
-      <translation>Fast (2000MHz)</translation>
+      <translation>Cepat (2000MHz)</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="649" />
@@ -2115,22 +2114,22 @@ When a program attempts to open the controller applet, it is immediately closed.
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="664" />
       <source>Large (256 MB)</source>
-      <translation>Large (256 MB)</translation>
+      <translation>Besar (256 MB)</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="665" />
       <source>Very Large (512 MB)</source>
-      <translation>Very Large (512 MB)</translation>
+      <translation>Sangat Besar (512 MB)</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="669" />
       <source>Very Low (4 MB)</source>
-      <translation>Very Low (4 MB)</translation>
+      <translation>Sangat Rendah (4 MB)</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="670" />
       <source>Low (8 MB)</source>
-      <translation>Low (8 MB)</translation>
+      <translation>Rendah (8 MB)</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="671" />
@@ -2140,22 +2139,22 @@ When a program attempts to open the controller applet, it is immediately closed.
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="672" />
       <source>Medium (32 MB)</source>
-      <translation>Medium (32 MB)</translation>
+      <translation>Sedang (32 MB)</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="673" />
       <source>High (64 MB)</source>
-      <translation>High (64 MB)</translation>
+      <translation>Tinggi (64 MB)</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="677" />
       <source>Very Low (32)</source>
-      <translation>Very Low (32)</translation>
+      <translation>Sangat Rendah (32)</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="678" />
       <source>Low (64)</source>
-      <translation>Low (64)</translation>
+      <translation>Rendah (64)</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="679" />
@@ -2185,58 +2184,901 @@ When a program attempts to open the controller applet, it is immediately closed.
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="694" />
       <source>Tree View</source>
-      <translation>Tree View</translation>
+      <translation>Tampilan Pohon</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.cpp" line="695" />
       <source>Grid View</source>
-      <translation>Grid View</translation>
-    </message>
-      <message>
-        <source>Theme:</source>
-        <translation>Tema:</translation>
+      <translation>Tampilan Kisi</translation>
     </message>
     <message>
-        <source>Theme</source>
-        <translation>Mengubah Tema</translation>
+      <source>Theme:</source>
+      <translation>Tema:</translation>
     </message>
     <message>
-        <source>Interface language:</source>
-        <translation>Bahasa antarmuka:</translation>
+      <source>Theme</source>
+      <translation>Mengubah Tema</translation>
     </message>
     <message>
-        <source>Reset All Settings</source>
-        <translation>Atur Ulang Semua Pengaturan</translation>
+      <source>Interface language:</source>
+      <translation>Bahasa antarmuka:</translation>
     </message>
     <message>
-        <source>Console Mode</source>
-        <translation>Mode Konsol</translation>
+      <source>Reset All Settings</source>
+      <translation>Atur Ulang Semua Pengaturan</translation>
     </message>
     <message>
-        <source>VRAM Usage Mode</source>
-        <translation>Mode Penggunaan VRAM</translation>
+      <source>Console Mode</source>
+      <translation>Mode Konsol</translation>
     </message>
     <message>
-        <source>ASTC Decoding Method</source>
-        <translation>Metode Dekoding ASTC</translation>
+      <source>VRAM Usage Mode</source>
+      <translation>Mode Penggunaan VRAM</translation>
     </message>
     <message>
-        <source>Cabinet</source>
-        <translation>Kabinet</translation>
+      <source>ASTC Decoding Method</source>
+      <translation>Metode Dekoding ASTC</translation>
     </message>
     <message>
-        <source>Custom RTC</source>
-        <translation>RTC Kustom</translation>
+      <source>Cabinet</source>
+      <translation>Kabinet</translation>
     </message>
     <message>
-        <source>Boost</source>
-        <translation>Boost (1700MHz)</translation>
+      <source>Custom RTC</source>
+      <translation>RTC Kustom</translation>
     </message>
     <message>
-        <source>Overclock</source>
-        <translation>Cepat (2000MHz)</translation>
+      <source>Boost</source>
+      <translation>Boost (1700MHz)</translation>
     </message>
-</context>
+    <message>
+      <source>Overclock</source>
+      <translation>Cepat (2000MHz)</translation>
+    </message>
+    <message>
+      <location filename="../../src/qt_common/config/shared_translation.cpp" line="494" />
+      <source>Lanczos 3 (Anti-Ringing EWA)</source>
+      <translation>Lanczos 3 (Anti-Ringing EWA)</translation>
+    </message>
+    <message>
+      <source>Area (Pixel Area Super-Sampling)</source>
+      <translation>Area (Super-Sampling Area Piksel)</translation>
+    </message>
+    <message>
+      <source>AMD FidelityFX CAS (Contrast Adaptive)</source>
+      <translation>AMD FidelityFX CAS (Contrast Adaptive)</translation>
+    </message>
+    <message>
+      <source>OmniScale HQ (Pixel-Art &amp; 2D/3D)</source>
+      <translation>OmniScale HQ (Seni Piksel &amp; 2D/3D)</translation>
+    </message>
+    <message>
+      <source>Interface language</source>
+      <translation>Bahasa antarmuka</translation>
+    </message>
+    <message>
+      <source>Prompt for user on game boot</source>
+      <translation>Minta pilihan pengguna saat memulai game</translation>
+    </message>
+    <message>
+      <source>Select user on boot</source>
+      <translation>Pilih pengguna saat booting</translation>
+    </message>
+    <message>
+      <source>Выбирать пользователя при запуске</source>
+      <translation>Выбирать пользователя при запуске</translation>
+    </message>
+    <message>
+      <source>Выбор активного профиля</source>
+      <translation>Выбор активного профиля</translation>
+    </message>
+    <message>
+      <source>Home Menu</source>
+      <translation>Menu Beranda</translation>
+    </message>
+    <message>
+      <source>QLaunch</source>
+      <translation>QLaunch</translation>
+    </message>
+    <message>
+      <source>Режим консоли</source>
+      <translation>Режим консоли</translation>
+    </message>
+    <message>
+      <source>Режим док-станции:</source>
+      <translation>Режим док-станции:</translation>
+    </message>
+    <message>
+      <source>Режим док-станции</source>
+      <translation>Режим док-станции</translation>
+    </message>
+    <message>
+      <source>Ограничивать скорость</source>
+      <translation>Ограничивать скорость</translation>
+    </message>
+    <message>
+      <source>Использовать лимит скорости</source>
+      <translation>Использовать лимит скорости</translation>
+    </message>
+    <message>
+      <source>Speed Limit</source>
+      <translation>Batas Kecepatan</translation>
+    </message>
+    <message>
+      <source>Speed Limit:</source>
+      <translation>Batas Kecepatan:</translation>
+    </message>
+    <message>
+      <source>Предел скорости</source>
+      <translation>Предел скорости</translation>
+    </message>
+    <message>
+      <source>Лимит скорости</source>
+      <translation>Лимит скорости</translation>
+    </message>
+    <message>
+      <source>Fast-forward Speed</source>
+      <translation>Kecepatan Percepat</translation>
+    </message>
+    <message>
+      <source>Fast-forward Speed:</source>
+      <translation>Kecepatan Percepat:</translation>
+    </message>
+    <message>
+      <source>Предел турбо-скорости</source>
+      <translation>Предел турбо-скорости</translation>
+    </message>
+    <message>
+      <source>Лимит турбо-скорости</source>
+      <translation>Лимит турбо-скорости</translation>
+    </message>
+    <message>
+      <source>Slow-motion Speed</source>
+      <translation>Kecepatan Gerak Lambat</translation>
+    </message>
+    <message>
+      <source>Slow-motion Speed:</source>
+      <translation>Kecepatan Gerak Lambat:</translation>
+    </message>
+    <message>
+      <source>Предел замедленной скорости</source>
+      <translation>Предел замедленной скорости</translation>
+    </message>
+    <message>
+      <source>Лимит замедленной скорости</source>
+      <translation>Лимит замедленной скорости</translation>
+    </message>
+    <message>
+      <source>Language</source>
+      <translation>Bahasa</translation>
+    </message>
+    <message>
+      <source>System Language</source>
+      <translation>Bahasa Sistem</translation>
+    </message>
+    <message>
+      <source>Язык:</source>
+      <translation>Язык:</translation>
+    </message>
+    <message>
+      <source>Язык системы:</source>
+      <translation>Язык системы:</translation>
+    </message>
+    <message>
+      <source>Язык системы</source>
+      <translation>Язык системы</translation>
+    </message>
+    <message>
+      <source>Sync Core Speeds</source>
+      <translation>Sinkronkan Kecepatan Inti</translation>
+    </message>
+    <message>
+      <source>Синхронизировать скорость ядер</source>
+      <translation>Синхронизировать скорость ядер</translation>
+    </message>
+    <message>
+      <source>Синхронизация скорости ядер</source>
+      <translation>Синхронизация скорости ядер</translation>
+    </message>
+    <message>
+      <source>CPU Affinity</source>
+      <translation>Afinitas CPU</translation>
+    </message>
+    <message>
+      <source>Core Affinity</source>
+      <translation>Afinitas Inti</translation>
+    </message>
+    <message>
+      <source>Закрепление ядер ЦП</source>
+      <translation>Закрепление ядер ЦП</translation>
+    </message>
+    <message>
+      <source>Привязка к ядрам ЦП</source>
+      <translation>Привязка к ядрам ЦП</translation>
+    </message>
+    <message>
+      <source>API</source>
+      <translation>API</translation>
+    </message>
+    <message>
+      <source>Graphics API:</source>
+      <translation>API Grafis:</translation>
+    </message>
+    <message>
+      <source>Graphics API</source>
+      <translation>API Grafis</translation>
+    </message>
+    <message>
+      <source>Графический API:</source>
+      <translation>API Grafis:</translation>
+    </message>
+    <message>
+      <source>Графический API</source>
+      <translation>API Grafis</translation>
+    </message>
+    <message>
+      <source>VSync Mode</source>
+      <translation>Mode VSync</translation>
+    </message>
+    <message>
+      <source>Режим VSync:</source>
+      <translation>Mode VSync:</translation>
+    </message>
+    <message>
+      <source>Режим VSync</source>
+      <translation>Mode VSync</translation>
+    </message>
+    <message>
+      <source>Режим вертикальной синхронизации:</source>
+      <translation>Режим вертикальной синхронизации:</translation>
+    </message>
+    <message>
+      <source>Режим вертикальной синхронизации</source>
+      <translation>Режим вертикальной синхронизации</translation>
+    </message>
+    <message>
+      <source>Frame Gen FP16</source>
+      <translation>Pembuatan Frame FP16</translation>
+    </message>
+    <message>
+      <source>Вычисления FP16</source>
+      <translation>Вычисления FP16</translation>
+    </message>
+    <message>
+      <source>Flow Scale Auto / Manual</source>
+      <translation>Skala Aliran Otomatis / Manual</translation>
+    </message>
+    <message>
+      <source>Flow Scale</source>
+      <translation>Skala Aliran</translation>
+    </message>
+    <message>
+      <source>Авто-масштаб потока</source>
+      <translation>Авто-масштаб потока</translation>
+    </message>
+    <message>
+      <source>GPU Fence Behavior</source>
+      <translation>Perilaku Fence GPU</translation>
+    </message>
+    <message>
+      <source>Barrier Sync</source>
+      <translation>Barrier Sync</translation>
+    </message>
+    <message>
+      <source>Синхронизация барьеров</source>
+      <translation>Синхронизация барьеров</translation>
+    </message>
+    <message>
+      <source>Барьеры ГПУ</source>
+      <translation>Барьеры ГПУ</translation>
+    </message>
+    <message>
+      <source>Использование VRAM:</source>
+      <translation>Penggunaan VRAM:</translation>
+    </message>
+    <message>
+      <source>Использование VRAM</source>
+      <translation>Penggunaan VRAM</translation>
+    </message>
+    <message>
+      <source>Использование виртуальной памяти:</source>
+      <translation>Использование виртуальной памяти:</translation>
+    </message>
+    <message>
+      <source>Использование виртуальной памяти</source>
+      <translation>Использование виртуальной памяти</translation>
+    </message>
+    <message>
+      <source>Декодирование ASTC</source>
+      <translation>Декодирование ASTC</translation>
+    </message>
+    <message>
+      <source>Метод декодирования ASTC:</source>
+      <translation>Метод декодирования ASTC:</translation>
+    </message>
+    <message>
+      <source>Метод декодирования ASTC</source>
+      <translation>Метод декодирования ASTC</translation>
+    </message>
+    <message>
+      <source>Синхронизация памяти</source>
+      <translation>Синхронизация памяти</translation>
+    </message>
+    <message>
+      <source>Синхронизация операций памяти</source>
+      <translation>Синхронизация операций памяти</translation>
+    </message>
+    <message>
+      <source>Disk Shader Cache</source>
+      <translation>Cache Shader Disk</translation>
+    </message>
+    <message>
+      <source>Use disk shader cache</source>
+      <translation>Gunakan cache shader disk</translation>
+    </message>
+    <message>
+      <source>Кэш шейдеров</source>
+      <translation>Кэш шейдеров</translation>
+    </message>
+    <message>
+      <source>Дисковый кэш шейдеров</source>
+      <translation>Дисковый кэш шейдеров</translation>
+    </message>
+    <message>
+      <source>Force Maximum Clocks</source>
+      <translation>Paksa Clock Maksimum</translation>
+    </message>
+    <message>
+      <source>Максимальная частота</source>
+      <translation>Максимальная частота</translation>
+    </message>
+    <message>
+      <source>Принудительная максимальная частота</source>
+      <translation>Принудительная максимальная частота</translation>
+    </message>
+    <message>
+      <source>GPU Buffer Readback</source>
+      <translation>Pembacaan Ulang Buffer GPU</translation>
+    </message>
+    <message>
+      <source>Обратное чтение GPU</source>
+      <translation>Обратное чтение GPU</translation>
+    </message>
+    <message>
+      <source>Обратное чтение буфера ГПУ</source>
+      <translation>Обратное чтение буфера ГПУ</translation>
+    </message>
+    <message>
+      <source>Asynchronous GPU Emulation</source>
+      <translation>Emulasi GPU Asinkron</translation>
+    </message>
+    <message>
+      <source>Асинхронный ГПУ</source>
+      <translation>Асинхронный ГПУ</translation>
+    </message>
+    <message>
+      <source>Асинхронная эмуляция ГПУ</source>
+      <translation>Асинхронная эмуляция ГПУ</translation>
+    </message>
+    <message>
+      <source>Texture Unswizzle</source>
+      <translation>Unswizzle Tekstur</translation>
+    </message>
+    <message>
+      <source>GPU Texture Unswizzle</source>
+      <translation>Unswizzle Tekstur GPU</translation>
+    </message>
+    <message>
+      <source>Ансвиззлинг текстур</source>
+      <translation>Ансвиззлинг текстур</translation>
+    </message>
+    <message>
+      <source>Разделение развертки</source>
+      <translation>Разделение развертки</translation>
+    </message>
+    <message>
+      <source>Fix Bloom</source>
+      <translation>Perbaiki Bloom</translation>
+    </message>
+    <message>
+      <source>Исправление Bloom</source>
+      <translation>Perbaikan Bloom</translation>
+    </message>
+    <message>
+      <source>Исправление эффектов свечения</source>
+      <translation>Исправление эффектов свечения</translation>
+    </message>
+    <message>
+      <source>Frame Pacing</source>
+      <translation>Frame Pacing</translation>
+    </message>
+    <message>
+      <source>Eco Frame Pacing</source>
+      <translation>Frame Pacing Hemat Daya</translation>
+    </message>
+    <message>
+      <source>Выравнивание кадров</source>
+      <translation>Выравнивание кадров</translation>
+    </message>
+    <message>
+      <source>Эко-выравнивание кадров</source>
+      <translation>Эко-выравнивание кадров</translation>
+    </message>
+    <message>
+      <source>Shader Throttling</source>
+      <translation>Pembatasan Shader</translation>
+    </message>
+    <message>
+      <source>Smart Shader Throttle</source>
+      <translation>Pembatasan Shader Cerdas</translation>
+    </message>
+    <message>
+      <source>Троттлинг шейдеров</source>
+      <translation>Троттлинг шейдеров</translation>
+    </message>
+    <message>
+      <source>Умный троттлинг шейдеров</source>
+      <translation>Умный троттлинг шейдеров</translation>
+    </message>
+    <message>
+      <source>Vulkan Pipeline Cache</source>
+      <translation>Cache Pipeline Vulkan</translation>
+    </message>
+    <message>
+      <source>Кэш Vulkan</source>
+      <translation>Кэш Vulkan</translation>
+    </message>
+    <message>
+      <source>Кэш конвейеров Vulkan</source>
+      <translation>Кэш конвейеров Vulkan</translation>
+    </message>
+    <message>
+      <source>VRAM Garbage Collection</source>
+      <translation>Pengumpulan Sampah VRAM</translation>
+    </message>
+    <message>
+      <source>Сборка мусора VRAM</source>
+      <translation>Pengumpulan Sampah VRAM</translation>
+    </message>
+    <message>
+      <source>Сборщик мусора видеопамяти</source>
+      <translation>Сборщик мусора видеопамяти</translation>
+    </message>
+    <message>
+      <source>Очистка виртуальной памяти</source>
+      <translation>Очистка виртуальной памяти</translation>
+    </message>
+    <message>
+      <source>Mii редактор</source>
+      <translation>Mii редактор</translation>
+    </message>
+    <message>
+      <source>Запуск апплета Mii</source>
+      <translation>Запуск апплета Mii</translation>
+    </message>
+    <message>
+      <source>Web Applet</source>
+      <translation>Applet Web</translation>
+    </message>
+    <message>
+      <source>Веб-апплет</source>
+      <translation>Веб-апплет</translation>
+    </message>
+    <message>
+      <source>Встроенный браузер</source>
+      <translation>Встроенный браузер</translation>
+    </message>
+    <message>
+      <source>Кабинет Amiibo</source>
+      <translation>Kabinet Amiibo</translation>
+    </message>
+    <message>
+      <source>Проверять наличие обновлений</source>
+      <translation>Проверять наличие обновлений</translation>
+    </message>
+    <message>
+      <source>Проверять обновления</source>
+      <translation>Проверять обновления</translation>
+    </message>
+    <message>
+      <source>Проверка обновлений</source>
+      <translation>Проверка обновлений</translation>
+    </message>
+    <message>
+      <source>CPU Affinity Pinning</source>
+      <translation>Penguncian Afinitas CPU</translation>
+    </message>
+    <message>
+      <source>FP16 Frame Generation</source>
+      <translation>Pembuatan Frame FP16</translation>
+    </message>
+    <message>
+      <source>Auto Optical Flow Scale</source>
+      <translation>Skala Aliran Optik Otomatis</translation>
+    </message>
+    <message>
+      <source>Emulate BGR565</source>
+      <translation>Emulasikan BGR565</translation>
+    </message>
+    <message>
+      <source>Low-End Turbo</source>
+      <translation>Turbo Kelas Bawah</translation>
+    </message>
+    <message>
+      <source>Thermal Governor</source>
+      <translation>Pengatur Termal</translation>
+    </message>
+    <message>
+      <source>Raises the clock the emulated CPU reports, which removes some FPS limiters.
+Weaker CPUs may see reduced performance, and certain games may behave improperly.</source>
+      <translation>Menaikkan clock yang dilaporkan CPU ter-emulasi, yang menghapus beberapa pembatas FPS.
+CPU yang lebih lemah mungkin mengalami penurunan performa, dan game tertentu dapat berperilaku tidak semestinya.</translation>
+    </message>
+    <message>
+      <source>Makes the game believe GPU work finishes faster than it does, so it stops lowering resolution and render distance to fit the Switch's clocks.</source>
+      <translation>Membuat game mengira pekerjaan GPU selesai lebih cepat dari kenyataannya, sehingga game berhenti menurunkan resolusi dan jarak render agar sesuai dengan clock Switch.</translation>
+    </message>
+    <message>
+      <source>Pins emulation threads to physical performance cores.</source>
+      <translation>Menematkan thread emulasi ke inti performa fisik.</translation>
+    </message>
+    <message>
+      <source>Reduces power draw and frame stuttering with adaptive delivery.</source>
+      <translation>Mengurangi konsumsi daya dan stutter frame dengan pengiriman adaptif.</translation>
+    </message>
+    <message>
+      <source>Locks dynamic resolution scale to prevent resolution drops.</source>
+      <translation>Mengunci skala resolusi dinamis untuk mencegah penurunan resolusi.</translation>
+    </message>
+    <message>
+      <source>Dynamically regulates priority of background shader compilation threads to prevent microstutters.</source>
+      <translation>Mengatur prioritas thread kompilasi shader latar belakang secara dinamis untuk mencegah microstutter.</translation>
+    </message>
+    <message>
+      <source>Periodic background collection of unused texture buffers and ASTC cache to prevent VRAM leaks.</source>
+      <translation>Pengumpulan latar belakang berkala untuk buffer tekstur yang tidak digunakan dan cache ASTC guna mencegah kebocoran VRAM.</translation>
+    </message>
+    <message>
+      <source>Prevents out-of-memory crashes by unloading textures when VRAM exceeds 85%.</source>
+      <translation>Mencegah crash kehabisan memori dengan membongkar tekstur saat VRAM melebihi 85%.</translation>
+    </message>
+    <message>
+      <source>Maximizes smoothness on entry-level multi-core processors and weak GPUs.</source>
+      <translation>Memaksimalkan kelancaran pada prosesor multi-inti kelas pemula dan GPU lemah.</translation>
+    </message>
+    <message>
+      <source>Reduces CPU and GPU temperatures by 10-15°C during frame wait intervals without dropping target frame rate.</source>
+      <translation>Menurunkan suhu CPU dan GPU sebesar 10-15°C selama jeda tunggu frame tanpa menurunkan target frame rate.</translation>
+    </message>
+    <message>
+      <source>Locks maximum performance for CPU and GPU, disables aggressive throttling and power saving.</source>
+      <translation>Mengunci performa maksimum untuk CPU dan GPU, menonaktifkan pembatasan agresif dan penghematan daya.</translation>
+    </message>
+    <message>
+      <source>Enables HDR10 (BT.2020 PQ / ST2084) color space for compatible HDR and OLED displays.</source>
+      <translation>Mengaktifkan ruang warna HDR10 (BT.2020 PQ / ST2084) untuk layar HDR dan OLED yang kompatibel.</translation>
+    </message>
+    <message>
+      <source>Uses 16-bit half precision floating point for frame generation.</source>
+      <translation>Menggunakan floating point presisi setengah 16-bit untuk pembuatan frame.</translation>
+    </message>
+    <message>
+      <source>Automatically calculates optical flow grid scale for frame generation.</source>
+      <translation>Menghitung skala kisi aliran optik secara otomatis untuk pembuatan frame.</translation>
+    </message>
+    <message>
+      <source>Emulates BGR565 color format by software swapping red and blue channels.</source>
+      <translation>Mengemulasi format warna BGR565 dengan menukar saluran merah dan biru secara perangkat lunak.</translation>
+    </message>
+    <message>
+      <source>Releases synchronization fences earlier to reduce frame presentation latency.</source>
+      <translation>Melepaskan fence sinkronisasi lebih awal untuk mengurangi latensi tampilan frame.</translation>
+    </message>
+    <message>
+      <source>Runs optimization passes on compiled SPIR-V shaders.</source>
+      <translation>Menjalankan tahap optimasi pada shader SPIR-V yang telah dikompilasi.</translation>
+    </message>
+    <message>
+      <source>Uses fast monotonic GPU timer queries for frame pacing.</source>
+      <translation>Menggunakan kueri timer GPU monotonik cepat untuk pengaturan tempo frame.</translation>
+    </message>
+    <message>
+      <source>Skips rendering non-critical frames when emulation falls behind target rate.</source>
+      <translation>Melewati rendering frame non-kritis saat emulasi tertinggal dari target laju.</translation>
+    </message>
+    <message>
+      <source>Reduces power consumption and fan noise on portable devices.</source>
+      <translation>Mengurangi konsumsi daya dan kebisingan kipas pada perangkat portabel.</translation>
+    </message>
+    <message>
+      <source>Displays floating quick translation overlay button.</source>
+      <translation>Menampilkan tombol overlay terjemahan cepat mengambang.</translation>
+    </message>
+    <message>
+      <source>CPU Clocks</source>
+      <translation>Clock CPU</translation>
+    </message>
+    <message>
+      <source>GPU Clocks</source>
+      <translation>Clock GPU</translation>
+    </message>
+    <message>
+      <source>Eco Thermal Mode</source>
+      <translation>Mode Termal Hemat Daya</translation>
+    </message>
+    <message>
+      <source>Custom RTC Offset:</source>
+      <translation>Offset RTC Kustom:</translation>
+    </message>
+    <message>
+      <source>Custom RTC Offset</source>
+      <translation>Offset RTC Kustom</translation>
+    </message>
+    <message>
+      <source>Custom RNG Seed</source>
+      <translation>Seed RNG Kustom</translation>
+    </message>
+    <message>
+      <source>STORM COMPILER</source>
+      <translation>Mode STORM COMPILER</translation>
+    </message>
+    <message>
+      <source>Enables the zero-overhead STORM COMPILER instruction pre-optimizer and superblock JIT tuner (canonicalizes ARMv8.3 PAC/BTI hints and accelerates CNTVCT_EL0 counter reads).</source>
+      <translation>Mengaktifkan pra-pengoptimal instruksi STORM COMPILER tanpa beban berlebih dan penyetel JIT superblock (mengkanonisasi petunjuk ARMv8.3 PAC/BTI dan mempercepat pembacaan penghitung CNTVCT_EL0).</translation>
+    </message>
+    <message>
+      <source>Enable Frame Generation (LSFG)</source>
+      <translation>Aktifkan Pembuatan Frame (LSFG)</translation>
+    </message>
+    <message>
+      <source>Generates intermediate frames using Lossless Scaling optical flow to double or quadruple FPS.</source>
+      <translation>Menghasilkan frame perantara menggunakan aliran optik Lossless Scaling untuk menggandakan atau melipatempatkan FPS.</translation>
+    </message>
+    <message>
+      <source>Frame Generation Multiplier:</source>
+      <translation>Pengali Pembuatan Frame:</translation>
+    </message>
+    <message>
+      <source>Multiplier for generated frames (2x = double FPS, 3x = triple FPS, 4x = quadruple FPS).</source>
+      <translation>Pengali untuk frame yang dihasilkan (2x = FPS ganda, 3x = FPS tiga kali lipat, 4x = FPS empat kali lipat).</translation>
+    </message>
+    <message>
+      <source>Target Frame Rate (Hz):</source>
+      <translation>Target Frame Rate (Hz):</translation>
+    </message>
+    <message>
+      <source>Target output frame rate in Hz for Frame Generation.</source>
+      <translation>Target frame rate output dalam Hz untuk Pembuatan Frame.</translation>
+    </message>
+    <message>
+      <source>Optical Flow Scale (%):</source>
+      <translation>Skala Optical Flow (%):</translation>
+    </message>
+    <message>
+      <source>Manual resolution scale percentage for optical flow estimation.</source>
+      <translation>Persentase skala resolusi manual untuk estimasi aliran optik.</translation>
+    </message>
+    <message>
+      <source>Frame Queue Depth:</source>
+      <translation>Kedalaman Antrean Frame:</translation>
+    </message>
+    <message>
+      <source>Number of frames queued for optical flow interpolation.</source>
+      <translation>Jumlah frame yang diantrekan untuk interpolasi optical flow.</translation>
+    </message>
+    <message>
+      <source>Debug Optical Flow Vectors</source>
+      <translation>Debug Vektor Aliran Optik</translation>
+    </message>
+    <message>
+      <source>Visualizes optical flow motion vectors on screen for debugging.</source>
+      <translation>Memvisualisasikan vektor gerakan optical flow di layar untuk debugging.</translation>
+    </message>
+    <message>
+      <source>Lock Dynamic Resolution</source>
+      <translation>Kunci Resolusi Dinamis</translation>
+    </message>
+    <message>
+      <source>Force Maximum Clocks (PC and Mobile)</source>
+      <translation>Paksa Clock Maksimum (PC dan Seluler)</translation>
+    </message>
+    <message>
+      <source>Early Release Fences</source>
+      <translation>Lepas Fence Lebih Awal</translation>
+    </message>
+    <message>
+      <source>Optimize SPIR-V Output</source>
+      <translation>Optimalkan Output SPIR-V</translation>
+    </message>
+    <message>
+      <source>Enable Frame Skipping</source>
+      <translation>Aktifkan Lompatan Frame</translation>
+    </message>
+    <message>
+      <source>Enable HDR10</source>
+      <translation>Aktifkan HDR10</translation>
+    </message>
+    <message>
+      <source>VRAM Budget Governor</source>
+      <translation>Pengatur Anggaran VRAM</translation>
+    </message>
+    <message>
+      <source>Floating Translate Button</source>
+      <translation>Tombol Terjemahkan Mengambang</translation>
+    </message>
+    <message>
+      <source>Normal</source>
+      <translation>Tepi Normal</translation>
+    </message>
+    <message>
+      <source>BC5 (High quality)</source>
+      <translation>BC5 (Kualitas tinggi)</translation>
+    </message>
+    <message>
+      <source>Hybrid Video Decoding</source>
+      <translation>Dekode Video Hibrida</translation>
+    </message>
+    <message>
+      <source>Hybrid</source>
+      <translation>Hibrida</translation>
+    </message>
+    <message>
+      <source>Carousel View</source>
+      <translation>Tampilan Karusel</translation>
+    </message>
+    <message>
+      <source>Force 32:9 (Super UltraWide)</source>
+      <translation>Paksa 32:9 (Super UltraWide)</translation>
+    </message>
+    <message>
+      <source>Force 1:1 (Square)</source>
+      <translation>Paksa 1:1 (Persegi)</translation>
+    </message>
+    <message>
+      <source>Force 3:2 (Portable / Surface)</source>
+      <translation>Paksa 3:2 (Portabel / Surface)</translation>
+    </message>
+    <message>
+      <source>Force 5:4 (SXGA)</source>
+      <translation>Paksa 5:4 (SXGA)</translation>
+    </message>
+    <message>
+      <source>Force 18:9 (2:1 Univisium)</source>
+      <translation>Paksa 18:9 (2:1 Univisium)</translation>
+    </message>
+    <message>
+      <source>Force 19.5:9 (Modern Mobile)</source>
+      <translation>Paksa 19.5:9 (Ponsel Modern)</translation>
+    </message>
+    <message>
+      <source>Force 20:9 (Cinema Mobile)</source>
+      <translation>Paksa 20:9 (Ponsel Sinema)</translation>
+    </message>
+    <message>
+      <source>Force 21:10 (Wide 16:10)</source>
+      <translation>Paksa 21:10 (Lebar 16:10)</translation>
+    </message>
+    <message>
+      <source>Force 24:10 (3840x1600 UltraWide+)</source>
+      <translation>Paksa 24:10 (3840x1600 UltraWide+)</translation>
+    </message>
+    <message>
+      <source>Force 32:10 (Super UltraWide 16:10)</source>
+      <translation>Paksa 32:10 (Super UltraWide 16:10)</translation>
+    </message>
+    <message>
+      <source>Force 48:9 (Triple Monitor 3x16:9)</source>
+      <translation>Paksa 48:9 (Tiga Monitor 3x16:9)</translation>
+    </message>
+    <message>
+      <source>Auto Window Aspect (True 3D Fit)</source>
+      <translation>Aspek Jendela Otomatis (Kesesuaian 3D Asli)</translation>
+    </message>
+    <message>
+      <source>Auto-Patch 3D Aspect Ratio (No Stretch)</source>
+      <translation>Patch Otomatis Rasio Aspek 3D (Tanpa Peregangan)</translation>
+    </message>
+    <message>
+      <source>Auto-Unlock 60/120 FPS</source>
+      <translation>Buka Kunci Otomatis 60/120 FPS</translation>
+    </message>
+    <message>
+      <source>Dynamic performance scaler</source>
+      <translation>Penskala performa dinamis</translation>
+    </message>
+    <message>
+      <source>Automatically adjusts rendering resolution to maintain the target frame rate. When frames take too long, resolution steps down; when frames are fast, it recovers. Inspired by Atmosphere's dynamic resolution system.</source>
+      <translation>Menyesuaikan resolusi rendering secara otomatis untuk menjaga target frame rate. Saat frame memakan waktu terlalu lama, resolusi diturunkan; saat frame cepat, resolusi dipulihkan. Terinspirasi oleh sistem resolusi dinamis Atmosphere.</translation>
+    </message>
+    <message>
+      <source>Automatically patches 3D camera frustum constants in game executables to match the selected aspect ratio (4:3, 16:10, 18:9, 21:9, 32:9, 48:9, etc.) without stretching 3D geometry.</source>
+      <translation>Mem-patch konstanta frustum kamera 3D di file eksekusi game secara otomatis agar sesuai dengan rasio aspek yang dipilih (4:3, 16:10, 18:9, 21:9, 32:9, 48:9, dll.) tanpa meregangkan geometri 3D.</translation>
+    </message>
+    <message>
+      <source>Automatically unlocks 30 FPS VSync/swap-interval caps to allow 60/120 FPS rendering.</source>
+      <translation>Membuka batas VSync/swap-interval 30 FPS secara otomatis agar memungkinkan rendering 60/120 FPS.</translation>
+    </message>
+    <message>
+      <source>Selects the scaling filter used when adapting the rendered image to the window size.
+Bilinear and Bicubic are standard filters.
+AMD FidelityFX Super Resolution (FSR) and Qualcomm SGSR provide sharp upscaling.</source>
+      <translation>Memilih filter penskalaan yang digunakan saat menyesuaikan gambar yang dirender ke ukuran jendela.
+Bilinear dan Bicubic adalah filter standar.
+AMD FidelityFX Super Resolution (FSR) dan Qualcomm SGSR memberikan peningkatan skala yang tajam.</translation>
+    </message>
+    <message>
+      <source>The GPU Accuracy Level to use.
+Normal is faster, but may cause graphical issues in some games.
+High is slower, but fixes graphical issues in some games.
+Update frequency controls how often GPU state is synchronized when using Normal accuracy.</source>
+      <translation>Tingkat Akurasi GPU yang digunakan.
+Normal lebih cepat, tetapi dapat menyebabkan masalah grafis di beberapa game.
+Tinggi lebih lambat, tetapi memperbaiki masalah grafis di beberapa game.
+Frekuensi pembaruan mengatur seberapa sering status GPU disinkronkan saat menggunakan akurasi Normal.</translation>
+    </message>
+    <message>
+      <source>The DMA accuracy level to use.
+Normal is faster, but may cause graphical issues in some games.
+Safe is slower, but fixes graphical issues in some games.</source>
+      <translation>Tingkat akurasi DMA yang digunakan.
+Normal lebih cepat, tetapi dapat menyebabkan masalah grafis di beberapa game.
+Aman lebih lambat, tetapi memperbaiki masalah grafis di beberapa game.</translation>
+    </message>
+    <message>
+      <source>Controls how GPU fences are synchronized.
+Default follows the GPU accuracy setting.
+Immediate signals fences right away (fastest, least accurate).
+Balanced waits only when required.
+Accurate always waits for the GPU to finish (slowest, most accurate).</source>
+      <translation>Mengontrol bagaimana fence GPU disinkronkan.
+Default mengikuti pengaturan akurasi GPU.
+Segera langsung memberi sinyal fence (tercepat, paling tidak akurat).
+Seimbang hanya menunggu saat diperlukan.
+Akurat selalu menunggu GPU selesai (terlambat, paling akurat).</translation>
+    </message>
+    <message>
+      <source>Enables reading modified GPU buffers back to CPU memory.
+Required by some games for proper physics or rendering effects, but significantly reduces performance.</source>
+      <translation>Mengaktifkan pembacaan ulang buffer GPU yang dimodifikasi kembali ke memori CPU.
+Diperlukan oleh beberapa game untuk efek fisika atau rendering yang tepat, tetapi sangat mengurangi performa.</translation>
+    </message>
+    <message>
+      <source>Polish</source>
+      <translation>Polski</translation>
+    </message>
+    <message>
+      <source>Celsius (°C)</source>
+      <translation>Celsius (°C)</translation>
+    </message>
+    <message>
+      <source>Fahrenheit (°F)</source>
+      <translation>Fahrenheit (°F)</translation>
+    </message>
+    <message>
+      <source>Errors Only</source>
+      <translation>Hanya Kesalahan</translation>
+    </message>
+    <message>
+      <source>Standard</source>
+      <translation>Standar</translation>
+    </message>
+    <message>
+      <source>Verbose</source>
+      <translation>Terperinci</translation>
+    </message>
+    <message>
+      <source>All</source>
+      <translation>Semua</translation>
+    </message>
+    <message>
+      <source>Turbo</source>
+      <translation>Tembak Cepat</translation>
+    </message>
+    <message>
+      <source>Slow</source>
+      <translation>Lambat</translation>
+    </message>
+  </context>
   <context>
     <name>ConfigureApplets</name>
     <message>
@@ -2254,18 +3096,34 @@ When a program attempts to open the controller applet, it is immediately closed.
       <source>Applet mode preference</source>
       <translation>Preferensi mode Applet</translation>
     </message>
-      <message>
-        <source>Cabinet</source>
-        <translation>Kabinet</translation>
+    <message>
+      <source>Cabinet</source>
+      <translation>Kabinet</translation>
     </message>
-</context>
+    <message>
+      <source>Home Menu</source>
+      <translation>Menu Beranda</translation>
+    </message>
+    <message>
+      <source>QLaunch</source>
+      <translation>QLaunch</translation>
+    </message>
+    <message>
+      <source>Web Applet</source>
+      <translation>Applet Web</translation>
+    </message>
+    <message>
+      <source>Веб-апплет</source>
+      <translation>Веб-апплет</translation>
+    </message>
+  </context>
   <context>
     <name>ConfigureAudio</name>
     <message>
       <location filename="../../src/yuzu/configuration/configure_audio.ui" line="14" />
       <location filename="../../src/yuzu/configuration/configure_audio.ui" line="20" />
       <source>Audio</source>
-      <translation>Audio</translation>
+      <translation>Suara</translation>
     </message>
   </context>
   <context>
@@ -2352,6 +3210,30 @@ When a program attempts to open the controller applet, it is immediately closed.
       <location filename="../../src/yuzu/configuration/configure_cpu.ui" line="101" />
       <source>These settings reduce accuracy for speed.</source>
       <translation>Pengaturan ini mengurangi akurasi untuk menambah kecepatan.</translation>
+    </message>
+    <message>
+      <source>CPU Affinity</source>
+      <translation>Afinitas CPU</translation>
+    </message>
+    <message>
+      <source>Core Affinity</source>
+      <translation>Afinitas Inti</translation>
+    </message>
+    <message>
+      <source>Закрепление ядер ЦП</source>
+      <translation>Закрепление ядер ЦП</translation>
+    </message>
+    <message>
+      <source>Привязка к ядрам ЦП</source>
+      <translation>Привязка к ядрам ЦП</translation>
+    </message>
+    <message>
+      <source>Backend</source>
+      <translation>Backend</translation>
+    </message>
+    <message>
+      <source>Unsafe CPU Optimization</source>
+      <translation>Optimasi CPU Tidak Aman</translation>
     </message>
   </context>
   <context>
@@ -2566,6 +3448,14 @@ Memungkinkan berbagai macam optimasi IR.</translation>
       <source>CPU settings are available only when game is not running.</source>
       <translation>Pengaturan CPU hanya tersedia saat permainan tidak dijalankan.</translation>
     </message>
+    <message>
+      <source>CPU Optimizations</source>
+      <translation>Optimasi CPU</translation>
+    </message>
+    <message>
+      <source>CPU settings are only available when a game is not running.</source>
+      <translation>Pengaturan CPU hanya tersedia saat game tidak sedang berjalan.</translation>
+    </message>
   </context>
   <context>
     <name>ConfigureDebug</name>
@@ -2597,12 +3487,12 @@ Memungkinkan berbagai macam optimasi IR.</translation>
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="224" />
       <source>GPU Logging/Level</source>
-      <translation>GPU Logging/Level</translation>
+      <translation>Logging/Level GPU</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="231" />
       <source>Detail level for GPU logs. Off disables logging entirely.</source>
-      <translation>Detail level for GPU logs. Off disables logging entirely.</translation>
+      <translation>Tingkat detail untuk log GPU. Mati menonaktifkan logging sepenuhnya.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="235" />
@@ -2612,22 +3502,22 @@ Memungkinkan berbagai macam optimasi IR.</translation>
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="240" />
       <source>Errors</source>
-      <translation>Errors</translation>
+      <translation>Kesalahan</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="245" />
       <source>Standard</source>
-      <translation>Standard</translation>
+      <translation>Standar</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="250" />
       <source>Verbose</source>
-      <translation>Verbose</translation>
+      <translation>Terperinci</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="255" />
       <source>All</source>
-      <translation>All</translation>
+      <translation>Semua</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="266" />
@@ -2682,7 +3572,7 @@ Memungkinkan berbagai macam optimasi IR.</translation>
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="357" />
       <source>Dump Maxwell Macros</source>
-      <translation>Dump Maxwell Macros</translation>
+      <translation>Dump Makro Maxwell</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="364" />
@@ -2702,7 +3592,7 @@ Memungkinkan berbagai macam optimasi IR.</translation>
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="380" />
       <source>Dump Guest (Maxwell) Shaders</source>
-      <translation>Dump Guest (Maxwell) Shaders</translation>
+      <translation>Dump Shader Tamu (Maxwell)</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="387" />
@@ -2762,12 +3652,12 @@ Memungkinkan berbagai macam optimasi IR.</translation>
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="469" />
       <source>When checked, it will dump the recompiler's output SPIR-V binaries (.spv) under LogDir/shaders/. Inspect via SPIRV-Tools (spirv-dis / spirv-cross / spirv-val) or RenderDoc.</source>
-      <translation>When checked, it will dump the recompiler's output SPIR-V binaries (.spv) under LogDir/shaders/. Inspect via SPIRV-Tools (spirv-dis / spirv-cross / spirv-val) or RenderDoc.</translation>
+      <translation>Jika dicentang, akan mengekstrak biner SPIR-V output rekompiler (.spv) di bawah LogDir/shaders/. Periksa melalui SPIRV-Tools (spirv-dis / spirv-cross / spirv-val) atau RenderDoc.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="472" />
       <source>Dump SPIR-V Shaders</source>
-      <translation>Dump SPIR-V Shaders</translation>
+      <translation>Dump Shader SPIR-V</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="482" />
@@ -2797,7 +3687,7 @@ Memungkinkan berbagai macam optimasi IR.</translation>
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="512" />
       <source>Enable Auto-Stub</source>
-      <translation>Enable Auto-Stub</translation>
+      <translation>Aktifkan Auto-Stub</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="519" />
@@ -2807,7 +3697,7 @@ Memungkinkan berbagai macam optimasi IR.</translation>
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="526" />
       <source>Use dev.keys</source>
-      <translation>Use dev.keys</translation>
+      <translation>Gunakan dev.keys</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="533" />
@@ -2822,27 +3712,27 @@ Memungkinkan berbagai macam optimasi IR.</translation>
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="592" />
       <source>Battery Serial:</source>
-      <translation>Battery Serial:</translation>
+      <translation>Nomor Seri Baterai:</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="632" />
       <source>Debug Knobs:</source>
-      <translation>Debug Knobs:</translation>
+      <translation>Tombol Debug:</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="645" />
       <source>Bitmask for quick development toggles</source>
-      <translation>Bitmask for quick development toggles</translation>
+      <translation>Bitmask untuk pengalihan cepat pengembangan</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="648" />
       <source>Set debug knobs (bitmask)</source>
-      <translation>Set debug knobs (bitmask)</translation>
+      <translation>Atur kenop debug (bitmask)</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="651" />
       <source>16-bit debug knob set for quick development toggles</source>
-      <translation>16-bit debug knob set for quick development toggles</translation>
+      <translation>Set tombol debug 16-bit untuk pengalihan cepat pengembangan</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="654" />
@@ -2852,7 +3742,7 @@ Memungkinkan berbagai macam optimasi IR.</translation>
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="691" />
       <source>Unit Serial:</source>
-      <translation>Unit Serial:</translation>
+      <translation>Seri Unit:</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="720" />
@@ -2867,7 +3757,7 @@ Memungkinkan berbagai macam optimasi IR.</translation>
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="730" />
       <source>Flush log output on each line</source>
-      <translation>Flush log output on each line</translation>
+      <translation>Flush keluaran log di setiap baris</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="737" />
@@ -2882,12 +3772,51 @@ Memungkinkan berbagai macam optimasi IR.</translation>
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="751" />
       <source>Censor username in logs</source>
-      <translation>Censor username in logs</translation>
+      <translation>Sensor nama pengguna di log</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_debug.ui" line="787" />
       <source>**This will be reset automatically when Eden closes.</source>
-      <translation>**This will be reset automatically when Eden closes.</translation>
+      <translation>**Ini akan direset otomatis saat STORM SWITCH ditutup.</translation>
+    </message>
+    <message>
+      <location filename="../../src/yuzu/configuration/configure_debug.ui" line="279" />
+      <source>Enable Extended Logging</source>
+      <translation>Aktifkan Logging Diperluas</translation>
+    </message>
+    <message>
+      <location filename="../../src/yuzu/configuration/configure_debug.ui" line="723" />
+      <source>Dump Audio Commands To Console</source>
+      <translation>Dump Perintah Audio Ke Konsol</translation>
+    </message>
+    <message>
+      <location filename="../../src/yuzu/configuration/configure_debug.ui" line="744" />
+      <source>Enable Verbose Reporting Services</source>
+      <translation>Aktifkan Layanan Pelaporan Rinci</translation>
+    </message>
+    <message>
+      <source>Flush by line</source>
+      <translation>Flush per baris</translation>
+    </message>
+    <message>
+      <source>Сброс по строкам</source>
+      <translation>Сброс по строкам</translation>
+    </message>
+    <message>
+      <source>Сброс логов по строкам</source>
+      <translation>Сброс логов по строкам</translation>
+    </message>
+    <message>
+      <source>GPU Log Level</source>
+      <translation>Level Log GPU</translation>
+    </message>
+    <message>
+      <source>(bitmask)</source>
+      <translation>(bitmask)</translation>
+    </message>
+    <message>
+      <source>GPU Logging</source>
+      <translation>Logging GPU</translation>
     </message>
   </context>
   <context>
@@ -2932,7 +3861,7 @@ Memungkinkan berbagai macam optimasi IR.</translation>
     <message>
       <location filename="../../src/yuzu/configuration/configure.ui" line="20" />
       <source>STORM SWITCH Configuration</source>
-      <translation>Eden Configuration</translation>
+      <translation>Konfigurasi STORM SWITCH</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure.ui" line="67" />
@@ -2948,7 +3877,7 @@ Memungkinkan berbagai macam optimasi IR.</translation>
       <location filename="../../src/yuzu/configuration/configure_dialog.cpp" line="70" />
       <location filename="../../src/yuzu/configuration/configure_dialog.cpp" line="183" />
       <source>Audio</source>
-      <translation>Audio</translation>
+      <translation>Suara</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_dialog.cpp" line="71" />
@@ -2986,7 +3915,7 @@ Memungkinkan berbagai macam optimasi IR.</translation>
     <message>
       <location filename="../../src/yuzu/configuration/configure_dialog.cpp" line="77" />
       <source>GraphicsExtra</source>
-      <translation>GraphicsExtra</translation>
+      <translation>Grafis Ekstra</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_dialog.cpp" line="78" />
@@ -3024,6 +3953,22 @@ Memungkinkan berbagai macam optimasi IR.</translation>
       <location filename="../../src/yuzu/configuration/configure_dialog.cpp" line="84" />
       <source>Web</source>
       <translation>Jejaring</translation>
+    </message>
+    <message>
+      <source>⚡ Auto Settings</source>
+      <translation>⚡ Pengaturan Otomatis</translation>
+    </message>
+    <message>
+      <source>⚡ System Auto Settings</source>
+      <translation>⚡ Pengaturan Otomatis Sistem</translation>
+    </message>
+    <message>
+      <source>&lt;b&gt;Auto-configuration successfully applied&lt;/b&gt;</source>
+      <translation>&lt;b&gt;Konfigurasi otomatis berhasil diterapkan&lt;/b&gt;</translation>
+    </message>
+    <message>
+      <source>Profile: &lt;b style='color: #00D2FF;'&gt;%1&lt;/b&gt;</source>
+      <translation>Profil: &lt;b style='color: #00D2FF;'&gt;%1&lt;/b&gt;</translation>
     </message>
   </context>
   <context>
@@ -3167,12 +4112,12 @@ Memungkinkan berbagai macam optimasi IR.</translation>
     <message>
       <location filename="../../src/yuzu/configuration/configure_filesystem.cpp" line="149" />
       <source>Choose an action for the save data directory:</source>
-      <translation>Choose an action for the save data directory:</translation>
+      <translation>Pilih tindakan untuk direktori data simpanan:</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_filesystem.cpp" line="151" />
       <source>Set Custom Path</source>
-      <translation>Set Custom Path</translation>
+      <translation>Atur Jalur Kustom</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_filesystem.cpp" line="152" />
@@ -3188,13 +4133,13 @@ New: %2
 
 Would you like to migrate saves from the old location?
 WARNING: This will overwrite any conflicting saves in the new location!</source>
-      <translation>Save data exists in both the old and new locations.
+      <translation>Data penyimpanan ada di lokasi lama dan baru.
 
-Old: %1
-New: %2
+Lama: %1
+Baru: %2
 
-Would you like to migrate saves from the old location?
-WARNING: This will overwrite any conflicting saves in the new location!</translation>
+Apakah Anda ingin memigrasikan penyimpanan dari lokasi lama?
+PERINGATAN: Ini akan menimpa penyimpanan yang bertentangan di lokasi baru!</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_filesystem.cpp" line="216" />
@@ -3202,10 +4147,10 @@ WARNING: This will overwrite any conflicting saves in the new location!</transla
 
 From: %1
 To: %2</source>
-      <translation>Would you like to migrate your save data to the new location?
+      <translation>Apakah Anda ingin memigrasikan data penyimpanan Anda ke lokasi baru?
 
-From: %1
-To: %2</translation>
+Dari: %1
+Ke: %2</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_filesystem.cpp" line="224" />
@@ -3231,13 +4176,13 @@ To: %2</translation>
     <message>
       <location filename="../../src/yuzu/configuration/configure_filesystem.cpp" line="240" />
       <source>Failed to create destination directory.</source>
-      <translation>Failed to create destination directory.</translation>
+      <translation>Gagal membuat direktori tujuan.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_filesystem.cpp" line="253" />
       <source>Failed to migrate save data:
 %1</source>
-      <translation>Failed to migrate save data:
+      <translation>Gagal memigrasikan data simpanan:
 %1</translation>
     </message>
     <message>
@@ -3250,9 +4195,17 @@ To: %2</translation>
       <source>Save data has been migrated successfully.
 
 Would you like to delete the old save data?</source>
-      <translation>Save data has been migrated successfully.
+      <translation>Data penyimpanan berhasil dimigrasikan.
 
-Would you like to delete the old save data?</translation>
+Apakah Anda ingin menghapus data penyimpanan lama?</translation>
+    </message>
+    <message>
+      <source>Select SDMC Directory...</source>
+      <translation>Pilih Direktori SDMC...</translation>
+    </message>
+    <message>
+      <source>Gamecard Inserted / Current Game</source>
+      <translation>Kartu Game Terpasang / Game Saat Ini</translation>
     </message>
   </context>
   <context>
@@ -3271,22 +4224,22 @@ Would you like to delete the old save data?</translation>
     <message>
       <location filename="../../src/yuzu/configuration/configure_general.ui" line="52" />
       <source>External Content</source>
-      <translation>External Content</translation>
+      <translation>Konten Eksternal</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_general.ui" line="58" />
       <source>Add directories to scan for DLCs and Updates without installing to NAND</source>
-      <translation>Add directories to scan for DLCs and Updates without installing to NAND</translation>
+      <translation>Tambahkan direktori untuk memindai DLC dan Pembaruan tanpa memasang ke NAND</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_general.ui" line="77" />
       <source>Add Directory</source>
-      <translation>Add Directory</translation>
+      <translation>Tambah Direktori</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_general.ui" line="84" />
       <source>Remove Selected</source>
-      <translation>Remove Selected</translation>
+      <translation>Hapus yang Dipilih</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_general.ui" line="142" />
@@ -3296,7 +4249,7 @@ Would you like to delete the old save data?</translation>
     <message>
       <location filename="../../src/yuzu/configuration/configure_general.cpp" line="101" />
       <source>Eden</source>
-      <translation>Eden</translation>
+      <translation>STORM SWITCH</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_general.cpp" line="102" />
@@ -3306,17 +4259,41 @@ Would you like to delete the old save data?</translation>
     <message>
       <location filename="../../src/yuzu/configuration/configure_general.cpp" line="140" />
       <source>Select External Content Directory...</source>
-      <translation>Select External Content Directory...</translation>
+      <translation>Pilih Direktori Konten Eksternal...</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_general.cpp" line="153" />
       <source>Directory Already Added</source>
-      <translation>Directory Already Added</translation>
+      <translation>Direktori Sudah Ditambahkan</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_general.cpp" line="154" />
       <source>This directory is already in the list.</source>
-      <translation>This directory is already in the list.</translation>
+      <translation>Direktori ini sudah ada dalam daftar.</translation>
+    </message>
+    <message>
+      <source>Prompt for user on game boot</source>
+      <translation>Minta pilihan pengguna saat memulai game</translation>
+    </message>
+    <message>
+      <source>Select user on boot</source>
+      <translation>Pilih pengguna saat booting</translation>
+    </message>
+    <message>
+      <source>Выбирать пользователя при запуске</source>
+      <translation>Выбирать пользователя при запуске</translation>
+    </message>
+    <message>
+      <source>Выбор активного профиля</source>
+      <translation>Выбор активного профиля</translation>
+    </message>
+    <message>
+      <source>Сбросить все настройки</source>
+      <translation>Сбросить все настройки</translation>
+    </message>
+    <message>
+      <source>Сбросить настройки по умолчанию</source>
+      <translation>Сбросить настройки по умолчанию</translation>
     </message>
   </context>
   <context>
@@ -3377,11 +4354,103 @@ Would you like to delete the old save data?</translation>
       <source>VSync On</source>
       <translation>VSync Aktif</translation>
     </message>
-      <message>
-        <source>VSync Mode:</source>
-        <translation>Mode Sinkronisasi Vertikal</translation>
+    <message>
+      <source>VSync Mode:</source>
+      <translation>Mode Sinkronisasi Vertikal</translation>
     </message>
-</context>
+    <message>
+      <source>API:</source>
+      <translation>API:</translation>
+    </message>
+    <message>
+      <source>API</source>
+      <translation>API</translation>
+    </message>
+    <message>
+      <source>Graphics API:</source>
+      <translation>API Grafis:</translation>
+    </message>
+    <message>
+      <source>Graphics API</source>
+      <translation>API Grafis</translation>
+    </message>
+    <message>
+      <source>Графический API:</source>
+      <translation>API Grafis:</translation>
+    </message>
+    <message>
+      <source>Графический API</source>
+      <translation>API Grafis</translation>
+    </message>
+    <message>
+      <source>VSync Mode</source>
+      <translation>Mode VSync</translation>
+    </message>
+    <message>
+      <source>Режим VSync</source>
+      <translation>Mode VSync</translation>
+    </message>
+    <message>
+      <source>Режим VSync:</source>
+      <translation>Mode VSync:</translation>
+    </message>
+    <message>
+      <source>Режим вертикальной синхронизации</source>
+      <translation>Режим вертикальной синхронизации</translation>
+    </message>
+    <message>
+      <source>Frame Gen FP16</source>
+      <translation>Pembuatan Frame FP16</translation>
+    </message>
+    <message>
+      <source>Вычисления FP16</source>
+      <translation>Вычисления FP16</translation>
+    </message>
+    <message>
+      <source>Flow Scale Auto / Manual</source>
+      <translation>Skala Aliran Otomatis / Manual</translation>
+    </message>
+    <message>
+      <source>Flow Scale</source>
+      <translation>Skala Aliran</translation>
+    </message>
+    <message>
+      <source>Авто-масштаб потока</source>
+      <translation>Авто-масштаб потока</translation>
+    </message>
+    <message>
+      <source>Asynchronous GPU Emulation</source>
+      <translation>Emulasi GPU Asinkron</translation>
+    </message>
+    <message>
+      <source>Use asynchronous GPU emulation</source>
+      <translation>Gunakan emulasi GPU asinkron</translation>
+    </message>
+    <message>
+      <source>Асинхронный ГПУ</source>
+      <translation>Асинхронный ГПУ</translation>
+    </message>
+    <message>
+      <source>Асинхронная эмуляция ГПУ</source>
+      <translation>Асинхронная эмуляция ГПУ</translation>
+    </message>
+    <message>
+      <source>Frame Pacing</source>
+      <translation>Frame Pacing</translation>
+    </message>
+    <message>
+      <source>Eco Frame Pacing</source>
+      <translation>Frame Pacing Hemat Daya</translation>
+    </message>
+    <message>
+      <source>Выравнивание кадров</source>
+      <translation>Выравнивание кадров</translation>
+    </message>
+    <message>
+      <source>Эко-выравнивание кадров</source>
+      <translation>Эко-выравнивание кадров</translation>
+    </message>
+  </context>
   <context>
     <name>ConfigureGraphicsAdvanced</name>
     <message>
@@ -3399,39 +4468,199 @@ Would you like to delete the old save data?</translation>
       <source>Advanced Graphics Settings</source>
       <translation>Pengaturan Grafis Lanjutan</translation>
     </message>
-      <message>
-        <source>VRAM Usage Mode:</source>
-        <translation>Mode Penggunaan VRAM:</translation>
+    <message>
+      <source>VRAM Usage Mode:</source>
+      <translation>Mode Penggunaan VRAM:</translation>
     </message>
     <message>
-        <source>VRAM Usage Mode</source>
-        <translation>Mode Penggunaan VRAM</translation>
+      <source>VRAM Usage Mode</source>
+      <translation>Mode Penggunaan VRAM</translation>
     </message>
     <message>
-        <source>ASTC Decoding Method:</source>
-        <translation>ASTC Metode Dekoding:</translation>
+      <source>ASTC Decoding Method:</source>
+      <translation>ASTC Metode Dekoding:</translation>
     </message>
     <message>
-        <source>ASTC Decoding Method</source>
-        <translation>Metode Dekoding ASTC</translation>
+      <source>ASTC Decoding Method</source>
+      <translation>Metode Dekoding ASTC</translation>
     </message>
     <message>
-        <source>Sync Memory Operations</source>
-        <translation>Sinkronisasi Operasi Memori</translation>
+      <source>Sync Memory Operations</source>
+      <translation>Sinkronisasi Operasi Memori</translation>
     </message>
     <message>
-        <source>Force maximum clocks (Vulkan only)</source>
-        <translation>Paksa jam maximum (hanya Vulkan)</translation>
+      <source>Force maximum clocks (Vulkan only)</source>
+      <translation>Paksa jam maximum (hanya Vulkan)</translation>
     </message>
     <message>
-        <source>Fix bloom effects</source>
-        <translation>Perbaiki efek bloom</translation>
+      <source>Fix bloom effects</source>
+      <translation>Perbaiki efek bloom</translation>
     </message>
     <message>
-        <source>Use Vulkan pipeline cache</source>
-        <translation>Gunakan pipeline cache Vulkan</translation>
+      <source>Use Vulkan pipeline cache</source>
+      <translation>Gunakan pipeline cache Vulkan</translation>
     </message>
-</context>
+    <message>
+      <source>GPU Fence Behavior:</source>
+      <translation>Perilaku Fence GPU:</translation>
+    </message>
+    <message>
+      <source>GPU Fence Behavior</source>
+      <translation>Perilaku Fence GPU</translation>
+    </message>
+    <message>
+      <source>Barrier Sync</source>
+      <translation>Barrier Sync</translation>
+    </message>
+    <message>
+      <source>Синхронизация барьеров</source>
+      <translation>Синхронизация барьеров</translation>
+    </message>
+    <message>
+      <source>Барьеры ГПУ</source>
+      <translation>Барьеры ГПУ</translation>
+    </message>
+    <message>
+      <source>Использование VRAM</source>
+      <translation>Penggunaan VRAM</translation>
+    </message>
+    <message>
+      <source>Использование виртуальной памяти</source>
+      <translation>Использование виртуальной памяти</translation>
+    </message>
+    <message>
+      <source>Декодирование ASTC</source>
+      <translation>Декодирование ASTC</translation>
+    </message>
+    <message>
+      <source>Метод декодирования ASTC</source>
+      <translation>Метод декодирования ASTC</translation>
+    </message>
+    <message>
+      <source>Синхронизация памяти</source>
+      <translation>Синхронизация памяти</translation>
+    </message>
+    <message>
+      <source>Синхронизация операций памяти</source>
+      <translation>Синхронизация операций памяти</translation>
+    </message>
+    <message>
+      <source>Disk Shader Cache</source>
+      <translation>Cache Shader Disk</translation>
+    </message>
+    <message>
+      <source>Use disk shader cache</source>
+      <translation>Gunakan cache shader disk</translation>
+    </message>
+    <message>
+      <source>Кэш шейдеров</source>
+      <translation>Кэш шейдеров</translation>
+    </message>
+    <message>
+      <source>Дисковый кэш шейдеров</source>
+      <translation>Дисковый кэш шейдеров</translation>
+    </message>
+    <message>
+      <source>Force Maximum Clocks</source>
+      <translation>Paksa Clock Maksimum</translation>
+    </message>
+    <message>
+      <source>Максимальная частота</source>
+      <translation>Максимальная частота</translation>
+    </message>
+    <message>
+      <source>Принудительная максимальная частота</source>
+      <translation>Принудительная максимальная частота</translation>
+    </message>
+    <message>
+      <source>GPU Buffer Readback</source>
+      <translation>Pembacaan Ulang Buffer GPU</translation>
+    </message>
+    <message>
+      <source>Enable GPU buffer readback</source>
+      <translation>Enable GPU Buffer Readback</translation>
+    </message>
+    <message>
+      <source>Обратное чтение GPU</source>
+      <translation>Обратное чтение GPU</translation>
+    </message>
+    <message>
+      <source>Обратное чтение буфера ГПУ</source>
+      <translation>Обратное чтение буфера ГПУ</translation>
+    </message>
+    <message>
+      <source>Texture Unswizzle</source>
+      <translation>Unswizzle Tekstur</translation>
+    </message>
+    <message>
+      <source>GPU Texture Unswizzle</source>
+      <translation>Unswizzle Tekstur GPU</translation>
+    </message>
+    <message>
+      <source>Ансвиззлинг текстур</source>
+      <translation>Ансвиззлинг текстур</translation>
+    </message>
+    <message>
+      <source>Разделение развертки</source>
+      <translation>Разделение развертки</translation>
+    </message>
+    <message>
+      <source>Fix Bloom</source>
+      <translation>Perbaiki Bloom</translation>
+    </message>
+    <message>
+      <source>Исправление Bloom</source>
+      <translation>Perbaikan Bloom</translation>
+    </message>
+    <message>
+      <source>Исправление эффектов свечения</source>
+      <translation>Исправление эффектов свечения</translation>
+    </message>
+    <message>
+      <source>Shader Throttling</source>
+      <translation>Pembatasan Shader</translation>
+    </message>
+    <message>
+      <source>Smart Shader Throttle</source>
+      <translation>Pembatasan Shader Cerdas</translation>
+    </message>
+    <message>
+      <source>Троттлинг шейдеров</source>
+      <translation>Троттлинг шейдеров</translation>
+    </message>
+    <message>
+      <source>Умный троттлинг шейдеров</source>
+      <translation>Умный троттлинг шейдеров</translation>
+    </message>
+    <message>
+      <source>Vulkan Pipeline Cache</source>
+      <translation>Cache Pipeline Vulkan</translation>
+    </message>
+    <message>
+      <source>Кэш Vulkan</source>
+      <translation>Кэш Vulkan</translation>
+    </message>
+    <message>
+      <source>Кэш конвейеров Vulkan</source>
+      <translation>Кэш конвейеров Vulkan</translation>
+    </message>
+    <message>
+      <source>VRAM Garbage Collection</source>
+      <translation>Pengumpulan Sampah VRAM</translation>
+    </message>
+    <message>
+      <source>Сборка мусора VRAM</source>
+      <translation>Pengumpulan Sampah VRAM</translation>
+    </message>
+    <message>
+      <source>Сборщик мусора видеопамяти</source>
+      <translation>Сборщик мусора видеопамяти</translation>
+    </message>
+    <message>
+      <source>Очистка виртуальной памяти</source>
+      <translation>Очистка виртуальной памяти</translation>
+    </message>
+  </context>
   <context>
     <name>ConfigureGraphicsExtensions</name>
     <message>
@@ -3442,22 +4671,22 @@ Would you like to delete the old save data?</translation>
     <message>
       <location filename="../../src/yuzu/configuration/configure_graphics_extensions.ui" line="17" />
       <source>Extras</source>
-      <translation>Extras</translation>
+      <translation>Ekstra</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_graphics_extensions.ui" line="23" />
       <source>Hacks</source>
-      <translation>Hacks</translation>
+      <translation>Hack</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_graphics_extensions.ui" line="29" />
       <source>Changing these options from their default may cause issues. Novitii cavete!</source>
-      <translation>Changing these options from their default may cause issues. Novitii cavete!</translation>
+      <translation>Mengubah opsi ini dari nilai default dapat menyebabkan masalah. Novitii cavete!</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_graphics_extensions.ui" line="62" />
       <source>Vulkan Extensions</source>
-      <translation>Vulkan Extensions</translation>
+      <translation>Ekstensi Vulkan</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_graphics_extensions.cpp" line="49" />
@@ -3468,7 +4697,15 @@ Would you like to delete the old save data?</translation>
     <message>
       <location filename="../../src/yuzu/configuration/configure_graphics_extensions.cpp" line="68" />
       <source>Extended Dynamic State is disabled on macOS due to MoltenVK compatibility issues that cause black screens.</source>
-      <translation>Extended Dynamic State is disabled on macOS due to MoltenVK compatibility issues that cause black screens.</translation>
+      <translation>Extended Dynamic State dinonaktifkan di macOS karena masalah kompatibilitas MoltenVK yang menyebabkan layar hitam.</translation>
+    </message>
+    <message>
+      <source>Extensions</source>
+      <translation>Ekstensi</translation>
+    </message>
+    <message>
+      <source>Modifying these settings can cause problems. For advanced users only!</source>
+      <translation>Mengubah pengaturan ini dapat menyebabkan masalah. Hanya untuk pengguna tingkat lanjut!</translation>
     </message>
   </context>
   <context>
@@ -3724,6 +4961,10 @@ Would you like to delete the old save data?</translation>
       <source>Clear</source>
       <translation>Bersihkan</translation>
     </message>
+    <message>
+      <source>Настройка вибрации</source>
+      <translation>Настройка вибрации</translation>
+    </message>
   </context>
   <context>
     <name>ConfigureInputAdvanced</name>
@@ -3888,7 +5129,7 @@ Would you like to delete the old save data?</translation>
       <location filename="../../src/yuzu/configuration/configure_input_advanced.ui" line="2701" />
       <location filename="../../src/yuzu/configuration/configure_input_advanced.ui" line="2717" />
       <source>Requires restarting Eden</source>
-      <translation>Requires restarting Eden</translation>
+      <translation>Memerlukan memulai ulang STORM SWITCH</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_input_advanced.ui" line="2668" />
@@ -3930,6 +5171,18 @@ Would you like to delete the old save data?</translation>
       <source>Motion / Touch</source>
       <translation>Gerakan / Sentuhan</translation>
     </message>
+    <message>
+      <source>Движение и сенсор</source>
+      <translation>Движение и сенсор</translation>
+    </message>
+    <message>
+      <source>Disable SDL WGI/XInput (restart required)</source>
+      <translation>Nonaktifkan SDL WGI/XInput (perlu mulai ulang)</translation>
+    </message>
+    <message>
+      <source>Disables SDL WGI and XInput controller drivers. Prevents trigger conflicts, vibration issues, and synthetic Home button presses. Emulator restart required.</source>
+      <translation>Menonaktifkan driver pengontrol SDL WGI dan XInput. Mencegah konflik pemicu, masalah getaran, dan penekanan tombol Home sintetis. Memerlukan mulai ulang emulator.</translation>
+    </message>
   </context>
   <context>
     <name>ConfigureInputPerGame</name>
@@ -3956,37 +5209,37 @@ Would you like to delete the old save data?</translation>
     <message>
       <location filename="../../src/yuzu/configuration/configure_input_per_game.ui" line="84" />
       <source>Player 2 Profile</source>
-      <translation>Player 2 Profile</translation>
+      <translation>Profil Pemain 2</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_input_per_game.ui" line="119" />
       <source>Player 3 Profile</source>
-      <translation>Player 3 Profile</translation>
+      <translation>Profil Pemain 3</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_input_per_game.ui" line="154" />
       <source>Player 4 Profile</source>
-      <translation>Player 4 Profile</translation>
+      <translation>Profil Pemain 4</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_input_per_game.ui" line="189" />
       <source>Player 5 Profile</source>
-      <translation>Player 5 Profile</translation>
+      <translation>Profil Pemain 5</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_input_per_game.ui" line="224" />
       <source>Player 6 Profile</source>
-      <translation>Player 6 Profile</translation>
+      <translation>Profil Pemain 6</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_input_per_game.ui" line="259" />
       <source>Player 7 Profile</source>
-      <translation>Player 7 Profile</translation>
+      <translation>Profil Pemain 7</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_input_per_game.ui" line="294" />
       <source>Player 8 Profile</source>
-      <translation>Player 8 Profile</translation>
+      <translation>Profil Pemain 8</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_input_per_game.cpp" line="35" />
@@ -3996,7 +5249,7 @@ Would you like to delete the old save data?</translation>
     <message>
       <location filename="../../src/yuzu/configuration/configure_input_per_game.cpp" line="47" />
       <source>Player %1 profile</source>
-      <translation>Player %1 profile</translation>
+      <translation>Profil Pemain %1</translation>
     </message>
   </context>
   <context>
@@ -4127,7 +5380,7 @@ Would you like to delete the old save data?</translation>
     <message>
       <location filename="../../src/yuzu/configuration/configure_input_player.ui" line="755" />
       <source>D-Pad</source>
-      <translation>D-Pad</translation>
+      <translation>Tombol Arah (D-Pad)</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_input_player.ui" line="1059" />
@@ -4207,7 +5460,7 @@ Would you like to delete the old save data?</translation>
       <location filename="../../src/yuzu/configuration/configure_input_player.ui" line="1997" />
       <location filename="../../src/yuzu/configuration/configure_input_player.ui" line="2036" />
       <source>Home</source>
-      <translation>Home</translation>
+      <translation>Beranda</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_input_player.ui" line="2075" />
@@ -4218,7 +5471,7 @@ Would you like to delete the old save data?</translation>
       <location filename="../../src/yuzu/configuration/configure_input_player.ui" line="2120" />
       <location filename="../../src/yuzu/configuration/configure_input_player.ui" line="2159" />
       <source>X</source>
-      <translation>X</translation>
+      <translation>Tombol X</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_input_player.ui" line="2169" />
@@ -4236,7 +5489,7 @@ Would you like to delete the old save data?</translation>
       <location filename="../../src/yuzu/configuration/configure_input_player.ui" line="2267" />
       <location filename="../../src/yuzu/configuration/configure_input_player.ui" line="2306" />
       <source>Y</source>
-      <translation>Y</translation>
+      <translation>Tombol Y</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_input_player.ui" line="2328" />
@@ -4247,7 +5500,7 @@ Would you like to delete the old save data?</translation>
     <message>
       <location filename="../../src/yuzu/configuration/configure_input_player.ui" line="2851" />
       <source>Mouse panning</source>
-      <translation>Mouse panning</translation>
+      <translation>Panning mouse</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_input_player.ui" line="2875" />
@@ -4316,7 +5569,7 @@ Would you like to delete the old save data?</translation>
     <message>
       <location filename="../../src/yuzu/configuration/configure_input_player.cpp" line="477" />
       <source>Set gyro threshold</source>
-      <translation>Set gyro threshold</translation>
+      <translation>Atur ambang batas giroskop</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_input_player.cpp" line="486" />
@@ -4338,7 +5591,7 @@ Untuk membalikkan sumbu, pertama gerakkan joystik secara tegak lurus, lalu menda
     <message>
       <location filename="../../src/yuzu/configuration/configure_input_player.cpp" line="595" />
       <source>Center axis</source>
-      <translation>Center axis</translation>
+      <translation>Sumbu tengah</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_input_player.cpp" line="703" />
@@ -4416,7 +5669,7 @@ Untuk membalikkan sumbu, pertama gerakkan joystik secara tegak lurus, lalu menda
     <message>
       <location filename="../../src/yuzu/configuration/configure_input_player.cpp" line="1376" />
       <source>Z</source>
-      <translation>Z</translation>
+      <translation>Tombol Z</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_input_player.cpp" line="1377" />
@@ -4494,11 +5747,23 @@ Untuk membalikkan sumbu, pertama gerakkan joystik secara tegak lurus, lalu menda
       <source>Failed to save the input profile "%1"</source>
       <translation>Gagal menyimpan profil masukan "%1"</translation>
     </message>
-      <message>
-        <source>Unknown</source>
-        <translation>Tidak diketahui</translation>
+    <message>
+      <source>Unknown</source>
+      <translation>Tidak diketahui</translation>
     </message>
-</context>
+    <message>
+      <source>Any</source>
+      <translation>Apa saja</translation>
+    </message>
+    <message>
+      <source>Keyboard Only</source>
+      <translation>Hanya Keyboard</translation>
+    </message>
+    <message>
+      <source>Keyboard/Mouse</source>
+      <translation>Keyboard/Mouse</translation>
+    </message>
+  </context>
   <context>
     <name>ConfigureInputProfileDialog</name>
     <message>
@@ -4600,7 +5865,7 @@ Untuk membalikkan sumbu, pertama gerakkan joystik secara tegak lurus, lalu menda
       <location filename="../../src/yuzu/configuration/configure_motion_touch.cpp" line="186" />
       <location filename="../../src/yuzu/configuration/configure_motion_touch.cpp" line="280" />
       <source>Eden</source>
-      <translation>Eden</translation>
+      <translation>STORM SWITCH</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_motion_touch.cpp" line="166" />
@@ -4662,17 +5927,17 @@ Untuk membalikkan sumbu, pertama gerakkan joystik secara tegak lurus, lalu menda
       <source>UDP Test or calibration configuration is in progress.&lt;br&gt;Please wait for them to finish.</source>
       <translation>Uji coba UDP atau kalibrasi konfigurasi sedang berjalan.&lt;br&gt;Mohon tunggu hingga selesai.</translation>
     </message>
-      <message>
-        <source>Motion / Touch</source>
-        <translation>Gerakan / Sentuhan</translation>
+    <message>
+      <source>Motion / Touch</source>
+      <translation>Gerakan / Sentuhan</translation>
     </message>
-</context>
+  </context>
   <context>
     <name>ConfigureMousePanning</name>
     <message>
       <location filename="../../src/yuzu/configuration/configure_mouse_panning.ui" line="6" />
       <source>Configure mouse panning</source>
-      <translation>Configure mouse panning</translation>
+      <translation>Konfigurasikan panning mouse</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_mouse_panning.ui" line="12" />
@@ -4711,12 +5976,12 @@ Untuk membalikkan sumbu, pertama gerakkan joystik secara tegak lurus, lalu menda
     <message>
       <location filename="../../src/yuzu/configuration/configure_mouse_panning.ui" line="85" />
       <source>Deadzone counterweight</source>
-      <translation>Deadzone counterweight</translation>
+      <translation>Penyeimbang deadzone</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_mouse_panning.ui" line="88" />
       <source>Counteracts a game's built-in deadzone</source>
-      <translation>Counteracts a game's built-in deadzone</translation>
+      <translation>Mengimbangi deadzone bawaan game</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_mouse_panning.ui" line="94" />
@@ -4726,12 +5991,12 @@ Untuk membalikkan sumbu, pertama gerakkan joystik secara tegak lurus, lalu menda
     <message>
       <location filename="../../src/yuzu/configuration/configure_mouse_panning.ui" line="123" />
       <source>Stick decay</source>
-      <translation>Stick decay</translation>
+      <translation>Peluruhan stik</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_mouse_panning.ui" line="129" />
       <source>Strength</source>
-      <translation>Strength</translation>
+      <translation>Kekuatan</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_mouse_panning.ui" line="155" />
@@ -4747,23 +6012,23 @@ Untuk membalikkan sumbu, pertama gerakkan joystik secara tegak lurus, lalu menda
       <location filename="../../src/yuzu/configuration/configure_mouse_panning.cpp" line="43" />
       <source>Mouse panning works better with a deadzone of 0% and a range of 100%.
 Current values are %1% and %2% respectively.</source>
-      <translation>Mouse panning works better with a deadzone of 0% and a range of 100%.
-Current values are %1% and %2% respectively.</translation>
+      <translation>Panning mouse bekerja lebih baik dengan deadzone 0% dan rentang 100%.
+Nilai saat ini masing-masing adalah %1% dan %2%.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_mouse_panning.cpp" line="50" />
       <source>Emulated mouse is enabled. This is incompatible with mouse panning.</source>
-      <translation>Emulated mouse is enabled. This is incompatible with mouse panning.</translation>
+      <translation>Mouse teremulasi diaktifkan. Ini tidak kompatibel dengan panning mouse.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_mouse_panning.cpp" line="83" />
       <source>Emulated mouse is enabled</source>
-      <translation>Emulated mouse is enabled</translation>
+      <translation>Mouse teremulasi diaktifkan</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_mouse_panning.cpp" line="84" />
       <source>Real mouse input and mouse panning are incompatible. Please disable the emulated mouse in input advanced settings to allow mouse panning.</source>
-      <translation>Real mouse input and mouse panning are incompatible. Please disable the emulated mouse in input advanced settings to allow mouse panning.</translation>
+      <translation>Input mouse asli dan penggeseran mouse tidak kompatibel. Harap nonaktifkan mouse ter-emulasi di pengaturan lanjutan input untuk mengizinkan penggeseran mouse.</translation>
     </message>
   </context>
   <context>
@@ -4791,7 +6056,7 @@ Current values are %1% and %2% respectively.</translation>
     <message>
       <location filename="../../src/yuzu/configuration/configure_network.ui" line="41" />
       <source>Enable Airplane Mode</source>
-      <translation>Enable Airplane Mode</translation>
+      <translation>Aktifkan Mode Pesawat</translation>
     </message>
   </context>
   <context>
@@ -4824,7 +6089,7 @@ Current values are %1% and %2% respectively.</translation>
     <message>
       <location filename="../../src/yuzu/configuration/configure_per_game.ui" line="164" />
       <source>Format</source>
-      <translation>Format</translation>
+      <translation>Format Berkas</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_per_game.ui" line="171" />
@@ -4874,12 +6139,12 @@ Current values are %1% and %2% respectively.</translation>
     <message>
       <location filename="../../src/yuzu/configuration/configure_per_game.cpp" line="83" />
       <source>Ext. Graphics</source>
-      <translation>Ext. Graphics</translation>
+      <translation>Grafis Tambahan</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_per_game.cpp" line="84" />
       <source>Audio</source>
-      <translation>Audio</translation>
+      <translation>Suara</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_per_game.cpp" line="85" />
@@ -4901,6 +6166,22 @@ Current values are %1% and %2% respectively.</translation>
       <source>Properties</source>
       <translation>Properti</translation>
     </message>
+    <message>
+      <source>GameBanana Mods</source>
+      <translation>Mod GameBanana</translation>
+    </message>
+    <message>
+      <source>Cheats</source>
+      <translation>Curang</translation>
+    </message>
+    <message>
+      <source>Application ID</source>
+      <translation>ID Aplikasi</translation>
+    </message>
+    <message>
+      <source>File Name</source>
+      <translation>Nama Berkas</translation>
+    </message>
   </context>
   <context>
     <name>ConfigurePerGameAddons</name>
@@ -4917,12 +6198,12 @@ Current values are %1% and %2% respectively.</translation>
     <message>
       <location filename="../../src/yuzu/configuration/configure_per_game_addons.ui" line="23" />
       <source>Import Mod from ZIP</source>
-      <translation>Import Mod from ZIP</translation>
+      <translation>Impor Mod dari ZIP</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_per_game_addons.ui" line="30" />
       <source>Import Mod from Folder</source>
-      <translation>Import Mod from Folder</translation>
+      <translation>Impor Mod dari Folder</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_per_game_addons.cpp" line="56" />
@@ -4937,53 +6218,53 @@ Current values are %1% and %2% respectively.</translation>
     <message>
       <location filename="../../src/yuzu/configuration/configure_per_game_addons.cpp" line="153" />
       <source>Mod Install Succeeded</source>
-      <translation>Mod Install Succeeded</translation>
+      <translation>Pemasangan Mod Berhasil</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_per_game_addons.cpp" line="154" />
       <source>Successfully installed all mods.</source>
-      <translation>Successfully installed all mods.</translation>
+      <translation>Berhasil memasang semua mod.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_per_game_addons.cpp" line="163" />
       <source>Mod Install Failed</source>
-      <translation>Mod Install Failed</translation>
+      <translation>Pemasangan Mod Gagal</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_per_game_addons.cpp" line="164" />
       <source>Failed to install the following mods:
 	%1
 Check the log for details.</source>
-      <translation>Failed to install the following mods:
+      <translation>Gagal memasang mod berikut:
 	%1
-Check the log for details.</translation>
+Periksa log untuk detailnya.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_per_game_addons.cpp" line="183" />
       <source>Mod Folder</source>
-      <translation>Mod Folder</translation>
+      <translation>Folder Mod</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_per_game_addons.cpp" line="194" />
       <source>Zipped Mod Location</source>
-      <translation>Zipped Mod Location</translation>
+      <translation>Lokasi Mod Terkompresi ZIP</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_per_game_addons.cpp" line="196" />
       <source>Zipped Archives (*.zip)</source>
-      <translation>Zipped Archives (*.zip)</translation>
+      <translation>Arsip ZIP (*.zip)</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_per_game_addons.cpp" line="214" />
       <source>Invalid Selection</source>
-      <translation>Invalid Selection</translation>
+      <translation>Pilihan Tidak Valid</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_per_game_addons.cpp" line="215" />
       <source>Only mods, cheats, and patches can be deleted.
 To delete NAND-installed updates, right-click the game in the game list and click Remove -&gt; Remove Installed Update.</source>
-      <translation>Only mods, cheats, and patches can be deleted.
-To delete NAND-installed updates, right-click the game in the game list and click Remove -&gt; Remove Installed Update.</translation>
+      <translation>Hanya mod, cheat, dan patch yang dapat dihapus.
+Untuk menghapus pembaruan yang terpasang di NAND, klik kanan game di daftar game lalu klik Hapus -&gt; Hapus Pembaruan Terpasang.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_per_game_addons.cpp" line="221" />
@@ -5000,27 +6281,27 @@ Once deleted, these can NOT be recovered. Are you 100% sure you want to delete t
     <message>
       <location filename="../../src/yuzu/configuration/configure_per_game_addons.cpp" line="232" />
       <source>Delete add-on(s)?</source>
-      <translation>Delete add-on(s)?</translation>
+      <translation>Hapus add-on?</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_per_game_addons.cpp" line="243" />
       <source>Successfully deleted</source>
-      <translation>Successfully deleted</translation>
+      <translation>Berhasil dihapus</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_per_game_addons.cpp" line="244" />
       <source>Successfully deleted all selected mods.</source>
-      <translation>Successfully deleted all selected mods.</translation>
+      <translation>Berhasil menghapus semua mod yang dipilih.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_per_game_addons.cpp" line="267" />
       <source>&amp;Delete</source>
-      <translation>&amp;Delete</translation>
+      <translation>&amp;Hapus</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_per_game_addons.cpp" line="274" />
       <source>&amp;Open in File Manager</source>
-      <translation>&amp;Open in File Manager</translation>
+      <translation>&amp;Buka di Manajer File</translation>
     </message>
   </context>
   <context>
@@ -5106,12 +6387,12 @@ Once deleted, these can NOT be recovered. Are you 100% sure you want to delete t
     <message>
       <location filename="../../src/yuzu/configuration/configure_profile_manager.cpp" line="217" />
       <source>Error saving user image</source>
-      <translation>Error saving user image</translation>
+      <translation>Kesalahan menyimpan gambar pengguna</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_profile_manager.cpp" line="218" />
       <source>Unable to save image to file</source>
-      <translation>Unable to save image to file</translation>
+      <translation>Tidak dapat menyimpan gambar ke file</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_profile_manager.cpp" line="230" />
@@ -5121,12 +6402,12 @@ Once deleted, these can NOT be recovered. Are you 100% sure you want to delete t
     <message>
       <location filename="../../src/yuzu/configuration/configure_profile_manager.cpp" line="231" />
       <source>&amp;Delete</source>
-      <translation>&amp;Delete</translation>
+      <translation>&amp;Hapus</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_profile_manager.cpp" line="291" />
       <source>Edit User</source>
-      <translation>Edit User</translation>
+      <translation>Edit Pengguna</translation>
     </message>
   </context>
   <context>
@@ -5134,7 +6415,7 @@ Once deleted, these can NOT be recovered. Are you 100% sure you want to delete t
     <message>
       <location filename="../../src/yuzu/configuration/configure_profile_manager.cpp" line="359" />
       <source>Delete this user? All of the user's save data will be deleted.</source>
-      <translation>Delete this user? All of the user's save data will be deleted.</translation>
+      <translation>Hapus pengguna ini? Semua data simpanan pengguna akan dihapus.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_profile_manager.cpp" line="374" />
@@ -5145,7 +6426,7 @@ Once deleted, these can NOT be recovered. Are you 100% sure you want to delete t
       <location filename="../../src/yuzu/configuration/configure_profile_manager.cpp" line="397" />
       <source>Name: %1
 UUID: %2</source>
-      <translation>Name: %1
+      <translation>Nama: %1
 UUID: %2</translation>
     </message>
   </context>
@@ -5154,29 +6435,29 @@ UUID: %2</translation>
     <message>
       <location filename="../../src/yuzu/configuration/configure_ringcon.ui" line="14" />
       <source>Configure Ring Controller</source>
-      <translation>Configure Ring Controller</translation>
+      <translation>Konfigurasikan Pengontrol Ring</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_ringcon.ui" line="26" />
       <source>To use Ring-Con, configure player 1 as right Joy-Con (both physical and emulated), and player 2 as left Joy-Con (left physical and dual emulated) before starting the game.</source>
-      <translation>To use Ring-Con, configure player 1 as right Joy-Con (both physical and emulated), and player 2 as left Joy-Con (left physical and dual emulated) before starting the game.</translation>
+      <translation>Untuk menggunakan Ring-Con, konfigurasikan pemain 1 sebagai Joy-Con kanan (baik fisik maupun ter-emulasi), dan pemain 2 sebagai Joy-Con kiri (fisik kiri dan ter-emulasi ganda) sebelum memulai game.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_ringcon.ui" line="52" />
       <source>Virtual Ring Sensor Parameters</source>
-      <translation>Virtual Ring Sensor Parameters</translation>
+      <translation>Parameter Sensor Cincin Virtual</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_ringcon.ui" line="84" />
       <location filename="../../src/yuzu/configuration/configure_ringcon.ui" line="123" />
       <source>Pull</source>
-      <translation>Pull</translation>
+      <translation>Tarik</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_ringcon.ui" line="133" />
       <location filename="../../src/yuzu/configuration/configure_ringcon.ui" line="172" />
       <source>Push</source>
-      <translation>Push</translation>
+      <translation>Dorong</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_ringcon.ui" line="206" />
@@ -5186,23 +6467,23 @@ UUID: %2</translation>
     <message>
       <location filename="../../src/yuzu/configuration/configure_ringcon.ui" line="233" />
       <source>Direct Joycon Driver</source>
-      <translation>Direct Joycon Driver</translation>
+      <translation>Driver Joycon Langsung</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_ringcon.ui" line="293" />
       <source>Enable Ring Input</source>
-      <translation>Enable Ring Input</translation>
+      <translation>Aktifkan Input Ring</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_ringcon.ui" line="300" />
       <location filename="../../src/yuzu/configuration/configure_ringcon.cpp" line="320" />
       <source>Enable</source>
-      <translation>Enable</translation>
+      <translation>Aktifkan</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_ringcon.ui" line="307" />
       <source>Ring Sensor Value</source>
-      <translation>Ring Sensor Value</translation>
+      <translation>Nilai Sensor Cincin</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_ringcon.ui" line="314" />
@@ -5239,12 +6520,12 @@ UUID: %2</translation>
     <message>
       <location filename="../../src/yuzu/configuration/configure_ringcon.cpp" line="282" />
       <source>Error enabling ring input</source>
-      <translation>Error enabling ring input</translation>
+      <translation>Kesalahan mengaktifkan input ring</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_ringcon.cpp" line="288" />
       <source>Direct Joycon driver is not enabled</source>
-      <translation>Direct Joycon driver is not enabled</translation>
+      <translation>Driver Joycon langsung tidak diaktifkan</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_ringcon.cpp" line="293" />
@@ -5254,22 +6535,22 @@ UUID: %2</translation>
     <message>
       <location filename="../../src/yuzu/configuration/configure_ringcon.cpp" line="305" />
       <source>The current mapped device doesn't support the ring controller</source>
-      <translation>The current mapped device doesn't support the ring controller</translation>
+      <translation>Perangkat yang dipetakan saat ini tidak mendukung pengontrol cincin</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_ringcon.cpp" line="309" />
       <source>The current mapped device doesn't have a ring attached</source>
-      <translation>The current mapped device doesn't have a ring attached</translation>
+      <translation>Perangkat yang dipetakan saat ini tidak memiliki cincin terpasang</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_ringcon.cpp" line="312" />
       <source>The current mapped device is not connected</source>
-      <translation>The current mapped device is not connected</translation>
+      <translation>Perangkat yang dipetakan saat ini tidak terhubung</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_ringcon.cpp" line="316" />
       <source>Unexpected driver result %1</source>
-      <translation>Unexpected driver result %1</translation>
+      <translation>Hasil driver tidak terduga %1</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_ringcon.cpp" line="339" />
@@ -5293,26 +6574,126 @@ UUID: %2</translation>
     <message>
       <location filename="../../src/yuzu/configuration/configure_system.ui" line="62" />
       <source>Core</source>
-      <translation>Core</translation>
+      <translation>Inti</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_system.cpp" line="71" />
       <source>Warning: "%1" is not a valid language for region "%2"</source>
-      <translation>Warning: "%1" is not a valid language for region "%2"</translation>
-    </message>
-      <message>
-        <source>Console Mode</source>
-        <translation>Mode Konsol</translation>
+      <translation>Peringatan: "%1" bukan bahasa yang valid untuk wilayah "%2"</translation>
     </message>
     <message>
-        <source>Limit Speed Percent</source>
-        <translation>Persen Batas Kecepatan</translation>
+      <source>Console Mode</source>
+      <translation>Mode Konsol</translation>
     </message>
     <message>
-        <source>Language:</source>
-        <translation>Bahasa</translation>
+      <source>Limit Speed Percent</source>
+      <translation>Persen Batas Kecepatan</translation>
     </message>
-</context>
+    <message>
+      <source>Language:</source>
+      <translation>Bahasa</translation>
+    </message>
+    <message>
+      <source>Режим консоли</source>
+      <translation>Режим консоли</translation>
+    </message>
+    <message>
+      <source>Режим док-станции</source>
+      <translation>Режим док-станции</translation>
+    </message>
+    <message>
+      <source>Limit Speed</source>
+      <translation>Batasi Kecepatan</translation>
+    </message>
+    <message>
+      <source>Ограничивать скорость</source>
+      <translation>Ограничивать скорость</translation>
+    </message>
+    <message>
+      <source>Использовать лимит скорости</source>
+      <translation>Использовать лимит скорости</translation>
+    </message>
+    <message>
+      <source>Speed Limit</source>
+      <translation>Batas Kecepatan</translation>
+    </message>
+    <message>
+      <source>Speed Limit:</source>
+      <translation>Batas Kecepatan:</translation>
+    </message>
+    <message>
+      <source>Предел скорости</source>
+      <translation>Предел скорости</translation>
+    </message>
+    <message>
+      <source>Лимит скорости</source>
+      <translation>Лимит скорости</translation>
+    </message>
+    <message>
+      <source>Fast-forward Speed</source>
+      <translation>Kecepatan Percepat</translation>
+    </message>
+    <message>
+      <source>Fast-forward Speed:</source>
+      <translation>Kecepatan Percepat:</translation>
+    </message>
+    <message>
+      <source>Предел турбо-скорости</source>
+      <translation>Предел турбо-скорости</translation>
+    </message>
+    <message>
+      <source>Лимит турбо-скорости</source>
+      <translation>Лимит турбо-скорости</translation>
+    </message>
+    <message>
+      <source>Slow-motion Speed</source>
+      <translation>Kecepatan Gerak Lambat</translation>
+    </message>
+    <message>
+      <source>Slow-motion Speed:</source>
+      <translation>Kecepatan Gerak Lambat:</translation>
+    </message>
+    <message>
+      <source>Предел замедленной скорости</source>
+      <translation>Предел замедленной скорости</translation>
+    </message>
+    <message>
+      <source>Лимит замедленной скорости</source>
+      <translation>Лимит замедленной скорости</translation>
+    </message>
+    <message>
+      <source>Language</source>
+      <translation>Bahasa</translation>
+    </message>
+    <message>
+      <source>System Language</source>
+      <translation>Bahasa Sistem</translation>
+    </message>
+    <message>
+      <source>Язык:</source>
+      <translation>Язык:</translation>
+    </message>
+    <message>
+      <source>Язык</source>
+      <translation>Язык</translation>
+    </message>
+    <message>
+      <source>Язык системы</source>
+      <translation>Язык системы</translation>
+    </message>
+    <message>
+      <source>Sync Core Speeds</source>
+      <translation>Sinkronkan Kecepatan Inti</translation>
+    </message>
+    <message>
+      <source>Синхронизировать скорость ядер</source>
+      <translation>Синхронизировать скорость ядер</translation>
+    </message>
+    <message>
+      <source>Синхронизация скорости ядер</source>
+      <translation>Синхронизация скорости ядер</translation>
+    </message>
+  </context>
   <context>
     <name>ConfigureTas</name>
     <message>
@@ -5323,17 +6704,17 @@ UUID: %2</translation>
     <message>
       <location filename="../../src/yuzu/configuration/configure_tas.ui" line="17" />
       <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Reads controller input from scripts in the same format as TAS-nx scripts.&lt;br/&gt;For a more detailed explanation, please consult the user handbook.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-      <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Reads controller input from scripts in the same format as TAS-nx scripts.&lt;br/&gt;For a more detailed explanation, please consult the user handbook.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+      <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Membaca input pengontrol dari skrip dalam format yang sama dengan skrip TAS-nx.&lt;br/&gt;Untuk penjelasan lebih rinci, silakan lihat buku panduan pengguna.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_tas.ui" line="27" />
       <source>To check which hotkeys control the playback/recording, please refer to the Hotkey settings (Configure -&gt; General -&gt; Hotkeys).</source>
-      <translation>To check which hotkeys control the playback/recording, please refer to the Hotkey settings (Configure -&gt; General -&gt; Hotkeys).</translation>
+      <translation>Untuk memeriksa tombol pintas mana yang mengontrol pemutaran/perekaman, silakan lihat pengaturan Tombol Pintas (Konfigurasi -&gt; Umum -&gt; Tombol Pintas).</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_tas.ui" line="37" />
       <source>WARNING: This is an experimental feature.&lt;br/&gt;It will not play back scripts frame perfectly with the current, imperfect syncing method.</source>
-      <translation>WARNING: This is an experimental feature.&lt;br/&gt;It will not play back scripts frame perfectly with the current, imperfect syncing method.</translation>
+      <translation>PERINGATAN: Ini adalah fitur eksperimental.&lt;br/&gt;Ini tidak akan memutar ulang skrip secara sempurna per frame dengan metode sinkronisasi saat ini yang belum sempurna.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_tas.ui" line="54" />
@@ -5343,27 +6724,27 @@ UUID: %2</translation>
     <message>
       <location filename="../../src/yuzu/configuration/configure_tas.ui" line="60" />
       <source>Enable TAS features</source>
-      <translation>Enable TAS features</translation>
+      <translation>Aktifkan fitur TAS</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_tas.ui" line="67" />
       <source>Loop script</source>
-      <translation>Loop script</translation>
+      <translation>Ulangi skrip</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_tas.ui" line="77" />
       <source>Pause execution during loads</source>
-      <translation>Pause execution during loads</translation>
+      <translation>Jeda eksekusi saat memuat</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_tas.ui" line="84" />
       <source>Show recording dialog</source>
-      <translation>Show recording dialog</translation>
+      <translation>Tampilkan dialog perekaman</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_tas.ui" line="98" />
       <source>Script Directory</source>
-      <translation>Script Directory</translation>
+      <translation>Direktori Skrip</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_tas.ui" line="104" />
@@ -5381,12 +6762,12 @@ UUID: %2</translation>
     <message>
       <location filename="../../src/yuzu/configuration/configure_tas.cpp" line="22" />
       <source>TAS Configuration</source>
-      <translation>TAS Configuration</translation>
+      <translation>Konfigurasi TAS</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_tas.cpp" line="55" />
       <source>Select TAS Load Directory...</source>
-      <translation>Select TAS Load Directory...</translation>
+      <translation>Pilih Direktori Muat TAS...</translation>
     </message>
   </context>
   <context>
@@ -5394,12 +6775,12 @@ UUID: %2</translation>
     <message>
       <location filename="../../src/yuzu/configuration/configure_touch_from_button.ui" line="14" />
       <source>Configure Touchscreen Mappings</source>
-      <translation>Configure Touchscreen Mappings</translation>
+      <translation>Konfigurasikan Pemetaan Layar Sentuh</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_touch_from_button.ui" line="22" />
       <source>Mapping:</source>
-      <translation>Mapping:</translation>
+      <translation>Pemetaan:</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_touch_from_button.ui" line="48" />
@@ -5420,13 +6801,13 @@ UUID: %2</translation>
       <location filename="../../src/yuzu/configuration/configure_touch_from_button.ui" line="92" />
       <source>Click the bottom area to add a point, then press a button to bind.
 Drag points to change position, or double-click table cells to edit values.</source>
-      <translation>Click the bottom area to add a point, then press a button to bind.
-Drag points to change position, or double-click table cells to edit values.</translation>
+      <translation>Klik area bawah untuk menambahkan titik, lalu tekan tombol untuk mengikat.
+Seret titik untuk mengubah posisi, atau klik ganda sel tabel untuk mengedit nilai.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_touch_from_button.ui" line="116" />
       <source>Delete Point</source>
-      <translation>Delete Point</translation>
+      <translation>Hapus Titik</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_touch_from_button.cpp" line="78" />
@@ -5437,13 +6818,13 @@ Drag points to change position, or double-click table cells to edit values.</tra
       <location filename="../../src/yuzu/configuration/configure_touch_from_button.cpp" line="78" />
       <source>X</source>
       <comment>X axis</comment>
-      <translation>X</translation>
+      <translation>Tombol X</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_touch_from_button.cpp" line="78" />
       <source>Y</source>
       <comment>Y axis</comment>
-      <translation>Y</translation>
+      <translation>Tombol Y</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_touch_from_button.cpp" line="195" />
@@ -5463,7 +6844,7 @@ Drag points to change position, or double-click table cells to edit values.</tra
     <message>
       <location filename="../../src/yuzu/configuration/configure_touch_from_button.cpp" line="206" />
       <source>Delete profile %1?</source>
-      <translation>Hapus profil %%1?</translation>
+      <translation>Hapus profil %1?</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_touch_from_button.cpp" line="219" />
@@ -5491,7 +6872,7 @@ Drag points to change position, or double-click table cells to edit values.</tra
     <message>
       <location filename="../../src/yuzu/configuration/configure_touchscreen_advanced.ui" line="26" />
       <source>Warning: The settings in this page affect the inner workings of Eden's emulated touchscreen. Changing them may result in undesirable behavior, such as the touchscreen partially or not working. You should only use this page if you know what you are doing.</source>
-      <translation>Warning: The settings in this page affect the inner workings of Eden's emulated touchscreen. Changing them may result in undesirable behavior, such as the touchscreen partially or not working. You should only use this page if you know what you are doing.</translation>
+      <translation>Peringatan: Pengaturan di halaman ini memengaruhi cara kerja internal layar sentuh ter-emulasi STORM SWITCH. Mengubahnya dapat mengakibatkan perilaku yang tidak diinginkan, seperti layar sentuh hanya berfungsi sebagian atau tidak berfungsi sama sekali. Anda hanya boleh menggunakan halaman ini jika tahu apa yang Anda lakukan.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_touchscreen_advanced.ui" line="52" />
@@ -5550,7 +6931,7 @@ Drag points to change position, or double-click table cells to edit values.</tra
     <message>
       <location filename="../../src/yuzu/configuration/configure_ui.cpp" line="44" />
       <source>Filetype</source>
-      <translation>Filetype</translation>
+      <translation>Jenis file</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_ui.cpp" line="45" />
@@ -5658,7 +7039,7 @@ Drag points to change position, or double-click table cells to edit values.</tra
     <message>
       <location filename="../../src/yuzu/configuration/configure_ui.ui" line="200" />
       <source>TextLabel</source>
-      <translation>TextLabel</translation>
+      <translation>LabelTeks</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_ui.ui" line="219" />
@@ -5686,19 +7067,39 @@ Drag points to change position, or double-click table cells to edit values.</tra
       <comment>Screenshot width value</comment>
       <translation>Otomatis (%1 x %2, %3 x %4)</translation>
     </message>
-      <message>
-        <source>Theme</source>
-        <translation>Mengubah Tema</translation>
+    <message>
+      <source>Theme</source>
+      <translation>Mengubah Tema</translation>
     </message>
     <message>
-        <source>Language:</source>
-        <translation>Bahasa</translation>
+      <source>Language:</source>
+      <translation>Bahasa</translation>
     </message>
     <message>
-        <source>Screenshots Path:</source>
-        <translation>Jalur Screenshot:</translation>
+      <source>Screenshots Path:</source>
+      <translation>Jalur Screenshot:</translation>
     </message>
-</context>
+    <message>
+      <source>Тема:</source>
+      <translation>Тема:</translation>
+    </message>
+    <message>
+      <source>Тема</source>
+      <translation>Тема</translation>
+    </message>
+    <message>
+      <source>Interface language</source>
+      <translation>Bahasa antarmuka</translation>
+    </message>
+    <message>
+      <source>Language</source>
+      <translation>Bahasa</translation>
+    </message>
+    <message>
+      <source>Язык интерфейса:</source>
+      <translation>Язык интерфейса:</translation>
+    </message>
+  </context>
   <context>
     <name>ConfigureVibration</name>
     <message>
@@ -5794,7 +7195,7 @@ Drag points to change position, or double-click table cells to edit values.</tra
     <message>
       <location filename="../../src/yuzu/configuration/configure_web.ui" line="25" />
       <source>Eden Web Service</source>
-      <translation>Eden Web Service</translation>
+      <translation>Layanan Web STORM SWITCH</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_web.ui" line="33" />
@@ -5814,7 +7215,7 @@ Drag points to change position, or double-click table cells to edit values.</tra
     <message>
       <location filename="../../src/yuzu/configuration/configure_web.ui" line="130" />
       <source>Web Service configuration can only be changed when a public room isn't being hosted.</source>
-      <translation>Web Service configuration can only be changed when a public room isn't being hosted.</translation>
+      <translation>Konfigurasi Layanan Web hanya dapat diubah saat tidak sedang menghosting ruangan publik.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_web.ui" line="142" />
@@ -5831,25 +7232,61 @@ Drag points to change position, or double-click table cells to edit values.</tra
       <location filename="../../src/yuzu/configuration/configure_web.cpp" line="118" />
       <source>All Good</source>
       <comment>Tooltip</comment>
-      <translation>All Good</translation>
+      <translation>Semua Baik</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_web.cpp" line="113" />
       <source>Must be between 4-20 characters</source>
       <comment>Tooltip</comment>
-      <translation>Must be between 4-20 characters</translation>
+      <translation>Harus antara 4-20 karakter</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_web.cpp" line="122" />
       <source>Must be 48 characters, and lowercase a-z</source>
       <comment>Tooltip</comment>
-      <translation>Must be 48 characters, and lowercase a-z</translation>
+      <translation>Harus berupa 48 karakter, dan huruf kecil a-z</translation>
     </message>
-      <message>
-        <source>Username:</source>
-        <translation>Nama Pengguna:</translation>
+    <message>
+      <source>Username:</source>
+      <translation>Nama Pengguna:</translation>
     </message>
-</context>
+    <message>
+      <source>Token:</source>
+      <translation>Token:</translation>
+    </message>
+    <message>
+      <location filename="../../src/storm_switch/configuration/configure_web.ui" line="175" />
+      <source>Switch 2 Online / NPLN Server (playDB-CNT)</source>
+      <translation>Switch 2 Online / Server NPLN (playDB-CNT)</translation>
+    </message>
+    <message>
+      <location filename="../../src/storm_switch/configuration/configure_web.ui" line="185" />
+      <source>Server / IP (Stand-in Host):</source>
+      <translation>Server / IP (Host Pengganti):</translation>
+    </message>
+    <message>
+      <location filename="../../src/storm_switch/configuration/configure_web.ui" line="195" />
+      <source>Host Masks:</source>
+      <translation>Mask Host:</translation>
+    </message>
+    <message>
+      <location filename="../../src/storm_switch/configuration/configure_web.ui" line="205" />
+      <source>Routes Switch 2 NPLN and network test traffic (e.g. The Duskbloods CNT) to local stand-in server.</source>
+      <translation>Mengarahkan lalu lintas NPLN dan uji jaringan Switch 2 (mis. The Duskbloods CNT) ke server pengganti lokal.</translation>
+    </message>
+    <message>
+      <source>Nintendo Switch 2 Online / NPLN Server (playDB-CNT)</source>
+      <translation>Nintendo Switch 2 Online / Server NPLN (playDB-CNT)</translation>
+    </message>
+    <message>
+      <source>Routes Nintendo Switch 2 NPLN and network test traffic (e.g. The Duskbloods CNT) to local stand-in server.</source>
+      <translation>Mengarahkan lalu lintas NPLN dan uji jaringan Nintendo Switch 2 (mis. The Duskbloods CNT) ke server pengganti lokal.</translation>
+    </message>
+    <message>
+      <source>Nintendo Switch 2 Online / NPLN</source>
+      <translation>Nintendo Switch 2 Online / NPLN</translation>
+    </message>
+  </context>
   <context>
     <name>ControllerDialog</name>
     <message>
@@ -5868,37 +7305,37 @@ Drag points to change position, or double-click table cells to edit values.</tra
     <message>
       <location filename="../../src/yuzu/data_dialog.ui" line="26" />
       <source>Data Manager</source>
-      <translation>Data Manager</translation>
+      <translation>Manajer Data</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/data_dialog.ui" line="48" />
       <source>Deleting ANY data is IRREVERSABLE!</source>
-      <translation>Deleting ANY data is IRREVERSABLE!</translation>
+      <translation>Menghapus data APAPUN TIDAK DAPAT DIKEMBALIKAN!</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/data_dialog.cpp" line="31" />
       <source>Shaders</source>
-      <translation>Shaders</translation>
+      <translation>Shader</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/data_dialog.cpp" line="32" />
       <source>User NAND</source>
-      <translation>User NAND</translation>
+      <translation>NAND Pengguna</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/data_dialog.cpp" line="33" />
       <source>System NAND</source>
-      <translation>System NAND</translation>
+      <translation>NAND Sistem</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/data_dialog.cpp" line="34" />
       <source>Mods</source>
-      <translation>Mods</translation>
+      <translation>Mod</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/data_dialog.cpp" line="35" />
       <source>Saves</source>
-      <translation>Saves</translation>
+      <translation>Simpanan</translation>
     </message>
   </context>
   <context>
@@ -5916,27 +7353,27 @@ Drag points to change position, or double-click table cells to edit values.</tra
     <message>
       <location filename="../../src/yuzu/data_widget.ui" line="70" />
       <source>Open with your system file manager</source>
-      <translation>Open with your system file manager</translation>
+      <translation>Buka dengan pengelola file sistem Anda</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/data_widget.ui" line="106" />
       <source>Delete all data in this directory. THIS IS 100% IRREVERSABLE!</source>
-      <translation>Delete all data in this directory. THIS IS 100% IRREVERSABLE!</translation>
+      <translation>Hapus semua data di direktori ini. INI 100% TIDAK DAPAT DIKEMBALIKAN!</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/data_widget.ui" line="142" />
       <source>Export all data in this directory. This may take a while!</source>
-      <translation>Export all data in this directory. This may take a while!</translation>
+      <translation>Ekspor semua data di direktori ini. Ini mungkin memakan waktu lama!</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/data_widget.ui" line="178" />
       <source>Import data for this directory. This may take a while, and will delete ALL EXISTING DATA!</source>
-      <translation>Import data for this directory. This may take a while, and will delete ALL EXISTING DATA!</translation>
+      <translation>Impor data untuk direktori ini. Ini mungkin memakan waktu lama, dan akan menghapus SEMUA DATA YANG ADA!</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/data_dialog.cpp" line="95" />
       <source>Calculating...</source>
-      <translation>Calculating...</translation>
+      <translation>Menghitung...</translation>
     </message>
   </context>
   <context>
@@ -5944,27 +7381,111 @@ Drag points to change position, or double-click table cells to edit values.</tra
     <message>
       <location filename="../../src/yuzu/deps_dialog.ui" line="14" />
       <source>Eden Dependencies</source>
-      <translation>Eden Dependencies</translation>
+      <translation>Dependensi STORM SWITCH</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/deps_dialog.ui" line="72" />
       <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=" font-size:28pt;"&gt;Eden Dependencies&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-      <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=" font-size:28pt;"&gt;Eden Dependencies&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+      <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=" font-size:28pt;"&gt;Dependensi STORM SWITCH&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/deps_dialog.ui" line="85" />
       <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;The projects that make Eden possible&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-      <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;The projects that make Eden possible&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+      <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Proyek-proyek yang memungkinkan STORM SWITCH terwujud&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/deps_dialog.cpp" line="22" />
       <source>Dependency</source>
-      <translation>Dependency</translation>
+      <translation>Dependensi</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/deps_dialog.cpp" line="22" />
       <source>Version</source>
       <translation>Versi</translation>
+    </message>
+    <message>
+      <source>STORM SWITCH Dependencies and Components</source>
+      <translation>STORM SWITCH Dependencies and Components</translation>
+    </message>
+    <message>
+      <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style="font-size:28pt;"&gt;STORM SWITCH Dependencies&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+      <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style="font-size:28pt;"&gt;STORM SWITCH Dependencies&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+      <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Open-source projects and libraries used in STORM SWITCH&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+      <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Proyek dan pustaka sumber terbuka yang digunakan di STORM SWITCH&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+      <source>Eden Emulator Project and Camille LaVey</source>
+      <translation>Eden Emulator Project dan Camille LaVey</translation>
+    </message>
+    <message>
+      <source>Base Switch emulator fork</source>
+      <translation>Fork emulator Switch dasar</translation>
+    </message>
+    <message>
+      <source>Core Switch emulation architecture</source>
+      <translation>Arsitektur emulasi Switch inti</translation>
+    </message>
+    <message>
+      <source>FS and Horizon OS research</source>
+      <translation>Riset FS dan Horizon OS</translation>
+    </message>
+    <message>
+      <source>Sudachi and Citron Projects</source>
+      <translation>Proyek Sudachi dan Citron</translation>
+    </message>
+    <message>
+      <source>Performance optimizations</source>
+      <translation>Optimasi performa</translation>
+    </message>
+    <message>
+      <source>Tinfoil and Blawar</source>
+      <translation>Tinfoil dan Blawar</translation>
+    </message>
+    <message>
+      <source>NSZ/NCZ format and TitleDB database</source>
+      <translation>Format NSZ/NCZ dan basis data TitleDB</translation>
+    </message>
+    <message>
+      <source>ZSTD compression library (Meta)</source>
+      <translation>Pustaka kompresi ZSTD (Meta)</translation>
+    </message>
+    <message>
+      <source>NVDEC video and audio decoder</source>
+      <translation>Dekoder video dan audio NVDEC</translation>
+    </message>
+    <message>
+      <source>ARMv8 JIT recompiler</source>
+      <translation>Rekompilator ARMv8 JIT</translation>
+    </message>
+    <message>
+      <source>Cross-platform audio</source>
+      <translation>Audio lintas platform</translation>
+    </message>
+    <message>
+      <source>Qt Project and The Qt Company</source>
+      <translation>Qt Project dan The Qt Company</translation>
+    </message>
+    <message>
+      <source>Qt6 graphical user interface</source>
+      <translation>Antarmuka pengguna grafis Qt6</translation>
+    </message>
+    <message>
+      <source>Vulkan SDK and LunarG</source>
+      <translation>Vulkan SDK dan LunarG</translation>
+    </message>
+    <message>
+      <source>Vulkan graphics API</source>
+      <translation>API grafis Vulkan</translation>
+    </message>
+    <message>
+      <source>Project / Dependency</source>
+      <translation>Proyek / Dependensi</translation>
+    </message>
+    <message>
+      <source>Purpose / Version</source>
+      <translation>Tujuan / Versi</translation>
     </message>
   </context>
   <context>
@@ -5972,7 +7493,7 @@ Drag points to change position, or double-click table cells to edit values.</tra
     <message>
       <location filename="../../src/yuzu/multiplayer/direct_connect.ui" line="14" />
       <source>Direct Connect</source>
-      <translation>Direct Connect</translation>
+      <translation>Koneksi Langsung</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/multiplayer/direct_connect.ui" line="47" />
@@ -5982,22 +7503,22 @@ Drag points to change position, or double-click table cells to edit values.</tra
     <message>
       <location filename="../../src/yuzu/multiplayer/direct_connect.ui" line="54" />
       <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Server address of the host&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-      <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Server address of the host&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+      <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Alamat server dari host&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/multiplayer/direct_connect.ui" line="64" />
       <source>Port</source>
-      <translation>Port</translation>
+      <translation>Port jaringan</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/multiplayer/direct_connect.ui" line="71" />
       <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Port number the host is listening on&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-      <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Port number the host is listening on&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+      <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Nomor port yang didengarkan oleh host&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/multiplayer/direct_connect.ui" line="97" />
       <source>Nickname</source>
-      <translation>Nickname</translation>
+      <translation>Nama panggilan</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/multiplayer/direct_connect.ui" line="111" />
@@ -6007,7 +7528,7 @@ Drag points to change position, or double-click table cells to edit values.</tra
     <message>
       <location filename="../../src/yuzu/multiplayer/direct_connect.ui" line="153" />
       <source>Connect</source>
-      <translation>Connect</translation>
+      <translation>Hubungkan</translation>
     </message>
   </context>
   <context>
@@ -6020,7 +7541,7 @@ Drag points to change position, or double-click table cells to edit values.</tra
     <message>
       <location filename="../../src/yuzu/multiplayer/direct_connect.cpp" line="128" />
       <source>Connect</source>
-      <translation>Connect</translation>
+      <translation>Hubungkan</translation>
     </message>
   </context>
   <context>
@@ -6028,62 +7549,62 @@ Drag points to change position, or double-click table cells to edit values.</tra
     <message>
       <location filename="../../src/yuzu/multiplayer/message.cpp" line="11" />
       <source>Username is not valid. Must be 4 to 20 alphanumeric characters.</source>
-      <translation>Username is not valid. Must be 4 to 20 alphanumeric characters.</translation>
+      <translation>Nama pengguna tidak valid. Harus terdiri dari 4 hingga 20 karakter alfanumerik.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/multiplayer/message.cpp" line="13" />
       <source>Room name is not valid. Must be 4 to 20 alphanumeric characters.</source>
-      <translation>Room name is not valid. Must be 4 to 20 alphanumeric characters.</translation>
+      <translation>Nama ruangan tidak valid. Harus terdiri dari 4 hingga 20 karakter alfanumerik.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/multiplayer/message.cpp" line="15" />
       <source>Username is already in use or not valid. Please choose another.</source>
-      <translation>Username is already in use or not valid. Please choose another.</translation>
+      <translation>Nama pengguna sudah digunakan atau tidak valid. Silakan pilih yang lain.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/multiplayer/message.cpp" line="17" />
       <source>IP is not a valid IPv4 address.</source>
-      <translation>IP is not a valid IPv4 address.</translation>
+      <translation>IP bukan alamat IPv4 yang valid.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/multiplayer/message.cpp" line="19" />
       <source>Port must be a number between 0 to 65535.</source>
-      <translation>Port must be a number between 0 to 65535.</translation>
+      <translation>Port harus berupa angka antara 0 hingga 65535.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/multiplayer/message.cpp" line="20" />
       <source>You must choose a Preferred Game to host a room. If you do not have any games in your game list yet, add a game folder by clicking on the plus icon in the game list.</source>
-      <translation>You must choose a Preferred Game to host a room. If you do not have any games in your game list yet, add a game folder by clicking on the plus icon in the game list.</translation>
+      <translation>Anda harus memilih Game Pilihan untuk menghosting ruangan. Jika Anda belum memiliki game di daftar game, tambahkan folder game dengan mengklik ikon tambah di daftar game.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/multiplayer/message.cpp" line="24" />
       <source>Unable to find an internet connection. Check your internet settings.</source>
-      <translation>Unable to find an internet connection. Check your internet settings.</translation>
+      <translation>Tidak dapat menemukan koneksi internet. Periksa pengaturan internet Anda.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/multiplayer/message.cpp" line="26" />
       <source>Unable to connect to the host. Verify that the connection settings are correct. If you still cannot connect, contact the room host and verify that the host is properly configured with the external port forwarded.</source>
-      <translation>Unable to connect to the host. Verify that the connection settings are correct. If you still cannot connect, contact the room host and verify that the host is properly configured with the external port forwarded.</translation>
+      <translation>Tidak dapat terhubung ke host. Pastikan pengaturan koneksi sudah benar. Jika masih tidak dapat terhubung, hubungi host ruangan dan pastikan host telah dikonfigurasi dengan benar serta port eksternal telah diteruskan.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/multiplayer/message.cpp" line="30" />
       <source>Unable to connect to the room because it is already full.</source>
-      <translation>Unable to connect to the room because it is already full.</translation>
+      <translation>Tidak dapat terhubung ke ruangan karena sudah penuh.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/multiplayer/message.cpp" line="32" />
       <source>Creating a room failed. Please retry. Restarting Eden might be necessary.</source>
-      <translation>Creating a room failed. Please retry. Restarting Eden might be necessary.</translation>
+      <translation>Gagal membuat ruang. Silakan coba lagi. Memulai ulang STORM SWITCH mungkin diperlukan.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/multiplayer/message.cpp" line="34" />
       <source>The host of the room has banned you. Speak with the host to unban you or try a different room.</source>
-      <translation>The host of the room has banned you. Speak with the host to unban you or try a different room.</translation>
+      <translation>Host ruangan telah memblokir Anda. Hubungi host untuk membuka blokir Anda atau coba ruangan lain.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/multiplayer/message.cpp" line="37" />
       <source>Version mismatch! Please update to the latest version of Eden. If the problem persists, contact the room host and ask them to update the server.</source>
-      <translation>Version mismatch! Please update to the latest version of Eden. If the problem persists, contact the room host and ask them to update the server.</translation>
+      <translation>Versi tidak cocok! Harap perbarui ke versi terbaru STORM SWITCH. Jika masalah berlanjut, hubungi host ruangan dan minta mereka memperbarui server.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/multiplayer/message.cpp" line="39" />
@@ -6093,41 +7614,41 @@ Drag points to change position, or double-click table cells to edit values.</tra
     <message>
       <location filename="../../src/yuzu/multiplayer/message.cpp" line="40" />
       <source>An unknown error occurred. If this error continues to occur, please open an issue</source>
-      <translation>An unknown error occurred. If this error continues to occur, please open an issue</translation>
+      <translation>Terjadi kesalahan tidak dikenal. Jika kesalahan ini terus terjadi, silakan buat laporan isu</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/multiplayer/message.cpp" line="43" />
       <source>Connection to room lost. Try to reconnect.</source>
-      <translation>Connection to room lost. Try to reconnect.</translation>
+      <translation>Koneksi ke ruang terputus. Coba hubungkan kembali.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/multiplayer/message.cpp" line="45" />
       <source>You have been kicked by the room host.</source>
-      <translation>You have been kicked by the room host.</translation>
+      <translation>Anda telah dikeluarkan oleh host ruangan.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/multiplayer/message.cpp" line="47" />
       <source>IP address is already in use. Please choose another.</source>
-      <translation>IP address is already in use. Please choose another.</translation>
+      <translation>Alamat IP sudah digunakan. Silakan pilih yang lain.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/multiplayer/message.cpp" line="49" />
       <source>You do not have enough permission to perform this action.</source>
-      <translation>You do not have enough permission to perform this action.</translation>
+      <translation>Anda tidak memiliki izin yang cukup untuk melakukan tindakan ini.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/multiplayer/message.cpp" line="50" />
       <source>The user you are trying to kick/ban could not be found.
 They may have left the room.</source>
-      <translation>The user you are trying to kick/ban could not be found.
-They may have left the room.</translation>
+      <translation>Pengguna yang ingin Anda keluarkan/blokir tidak ditemukan.
+Mereka mungkin telah meninggalkan ruangan.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/multiplayer/message.cpp" line="52" />
       <source>No valid network interface is selected.
 Please go to Configure -&gt; System -&gt; Network and make a selection.</source>
-      <translation>No valid network interface is selected.
-Please go to Configure -&gt; System -&gt; Network and make a selection.</translation>
+      <translation>Tidak ada antarmuka jaringan yang valid yang dipilih.
+Silakan buka Konfigurasi -&gt; Sistem -&gt; Jaringan dan pilih salah satu.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/multiplayer/message.cpp" line="63" />
@@ -6146,12 +7667,12 @@ Please go to Configure -&gt; System -&gt; Network and make a selection.</transla
     <message>
       <location filename="../../src/yuzu/bootmanager.cpp" line="851" />
       <source>OpenGL shared contexts are not supported.</source>
-      <translation>OpenGL shared contexts are not supported.</translation>
+      <translation>Konteks bersama OpenGL tidak didukung.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/bootmanager.cpp" line="868" />
       <source>Eden has not been compiled with OpenGL support.</source>
-      <translation>Eden has not been compiled with OpenGL support.</translation>
+      <translation>STORM SWITCH belum dikompilasi dengan dukungan OpenGL.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/bootmanager.cpp" line="892" />
@@ -6183,7 +7704,7 @@ Please go to Configure -&gt; System -&gt; Network and make a selection.</transla
     <message>
       <location filename="../../src/yuzu/bootmanager.cpp" line="921" />
       <source>This build doesn't have OpenGL support.</source>
-      <translation>This build doesn't have OpenGL support.</translation>
+      <translation>Build ini tidak memiliki dukungan OpenGL.</translation>
     </message>
   </context>
   <context>
@@ -6221,12 +7742,12 @@ Please go to Configure -&gt; System -&gt; Network and make a selection.</transla
     <message>
       <location filename="../../src/yuzu/game/game_list.cpp" line="460" />
       <source>Open Transferable Pipeline Cache</source>
-      <translation>Open Transferable Pipeline Cache</translation>
+      <translation>Buka Cache Pipeline yang Dapat Ditransfer</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/game/game_list.cpp" line="461" />
       <source>Link to Ryujinx</source>
-      <translation>Link to Ryujinx</translation>
+      <translation>Tautkan ke Ryujinx</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/game/game_list.cpp" line="463" />
@@ -6236,37 +7757,37 @@ Please go to Configure -&gt; System -&gt; Network and make a selection.</transla
     <message>
       <location filename="../../src/yuzu/game/game_list.cpp" line="464" />
       <source>Remove Installed Update</source>
-      <translation>Remove Installed Update</translation>
+      <translation>Hapus Pembaruan Terpasang</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/game/game_list.cpp" line="465" />
       <source>Remove All Installed DLC</source>
-      <translation>Remove All Installed DLC</translation>
+      <translation>Hapus Semua DLC Terpasang</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/game/game_list.cpp" line="466" />
       <source>Remove Custom Configuration</source>
-      <translation>Remove Custom Configuration</translation>
+      <translation>Hapus Konfigurasi Kustom</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/game/game_list.cpp" line="467" />
       <source>Remove Cache Storage</source>
-      <translation>Remove Cache Storage</translation>
+      <translation>Hapus Penyimpanan Cache</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/game/game_list.cpp" line="468" />
       <source>Remove OpenGL Pipeline Cache</source>
-      <translation>Remove OpenGL Pipeline Cache</translation>
+      <translation>Hapus Cache Pipeline OpenGL</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/game/game_list.cpp" line="469" />
       <source>Remove Vulkan Pipeline Cache</source>
-      <translation>Remove Vulkan Pipeline Cache</translation>
+      <translation>Hapus Cache Pipeline Vulkan</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/game/game_list.cpp" line="471" />
       <source>Remove All Pipeline Caches</source>
-      <translation>Remove All Pipeline Caches</translation>
+      <translation>Hapus Semua Cache Pipeline</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/game/game_list.cpp" line="472" />
@@ -6297,7 +7818,7 @@ Please go to Configure -&gt; System -&gt; Network and make a selection.</transla
     <message>
       <location filename="../../src/yuzu/game/game_list.cpp" line="478" />
       <source>Dump RomFS to SDMC</source>
-      <translation>Dump RomFS to SDMC</translation>
+      <translation>Dump RomFS ke SDMC</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/game/game_list.cpp" line="479" />
@@ -6322,7 +7843,7 @@ Please go to Configure -&gt; System -&gt; Network and make a selection.</transla
     <message>
       <location filename="../../src/yuzu/game/game_list.cpp" line="485" />
       <source>Add to Applications Menu</source>
-      <translation>Add to Applications Menu</translation>
+      <translation>Tambahkan ke Menu Aplikasi</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/game/game_list.cpp" line="488" />
@@ -6337,17 +7858,17 @@ Please go to Configure -&gt; System -&gt; Network and make a selection.</transla
     <message>
       <location filename="../../src/yuzu/game/game_list.cpp" line="582" />
       <source>Remove Game Directory</source>
-      <translation>Remove Game Directory</translation>
+      <translation>Hapus Direktori Game</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/game/game_list.cpp" line="601" />
       <source>▲ Move Up</source>
-      <translation>▲ Move Up</translation>
+      <translation>▲ Naikkan</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/game/game_list.cpp" line="602" />
       <source>▼ Move Down</source>
-      <translation>▼ Move Down</translation>
+      <translation>▼ Turunkan</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/game/game_list.cpp" line="603" />
@@ -6365,12 +7886,12 @@ Please go to Configure -&gt; System -&gt; Network and make a selection.</transla
     <message>
       <location filename="../../src/qt_common/game_list/game_list_p.h" line="194" />
       <source>Ingame</source>
-      <translation>Ingame</translation>
+      <translation>Dalam Game</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/game_list/game_list_p.h" line="194" />
       <source>Game starts, but crashes or major glitches prevent it from being completed.</source>
-      <translation>Game starts, but crashes or major glitches prevent it from being completed.</translation>
+      <translation>Game dimulai, tetapi crash atau gangguan besar mencegahnya diselesaikan.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/game_list/game_list_p.h" line="196" />
@@ -6385,12 +7906,12 @@ Please go to Configure -&gt; System -&gt; Network and make a selection.</transla
     <message>
       <location filename="../../src/qt_common/game_list/game_list_p.h" line="197" />
       <source>Playable</source>
-      <translation>Playable</translation>
+      <translation>Dapat Dimainkan</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/game_list/game_list_p.h" line="197" />
       <source>Game functions with minor graphical or audio glitches and is playable from start to finish.</source>
-      <translation>Game functions with minor graphical or audio glitches and is playable from start to finish.</translation>
+      <translation>Game berjalan dengan gangguan grafis atau audio minor dan dapat dimainkan dari awal hingga akhir.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/game_list/game_list_p.h" line="200" />
@@ -6400,7 +7921,7 @@ Please go to Configure -&gt; System -&gt; Network and make a selection.</transla
     <message>
       <location filename="../../src/qt_common/game_list/game_list_p.h" line="200" />
       <source>Game loads, but is unable to progress past the Start Screen.</source>
-      <translation>Game loads, but is unable to progress past the Start Screen.</translation>
+      <translation>Game dimuat, tetapi tidak dapat melewati Layar Mulai.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/game_list/game_list_p.h" line="201" />
@@ -6438,7 +7959,7 @@ Please go to Configure -&gt; System -&gt; Network and make a selection.</transla
     <message>
       <location filename="../../src/qt_common/game_list/model.cpp" line="196" />
       <source>File type</source>
-      <translation>File type</translation>
+      <translation>Jenis file</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/game_list/model.cpp" line="197" />
@@ -6448,7 +7969,7 @@ Please go to Configure -&gt; System -&gt; Network and make a selection.</transla
     <message>
       <location filename="../../src/qt_common/game_list/model.cpp" line="198" />
       <source>Play time</source>
-      <translation>Play time</translation>
+      <translation>Waktu bermain</translation>
     </message>
   </context>
   <context>
@@ -6465,8 +7986,8 @@ Please go to Configure -&gt; System -&gt; Network and make a selection.</transla
       <location filename="../../src/yuzu/game/search_field.cpp" line="67" />
       <source>%1 of %n result(s)</source>
       <translation>
- <numerusform>%1 / %n</numerusform>
- </translation>
+        <numerusform>%1 dari %n hasil</numerusform>
+      </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/game/search_field.cpp" line="122" />
@@ -6477,6 +7998,22 @@ Please go to Configure -&gt; System -&gt; Network and make a selection.</transla
       <location filename="../../src/yuzu/game/search_field.cpp" line="123" />
       <source>Enter pattern to filter</source>
       <translation>Masukkan pola untuk memfilter</translation>
+    </message>
+    <message>
+      <source>Search:</source>
+      <translation>Cari:</translation>
+    </message>
+    <message>
+      <source>Search by title or Title ID...</source>
+      <translation>Cari berdasarkan judul atau Title ID...</translation>
+    </message>
+    <message>
+      <source>All</source>
+      <translation>Semua</translation>
+    </message>
+    <message>
+      <source>Nintendo Switch 2 / 1</source>
+      <translation>Nintendo Switch 2 / 1</translation>
     </message>
   </context>
   <context>
@@ -6499,7 +8036,7 @@ Please go to Configure -&gt; System -&gt; Network and make a selection.</transla
     <message>
       <location filename="../../src/yuzu/multiplayer/host_room.ui" line="61" />
       <source>Max Players</source>
-      <translation>Max Players</translation>
+      <translation>Pemain Maksimal</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/multiplayer/host_room.ui" line="91" />
@@ -6509,7 +8046,7 @@ Please go to Configure -&gt; System -&gt; Network and make a selection.</transla
     <message>
       <location filename="../../src/yuzu/multiplayer/host_room.ui" line="101" />
       <source>(Leave blank for open game)</source>
-      <translation>(Leave blank for open game)</translation>
+      <translation>(Kosongkan untuk game terbuka)</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/multiplayer/host_room.ui" line="118" />
@@ -6519,7 +8056,7 @@ Please go to Configure -&gt; System -&gt; Network and make a selection.</transla
     <message>
       <location filename="../../src/yuzu/multiplayer/host_room.ui" line="125" />
       <source>Port</source>
-      <translation>Port</translation>
+      <translation>Port jaringan</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/multiplayer/host_room.ui" line="139" />
@@ -6529,7 +8066,7 @@ Please go to Configure -&gt; System -&gt; Network and make a selection.</transla
     <message>
       <location filename="../../src/yuzu/multiplayer/host_room.ui" line="153" />
       <source>Load Previous Ban List</source>
-      <translation>Load Previous Ban List</translation>
+      <translation>Muat Daftar Cekal Sebelumnya</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/multiplayer/host_room.ui" line="184" />
@@ -6544,7 +8081,7 @@ Please go to Configure -&gt; System -&gt; Network and make a selection.</transla
     <message>
       <location filename="../../src/yuzu/multiplayer/host_room.ui" line="197" />
       <source>Host Room</source>
-      <translation>Host Room</translation>
+      <translation>Buat Ruang</translation>
     </message>
   </context>
   <context>
@@ -6558,7 +8095,7 @@ Please go to Configure -&gt; System -&gt; Network and make a selection.</transla
       <location filename="../../src/yuzu/multiplayer/host_room.cpp" line="187" />
       <source>Failed to announce the room to the public lobby. In order to host a room publicly, you must have a valid Eden account configured in Emulation -&gt; Configure -&gt; Web. If you do not want to publish a room in the public lobby, then select Unlisted instead.
 Debug Message: </source>
-      <translation>Failed to announce the room to the public lobby. In order to host a room publicly, you must have a valid Eden account configured in Emulation -&gt; Configure -&gt; Web. If you do not want to publish a room in the public lobby, then select Unlisted instead.
+      <translation>Failed to announce the room to the public lobby. In order to host a room publicly, you must have a valid STORM SWITCH account configured in Emulation -&gt; Configure -&gt; Web. If you do not want to publish a room in the public lobby, then select Unlisted instead.
 Debug Message:</translation>
     </message>
   </context>
@@ -6567,7 +8104,7 @@ Debug Message:</translation>
     <message>
       <location filename="../../src/qt_common/config/uisettings.cpp" line="34" />
       <source>Audio Mute/Unmute</source>
-      <translation>Audio Mute/Unmute</translation>
+      <translation>Bisukan/Bunyikan Audio</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/uisettings.cpp" line="34" />
@@ -6604,17 +8141,17 @@ Debug Message:</translation>
       <location filename="../../src/qt_common/config/uisettings.cpp" line="65" />
       <location filename="../../src/qt_common/config/uisettings.cpp" line="66" />
       <source>Main Window</source>
-      <translation>Main Window</translation>
+      <translation>Jendela Utama</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/uisettings.cpp" line="35" />
       <source>Audio Volume Down</source>
-      <translation>Audio Volume Down</translation>
+      <translation>Turunkan Volume Audio</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/uisettings.cpp" line="36" />
       <source>Audio Volume Up</source>
-      <translation>Audio Volume Up</translation>
+      <translation>Naikkan Volume Audio</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/uisettings.cpp" line="37" />
@@ -6624,17 +8161,17 @@ Debug Message:</translation>
     <message>
       <location filename="../../src/qt_common/config/uisettings.cpp" line="38" />
       <source>Change Adapting Filter</source>
-      <translation>Change Adapting Filter</translation>
+      <translation>Ubah Filter Adaptif</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/uisettings.cpp" line="39" />
       <source>Change Docked Mode</source>
-      <translation>Change Docked Mode</translation>
+      <translation>Ubah Mode Docked</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/uisettings.cpp" line="40" />
       <source>Change GPU Mode</source>
-      <translation>Change GPU Mode</translation>
+      <translation>Ubah Mode GPU</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/uisettings.cpp" line="41" />
@@ -6644,22 +8181,22 @@ Debug Message:</translation>
     <message>
       <location filename="../../src/qt_common/config/uisettings.cpp" line="42" />
       <source>Configure Current Game</source>
-      <translation>Configure Current Game</translation>
+      <translation>Konfigurasi Game Saat Ini</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/uisettings.cpp" line="43" />
       <source>Continue/Pause Emulation</source>
-      <translation>Continue/Pause Emulation</translation>
+      <translation>Lanjutkan/Jeda Emulasi</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/uisettings.cpp" line="44" />
       <source>Exit Fullscreen</source>
-      <translation>Exit Fullscreen</translation>
+      <translation>Keluar dari Layar Penuh</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/uisettings.cpp" line="45" />
       <source>Exit Eden</source>
-      <translation>Exit Eden</translation>
+      <translation>Keluar dari STORM SWITCH</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/uisettings.cpp" line="46" />
@@ -6674,12 +8211,12 @@ Debug Message:</translation>
     <message>
       <location filename="../../src/qt_common/config/uisettings.cpp" line="48" />
       <source>Load/Remove Amiibo</source>
-      <translation>Load/Remove Amiibo</translation>
+      <translation>Muat/Hapus Amiibo</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/uisettings.cpp" line="49" />
       <source>Browse Public Game Lobby</source>
-      <translation>Browse Public Game Lobby</translation>
+      <translation>Jelajahi Lobi Game Publik</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/uisettings.cpp" line="50" />
@@ -6689,7 +8226,7 @@ Debug Message:</translation>
     <message>
       <location filename="../../src/qt_common/config/uisettings.cpp" line="51" />
       <source>Direct Connect to Room</source>
-      <translation>Direct Connect to Room</translation>
+      <translation>Hubungkan Langsung ke Ruang</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/uisettings.cpp" line="52" />
@@ -6704,67 +8241,82 @@ Debug Message:</translation>
     <message>
       <location filename="../../src/qt_common/config/uisettings.cpp" line="54" />
       <source>Restart Emulation</source>
-      <translation>Restart Emulation</translation>
+      <translation>Mulai Ulang Emulasi</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/uisettings.cpp" line="55" />
       <source>Stop Emulation</source>
-      <translation>Stop Emulation</translation>
+      <translation>Hentikan Emulasi</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/uisettings.cpp" line="56" />
       <source>TAS Record</source>
-      <translation>TAS Record</translation>
+      <translation>Rekam TAS</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/uisettings.cpp" line="57" />
       <source>TAS Reset</source>
-      <translation>TAS Reset</translation>
+      <translation>Atur Ulang TAS</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/uisettings.cpp" line="58" />
       <source>TAS Start/Stop</source>
-      <translation>TAS Start/Stop</translation>
+      <translation>Mulai/Hentikan TAS</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/uisettings.cpp" line="59" />
       <source>Toggle Filter Bar</source>
-      <translation>Toggle Filter Bar</translation>
+      <translation>Alihkan Bilah Filter</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/uisettings.cpp" line="60" />
       <source>Toggle Framerate Limit</source>
-      <translation>Toggle Framerate Limit</translation>
+      <translation>Alihkan Batas Framerate</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/uisettings.cpp" line="61" />
       <source>Toggle Turbo Speed</source>
-      <translation>Toggle Turbo Speed</translation>
+      <translation>Alihkan Kecepatan Turbo</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/uisettings.cpp" line="62" />
       <source>Toggle Slow Speed</source>
-      <translation>Toggle Slow Speed</translation>
+      <translation>Alihkan Kecepatan Lambat</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/uisettings.cpp" line="63" />
       <source>Toggle Mouse Panning</source>
-      <translation>Toggle Mouse Panning</translation>
+      <translation>Alihkan Penggeseran Mouse</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/uisettings.cpp" line="64" />
       <source>Toggle Renderdoc Capture</source>
-      <translation>Toggle Renderdoc Capture</translation>
+      <translation>Alihkan Tangkapan Renderdoc</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/uisettings.cpp" line="65" />
       <source>Toggle Status Bar</source>
-      <translation>Toggle Status Bar</translation>
+      <translation>Alihkan Bilah Status</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/uisettings.cpp" line="66" />
       <source>Toggle Performance Overlay</source>
-      <translation>Toggle Performance Overlay</translation>
+      <translation>Alihkan Overlay Performa</translation>
+    </message>
+    <message>
+      <location filename="../../src/qt_common/config/uisettings.cpp" line="67" />
+      <source>Quick Save</source>
+      <translation>Simpan Cepat</translation>
+    </message>
+    <message>
+      <location filename="../../src/qt_common/config/uisettings.cpp" line="68" />
+      <source>Quick Load</source>
+      <translation>Muat Cepat</translation>
+    </message>
+    <message>
+      <location filename="../../src/qt_common/config/uisettings.cpp" line="69" />
+      <source>Translate Screen</source>
+      <translation>Terjemahkan Layar</translation>
     </message>
   </context>
   <context>
@@ -6772,12 +8324,12 @@ Debug Message:</translation>
     <message>
       <location filename="../../src/yuzu/install_dialog.cpp" line="32" />
       <source>Please confirm these are the files you wish to install.</source>
-      <translation>Please confirm these are the files you wish to install.</translation>
+      <translation>Harap konfirmasikan bahwa ini adalah file yang ingin Anda pasang.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/install_dialog.cpp" line="35" />
       <source>Installing an Update or DLC will overwrite the previously installed one.</source>
-      <translation>Installing an Update or DLC will overwrite the previously installed one.</translation>
+      <translation>Memasang Pembaruan atau DLC akan menimpa yang terpasang sebelumnya.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/install_dialog.cpp" line="39" />
@@ -6796,7 +8348,7 @@ Debug Message:</translation>
       <location filename="../../src/yuzu/util/limitable_input_dialog.cpp" line="60" />
       <source>The text can't contain any of the following characters:
 %1</source>
-      <translation>The text can't contain any of the following characters:
+      <translation>Teks tidak boleh berisi karakter berikut:
 %1</translation>
     </message>
   </context>
@@ -6805,12 +8357,12 @@ Debug Message:</translation>
     <message>
       <location filename="../../src/yuzu/loading_screen.ui" line="84" />
       <source>Loading Shaders 387 / 1628</source>
-      <translation>Loading Shaders 387 / 1628</translation>
+      <translation>Memuat Shader 387 / 1628</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/loading_screen.ui" line="121" />
       <source>Loading Shaders %v out of %m</source>
-      <translation>Loading Shaders %v out of %m</translation>
+      <translation>Memuat Shader %v dari %m</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/loading_screen.ui" line="135" />
@@ -6825,7 +8377,7 @@ Debug Message:</translation>
     <message>
       <location filename="../../src/yuzu/loading_screen.cpp" line="87" />
       <source>Loading Shaders %1 / %2</source>
-      <translation>Loading Shaders %1 / %2</translation>
+      <translation>Memuat Shader %1 / %2</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/loading_screen.cpp" line="88" />
@@ -6835,7 +8387,11 @@ Debug Message:</translation>
     <message>
       <location filename="../../src/yuzu/loading_screen.cpp" line="173" />
       <source>Estimated Time %1</source>
-      <translation>Estimated Time %1</translation>
+      <translation>Perkiraan Waktu %1</translation>
+    </message>
+    <message>
+      <source>Loading shaders...</source>
+      <translation>Memuat shader...</translation>
     </message>
   </context>
   <context>
@@ -6843,18 +8399,18 @@ Debug Message:</translation>
     <message>
       <location filename="../../src/yuzu/multiplayer/lobby.ui" line="14" />
       <source>Public Room Browser</source>
-      <translation>Public Room Browser</translation>
+      <translation>Peramban Ruangan Publik</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/multiplayer/lobby.ui" line="32" />
       <location filename="../../src/yuzu/multiplayer/lobby.ui" line="39" />
       <source>Nickname</source>
-      <translation>Nickname</translation>
+      <translation>Nama panggilan</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/multiplayer/lobby.ui" line="59" />
       <source>Filters</source>
-      <translation>Filters</translation>
+      <translation>Filter</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/multiplayer/lobby.ui" line="66" />
@@ -6864,7 +8420,7 @@ Debug Message:</translation>
     <message>
       <location filename="../../src/yuzu/multiplayer/lobby.ui" line="76" />
       <source>Games I Own</source>
-      <translation>Games I Own</translation>
+      <translation>Game yang Saya Miliki</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/multiplayer/lobby.ui" line="83" />
@@ -6879,7 +8435,7 @@ Debug Message:</translation>
     <message>
       <location filename="../../src/yuzu/multiplayer/lobby.ui" line="110" />
       <source>Refresh Lobby</source>
-      <translation>Refresh Lobby</translation>
+      <translation>Segarkan Lobi</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/multiplayer/lobby.cpp" line="122" />
@@ -6914,12 +8470,32 @@ Debug Message:</translation>
     <message>
       <location filename="../../src/yuzu/multiplayer/lobby.cpp" line="239" />
       <source>Refreshing</source>
-      <translation>Refreshing</translation>
+      <translation>Menyegarkan</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/multiplayer/lobby.cpp" line="296" />
       <source>Refresh List</source>
-      <translation>Refresh List</translation>
+      <translation>Segarkan Daftar</translation>
+    </message>
+    <message>
+      <source>Search rooms...</source>
+      <translation>Cari ruangan...</translation>
+    </message>
+    <message>
+      <source>Filters:</source>
+      <translation>Filter:</translation>
+    </message>
+    <message>
+      <source>Owned Games</source>
+      <translation>Game yang Dimiliki</translation>
+    </message>
+    <message>
+      <source>Hide Empty</source>
+      <translation>Sembunyikan yang Kosong</translation>
+    </message>
+    <message>
+      <source>Hide Full</source>
+      <translation>Sembunyikan yang Penuh</translation>
     </message>
   </context>
   <context>
@@ -6937,12 +8513,12 @@ Debug Message:</translation>
     <message>
       <location filename="../../src/yuzu/main.ui" line="57" />
       <source>&amp;Recent Files</source>
-      <translation>&amp;Recent Files</translation>
+      <translation>&amp;File Terbaru</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main.ui" line="62" />
       <source>Open &amp;Eden Folders</source>
-      <translation>Open &amp;Eden Folders</translation>
+      <translation>Buka Folder &amp;STORM SWITCH</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main.ui" line="85" />
@@ -6952,12 +8528,12 @@ Debug Message:</translation>
     <message>
       <location filename="../../src/yuzu/main.ui" line="96" />
       <source>&amp;View</source>
-      <translation>&amp;View</translation>
+      <translation>&amp;Tampilan</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main.ui" line="100" />
       <source>&amp;Reset Window Size</source>
-      <translation>&amp;Reset Window Size</translation>
+      <translation>&amp;Reset Ukuran Jendela</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main.ui" line="105" />
@@ -6967,12 +8543,12 @@ Debug Message:</translation>
     <message>
       <location filename="../../src/yuzu/main.ui" line="110" />
       <source>&amp;Game List Mode</source>
-      <translation>&amp;Game List Mode</translation>
+      <translation>&amp;Mode Daftar Game</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main.ui" line="118" />
       <source>Game &amp;Icon Size</source>
-      <translation>Game &amp;Icon Size</translation>
+      <translation>Ukuran &amp;Ikon Game</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main.ui" line="123" />
@@ -6997,22 +8573,22 @@ Debug Message:</translation>
     <message>
       <location filename="../../src/yuzu/main.ui" line="139" />
       <source>Reset Window Size to &amp;1080p</source>
-      <translation>Reset Window Size to &amp;1080p</translation>
+      <translation>Atur Ulang Ukuran Jendela ke &amp;1080p</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main.ui" line="142" />
       <source>Reset Window Size to 1080p</source>
-      <translation>Reset Window Size to 1080p</translation>
+      <translation>Atur Ulang Ukuran Jendela ke 1080p</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main.ui" line="163" />
       <source>&amp;Multiplayer</source>
-      <translation>&amp;Multiplayer</translation>
+      <translation>&amp;Multipemain</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main.ui" line="174" />
       <source>&amp;Tools</source>
-      <translation>&amp;Tools</translation>
+      <translation>&amp;Alat</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main.ui" line="178" />
@@ -7022,7 +8598,7 @@ Debug Message:</translation>
     <message>
       <location filename="../../src/yuzu/main.ui" line="187" />
       <source>Launch &amp;Applet</source>
-      <translation>Launch &amp;Applet</translation>
+      <translation>Luncurkan &amp;Applet</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main.ui" line="196" />
@@ -7032,37 +8608,37 @@ Debug Message:</translation>
     <message>
       <location filename="../../src/yuzu/main.ui" line="206" />
       <source>&amp;Create Home Menu Shortcut</source>
-      <translation>&amp;Create Home Menu Shortcut</translation>
+      <translation>&amp;Buat Pintasan Menu Beranda</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main.ui" line="213" />
       <source>Install &amp;Firmware</source>
-      <translation>Install &amp;Firmware</translation>
+      <translation>Pasang &amp;Firmware</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main.ui" line="232" />
       <source>&amp;Help</source>
-      <translation>&amp;Help</translation>
+      <translation>&amp;Bantuan</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main.ui" line="254" />
       <source>&amp;Install Files to NAND...</source>
-      <translation>&amp;Install Files to NAND...</translation>
+      <translation>&amp;Pasang File ke NAND...</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main.ui" line="259" />
       <source>L&amp;oad File...</source>
-      <translation>L&amp;oad File...</translation>
+      <translation>&amp;Muat File...</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main.ui" line="264" />
       <source>Load &amp;Folder...</source>
-      <translation>Load &amp;Folder...</translation>
+      <translation>Muat &amp;Folder...</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main.ui" line="269" />
       <source>E&amp;xit</source>
-      <translation>E&amp;xit</translation>
+      <translation>&amp;Keluar</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main.ui" line="277" />
@@ -7073,27 +8649,27 @@ Debug Message:</translation>
     <message>
       <location filename="../../src/yuzu/main.ui" line="285" />
       <source>&amp;Stop</source>
-      <translation>&amp;Stop</translation>
+      <translation>&amp;Hentikan</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main.ui" line="290" />
       <source>&amp;Verify Installed Contents</source>
-      <translation>&amp;Verify Installed Contents</translation>
+      <translation>&amp;Verifikasi Konten Terpasang</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main.ui" line="295" />
       <source>&amp;About Eden</source>
-      <translation>&amp;About Eden</translation>
+      <translation>&amp;Tentang STORM SWITCH</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main.ui" line="303" />
       <source>Single &amp;Window Mode</source>
-      <translation>Single &amp;Window Mode</translation>
+      <translation>Mode &amp;Jendela Tunggal</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main.ui" line="308" />
       <source>Con&amp;figure...</source>
-      <translation>Con&amp;figure...</translation>
+      <translation>&amp;Konfigurasi...</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main.ui" line="311" />
@@ -7103,17 +8679,17 @@ Debug Message:</translation>
     <message>
       <location filename="../../src/yuzu/main.ui" line="322" />
       <source>Enable Overlay Display Applet</source>
-      <translation>Enable Overlay Display Applet</translation>
+      <translation>Aktifkan Applet Tampilan Overlay</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main.ui" line="330" />
       <source>Show &amp;Filter Bar</source>
-      <translation>Show &amp;Filter Bar</translation>
+      <translation>Tampilkan Bilah &amp;Filter</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main.ui" line="338" />
       <source>Show &amp;Status Bar</source>
-      <translation>Show &amp;Status Bar</translation>
+      <translation>Tampilkan Bilah &amp;Status</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main.ui" line="341" />
@@ -7123,47 +8699,47 @@ Debug Message:</translation>
     <message>
       <location filename="../../src/yuzu/main.ui" line="349" />
       <source>&amp;Browse Public Game Lobby</source>
-      <translation>&amp;Browse Public Game Lobby</translation>
+      <translation>&amp;Jelajahi Lobi Game Publik</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main.ui" line="357" />
       <source>&amp;Create Room</source>
-      <translation>&amp;Create Room</translation>
+      <translation>&amp;Buat Ruang</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main.ui" line="365" />
       <source>&amp;Leave Room</source>
-      <translation>&amp;Leave Room</translation>
+      <translation>&amp;Keluar dari Ruang</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main.ui" line="370" />
       <source>&amp;Direct Connect to Room</source>
-      <translation>&amp;Direct Connect to Room</translation>
+      <translation>&amp;Hubungkan Langsung ke Ruang</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main.ui" line="378" />
       <source>&amp;Show Current Room</source>
-      <translation>&amp;Show Current Room</translation>
+      <translation>&amp;Tampilkan Ruang Saat Ini</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main.ui" line="386" />
       <source>F&amp;ullscreen</source>
-      <translation>F&amp;ullscreen</translation>
+      <translation>Layar Pen&amp;uh</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main.ui" line="394" />
       <source>&amp;Restart</source>
-      <translation>&amp;Restart</translation>
+      <translation>&amp;Mulai Ulang</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main.ui" line="402" />
       <source>Load/Remove &amp;Amiibo...</source>
-      <translation>Load/Remove &amp;Amiibo...</translation>
+      <translation>Muat/Hapus &amp;Amiibo...</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main.ui" line="407" />
       <source>Open &amp;Mods Page</source>
-      <translation>Open &amp;Mods Page</translation>
+      <translation>Buka Halaman &amp;Mod</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main.ui" line="412" />
@@ -7178,7 +8754,7 @@ Debug Message:</translation>
     <message>
       <location filename="../../src/yuzu/main.ui" line="425" />
       <source>&amp;Capture Screenshot</source>
-      <translation>&amp;Capture Screenshot</translation>
+      <translation>&amp;Ambil Tangkapan Layar</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main.ui" line="430" />
@@ -7188,17 +8764,17 @@ Debug Message:</translation>
     <message>
       <location filename="../../src/yuzu/main.ui" line="435" />
       <source>&amp;Set Nickname and Owner</source>
-      <translation>&amp;Set Nickname and Owner</translation>
+      <translation>&amp;Atur Nama Panggilan dan Pemilik</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main.ui" line="440" />
       <source>&amp;Delete Game Data</source>
-      <translation>&amp;Delete Game Data</translation>
+      <translation>&amp;Hapus Data Game</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main.ui" line="445" />
       <source>&amp;Restore Amiibo</source>
-      <translation>&amp;Restore Amiibo</translation>
+      <translation>&amp;Pulihkan Amiibo</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main.ui" line="450" />
@@ -7208,17 +8784,17 @@ Debug Message:</translation>
     <message>
       <location filename="../../src/yuzu/main.ui" line="455" />
       <source>&amp;Mii Editor</source>
-      <translation>&amp;Mii Editor</translation>
+      <translation>&amp;Editor Mii</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main.ui" line="460" />
       <source>&amp;Configure TAS...</source>
-      <translation>&amp;Configure TAS...</translation>
+      <translation>&amp;Konfigurasi TAS...</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main.ui" line="471" />
       <source>Configure C&amp;urrent Game...</source>
-      <translation>Configure C&amp;urrent Game...</translation>
+      <translation>Konfigurasi Game &amp;Saat Ini...</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main.ui" line="482" />
@@ -7240,17 +8816,17 @@ Debug Message:</translation>
     <message>
       <location filename="../../src/yuzu/main.ui" line="503" />
       <source>Open &amp;Controller Menu</source>
-      <translation>Open &amp;Controller Menu</translation>
+      <translation>Buka Menu &amp;Pengontrol</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main.ui" line="508" />
       <source>Install Decryption &amp;Keys</source>
-      <translation>Install Decryption &amp;Keys</translation>
+      <translation>Pasang &amp;Kunci Dekripsi</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main.ui" line="513" />
       <source>&amp;Home Menu</source>
-      <translation>&amp;Home Menu</translation>
+      <translation>&amp;Menu Beranda</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main.ui" line="518" />
@@ -7260,67 +8836,67 @@ Debug Message:</translation>
     <message>
       <location filename="../../src/yuzu/main.ui" line="523" />
       <source>&amp;Application Menu</source>
-      <translation>&amp;Application Menu</translation>
+      <translation>&amp;Menu Aplikasi</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main.ui" line="528" />
       <source>&amp;Root Data Folder</source>
-      <translation>&amp;Root Data Folder</translation>
+      <translation>&amp;Folder Data Root</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main.ui" line="533" />
       <source>&amp;NAND Folder</source>
-      <translation>&amp;NAND Folder</translation>
+      <translation>&amp;Folder NAND</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main.ui" line="538" />
       <source>&amp;SDMC Folder</source>
-      <translation>&amp;SDMC Folder</translation>
+      <translation>&amp;Folder SDMC</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main.ui" line="543" />
       <source>&amp;Mod Folder</source>
-      <translation>&amp;Mod Folder</translation>
+      <translation>&amp;Folder Mod</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main.ui" line="548" />
       <source>&amp;Log Folder</source>
-      <translation>&amp;Log Folder</translation>
+      <translation>&amp;Folder Log</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main.ui" line="553" />
       <source>From Folder</source>
-      <translation>From Folder</translation>
+      <translation>Dari Folder</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main.ui" line="558" />
       <source>From ZIP</source>
-      <translation>From ZIP</translation>
+      <translation>Dari ZIP</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main.ui" line="563" />
       <source>&amp;Eden Dependencies</source>
-      <translation>&amp;Eden Dependencies</translation>
+      <translation>&amp;Dependensi STORM SWITCH</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main.ui" line="568" />
       <source>&amp;Data Manager</source>
-      <translation>&amp;Data Manager</translation>
+      <translation>&amp;Manajer Data</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main.ui" line="576" />
       <source>&amp;Tree View</source>
-      <translation>&amp;Tree View</translation>
+      <translation>&amp;Tampilan Pohon</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main.ui" line="584" />
       <source>&amp;Grid View</source>
-      <translation>&amp;Grid View</translation>
+      <translation>&amp;Tampilan Kisi</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main.ui" line="589" />
       <source>Game Icon Size</source>
-      <translation>Game Icon Size</translation>
+      <translation>Ukuran Ikon Game</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main.ui" line="594" />
@@ -7332,58 +8908,58 @@ Debug Message:</translation>
     <message>
       <location filename="../../src/yuzu/main.ui" line="602" />
       <source>Show Game &amp;Name</source>
-      <translation>Show Game &amp;Name</translation>
+      <translation>Tampilkan &amp;Nama Game</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main.ui" line="610" />
       <source>Show &amp;Performance Overlay</source>
-      <translation>Show &amp;Performance Overlay</translation>
+      <translation>Tampilkan Overlay &amp;Performa</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main.ui" line="618" />
       <source>&amp;Carousel View</source>
-      <translation>&amp;Carousel View</translation>
+      <translation>&amp;Tampilan Karusel</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="325" />
       <source>Small (32x32)</source>
-      <translation>Small (32x32)</translation>
+      <translation>Kecil (32x32)</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="326" />
       <source>Standard (64x64)</source>
-      <translation>Standard (64x64)</translation>
+      <translation>Standar (64x64)</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="327" />
       <source>Large (128x128)</source>
-      <translation>Large (128x128)</translation>
+      <translation>Besar (128x128)</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="328" />
       <source>Full Size (256x256)</source>
-      <translation>Full Size (256x256)</translation>
+      <translation>Ukuran Penuh (256x256)</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="470" />
       <source>Broken Vulkan Installation Detected</source>
-      <translation>Broken Vulkan Installation Detected</translation>
+      <translation>Instalasi Vulkan Rusak Terdeteksi</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="471" />
       <source>Vulkan initialization failed during boot.</source>
-      <translation>Vulkan initialization failed during boot.</translation>
+      <translation>Inisialisasi Vulkan gagal saat booting.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="492" />
       <source>Running a game</source>
       <extracomment>TRANSLATORS: This string is shown to the user to explain why yuzu needs to prevent the computer from sleeping</extracomment>
-      <translation>Running a game</translation>
+      <translation>Menjalankan game</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="826" />
       <source>Loading Web Applet...</source>
-      <translation>Loading Web Applet...</translation>
+      <translation>Memuat Applet Web...</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="876" />
@@ -7395,33 +8971,33 @@ Debug Message:</translation>
       <location filename="../../src/yuzu/main_window.cpp" line="880" />
       <source>Disabling the web applet can lead to undefined behavior and should only be used with Super Mario 3D All-Stars. Are you sure you want to disable the web applet?
 (This can be re-enabled in the Debug settings.)</source>
-      <translation>Disabling the web applet can lead to undefined behavior and should only be used with Super Mario 3D All-Stars. Are you sure you want to disable the web applet?
-(This can be re-enabled in the Debug settings.)</translation>
+      <translation>Menonaktifkan applet web dapat menyebabkan perilaku tidak terduga dan hanya boleh digunakan dengan Super Mario 3D All-Stars. Apakah Anda yakin ingin menonaktifkan applet web?
+(Ini dapat diaktifkan kembali di pengaturan Debug.)</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="994" />
       <source>The amount of shaders currently being built</source>
-      <translation>The amount of shaders currently being built</translation>
+      <translation>Jumlah shader yang sedang dibangun saat ini</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="996" />
       <source>The current selected resolution scaling multiplier.</source>
-      <translation>The current selected resolution scaling multiplier.</translation>
+      <translation>Pengali skala resolusi yang dipilih saat ini.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="999" />
       <source>Current emulation speed. Values higher or lower than 100% indicate emulation is running faster or slower than a Switch.</source>
-      <translation>Current emulation speed. Values higher or lower than 100% indicate emulation is running faster or slower than a Switch.</translation>
+      <translation>Kecepatan emulasi saat ini. Nilai lebih tinggi atau lebih rendah dari 100% menunjukkan emulasi berjalan lebih cepat atau lebih lambat dari Switch.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="1002" />
       <source>How many frames per second the game is currently displaying. This will vary from game to game and scene to scene.</source>
-      <translation>How many frames per second the game is currently displaying. This will vary from game to game and scene to scene.</translation>
+      <translation>Berapa banyak frame per detik yang sedang ditampilkan oleh game. Ini bervariasi dari satu game ke game lain dan dari satu adegan ke adegan lain.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="1006" />
       <source>Time taken to emulate a Switch frame, not counting framelimiting or v-sync. For full-speed emulation this should be at most 16.67 ms.</source>
-      <translation>Time taken to emulate a Switch frame, not counting framelimiting or v-sync. For full-speed emulation this should be at most 16.67 ms.</translation>
+      <translation>Waktu yang dibutuhkan untuk mengemulasi satu frame Switch, tidak termasuk pembatasan frame atau v-sync. Untuk emulasi kecepatan penuh, ini harus maksimal 16,67 ms.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="1067" />
@@ -7436,65 +9012,65 @@ Debug Message:</translation>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="1072" />
       <source>Reset Volume</source>
-      <translation>Reset Volume</translation>
+      <translation>Atur Ulang Volume</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="1247" />
       <source>&amp;Clear Recent Files</source>
-      <translation>&amp;Clear Recent Files</translation>
+      <translation>&amp;Bersihkan File Terbaru</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="1660" />
       <source>&amp;Continue</source>
-      <translation>&amp;Continue</translation>
+      <translation>&amp;Lanjutkan</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="1822" />
       <source>Warning: Outdated Game Format</source>
-      <translation>Warning: Outdated Game Format</translation>
+      <translation>Peringatan: Format Game Usang</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="1823" />
       <source>You are using the deconstructed ROM directory format for this game, which is an outdated format that has been superseded by others such as NCA, NAX, XCI, or NSP. Deconstructed ROM directories lack icons, metadata, and update support.&lt;br&gt;For an explanation of the various Switch formats Eden supports, out our user handbook. This message will not be shown again.</source>
-      <translation>You are using the deconstructed ROM directory format for this game, which is an outdated format that has been superseded by others such as NCA, NAX, XCI, or NSP. Deconstructed ROM directories lack icons, metadata, and update support.&lt;br&gt;For an explanation of the various Switch formats Eden supports, out our user handbook. This message will not be shown again.</translation>
+      <translation>Anda menggunakan format direktori ROM terurai untuk game ini, yang merupakan format usang yang telah digantikan oleh format lain seperti NCA, NAX, XCI, atau NSP. Direktori ROM terurai tidak memiliki ikon, metadata, dan dukungan pembaruan.&lt;br&gt;Untuk penjelasan tentang berbagai format Switch yang didukung STORM SWITCH, lihat panduan pengguna kami. Pesan ini tidak akan ditampilkan lagi.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="1834" />
       <location filename="../../src/yuzu/main_window.cpp" line="1866" />
       <source>Error while loading ROM!</source>
-      <translation>Error while loading ROM!</translation>
+      <translation>Kesalahan saat memuat ROM!</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="1835" />
       <source>The ROM format is not supported.</source>
-      <translation>The ROM format is not supported.</translation>
+      <translation>Format ROM tidak didukung.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="1839" />
       <source>An error occurred initializing the video core.</source>
-      <translation>An error occurred initializing the video core.</translation>
+      <translation>Terjadi kesalahan saat menginisialisasi inti video.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="1840" />
       <source>Eden has encountered an error while running the video core. This is usually caused by outdated GPU drivers, including integrated ones. Please see the log for more details. For more information on accessing the log, please see the following page: &lt;a href='https://yuzu-mirror.github.io/help/reference/log-files/'&gt;How to Upload the Log File&lt;/a&gt;. </source>
-      <translation>Eden has encountered an error while running the video core. This is usually caused by outdated GPU drivers, including integrated ones. Please see the log for more details. For more information on accessing the log, please see the following page: &lt;a href='https://yuzu-mirror.github.io/help/reference/log-files/'&gt;How to Upload the Log File&lt;/a&gt;.</translation>
+      <translation>STORM SWITCH has encountered an error while running the video core. This is usually caused by outdated GPU drivers, including integrated ones. Please see the log for more details. For more information on accessing the log, please see the following page: &lt;a href='https://yuzu-mirror.github.io/help/reference/log-files/'&gt;How to Upload the Log File&lt;/a&gt;.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="1855" />
       <source>Error while loading ROM! %1</source>
       <comment>%1 signifies a numeric error code.</comment>
-      <translation>Error while loading ROM! %1</translation>
+      <translation>Kesalahan saat memuat ROM! %1</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="1858" />
       <source>%1&lt;br&gt;Please redump your files or ask on Discord/Stoat for help.</source>
       <comment>%1 signifies an error string.</comment>
-      <translation>%1&lt;br&gt;Please redump your files or ask on Discord/Stoat for help.</translation>
+      <translation>%1&lt;br&gt;Silakan dump ulang file Anda atau minta bantuan di Discord/Stoat.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="1867" />
       <source>An unknown error occurred. Please see the log for more details.</source>
-      <translation>An unknown error occurred. Please see the log for more details.</translation>
+      <translation>Terjadi kesalahan tidak dikenal. Silakan lihat log untuk detail lebih lanjut.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2016" />
@@ -7515,7 +9091,7 @@ Debug Message:</translation>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2095" />
       <source>Closing software...</source>
-      <translation>Closing software...</translation>
+      <translation>Menutup perangkat lunak...</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2261" />
@@ -7525,68 +9101,68 @@ Debug Message:</translation>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2292" />
       <source>Mod Data</source>
-      <translation>Mod Data</translation>
+      <translation>Data Mod</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2305" />
       <source>Error Opening %1 Folder</source>
-      <translation>Error Opening %1 Folder</translation>
+      <translation>Kesalahan Membuka Folder %1</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2306" />
       <location filename="../../src/yuzu/main_window.cpp" line="2639" />
       <source>Folder does not exist!</source>
-      <translation>Folder does not exist!</translation>
+      <translation>Folder tidak ada!</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2384" />
       <source>Remove Installed Game Contents?</source>
-      <translation>Remove Installed Game Contents?</translation>
+      <translation>Hapus Konten Game Terpasang?</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2386" />
       <source>Remove Installed Game Update?</source>
-      <translation>Remove Installed Game Update?</translation>
+      <translation>Hapus Pembaruan Game Terpasang?</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2388" />
       <source>Remove Installed Game DLC?</source>
-      <translation>Remove Installed Game DLC?</translation>
+      <translation>Hapus DLC Game Terpasang?</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2394" />
       <source>Remove Entry</source>
-      <translation>Remove Entry</translation>
+      <translation>Hapus Entri</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2424" />
       <source>Delete OpenGL Transferable Shader Cache?</source>
-      <translation>Delete OpenGL Transferable Shader Cache?</translation>
+      <translation>Hapus Cache Shader OpenGL yang Dapat Dipindahkan?</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2426" />
       <source>Delete Vulkan Transferable Shader Cache?</source>
-      <translation>Delete Vulkan Transferable Shader Cache?</translation>
+      <translation>Hapus Cache Shader Vulkan yang Dapat Dipindahkan?</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2428" />
       <source>Delete All Transferable Shader Caches?</source>
-      <translation>Delete All Transferable Shader Caches?</translation>
+      <translation>Hapus Semua Cache Shader yang Dapat Dipindahkan?</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2430" />
       <source>Remove Custom Game Configuration?</source>
-      <translation>Remove Custom Game Configuration?</translation>
+      <translation>Hapus Konfigurasi Game Kustom?</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2432" />
       <source>Remove Cache Storage?</source>
-      <translation>Remove Cache Storage?</translation>
+      <translation>Hapus Penyimpanan Cache?</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2438" />
       <source>Remove File</source>
-      <translation>Remove File</translation>
+      <translation>Hapus File</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2475" />
@@ -7596,48 +9172,48 @@ Debug Message:</translation>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2475" />
       <source>Reset play time?</source>
-      <translation>Reset play time?</translation>
+      <translation>Atur ulang waktu bermain?</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2488" />
       <location filename="../../src/yuzu/main_window.cpp" line="2573" />
       <source>RomFS Extraction Failed!</source>
-      <translation>RomFS Extraction Failed!</translation>
+      <translation>Ekstraksi RomFS Gagal!</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2489" />
       <source>There was an error copying the RomFS files or the user cancelled the operation.</source>
-      <translation>There was an error copying the RomFS files or the user cancelled the operation.</translation>
+      <translation>Terjadi kesalahan saat menyalin file RomFS atau pengguna membatalkan operasi.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2548" />
       <source>Full</source>
-      <translation>Full</translation>
+      <translation>Terjemahan Penuh</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2548" />
       <source>Skeleton</source>
-      <translation>Skeleton</translation>
+      <translation>Kerangka</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2550" />
       <source>Select RomFS Dump Mode</source>
-      <translation>Select RomFS Dump Mode</translation>
+      <translation>Pilih Mode Ekstrak RomFS</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2551" />
       <source>Please select the how you would like the RomFS dumped.&lt;br&gt;Full will copy all of the files into the new directory while &lt;br&gt;skeleton will only create the directory structure.</source>
-      <translation>Please select the how you would like the RomFS dumped.&lt;br&gt;Full will copy all of the files into the new directory while &lt;br&gt;skeleton will only create the directory structure.</translation>
+      <translation>Silakan pilih cara mengekstrak RomFS.&lt;br&gt;Penuh akan menyalin semua file ke direktori baru sedangkan &lt;br&gt;kerangka hanya akan membuat struktur direktorinya.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2574" />
       <source>There is not enough free space at %1 to extract the RomFS. Please free up space or select a different dump directory at Emulation &gt; Configure &gt; System &gt; Filesystem &gt; Dump Root</source>
-      <translation>There is not enough free space at %1 to extract the RomFS. Please free up space or select a different dump directory at Emulation &gt; Configure &gt; System &gt; Filesystem &gt; Dump Root</translation>
+      <translation>Ruang kosong tidak cukup di %1 untuk mengekstrak RomFS. Harap kosongkan ruang atau pilih direktori dump yang berbeda di Emulasi &gt; Konfigurasi &gt; Sistem &gt; Sistem File &gt; Akar Dump</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2581" />
       <source>Extracting RomFS...</source>
-      <translation>Extracting RomFS...</translation>
+      <translation>Mengekstrak RomFS...</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2581" />
@@ -7648,22 +9224,22 @@ Debug Message:</translation>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2591" />
       <source>RomFS Extraction Succeeded!</source>
-      <translation>RomFS Extraction Succeeded!</translation>
+      <translation>Ekstraksi RomFS Berhasil!</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2592" />
       <source>The operation completed successfully.</source>
-      <translation>The operation completed successfully.</translation>
+      <translation>Operasi berhasil diselesaikan.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2638" />
       <source>Error Opening %1</source>
-      <translation>Error Opening %1</translation>
+      <translation>Kesalahan Membuka %1</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2647" />
       <source>Select Directory</source>
-      <translation>Select Directory</translation>
+      <translation>Pilih Direktori</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2676" />
@@ -7673,13 +9249,13 @@ Debug Message:</translation>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2677" />
       <source>The game properties could not be loaded.</source>
-      <translation>The game properties could not be loaded.</translation>
+      <translation>Properti game tidak dapat dimuat.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2739" />
       <source>Switch Executable (%1);;All Files (*.*)</source>
       <comment>%1 is an identifier for the Switch executable file extensions.</comment>
-      <translation>Switch Executable (%1);;All Files (*.*)</translation>
+      <translation>File Eksekusi Switch (%1);;Semua File (*.*)</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2743" />
@@ -7689,101 +9265,104 @@ Debug Message:</translation>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2756" />
       <source>Open Extracted ROM Directory</source>
-      <translation>Open Extracted ROM Directory</translation>
+      <translation>Buka Direktori ROM yang Diekstrak</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2767" />
       <source>Invalid Directory Selected</source>
-      <translation>Invalid Directory Selected</translation>
+      <translation>Direktori yang Dipilih Tidak Valid</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2768" />
       <source>The directory you have selected does not contain a 'main' file.</source>
-      <translation>The directory you have selected does not contain a 'main' file.</translation>
+      <translation>Direktori yang Anda pilih tidak berisi file 'main'.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2778" />
       <source>Installable Switch File (*.nca *.nsp *.xci);;Nintendo Content Archive (*.nca);;Nintendo Submission Package (*.nsp);;NX Cartridge Image (*.xci)</source>
-      <translation>Installable Switch File (*.nca *.nsp *.xci);;Nintendo Content Archive (*.nca);;Nintendo Submission Package (*.nsp);;NX Cartridge Image (*.xci)</translation>
+      <translation>File Switch yang Dapat Dipasang (*.nca *.nsp *.xci);;Nintendo Content Archive (*.nca);;Nintendo Submission Package (*.nsp);;NX Cartridge Image (*.xci)</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2783" />
       <source>Install Files</source>
-      <translation>Install Files</translation>
+      <translation>Pasang File</translation>
     </message>
     <message numerus="yes">
       <location filename="../../src/yuzu/main_window.cpp" line="2830" />
       <source>%n file(s) remaining</source>
       <translation>
- <numerusform>%n</numerusform>
- </translation>
+        <numerusform>%n berkas tersisa</numerusform>
+      </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2832" />
       <source>Installing file "%1"...</source>
-      <translation>Installing file "%1"...</translation>
+      <translation>Memasang file "%1"...</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2886" />
       <location filename="../../src/yuzu/main_window.cpp" line="2900" />
       <source>Install Results</source>
-      <translation>Install Results</translation>
+      <translation>Hasil Pemasangan</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2887" />
       <source>To avoid possible conflicts, we discourage users from installing base games to the NAND.
 Please, only use this feature to install updates and DLC.</source>
-      <translation>To avoid possible conflicts, we discourage users from installing base games to the NAND.
-Please, only use this feature to install updates and DLC.</translation>
+      <translation>Untuk menghindari kemungkinan konflik, kami menyarankan pengguna untuk tidak memasang game dasar ke NAND.
+Harap gunakan fitur ini hanya untuk memasang pembaruan dan DLC.</translation>
     </message>
     <message numerus="yes">
       <location filename="../../src/yuzu/main_window.cpp" line="2893" />
       <source>%n file(s) were newly installed
 </source>
       <translation>
- <numerusform>%n</numerusform>
- </translation>
+        <numerusform>%n berkas baru saja dipasang
+</numerusform>
+      </translation>
     </message>
     <message numerus="yes">
       <location filename="../../src/yuzu/main_window.cpp" line="2896" />
       <source>%n file(s) were overwritten
 </source>
       <translation>
- <numerusform>%n</numerusform>
- </translation>
+        <numerusform>%n berkas ditimpa
+</numerusform>
+      </translation>
     </message>
     <message numerus="yes">
       <location filename="../../src/yuzu/main_window.cpp" line="2898" />
       <source>%n file(s) failed to install
 </source>
       <translation>
- <numerusform>%n</numerusform>
- </translation>
+        <numerusform>%n berkas gagal dipasang
+</numerusform>
+      </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2908" />
       <source>System Application</source>
-      <translation>System Application</translation>
+      <translation>Aplikasi Sistem</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2909" />
       <source>System Archive</source>
-      <translation>System Archive</translation>
+      <translation>Arsip Sistem</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2910" />
       <source>System Application Update</source>
-      <translation>System Application Update</translation>
+      <translation>Pembaruan Aplikasi Sistem</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2911" />
       <source>Firmware Package (Type A)</source>
-      <translation>Firmware Package (Type A)</translation>
+      <translation>Paket Firmware (Tipe A)</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2912" />
       <source>Firmware Package (Type B)</source>
-      <translation>Firmware Package (Type B)</translation>
+      <translation>Paket Firmware (Tipe B)</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2913" />
@@ -7793,94 +9372,94 @@ Please, only use this feature to install updates and DLC.</translation>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2914" />
       <source>Game Update</source>
-      <translation>Game Update</translation>
+      <translation>Pembaruan Game</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2915" />
       <source>Game DLC</source>
-      <translation>Game DLC</translation>
+      <translation>DLC Game</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2916" />
       <source>Delta Title</source>
-      <translation>Delta Title</translation>
+      <translation>Judul Delta</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2919" />
       <source>Select NCA Install Type...</source>
-      <translation>Select NCA Install Type...</translation>
+      <translation>Pilih Jenis Pemasangan NCA...</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2920" />
       <source>Please select the type of title you would like to install this NCA as:
 (In most instances, the default 'Game' is fine.)</source>
-      <translation>Please select the type of title you would like to install this NCA as:
-(In most instances, the default 'Game' is fine.)</translation>
+      <translation>Silakan pilih jenis judul untuk memasang NCA ini:
+(Pada sebagian besar kasus, bawaan 'Game' sudah sesuai.)</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2926" />
       <source>Failed to Install</source>
-      <translation>Failed to Install</translation>
+      <translation>Gagal Memasang</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2927" />
       <source>The title type you selected for the NCA is invalid.</source>
-      <translation>The title type you selected for the NCA is invalid.</translation>
+      <translation>Jenis judul yang Anda pilih untuk NCA tidak valid.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2962" />
       <source>File not found</source>
-      <translation>File not found</translation>
+      <translation>File tidak ditemukan</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="2963" />
       <source>File "%1" not found</source>
-      <translation>File "%1" not found</translation>
+      <translation>File "%1" tidak ditemukan</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="3082" />
       <source>OK</source>
-      <translation>OK</translation>
+      <translation>OKE</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="3100" />
       <source>Function Disabled</source>
-      <translation>Function Disabled</translation>
+      <translation>Fungsi Dinonaktifkan</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="3101" />
       <source>Compatibility list reporting is currently disabled. Check back later!</source>
-      <translation>Compatibility list reporting is currently disabled. Check back later!</translation>
+      <translation>Pelaporan daftar kompatibilitas saat ini dinonaktifkan. Periksa kembali nanti!</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="3143" />
       <source>Error opening URL</source>
-      <translation>Error opening URL</translation>
+      <translation>Kesalahan membuka URL</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="3144" />
       <source>Unable to open the URL "%1".</source>
-      <translation>Unable to open the URL "%1".</translation>
+      <translation>Tidak dapat membuka URL "%1".</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="3523" />
       <source>TAS Recording</source>
-      <translation>TAS Recording</translation>
+      <translation>Perekaman TAS</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="3523" />
       <source>Overwrite file of player 1?</source>
-      <translation>Overwrite file of player 1?</translation>
+      <translation>Timpa file pemain 1?</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="3547" />
       <source>Invalid config detected</source>
-      <translation>Invalid config detected</translation>
+      <translation>Konfigurasi tidak valid terdeteksi</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="3548" />
       <source>Handheld controller can't be used on docked mode. Pro controller will be selected.</source>
-      <translation>Handheld controller can't be used on docked mode. Pro controller will be selected.</translation>
+      <translation>Pengontrol genggam tidak dapat digunakan dalam mode docked. Pengontrol Pro akan dipilih.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="3699" />
@@ -7892,7 +9471,7 @@ Please, only use this feature to install updates and DLC.</translation>
       <location filename="../../src/yuzu/main_window.cpp" line="3699" />
       <location filename="../../src/yuzu/main_window.cpp" line="3750" />
       <source>The current amiibo has been removed</source>
-      <translation>The current amiibo has been removed</translation>
+      <translation>Amiibo saat ini telah dilepas</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="3704" />
@@ -7903,67 +9482,67 @@ Please, only use this feature to install updates and DLC.</translation>
       <location filename="../../src/yuzu/main_window.cpp" line="3704" />
       <location filename="../../src/yuzu/main_window.cpp" line="3762" />
       <source>The current game is not looking for amiibos</source>
-      <translation>The current game is not looking for amiibos</translation>
+      <translation>Game saat ini tidak sedang mencari amiibo</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="3710" />
       <source>Amiibo File (%1);; All Files (*.*)</source>
-      <translation>Amiibo File (%1);; All Files (*.*)</translation>
+      <translation>File Amiibo (%1);; Semua File (*.*)</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="3711" />
       <source>Load Amiibo</source>
-      <translation>Load Amiibo</translation>
+      <translation>Muat Amiibo</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="3746" />
       <source>Error loading Amiibo data</source>
-      <translation>Error loading Amiibo data</translation>
+      <translation>Kesalahan memuat data Amiibo</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="3756" />
       <source>The selected file is not a valid amiibo</source>
-      <translation>The selected file is not a valid amiibo</translation>
+      <translation>File yang dipilih bukan amiibo yang valid</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="3759" />
       <source>The selected file is already on use</source>
-      <translation>The selected file is already on use</translation>
+      <translation>File yang dipilih sudah digunakan</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="3765" />
       <source>An unknown error occurred</source>
-      <translation>An unknown error occurred</translation>
+      <translation>Terjadi kesalahan yang tidak diketahui</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="3868" />
       <source>No firmware available</source>
-      <translation>No firmware available</translation>
+      <translation>Tidak ada firmware yang tersedia</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="3872" />
       <source>Firmware Corrupted</source>
-      <translation>Firmware Corrupted</translation>
+      <translation>Firmware Rusak</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="3938" />
       <source>Unknown applet</source>
-      <translation>Unknown applet</translation>
+      <translation>Applet tidak dikenal</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="3939" />
       <source>Applet doesn't map to a known value.</source>
-      <translation>Applet doesn't map to a known value.</translation>
+      <translation>Applet tidak memetakan ke nilai yang diketahui.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="3942" />
       <source>Record not found</source>
-      <translation>Record not found</translation>
+      <translation>Catatan tidak ditemukan</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="3943" />
       <source>Applet not found. Please reinstall firmware.</source>
-      <translation>Applet not found. Please reinstall firmware.</translation>
+      <translation>Applet tidak ditemukan. Silakan pasang ulang firmware.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="3975" />
@@ -7973,60 +9552,60 @@ Please, only use this feature to install updates and DLC.</translation>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="3976" />
       <source>PNG Image (*.png)</source>
-      <translation>PNG Image (*.png)</translation>
+      <translation>Gambar PNG (*.png)</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="4043" />
       <source>TAS state: Running %1/%2</source>
-      <translation>TAS state: Running %1/%2</translation>
+      <translation>Status TAS: Berjalan %1/%2</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="4047" />
       <source>TAS state: Recording %1</source>
-      <translation>TAS state: Recording %1</translation>
+      <translation>Status TAS: Merekam %1</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="4049" />
       <source>TAS state: Idle %1/%2</source>
-      <translation>TAS state: Idle %1/%2</translation>
+      <translation>Status TAS: Siaga %1/%2</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="4053" />
       <source>TAS State: Invalid</source>
-      <translation>TAS State: Invalid</translation>
+      <translation>Status TAS: Tidak Valid</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="4067" />
       <source>&amp;Stop Running</source>
-      <translation>&amp;Stop Running</translation>
+      <translation>&amp;Hentikan Eksekusi</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="4068" />
       <source>Stop R&amp;ecording</source>
-      <translation>Stop R&amp;ecording</translation>
+      <translation>Hentikan P&amp;erekaman</translation>
     </message>
     <message numerus="yes">
       <location filename="../../src/yuzu/main_window.cpp" line="4093" />
       <source>Building: %n shader(s)</source>
       <translation>
- <numerusform>Building: %n shader(s)</numerusform>
- </translation>
+        <numerusform>Membangun: %n shader</numerusform>
+      </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="4102" />
       <source>Scale: %1x</source>
       <comment>%1 is the resolution scaling factor</comment>
-      <translation>Scale: %1x</translation>
+      <translation>Skala: %1x</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="4105" />
       <source>Speed: %1% / %2%</source>
-      <translation>Speed: %1% / %2%</translation>
+      <translation>Kecepatan: %1% / %2%</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="4109" />
       <source>Speed: %1%</source>
-      <translation>Speed: %1%</translation>
+      <translation>Kecepatan: %1%</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="4112" />
@@ -8046,7 +9625,7 @@ Please, only use this feature to install updates and DLC.</translation>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="4168" />
       <source>VOLUME: MUTE</source>
-      <translation>VOLUME: MUTE</translation>
+      <translation>VOLUME: BISU</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="4171" />
@@ -8057,17 +9636,17 @@ Please, only use this feature to install updates and DLC.</translation>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="4234" />
       <source>Derivation Components Missing</source>
-      <translation>Derivation Components Missing</translation>
+      <translation>Komponen Derivasi Hilang</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="4235" />
       <source>Decryption keys are missing. Install them now?</source>
-      <translation>Decryption keys are missing. Install them now?</translation>
+      <translation>Kunci dekripsi tidak ada. Pasang sekarang?</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="4265" />
       <source>Wayland Detected!</source>
-      <translation>Wayland Detected!</translation>
+      <translation>Wayland Terdeteksi!</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="4267" />
@@ -8075,86 +9654,86 @@ Please, only use this feature to install updates and DLC.</translation>
 It's recommended to use X11 instead.
 
 Would you like to force it for future launches?</source>
-      <translation>Wayland is known to have significant performance issues and mysterious bugs.
-It's recommended to use X11 instead.
+      <translation>Wayland diketahui memiliki masalah performa yang signifikan dan bug misterius.
+Disarankan untuk menggunakan X11 sebagai gantinya.
 
-Would you like to force it for future launches?</translation>
+Apakah Anda ingin memaksanya untuk peluncuran mendatang?</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="4272" />
       <source>Use X11</source>
-      <translation>Use X11</translation>
+      <translation>Gunakan X11</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="4273" />
       <source>Continue with Wayland</source>
-      <translation>Continue with Wayland</translation>
+      <translation>Lanjutkan dengan Wayland</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="4276" />
       <source>Don't show again</source>
-      <translation>Don't show again</translation>
+      <translation>Jangan Tampilkan Lagi</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="4290" />
       <source>Restart Required</source>
-      <translation>Restart Required</translation>
+      <translation>Perlu Memulai Ulang</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="4291" />
       <source>Restart Eden to apply the X11 backend.</source>
-      <translation>Restart Eden to apply the X11 backend.</translation>
+      <translation>Mulai ulang STORM SWITCH untuk menerapkan backend X11.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="4329" />
       <source>Slow</source>
-      <translation>Slow</translation>
+      <translation>Lambat</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="4332" />
       <source>Turbo</source>
-      <translation>Turbo</translation>
+      <translation>Tembak Cepat</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="4336" />
       <source>Unlocked</source>
-      <translation>Unlocked</translation>
+      <translation>Terbuka</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="4386" />
       <source>Select RomFS Dump Target</source>
-      <translation>Select RomFS Dump Target</translation>
+      <translation>Pilih Target Ekstrak RomFS</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="4387" />
       <source>Please select which RomFS you would like to dump.</source>
-      <translation>Please select which RomFS you would like to dump.</translation>
+      <translation>Silakan pilih RomFS mana yang ingin Anda ekstrak.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="4410" />
       <source>Are you sure you want to close Eden?</source>
-      <translation>Are you sure you want to close Eden?</translation>
+      <translation>Apakah Anda yakin ingin menutup STORM SWITCH?</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="4411" />
       <location filename="../../src/yuzu/main_window.cpp" line="4499" />
       <location filename="../../src/yuzu/main_window.cpp" line="4511" />
       <source>Eden</source>
-      <translation>Eden</translation>
+      <translation>STORM SWITCH</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="4500" />
       <source>Are you sure you want to stop the emulation? Any unsaved progress will be lost.</source>
-      <translation>Are you sure you want to stop the emulation? Any unsaved progress will be lost.</translation>
+      <translation>Apakah Anda yakin ingin menghentikan emulasi? Progres yang belum disimpan akan hilang.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main_window.cpp" line="4508" />
       <source>The currently running application has requested Eden to not exit.
 
 Would you like to bypass this and exit anyway?</source>
-      <translation>The currently running application has requested Eden to not exit.
+      <translation>Aplikasi yang sedang berjalan meminta STORM SWITCH untuk tidak keluar.
 
-Would you like to bypass this and exit anyway?</translation>
+Apakah Anda ingin mengabaikan ini dan tetap keluar?</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.h" line="32" />
@@ -8169,7 +9748,7 @@ Would you like to bypass this and exit anyway?</translation>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.h" line="38" />
       <source>Nearest</source>
-      <translation>Nearest</translation>
+      <translation>Piksel Terdekat (Nearest)</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/config/shared_translation.h" line="40" />
@@ -8286,35 +9865,183 @@ Would you like to bypass this and exit anyway?</translation>
       <source>Null</source>
       <translation>Null</translation>
     </message>
-      <message>
-        <source>Fullscreen</source>
-        <translation>Layar penuh</translation>
+    <message>
+      <source>Fullscreen</source>
+      <translation>Layar penuh</translation>
     </message>
     <message>
-        <source>Mii Edit</source>
-        <translation>Ubah Mii</translation>
+      <source>Mii Edit</source>
+      <translation>Ubah Mii</translation>
     </message>
     <message>
-        <source>Cabinet</source>
-        <translation>Kabinet</translation>
+      <source>Cabinet</source>
+      <translation>Kabinet</translation>
     </message>
     <message>
-        <source>Create Shortcut</source>
-        <translation>Buat pintasan</translation>
+      <source>Create Shortcut</source>
+      <translation>Buat pintasan</translation>
     </message>
     <message>
-        <source>Install Files to NAND</source>
-        <translation>Install File ke NAND</translation>
+      <source>Install Files to NAND</source>
+      <translation>Install File ke NAND</translation>
     </message>
-</context>
+    <message>
+      <source>&amp;Fullscreen</source>
+      <translation>&amp;Layar Penuh</translation>
+    </message>
+    <message>
+      <source>&amp;Полноэкранный режим</source>
+      <translation>&amp;Полноэкранный режим</translation>
+    </message>
+    <message>
+      <source>Полный экран</source>
+      <translation>Полный экран</translation>
+    </message>
+    <message>
+      <source>&amp;Полный экран</source>
+      <translation>&amp;Полный экран</translation>
+    </message>
+    <message>
+      <source>Проверка &amp;обновлений...</source>
+      <translation>Проверка &amp;обновлений...</translation>
+    </message>
+    <message>
+      <source>Проверка обновлений...</source>
+      <translation>Проверка обновлений...</translation>
+    </message>
+    <message>
+      <source>Проверка обновлений</source>
+      <translation>Проверка обновлений</translation>
+    </message>
+    <message>
+      <source>Check for Updates</source>
+      <translation>Periksa Pembaruan</translation>
+    </message>
+    <message>
+      <source>&amp;Check for Updates</source>
+      <translation>&amp;Periksa Pembaruan</translation>
+    </message>
+    <message>
+      <source>&amp;Check for updates...</source>
+      <translation>&amp;Periksa pembaruan...</translation>
+    </message>
+    <message>
+      <source>Check for Updates...</source>
+      <translation>Periksa Pembaruan...</translation>
+    </message>
+    <message>
+      <source>Проверить обновления</source>
+      <translation>Проверить обновления</translation>
+    </message>
+    <message>
+      <source>&amp;Проверить обновления</source>
+      <translation>&amp;Проверить обновления</translation>
+    </message>
+    <message>
+      <source>Home Menu</source>
+      <translation>Menu Beranda</translation>
+    </message>
+    <message>
+      <source>&amp;QLaunch</source>
+      <translation>&amp;QLaunch</translation>
+    </message>
+    <message>
+      <source>QLaunch</source>
+      <translation>QLaunch</translation>
+    </message>
+    <message>
+      <source>Mii Editor</source>
+      <translation>Editor Mii</translation>
+    </message>
+    <message>
+      <source>Папка NAND</source>
+      <translation>Folder NAND</translation>
+    </message>
+    <message>
+      <source>NAND</source>
+      <translation>NAND</translation>
+    </message>
+    <message>
+      <source>Папка SDMC</source>
+      <translation>Folder SDMC</translation>
+    </message>
+    <message>
+      <source>Create Home Menu Shortcut</source>
+      <translation>Buat Pintasan Menu Beranda</translation>
+    </message>
+    <message>
+      <source>Install Files to NAND...</source>
+      <translation>Pasang File ke NAND...</translation>
+    </message>
+    <message>
+      <source>&amp;Install Files to NAND</source>
+      <translation>&amp;Pasang File ke NAND</translation>
+    </message>
+    <message>
+      <source>&amp;Установить файлы в NAND...</source>
+      <translation>&amp;Pasang File ke NAND...</translation>
+    </message>
+    <message>
+      <source>&amp;Установить файлы в NAND</source>
+      <translation>&amp;Pasang File ke NAND</translation>
+    </message>
+    <message>
+      <source>Установить файлы в NAND</source>
+      <translation>Pasang file ke NAND</translation>
+    </message>
+    <message>
+      <source>System firmware not installed</source>
+      <translation>Firmware sistem belum terpasang</translation>
+    </message>
+    <message>
+      <source>No system firmware is installed (FW: None).
+
+Nintendo Switch 2 titles (.nup / 0400...) require system firmware (system fonts, Mii archives, and OS modules) and usually stall on a black screen during kernel and GPU startup without it.
+
+Install firmware now or continue at your own risk?</source>
+      <translation>Tidak ada firmware sistem yang terpasang (FW: Tidak ada).
+
+Judul Nintendo Switch 2 (.nup / 0400...) memerlukan firmware sistem (font sistem, arsip Mii, dan modul OS) dan biasanya macet di layar hitam saat memulai kernel dan GPU tanpanya.
+
+Pasang firmware sekarang atau lanjutkan dengan risiko Anda sendiri?</translation>
+    </message>
+    <message>
+      <source>No system firmware is installed (FW: None).
+
+Many Nintendo Switch games require system firmware (system fonts, Mii applets, and OS modules) and may stall on a black screen or fail to boot without it.
+
+Install firmware now or continue at your own risk?</source>
+      <translation>Tidak ada firmware sistem yang terpasang (FW: Tidak ada).
+
+Banyak game Nintendo Switch memerlukan firmware sistem (font sistem, applet Mii, dan modul OS) dan dapat macet di layar hitam atau gagal booting tanpanya.
+
+Pasang firmware sekarang atau lanjutkan dengan risiko Anda sendiri?</translation>
+    </message>
+    <message>
+      <source>Install firmware</source>
+      <translation>Pasang firmware</translation>
+    </message>
+    <message>
+      <source>Continue anyway</source>
+      <translation>Tetap lanjutkan</translation>
+    </message>
+    <message>
+      <source>System firmware is missing (Tools -&gt; Install firmware).</source>
+      <translation>Firmware sistem tidak ditemukan (Alat -&gt; Pasang firmware).</translation>
+    </message>
+    <message>
+      <source>Failed to check for updates on GitHub and stormgamesworld.ru: %1</source>
+      <translation>Gagal memeriksa pembaruan di GitHub dan stormgamesworld.ru: %1</translation>
+    </message>
+  </context>
   <context>
     <name>MigrationWorker</name>
     <message>
       <location filename="../../src/yuzu/migration_worker.cpp" line="52" />
       <source>Linking the old directory failed. You may need to re-run with administrative privileges on Windows.
 OS gave error: %1</source>
-      <translation>Linking the old directory failed. You may need to re-run with administrative privileges on Windows.
-OS gave error: %1</translation>
+      <translation>Gagal menautkan direktori lama. Anda mungkin perlu menjalankan ulang dengan hak akses administrator di Windows.
+OS memberikan kesalahan: %1</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/migration_worker.cpp" line="70" />
@@ -8343,7 +10070,7 @@ If you wish to clean up the files which were left in the old data location, you 
     <message>
       <location filename="../../src/yuzu/migration_worker.h" line="73" />
       <source>Data was migrated successfully.</source>
-      <translation>Data was migrated successfully.</translation>
+      <translation>Data berhasil dimigrasikan.</translation>
     </message>
   </context>
   <context>
@@ -8351,12 +10078,12 @@ If you wish to clean up the files which were left in the old data location, you 
     <message>
       <location filename="../../src/yuzu/configuration/addon/mod_select_dialog.ui" line="14" />
       <source>Import Mods</source>
-      <translation>Import Mods</translation>
+      <translation>Impor Mod</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/addon/mod_select_dialog.ui" line="20" />
       <source>The specified folder or archive contains the following mods. Select which ones to install.</source>
-      <translation>The specified folder or archive contains the following mods. Select which ones to install.</translation>
+      <translation>Folder atau arsip yang ditentukan berisi mod berikut. Pilih mod mana yang ingin dipasang.</translation>
     </message>
   </context>
   <context>
@@ -8375,7 +10102,7 @@ If you wish to clean up the files which were left in the old data location, you 
       <location filename="../../src/yuzu/multiplayer/moderation_dialog.ui" line="41" />
       <location filename="../../src/yuzu/multiplayer/moderation_dialog.cpp" line="75" />
       <source>Refreshing</source>
-      <translation>Refreshing</translation>
+      <translation>Menyegarkan</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/multiplayer/moderation_dialog.ui" line="51" />
@@ -8385,17 +10112,17 @@ If you wish to clean up the files which were left in the old data location, you 
     <message>
       <location filename="../../src/yuzu/multiplayer/moderation_dialog.cpp" line="42" />
       <source>Subject</source>
-      <translation>Subject</translation>
+      <translation>Subjek</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/multiplayer/moderation_dialog.cpp" line="43" />
       <source>Type</source>
-      <translation>Type</translation>
+      <translation>Jenis</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/multiplayer/moderation_dialog.cpp" line="85" />
       <source>Forum Username</source>
-      <translation>Forum Username</translation>
+      <translation>Nama Pengguna Forum</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/multiplayer/moderation_dialog.cpp" line="90" />
@@ -8413,17 +10140,17 @@ If you wish to clean up the files which were left in the old data location, you 
     <message>
       <location filename="../../src/yuzu/multiplayer/state.cpp" line="92" />
       <source>Current connection status</source>
-      <translation>Current connection status</translation>
+      <translation>Status koneksi saat ini</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/multiplayer/state.cpp" line="119" />
       <source>Not Connected. Click here to find a room!</source>
-      <translation>Not Connected. Click here to find a room!</translation>
+      <translation>Tidak Terhubung. Klik di sini untuk mencari ruangan!</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/multiplayer/state.cpp" line="125" />
       <source>Not Connected</source>
-      <translation>Not Connected</translation>
+      <translation>Tidak Terhubung</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/multiplayer/state.cpp" line="131" />
@@ -8459,8 +10186,8 @@ Debug Message:</translation>
       <location filename="../../src/yuzu/multiplayer/message.cpp" line="69" />
       <source>Joining a room when the game is already running is discouraged and can cause the room feature not to work correctly.
 Proceed anyway?</source>
-      <translation>Joining a room when the game is already running is discouraged and can cause the room feature not to work correctly.
-Proceed anyway?</translation>
+      <translation>Bergabung dengan ruang saat game sudah berjalan tidak disarankan dan dapat menyebabkan fitur ruang tidak bekerja dengan benar.
+Tetap lanjutkan?</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/multiplayer/message.cpp" line="75" />
@@ -8470,17 +10197,17 @@ Proceed anyway?</translation>
     <message>
       <location filename="../../src/yuzu/multiplayer/message.cpp" line="76" />
       <source>You are about to close the room. Any network connections will be closed.</source>
-      <translation>You are about to close the room. Any network connections will be closed.</translation>
+      <translation>Anda akan menutup ruangan. Semua koneksi jaringan akan ditutup.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/multiplayer/message.cpp" line="81" />
       <source>Disconnect</source>
-      <translation>Disconnect</translation>
+      <translation>Putuskan</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/multiplayer/message.cpp" line="82" />
       <source>You are about to leave the room. Any network connections will be closed.</source>
-      <translation>You are about to leave the room. Any network connections will be closed.</translation>
+      <translation>Anda akan meninggalkan ruangan. Semua koneksi jaringan akan ditutup.</translation>
     </message>
   </context>
   <context>
@@ -8489,17 +10216,17 @@ Proceed anyway?</translation>
       <location filename="../../src/yuzu/configuration/system/new_user_dialog.ui" line="14" />
       <location filename="../../src/yuzu/configuration/system/new_user_dialog.cpp" line="61" />
       <source>New User</source>
-      <translation>New User</translation>
+      <translation>Pengguna Baru</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/system/new_user_dialog.ui" line="30" />
       <source>Change Avatar</source>
-      <translation>Change Avatar</translation>
+      <translation>Ubah Avatar</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/system/new_user_dialog.ui" line="37" />
       <source>Set Image</source>
-      <translation>Set Image</translation>
+      <translation>Atur Gambar</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/system/new_user_dialog.ui" line="53" />
@@ -8509,7 +10236,7 @@ Proceed anyway?</translation>
     <message>
       <location filename="../../src/yuzu/configuration/system/new_user_dialog.ui" line="60" />
       <source>Eden</source>
-      <translation>Eden</translation>
+      <translation>STORM SWITCH</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/system/new_user_dialog.ui" line="70" />
@@ -8519,7 +10246,7 @@ Proceed anyway?</translation>
     <message>
       <location filename="../../src/yuzu/configuration/system/new_user_dialog.ui" line="82" />
       <source>UUID must be 32 hex characters (0-9, A-F)</source>
-      <translation>UUID must be 32 hex characters (0-9, A-F)</translation>
+      <translation>UUID harus berupa 32 karakter heksa (0-9, A-F)</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/system/new_user_dialog.ui" line="89" />
@@ -8529,87 +10256,87 @@ Proceed anyway?</translation>
     <message>
       <location filename="../../src/yuzu/configuration/system/new_user_dialog.cpp" line="138" />
       <source>Select User Image</source>
-      <translation>Select User Image</translation>
+      <translation>Pilih Gambar Pengguna</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/system/new_user_dialog.cpp" line="139" />
       <source>Image Formats (*.jpg *.jpeg *.png *.bmp)</source>
-      <translation>Image Formats (*.jpg *.jpeg *.png *.bmp)</translation>
+      <translation>Format Gambar (*.jpg *.jpeg *.png *.bmp)</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/system/new_user_dialog.cpp" line="171" />
       <source>No firmware available</source>
-      <translation>No firmware available</translation>
+      <translation>Tidak ada firmware yang tersedia</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/system/new_user_dialog.cpp" line="172" />
       <source>Please install the firmware to use firmware avatars.</source>
-      <translation>Please install the firmware to use firmware avatars.</translation>
+      <translation>Harap pasang firmware untuk menggunakan avatar firmware.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/system/new_user_dialog.cpp" line="177" />
       <location filename="../../src/yuzu/configuration/system/new_user_dialog.cpp" line="184" />
       <source>Error loading archive</source>
-      <translation>Error loading archive</translation>
+      <translation>Kesalahan memuat arsip</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/system/new_user_dialog.cpp" line="178" />
       <source>Archive is not available. Please install/reinstall firmware.</source>
-      <translation>Archive is not available. Please install/reinstall firmware.</translation>
+      <translation>Arsip tidak tersedia. Silakan pasang/pasang ulang firmware.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/system/new_user_dialog.cpp" line="185" />
       <source>Could not locate RomFS. Your file or decryption keys may be corrupted.</source>
-      <translation>Could not locate RomFS. Your file or decryption keys may be corrupted.</translation>
+      <translation>Tidak dapat menemukan RomFS. File atau kunci dekripsi Anda mungkin rusak.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/system/new_user_dialog.cpp" line="191" />
       <source>Error extracting archive</source>
-      <translation>Error extracting archive</translation>
+      <translation>Kesalahan mengekstrak arsip</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/system/new_user_dialog.cpp" line="192" />
       <source>Could not extract RomFS. Your file or decryption keys may be corrupted.</source>
-      <translation>Could not extract RomFS. Your file or decryption keys may be corrupted.</translation>
+      <translation>Tidak dapat mengekstrak RomFS. File atau kunci dekripsi Anda mungkin rusak.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/system/new_user_dialog.cpp" line="197" />
       <source>Error finding image directory</source>
-      <translation>Error finding image directory</translation>
+      <translation>Kesalahan menemukan direktori gambar</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/system/new_user_dialog.cpp" line="198" />
       <source>Failed to find image directory in the archive.</source>
-      <translation>Failed to find image directory in the archive.</translation>
+      <translation>Gagal menemukan direktori gambar dalam arsip.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/system/new_user_dialog.cpp" line="218" />
       <source>No images found</source>
-      <translation>No images found</translation>
+      <translation>Tidak ada gambar yang ditemukan</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/system/new_user_dialog.cpp" line="219" />
       <source>No avatar images were found in the archive.</source>
-      <translation>No avatar images were found in the archive.</translation>
+      <translation>Tidak ada gambar avatar yang ditemukan dalam arsip.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/system/new_user_dialog.cpp" line="338" />
       <location filename="../../src/yuzu/configuration/system/new_user_dialog.cpp" line="346" />
       <source>All Good</source>
       <comment>Tooltip</comment>
-      <translation>All Good</translation>
+      <translation>Semua Baik</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/system/new_user_dialog.cpp" line="341" />
       <source>Must be 32 hex characters (0-9, a-f)</source>
       <comment>Tooltip</comment>
-      <translation>Must be 32 hex characters (0-9, a-f)</translation>
+      <translation>Harus berupa 32 karakter heksadesimal (0-9, a-f)</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/system/new_user_dialog.cpp" line="349" />
       <source>Must be between 1 and 32 characters</source>
       <comment>Tooltip</comment>
-      <translation>Must be between 1 and 32 characters</translation>
+      <translation>Harus antara 1 hingga 32 karakter</translation>
     </message>
   </context>
   <context>
@@ -8629,7 +10356,7 @@ Proceed anyway?</translation>
       <location filename="../../src/yuzu/util/overlay_dialog.ui" line="152" />
       <location filename="../../src/yuzu/util/overlay_dialog.ui" line="371" />
       <source>OK</source>
-      <translation>OK</translation>
+      <translation>OKE</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/util/overlay_dialog.ui" line="313" />
@@ -8672,13 +10399,13 @@ p, li { white-space: pre-wrap; }
       <location filename="../../src/yuzu/render/performance_overlay.ui" line="77" />
       <location filename="../../src/yuzu/render/performance_overlay.ui" line="157" />
       <source>Max: 0</source>
-      <translation>Max: 0</translation>
+      <translation>Maks: 0</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/render/performance_overlay.ui" line="91" />
       <location filename="../../src/yuzu/render/performance_overlay.ui" line="171" />
       <source>Avg: 0</source>
-      <translation>Avg: 0</translation>
+      <translation>Rata-rata: 0</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/render/performance_overlay.ui" line="112" />
@@ -8699,7 +10426,7 @@ p, li { white-space: pre-wrap; }
       <location filename="../../src/yuzu/render/performance_overlay.cpp" line="124" />
       <location filename="../../src/yuzu/render/performance_overlay.cpp" line="174" />
       <source>Avg: %1</source>
-      <translation>Avg: %1</translation>
+      <translation>Rata-rata: %1</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/render/performance_overlay.cpp" line="133" />
@@ -8711,12 +10438,84 @@ p, li { white-space: pre-wrap; }
       <location filename="../../src/yuzu/render/performance_overlay.cpp" line="134" />
       <location filename="../../src/yuzu/render/performance_overlay.cpp" line="164" />
       <source>Max: %1</source>
-      <translation>Max: %1</translation>
+      <translation>Maks: %1</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/render/performance_overlay.cpp" line="151" />
       <source>%1 ms</source>
       <translation>%1 ms</translation>
+    </message>
+    <message>
+      <source>Minimize to HUD</source>
+      <translation>Perkecil ke HUD</translation>
+    </message>
+    <message>
+      <source>Monitoring</source>
+      <translation>Pemantauan</translation>
+    </message>
+    <message>
+      <source>Save states</source>
+      <translation>Save state</translation>
+    </message>
+    <message>
+      <source>CFW tweaks</source>
+      <translation>Penyesuaian CFW</translation>
+    </message>
+    <message>
+      <source>Reload cheats</source>
+      <translation>Muat ulang cheat</translation>
+    </message>
+    <message>
+      <source>Quick saves work instantly without exiting the game (F5 to save, F7 to load):</source>
+      <translation>Simpan cepat bekerja seketika tanpa keluar dari game (F5 untuk menyimpan, F7 untuk memuat):</translation>
+    </message>
+    <message>
+      <source>Save</source>
+      <translation>Simpan</translation>
+    </message>
+    <message>
+      <source>Load</source>
+      <translation>Muat</translation>
+    </message>
+    <message>
+      <source>Inject Amiibo</source>
+      <translation>Suntikkan Amiibo</translation>
+    </message>
+    <message>
+      <source>Eject Amiibo</source>
+      <translation>Keluarkan Amiibo</translation>
+    </message>
+    <message>
+      <source>Toggle (ReverseNX)</source>
+      <translation>Alihkan (ReverseNX)</translation>
+    </message>
+    <message>
+      <source>Auto-heal artifacts</source>
+      <translation>Perbaikan artefak otomatis</translation>
+    </message>
+    <message>
+      <source>Game state saved to Slot %1!</source>
+      <translation>State game disimpan ke Slot %1!</translation>
+    </message>
+    <message>
+      <source>Failed to save to Slot %1.</source>
+      <translation>Gagal menyimpan ke Slot %1.</translation>
+    </message>
+    <message>
+      <source>Game state loaded from Slot %1!</source>
+      <translation>State game dimuat dari Slot %1!</translation>
+    </message>
+    <message>
+      <source>Failed to load Slot %1.</source>
+      <translation>Gagal memuat Slot %1.</translation>
+    </message>
+    <message>
+      <source>Virtual Amiibo active in game</source>
+      <translation>Amiibo Virtual aktif di dalam game</translation>
+    </message>
+    <message>
+      <source>Artifacts fixed!</source>
+      <translation>Artefak diperbaiki!</translation>
     </message>
   </context>
   <context>
@@ -8732,7 +10531,7 @@ p, li { white-space: pre-wrap; }
     <message>
       <location filename="../../src/yuzu/configuration/system/profile_avatar_dialog.cpp" line="18" />
       <source>Select</source>
-      <translation>Select</translation>
+      <translation>Pilih (Select)</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/system/profile_avatar_dialog.cpp" line="19" />
@@ -8742,12 +10541,12 @@ p, li { white-space: pre-wrap; }
     <message>
       <location filename="../../src/yuzu/configuration/system/profile_avatar_dialog.cpp" line="20" />
       <source>Background Color</source>
-      <translation>Background Color</translation>
+      <translation>Warna Latar Belakang</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/system/profile_avatar_dialog.cpp" line="41" />
       <source>Select Firmware Avatar</source>
-      <translation>Select Firmware Avatar</translation>
+      <translation>Pilih Avatar Firmware</translation>
     </message>
   </context>
   <context>
@@ -8757,50 +10556,50 @@ p, li { white-space: pre-wrap; }
       <location filename="../../src/yuzu/user_data_migration.cpp" line="121" />
       <location filename="../../src/yuzu/user_data_migration.cpp" line="148" />
       <source>Migration</source>
-      <translation>Migration</translation>
+      <translation>Migrasi</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/user_data_migration.cpp" line="57" />
       <source>Clear Shader Cache</source>
-      <translation>Clear Shader Cache</translation>
+      <translation>Bersihkan Cache Shader</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/user_data_migration.cpp" line="66" />
       <source>Keep Old Data</source>
-      <translation>Keep Old Data</translation>
+      <translation>Simpan Data Lama</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/user_data_migration.cpp" line="67" />
       <source>Clear Old Data</source>
-      <translation>Clear Old Data</translation>
+      <translation>Hapus Data Lama</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/user_data_migration.cpp" line="68" />
       <source>Link Old Directory</source>
-      <translation>Link Old Directory</translation>
+      <translation>Tautkan Direktori Lama</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/user_data_migration.cpp" line="102" />
       <location filename="../../src/yuzu/user_data_migration.cpp" line="108" />
       <source>No</source>
-      <translation>No</translation>
+      <translation>Tidak</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/user_data_migration.cpp" line="122" />
       <source>You can manually re-trigger this prompt by deleting the new config directory:
 %1</source>
-      <translation>You can manually re-trigger this prompt by deleting the new config directory:
+      <translation>Anda dapat memicu ulang perintah ini secara manual dengan menghapus direktori konfigurasi baru:
 %1</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/user_data_migration.cpp" line="133" />
       <source>Migrating</source>
-      <translation>Migrating</translation>
+      <translation>Memigrasikan</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/user_data_migration.cpp" line="134" />
       <source>Migrating, this may take a while...</source>
-      <translation>Migrating, this may take a while...</translation>
+      <translation>Memigrasikan, ini mungkin memakan waktu lama...</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_touch_from_button.cpp" line="21" />
@@ -8848,12 +10647,12 @@ p, li { white-space: pre-wrap; }
       <location filename="../../src/yuzu/configuration/configure_input_player.cpp" line="282" />
       <location filename="../../src/yuzu/configuration/configure_input_player.cpp" line="286" />
       <source>Axis %1%2</source>
-      <translation>Axis %1%2</translation>
+      <translation>Sumbu %1%2</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_touch_from_button.cpp" line="60" />
       <source>Button %1</source>
-      <translation>Button %1</translation>
+      <translation>Tombol %1</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_touch_from_button.cpp" line="66" />
@@ -8898,7 +10697,7 @@ p, li { white-space: pre-wrap; }
       <location filename="../../src/yuzu/configuration/configure_ringcon.cpp" line="58" />
       <location filename="../../src/yuzu/configuration/configure_input_player.cpp" line="68" />
       <source>Z</source>
-      <translation>Z</translation>
+      <translation>Tombol Z</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_ringcon.cpp" line="60" />
@@ -8928,13 +10727,13 @@ p, li { white-space: pre-wrap; }
       <location filename="../../src/yuzu/configuration/configure_ringcon.cpp" line="68" />
       <location filename="../../src/yuzu/configuration/configure_input_player.cpp" line="90" />
       <source>X</source>
-      <translation>X</translation>
+      <translation>Tombol X</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_ringcon.cpp" line="70" />
       <location filename="../../src/yuzu/configuration/configure_input_player.cpp" line="92" />
       <source>Y</source>
-      <translation>Y</translation>
+      <translation>Tombol Y</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_ringcon.cpp" line="72" />
@@ -9006,7 +10805,7 @@ p, li { white-space: pre-wrap; }
       <location filename="../../src/yuzu/configuration/configure_ringcon.cpp" line="94" />
       <location filename="../../src/yuzu/configuration/configure_input_player.cpp" line="124" />
       <source>Share</source>
-      <translation>Share</translation>
+      <translation>Bagikan</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_ringcon.cpp" line="96" />
@@ -9018,7 +10817,7 @@ p, li { white-space: pre-wrap; }
       <location filename="../../src/yuzu/configuration/configure_ringcon.cpp" line="98" />
       <location filename="../../src/yuzu/configuration/configure_input_player.cpp" line="142" />
       <source>[undefined]</source>
-      <translation>[undefined]</translation>
+      <translation>[tidak ditentukan]</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_ringcon.cpp" line="406" />
@@ -9029,7 +10828,7 @@ p, li { white-space: pre-wrap; }
       <location filename="../../src/yuzu/configuration/configure_ringcon.cpp" line="410" />
       <location filename="../../src/yuzu/configuration/configure_input_player.cpp" line="199" />
       <source>[invalid]</source>
-      <translation>[invalid]</translation>
+      <translation>[tidak valid]</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_ringcon.cpp" line="420" />
@@ -9043,13 +10842,13 @@ p, li { white-space: pre-wrap; }
       <location filename="../../src/yuzu/configuration/configure_ringcon.cpp" line="450" />
       <location filename="../../src/yuzu/configuration/configure_input_player.cpp" line="239" />
       <source>%1%2Axis %3</source>
-      <translation>%1%2Axis %3</translation>
+      <translation>%1%2Sumbu %3</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_ringcon.cpp" line="430" />
       <location filename="../../src/yuzu/configuration/configure_input_player.cpp" line="219" />
       <source>%1%2Axis %3,%4,%5</source>
-      <translation>%1%2Axis %3,%4,%5</translation>
+      <translation>%1%2Sumbu %3,%4,%5</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_ringcon.cpp" line="434" />
@@ -9061,13 +10860,13 @@ p, li { white-space: pre-wrap; }
       <location filename="../../src/yuzu/configuration/configure_ringcon.cpp" line="438" />
       <location filename="../../src/yuzu/configuration/configure_ringcon.cpp" line="453" />
       <source>%1%2Button %3</source>
-      <translation>%1%2Button %3</translation>
+      <translation>%1%2Tombol %3</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_ringcon.cpp" line="480" />
       <location filename="../../src/yuzu/configuration/configure_input_player.cpp" line="269" />
       <source>[unused]</source>
-      <translation>[unused]</translation>
+      <translation>[tidak digunakan]</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_input_player.cpp" line="74" />
@@ -9113,7 +10912,7 @@ p, li { white-space: pre-wrap; }
       <location filename="../../src/yuzu/configuration/configure_input_player.cpp" line="100" />
       <location filename="../../src/yuzu/configuration/configure_input_player.cpp" line="128" />
       <source>Home</source>
-      <translation>Home</translation>
+      <translation>Beranda</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_input_player.cpp" line="102" />
@@ -9129,27 +10928,27 @@ p, li { white-space: pre-wrap; }
       <location filename="../../src/yuzu/configuration/configure_input_player.cpp" line="132" />
       <source>Wheel</source>
       <comment>Indicates the mouse wheel</comment>
-      <translation>Wheel</translation>
+      <translation>Roda Kemudi</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_input_player.cpp" line="134" />
       <source>Backward</source>
-      <translation>Backward</translation>
+      <translation>Mundur</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_input_player.cpp" line="136" />
       <source>Forward</source>
-      <translation>Forward</translation>
+      <translation>Maju</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_input_player.cpp" line="138" />
       <source>Task</source>
-      <translation>Task</translation>
+      <translation>Tugas</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_input_player.cpp" line="140" />
       <source>Extra</source>
-      <translation>Extra</translation>
+      <translation>Ekstra</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_input_player.cpp" line="195" />
@@ -9166,63 +10965,63 @@ p, li { white-space: pre-wrap; }
       <location filename="../../src/yuzu/configuration/configure_input_player.cpp" line="213" />
       <location filename="../../src/yuzu/configuration/configure_input_player.cpp" line="236" />
       <source>%1%2%3Axis %4</source>
-      <translation>%1%2%3Axis %4</translation>
+      <translation>%1%2%3Sumbu %4</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_input_player.cpp" line="227" />
       <location filename="../../src/yuzu/configuration/configure_input_player.cpp" line="242" />
       <source>%1%2%3Button %4</source>
-      <translation>%1%2%3Button %4</translation>
+      <translation>%1%2%3Tombol %4</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/multiplayer/chat_room.cpp" line="143" />
       <source>Not playing a game</source>
-      <translation>Not playing a game</translation>
+      <translation>Sedang tidak bermain game</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/multiplayer/lobby_p.h" line="263" />
       <source>%1 is not playing a game</source>
-      <translation>%1 is not playing a game</translation>
+      <translation>%1 sedang tidak memainkan game</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/multiplayer/lobby_p.h" line="265" />
       <source>%1 is playing %2</source>
-      <translation>%1 is playing %2</translation>
+      <translation>%1 sedang memainkan %2</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/game_list/game_list_p.h" line="95" />
       <source>Play Time: %1</source>
-      <translation>Play Time: %1</translation>
+      <translation>Waktu Bermain: %1</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/game_list/game_list_p.h" line="98" />
       <source>Never Played</source>
-      <translation>Never Played</translation>
+      <translation>Belum Pernah Dimainkan</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/game_list/game_list_p.h" line="106" />
       <source>Version: %1</source>
-      <translation>Version: %1</translation>
+      <translation>Versi: %1</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/game_list/game_list_p.h" line="108" />
       <source>Version: 1.0.0</source>
-      <translation>Version: 1.0.0</translation>
+      <translation>Versi: 1.0.0</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/game_list/game_list_p.h" line="313" />
       <source>Installed SD Titles</source>
-      <translation>Installed SD Titles</translation>
+      <translation>Judul SD Terpasang</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/game_list/game_list_p.h" line="317" />
       <source>Installed NAND Titles</source>
-      <translation>Installed NAND Titles</translation>
+      <translation>Judul NAND Terpasang</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/game_list/game_list_p.h" line="321" />
       <source>System Titles</source>
-      <translation>System Titles</translation>
+      <translation>Judul Sistem</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/game_list/game_list_p.h" line="358" />
@@ -9232,7 +11031,7 @@ p, li { white-space: pre-wrap; }
     <message>
       <location filename="../../src/qt_common/game_list/game_list_p.h" line="376" />
       <source>Favorites</source>
-      <translation>Favorites</translation>
+      <translation>Favorit</translation>
     </message>
   </context>
   <context>
@@ -9240,22 +11039,22 @@ p, li { white-space: pre-wrap; }
     <message>
       <location filename="../../src/yuzu/applets/qt_amiibo_settings.ui" line="14" />
       <source>Amiibo Settings</source>
-      <translation>Amiibo Settings</translation>
+      <translation>Pengaturan Amiibo</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/applets/qt_amiibo_settings.ui" line="169" />
       <source>Amiibo Info</source>
-      <translation>Amiibo Info</translation>
+      <translation>Info Amiibo</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/applets/qt_amiibo_settings.ui" line="177" />
       <source>Series</source>
-      <translation>Series</translation>
+      <translation>Seri</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/applets/qt_amiibo_settings.ui" line="197" />
       <source>Type</source>
-      <translation>Type</translation>
+      <translation>Jenis</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/applets/qt_amiibo_settings.ui" line="217" />
@@ -9265,22 +11064,22 @@ p, li { white-space: pre-wrap; }
     <message>
       <location filename="../../src/yuzu/applets/qt_amiibo_settings.ui" line="242" />
       <source>Amiibo Data</source>
-      <translation>Amiibo Data</translation>
+      <translation>Data Amiibo</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/applets/qt_amiibo_settings.ui" line="250" />
       <source>Custom Name</source>
-      <translation>Custom Name</translation>
+      <translation>Nama Kustom</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/applets/qt_amiibo_settings.ui" line="270" />
       <source>Owner</source>
-      <translation>Owner</translation>
+      <translation>Pemilik</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/applets/qt_amiibo_settings.ui" line="290" />
       <source>Creation Date</source>
-      <translation>Creation Date</translation>
+      <translation>Tanggal Pembuatan</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/applets/qt_amiibo_settings.ui" line="307" />
@@ -9290,7 +11089,7 @@ p, li { white-space: pre-wrap; }
     <message>
       <location filename="../../src/yuzu/applets/qt_amiibo_settings.ui" line="314" />
       <source>Modification Date</source>
-      <translation>Modification Date</translation>
+      <translation>Tanggal Modifikasi</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/applets/qt_amiibo_settings.ui" line="331" />
@@ -9300,17 +11099,17 @@ p, li { white-space: pre-wrap; }
     <message>
       <location filename="../../src/yuzu/applets/qt_amiibo_settings.ui" line="349" />
       <source>Game Data</source>
-      <translation>Game Data</translation>
+      <translation>Data Game</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/applets/qt_amiibo_settings.ui" line="355" />
       <source>Game Id</source>
-      <translation>Game Id</translation>
+      <translation>ID Game</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/applets/qt_amiibo_settings.ui" line="384" />
       <source>Mount Amiibo</source>
-      <translation>Mount Amiibo</translation>
+      <translation>Pasang Amiibo</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/applets/qt_amiibo_settings.ui" line="390" />
@@ -9320,32 +11119,32 @@ p, li { white-space: pre-wrap; }
     <message>
       <location filename="../../src/yuzu/applets/qt_amiibo_settings.ui" line="413" />
       <source>File Path</source>
-      <translation>File Path</translation>
+      <translation>Jalur File</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/applets/qt_amiibo_settings.cpp" line="196" />
       <source>No game data present</source>
-      <translation>No game data present</translation>
+      <translation>Tidak ada data game</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/applets/qt_amiibo_settings.cpp" line="236" />
       <source>The following amiibo data will be formatted:</source>
-      <translation>The following amiibo data will be formatted:</translation>
+      <translation>Data amiibo berikut akan diformat:</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/applets/qt_amiibo_settings.cpp" line="239" />
       <source>The following game data will removed:</source>
-      <translation>The following game data will removed:</translation>
+      <translation>Data game berikut akan dihapus:</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/applets/qt_amiibo_settings.cpp" line="242" />
       <source>Set nickname and owner:</source>
-      <translation>Set nickname and owner:</translation>
+      <translation>Atur nama panggilan dan pemilik:</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/applets/qt_amiibo_settings.cpp" line="245" />
       <source>Do you wish to restore this amiibo?</source>
-      <translation>Do you wish to restore this amiibo?</translation>
+      <translation>Apakah Anda ingin memulihkan amiibo ini?</translation>
     </message>
   </context>
   <context>
@@ -9363,7 +11162,7 @@ p, li { white-space: pre-wrap; }
     <message>
       <location filename="../../src/qt_common/util/content.cpp" line="45" />
       <source>Installing Firmware...</source>
-      <translation>Installing Firmware...</translation>
+      <translation>Memasang Firmware...</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/content.cpp" line="45" />
@@ -9377,17 +11176,17 @@ p, li { white-space: pre-wrap; }
     <message>
       <location filename="../../src/qt_common/util/content.cpp" line="57" />
       <source>Firmware Install Failed</source>
-      <translation>Firmware Install Failed</translation>
+      <translation>Pemasangan Firmware Gagal</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/content.cpp" line="58" />
       <source>Firmware Install Succeeded</source>
-      <translation>Firmware Install Succeeded</translation>
+      <translation>Pemasangan Firmware Berhasil</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/content.cpp" line="166" />
       <source>Firmware integrity verification failed!</source>
-      <translation>Firmware integrity verification failed!</translation>
+      <translation>Verifikasi integritas firmware gagal!</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/content.cpp" line="167" />
@@ -9395,7 +11194,7 @@ p, li { white-space: pre-wrap; }
       <source>Verification failed for the following files:
 
 %1</source>
-      <translation>Verification failed for the following files:
+      <translation>Verifikasi gagal untuk file berikut:
 
 %1</translation>
     </message>
@@ -9403,7 +11202,7 @@ p, li { white-space: pre-wrap; }
       <location filename="../../src/qt_common/util/content.cpp" line="208" />
       <location filename="../../src/qt_common/util/content.cpp" line="264" />
       <source>Verifying integrity...</source>
-      <translation>Verifying integrity...</translation>
+      <translation>Memverifikasi integritas...</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/content.cpp" line="223" />
@@ -9415,7 +11214,7 @@ p, li { white-space: pre-wrap; }
       <location filename="../../src/qt_common/util/content.cpp" line="224" />
       <location filename="../../src/qt_common/util/content.cpp" line="283" />
       <source>The operation completed successfully.</source>
-      <translation>The operation completed successfully.</translation>
+      <translation>Operasi berhasil diselesaikan.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/content.cpp" line="227" />
@@ -9426,7 +11225,7 @@ p, li { white-space: pre-wrap; }
     <message>
       <location filename="../../src/qt_common/util/content.cpp" line="228" />
       <source>File contents may be corrupt or missing.</source>
-      <translation>File contents may be corrupt or missing.</translation>
+      <translation>Isi file mungkin rusak atau hilang.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/content.cpp" line="232" />
@@ -9436,64 +11235,64 @@ p, li { white-space: pre-wrap; }
     <message>
       <location filename="../../src/qt_common/util/content.cpp" line="233" />
       <source>Firmware installation cancelled, firmware may be in a bad state or corrupted. File contents could not be checked for validity.</source>
-      <translation>Firmware installation cancelled, firmware may be in a bad state or corrupted. File contents could not be checked for validity.</translation>
+      <translation>Pemasangan firmware dibatalkan, firmware mungkin dalam kondisi buruk atau rusak. Validitas isi file tidak dapat diperiksa.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/content.cpp" line="240" />
       <source>Select Dumped Keys Location</source>
-      <translation>Select Dumped Keys Location</translation>
+      <translation>Pilih Lokasi Dump Keys</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/content.cpp" line="253" />
       <source>Decryption Keys install succeeded</source>
-      <translation>Decryption Keys install succeeded</translation>
+      <translation>Pemasangan Kunci Dekripsi berhasil</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/content.cpp" line="256" />
       <source>Decryption Keys install failed</source>
-      <translation>Decryption Keys install failed</translation>
+      <translation>Pemasangan Kunci Dekripsi gagal</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/content.cpp" line="328" />
       <source>Orphaned Profiles Detected!</source>
-      <translation>Orphaned Profiles Detected!</translation>
+      <translation>Profil Tanpa Tautan Terdeteksi!</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/content.cpp" line="329" />
       <source>UNEXPECTED BAD THINGS MAY HAPPEN IF YOU DON'T READ THIS!&lt;br&gt;Eden has detected the following save directories with no attached profile:&lt;br&gt;%1&lt;br&gt;&lt;br&gt;The following profiles are valid:&lt;br&gt;%2&lt;br&gt;&lt;br&gt;Click "OK" to open your save folder and fix up your profiles.&lt;br&gt;Hint: copy the contents of the largest or last-modified folder elsewhere, delete all orphaned profiles, and move your copied contents to the good profile.&lt;br&gt;&lt;br&gt;Still confused? See the &lt;a href='https://git.eden-emu.dev/eden-emu/eden/src/branch/master/docs/user/Orphaned.md'&gt;help page&lt;/a&gt;.&lt;br&gt;</source>
-      <translation>UNEXPECTED BAD THINGS MAY HAPPEN IF YOU DON'T READ THIS!&lt;br&gt;Eden has detected the following save directories with no attached profile:&lt;br&gt;%1&lt;br&gt;&lt;br&gt;The following profiles are valid:&lt;br&gt;%2&lt;br&gt;&lt;br&gt;Click "OK" to open your save folder and fix up your profiles.&lt;br&gt;Hint: copy the contents of the largest or last-modified folder elsewhere, delete all orphaned profiles, and move your copied contents to the good profile.&lt;br&gt;&lt;br&gt;Still confused? See the &lt;a href='https://git.eden-emu.dev/eden-emu/eden/src/branch/master/docs/user/Orphaned.md'&gt;help page&lt;/a&gt;.&lt;br&gt;</translation>
+      <translation>UNEXPECTED BAD THINGS MAY HAPPEN IF YOU DON'T READ THIS!&lt;br&gt;STORM SWITCH has detected the following save directories with no attached profile:&lt;br&gt;%1&lt;br&gt;&lt;br&gt;The following profiles are valid:&lt;br&gt;%2&lt;br&gt;&lt;br&gt;Click "OK" to open your save folder and fix up your profiles.&lt;br&gt;Hint: copy the contents of the largest or last-modified folder elsewhere, delete all orphaned profiles, and move your copied contents to the good profile.&lt;br&gt;&lt;br&gt;Still confused? See the &lt;a href='https://git.eden-emu.dev/eden-emu/eden/src/branch/master/docs/user/Orphaned.md'&gt;help page&lt;/a&gt;.&lt;br&gt;</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/content.cpp" line="348" />
       <source>Really clear data?</source>
-      <translation>Really clear data?</translation>
+      <translation>Yakin ingin menghapus data?</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/content.cpp" line="348" />
       <source>Important data may be lost!</source>
-      <translation>Important data may be lost!</translation>
+      <translation>Data penting mungkin hilang!</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/content.cpp" line="353" />
       <source>Are you REALLY sure?</source>
-      <translation>Are you REALLY sure?</translation>
+      <translation>Apakah Anda BENAR-BENAR yakin?</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/content.cpp" line="354" />
       <source>Once deleted, your data will NOT come back!
 Only do this if you're 100% sure you want to delete this data.</source>
-      <translation>Once deleted, your data will NOT come back!
-Only do this if you're 100% sure you want to delete this data.</translation>
+      <translation>Setelah dihapus, data Anda TIDAK akan kembali!
+Lakukan ini hanya jika Anda 100% yakin ingin menghapus data ini.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/content.cpp" line="361" />
       <source>Clearing...</source>
-      <translation>Clearing...</translation>
+      <translation>Membersihkan...</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/content.cpp" line="375" />
       <source>Select Export Location</source>
-      <translation>Select Export Location</translation>
+      <translation>Pilih Lokasi Ekspor</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/content.cpp" line="375" />
@@ -9505,136 +11304,151 @@ Only do this if you're 100% sure you want to delete this data.</translation>
       <location filename="../../src/qt_common/util/content.cpp" line="429" />
       <location filename="../../src/qt_common/util/content.cpp" line="525" />
       <source>Zipped Archives (*.zip)</source>
-      <translation>Zipped Archives (*.zip)</translation>
+      <translation>Arsip ZIP (*.zip)</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/content.cpp" line="381" />
       <source>Exporting data. This may take a while...</source>
-      <translation>Exporting data. This may take a while...</translation>
+      <translation>Mengekspor data. Ini mungkin memakan waktu lama...</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/content.cpp" line="383" />
       <source>Exporting</source>
-      <translation>Exporting</translation>
+      <translation>Mengekspor</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/content.cpp" line="404" />
       <source>Exported Successfully</source>
-      <translation>Exported Successfully</translation>
+      <translation>Berhasil Diekspor</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/content.cpp" line="404" />
       <source>Data was exported successfully.</source>
-      <translation>Data was exported successfully.</translation>
+      <translation>Data berhasil diekspor.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/content.cpp" line="406" />
       <source>Export Cancelled</source>
-      <translation>Export Cancelled</translation>
+      <translation>Ekspor Dibatalkan</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/content.cpp" line="406" />
       <source>Export was cancelled by the user.</source>
-      <translation>Export was cancelled by the user.</translation>
+      <translation>Ekspor dibatalkan oleh pengguna.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/content.cpp" line="409" />
       <source>Export Failed</source>
-      <translation>Export Failed</translation>
+      <translation>Ekspor Gagal</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/content.cpp" line="410" />
       <source>Ensure you have write permissions on the targeted directory and try again.</source>
-      <translation>Ensure you have write permissions on the targeted directory and try again.</translation>
+      <translation>Pastikan Anda memiliki izin tulis pada direktori yang dituju lalu coba lagi.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/content.cpp" line="429" />
       <source>Select Import Location</source>
-      <translation>Select Import Location</translation>
+      <translation>Pilih Lokasi Impor</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/content.cpp" line="435" />
       <source>Import Warning</source>
-      <translation>Import Warning</translation>
+      <translation>Peringatan Impor</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/content.cpp" line="436" />
       <source>All previous data in this directory will be deleted. Are you sure you wish to proceed?</source>
-      <translation>All previous data in this directory will be deleted. Are you sure you wish to proceed?</translation>
+      <translation>Semua data sebelumnya di direktori ini akan dihapus. Apakah Anda yakin ingin melanjutkan?</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/content.cpp" line="444" />
       <source>Importing data. This may take a while...</source>
-      <translation>Importing data. This may take a while...</translation>
+      <translation>Mengimpor data. Ini mungkin memakan waktu lama...</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/content.cpp" line="446" />
       <source>Importing</source>
-      <translation>Importing</translation>
+      <translation>Mengimpor</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/content.cpp" line="479" />
       <source>Imported Successfully</source>
-      <translation>Imported Successfully</translation>
+      <translation>Berhasil Diimpor</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/content.cpp" line="479" />
       <source>Data was imported successfully.</source>
-      <translation>Data was imported successfully.</translation>
+      <translation>Data berhasil diimpor.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/content.cpp" line="481" />
       <source>Import Cancelled</source>
-      <translation>Import Cancelled</translation>
+      <translation>Impor Dibatalkan</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/content.cpp" line="481" />
       <source>Import was cancelled by the user.</source>
-      <translation>Import was cancelled by the user.</translation>
+      <translation>Impor dibatalkan oleh pengguna.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/content.cpp" line="483" />
       <source>Import Failed</source>
-      <translation>Import Failed</translation>
+      <translation>Impor Gagal</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/content.cpp" line="484" />
       <source>Ensure you have read permissions on the targeted directory and try again.</source>
-      <translation>Ensure you have read permissions on the targeted directory and try again.</translation>
+      <translation>Pastikan Anda memiliki izin baca pada direktori yang dituju lalu coba lagi.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/content.cpp" line="501" />
       <source>Keys not installed</source>
-      <translation>Keys not installed</translation>
+      <translation>Kunci tidak terpasang</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/content.cpp" line="502" />
       <source>Install decryption keys and restart Eden before attempting to install firmware.</source>
-      <translation>Install decryption keys and restart Eden before attempting to install firmware.</translation>
+      <translation>Install decryption keys and restart STORM SWITCH before attempting to install firmware.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/content.cpp" line="514" />
       <source>Select Dumped Firmware Source Location</source>
-      <translation>Select Dumped Firmware Source Location</translation>
+      <translation>Pilih Lokasi Sumber Dump Firmware</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/content.cpp" line="525" />
       <source>Select Dumped Firmware ZIP</source>
-      <translation>Select Dumped Firmware ZIP</translation>
+      <translation>Pilih ZIP Dump Firmware</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/content.cpp" line="542" />
       <source>Firmware cleanup failed</source>
-      <translation>Firmware cleanup failed</translation>
+      <translation>Pembersihan firmware gagal</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/content.cpp" line="543" />
       <source>Failed to clean up extracted firmware cache.
 Check write permissions in the system temp directory and try again.
 OS reported error: %1</source>
-      <translation>Failed to clean up extracted firmware cache.
-Check write permissions in the system temp directory and try again.
-OS reported error: %1</translation>
+      <translation>Gagal membersihkan cache firmware yang diekstrak.
+Periksa izin tulis di direktori sementara sistem dan coba lagi.
+OS melaporkan kesalahan: %1</translation>
+    </message>
+    <message>
+      <location filename="../../src/qt_common/util/content.cpp" line="31" />
+      <source>The game you are trying to launch requires firmware to boot or to get past the opening menu. Please &lt;a href='https://github.com/ReiKatari/STORM_SWITCH/blob/HEAD/docs/QUICKSTART.md#dumping-system-firmware'&gt;dump and install firmware&lt;/a&gt;, or press "OK" to launch anyways.</source>
+      <translation>Game yang Anda coba luncurkan memerlukan firmware untuk booting atau melewati menu pembuka. Harap &lt;a href='https://github.com/ReiKatari/STORM_SWITCH/blob/HEAD/docs/QUICKSTART.md#dumping-system-firmware'&gt;ekstrak dan pasang firmware&lt;/a&gt;, atau tekan "OK" untuk tetap meluncurkan.</translation>
+    </message>
+    <message>
+      <location filename="../../src/qt_common/util/content.cpp" line="329" />
+      <source>UNEXPECTED BAD THINGS MAY HAPPEN IF YOU DON'T READ THIS!&lt;br&gt;STORM SWITCH has detected the following save directories with no attached profile:&lt;br&gt;%1&lt;br&gt;&lt;br&gt;The following profiles are valid:&lt;br&gt;%2&lt;br&gt;&lt;br&gt;Click "OK" to open your save folder and fix up your profiles.&lt;br&gt;Hint: copy the contents of the largest or last-modified folder elsewhere, delete all orphaned profiles, and move your copied contents to the good profile.&lt;br&gt;&lt;br&gt;Still confused? See the &lt;a href='https://git.eden-emu.dev/eden-emu/eden/src/branch/master/docs/user/Orphaned.md'&gt;help page&lt;/a&gt;.&lt;br&gt;</source>
+      <translation>HAL BURUK YANG TIDAK TERDUGA DAPAT TERJADI JIKA ANDA TIDAK MEMBACA INI!&lt;br&gt;STORM SWITCH mendeteksi direktori penyimpanan berikut tanpa profil yang terpasang:&lt;br&gt;%1&lt;br&gt;&lt;br&gt;Profil berikut ini valid:&lt;br&gt;%2&lt;br&gt;&lt;br&gt;Klik "OK" untuk membuka folder penyimpanan Anda dan memperbaiki profil Anda.&lt;br&gt;Petunjuk: salin isi folder terbesar atau yang terakhir diubah ke tempat lain, hapus semua profil tanpa tautan, lalu pindahkan isi yang Anda salin ke profil yang baik.&lt;br&gt;&lt;br&gt;Masih bingung? Lihat &lt;a href='https://git.eden-emu.dev/eden-emu/eden/src/branch/master/docs/user/Orphaned.md'&gt;halaman bantuan&lt;/a&gt;.&lt;br&gt;</translation>
+    </message>
+    <message>
+      <location filename="../../src/qt_common/util/content.cpp" line="502" />
+      <source>Install decryption keys and restart STORM SWITCH before attempting to install firmware.</source>
+      <translation>Pasang kunci dekripsi dan mulai ulang STORM SWITCH sebelum mencoba memasang firmware.</translation>
     </message>
   </context>
   <context>
@@ -9642,17 +11456,17 @@ OS reported error: %1</translation>
     <message>
       <location filename="../../src/qt_common/util/fs.cpp" line="23" />
       <source>Linked Save Data</source>
-      <translation>Linked Save Data</translation>
+      <translation>Data Simpanan Tertaut</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/fs.cpp" line="23" />
       <source>Save data has been linked.</source>
-      <translation>Save data has been linked.</translation>
+      <translation>Data penyimpanan telah ditautkan.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/fs.cpp" line="26" />
       <source>Failed to link save data</source>
-      <translation>Failed to link save data</translation>
+      <translation>Gagal menautkan data simpanan</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/fs.cpp" line="27" />
@@ -9660,81 +11474,81 @@ OS reported error: %1</translation>
 	%1
 To:
 	%2</source>
-      <translation>Could not link directory:
+      <translation>Tidak dapat menautkan direktori:
 	%1
-To:
+Ke:
 	%2</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/fs.cpp" line="40" />
       <source>Already Linked</source>
-      <translation>Already Linked</translation>
+      <translation>Sudah Tertaut</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/fs.cpp" line="41" />
       <source>This title is already linked to Ryujinx. Would you like to unlink it?</source>
-      <translation>This title is already linked to Ryujinx. Would you like to unlink it?</translation>
+      <translation>Judul ini sudah ditautkan ke Ryujinx. Apakah Anda ingin memutuskan tautannya?</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/fs.cpp" line="68" />
       <source>Failed to unlink old directory</source>
-      <translation>Failed to unlink old directory</translation>
+      <translation>Gagal memutus tautan direktori lama</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/fs.cpp" line="69" />
       <location filename="../../src/qt_common/util/fs.cpp" line="79" />
       <source>OS returned error: %1</source>
-      <translation>OS returned error: %1</translation>
+      <translation>OS mengembalikan kesalahan: %1</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/fs.cpp" line="78" />
       <source>Failed to copy save data</source>
-      <translation>Failed to copy save data</translation>
+      <translation>Gagal menyalin data simpanan</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/fs.cpp" line="83" />
       <source>Unlink Successful</source>
-      <translation>Unlink Successful</translation>
+      <translation>Pemutusan Tautan Berhasil</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/fs.cpp" line="84" />
       <source>Successfully unlinked Ryujinx save data. Save data has been kept intact.</source>
-      <translation>Successfully unlinked Ryujinx save data. Save data has been kept intact.</translation>
+      <translation>Berhasil memutuskan tautan data penyimpanan Ryujinx. Data penyimpanan tetap utuh.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/fs.cpp" line="97" />
       <source>Could not find Ryujinx installation</source>
-      <translation>Could not find Ryujinx installation</translation>
+      <translation>Tidak dapat menemukan instalasi Ryujinx</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/fs.cpp" line="98" />
       <source>Could not find a valid Ryujinx installation. This may typically occur if you are using Ryujinx in portable mode.
 
 Would you like to manually select a portable folder to use?</source>
-      <translation>Could not find a valid Ryujinx installation. This may typically occur if you are using Ryujinx in portable mode.
+      <translation>Tidak dapat menemukan instalasi Ryujinx yang valid. Ini biasanya terjadi jika Anda menggunakan Ryujinx dalam mode portabel.
 
-Would you like to manually select a portable folder to use?</translation>
+Apakah Anda ingin memilih folder portabel secara manual untuk digunakan?</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/fs.cpp" line="105" />
       <source>Ryujinx Portable Location</source>
-      <translation>Ryujinx Portable Location</translation>
+      <translation>Lokasi Portabel Ryujinx</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/fs.cpp" line="122" />
       <source>Not a valid Ryujinx directory</source>
-      <translation>Not a valid Ryujinx directory</translation>
+      <translation>Bukan direktori Ryujinx yang valid</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/fs.cpp" line="123" />
       <source>The specified directory does not contain valid Ryujinx data.</source>
-      <translation>The specified directory does not contain valid Ryujinx data.</translation>
+      <translation>Direktori yang ditentukan tidak berisi data Ryujinx yang valid.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/fs.cpp" line="141" />
       <location filename="../../src/qt_common/util/fs.cpp" line="145" />
       <source>Could not find Ryujinx save data</source>
-      <translation>Could not find Ryujinx save data</translation>
+      <translation>Tidak dapat menemukan data simpanan Ryujinx</translation>
     </message>
   </context>
   <context>
@@ -9742,17 +11556,17 @@ Would you like to manually select a portable folder to use?</translation>
     <message>
       <location filename="../../src/qt_common/util/game.cpp" line="192" />
       <source>Error Removing Contents</source>
-      <translation>Error Removing Contents</translation>
+      <translation>Kesalahan Menghapus Konten</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/game.cpp" line="194" />
       <source>Error Removing Update</source>
-      <translation>Error Removing Update</translation>
+      <translation>Kesalahan Menghapus Pembaruan</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/game.cpp" line="196" />
       <source>Error Removing DLC</source>
-      <translation>Error Removing DLC</translation>
+      <translation>Kesalahan Menghapus DLC</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/game.cpp" line="207" />
@@ -9762,106 +11576,106 @@ Would you like to manually select a portable folder to use?</translation>
       <location filename="../../src/qt_common/util/game.cpp" line="297" />
       <location filename="../../src/qt_common/util/game.cpp" line="322" />
       <source>Successfully Removed</source>
-      <translation>Successfully Removed</translation>
+      <translation>Berhasil Dihapus</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/game.cpp" line="208" />
       <source>Successfully removed the installed base game.</source>
-      <translation>Successfully removed the installed base game.</translation>
+      <translation>Berhasil menghapus game dasar terpasang.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/game.cpp" line="213" />
       <source>The base game is not installed in the NAND and cannot be removed.</source>
-      <translation>The base game is not installed in the NAND and cannot be removed.</translation>
+      <translation>Game dasar tidak terpasang di NAND dan tidak dapat dihapus.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/game.cpp" line="221" />
       <source>Successfully removed the installed update.</source>
-      <translation>Successfully removed the installed update.</translation>
+      <translation>Berhasil menghapus pembaruan terpasang.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/game.cpp" line="224" />
       <source>There is no update installed for this title.</source>
-      <translation>There is no update installed for this title.</translation>
+      <translation>Tidak ada pembaruan yang terpasang untuk judul ini.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/game.cpp" line="232" />
       <source>There are no DLCs installed for this title.</source>
-      <translation>There are no DLCs installed for this title.</translation>
+      <translation>Tidak ada DLC yang terpasang untuk judul ini.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/game.cpp" line="237" />
       <source>Successfully removed %1 installed DLC.</source>
-      <translation>Successfully removed %1 installed DLC.</translation>
+      <translation>Berhasil menghapus %1 DLC terpasang.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/game.cpp" line="258" />
       <location filename="../../src/qt_common/util/game.cpp" line="266" />
       <source>Error Removing Transferable Shader Cache</source>
-      <translation>Error Removing Transferable Shader Cache</translation>
+      <translation>Kesalahan Menghapus Cache Shader yang Dapat Dipindahkan</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/game.cpp" line="259" />
       <location filename="../../src/qt_common/util/game.cpp" line="293" />
       <source>A shader cache for this title does not exist.</source>
-      <translation>A shader cache for this title does not exist.</translation>
+      <translation>Cache shader untuk judul ini tidak ada.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/game.cpp" line="264" />
       <source>Successfully removed the transferable shader cache.</source>
-      <translation>Successfully removed the transferable shader cache.</translation>
+      <translation>Berhasil menghapus cache shader yang dapat ditransfer.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/game.cpp" line="267" />
       <source>Failed to remove the transferable shader cache.</source>
-      <translation>Failed to remove the transferable shader cache.</translation>
+      <translation>Gagal menghapus cache shader yang dapat dipindahkan.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/game.cpp" line="282" />
       <source>Error Removing Vulkan Driver Pipeline Cache</source>
-      <translation>Error Removing Vulkan Driver Pipeline Cache</translation>
+      <translation>Kesalahan Menghapus Cache Pipeline Driver Vulkan</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/game.cpp" line="283" />
       <source>Failed to remove the driver pipeline cache.</source>
-      <translation>Failed to remove the driver pipeline cache.</translation>
+      <translation>Gagal menghapus cache pipeline driver.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/game.cpp" line="292" />
       <location filename="../../src/qt_common/util/game.cpp" line="302" />
       <source>Error Removing Transferable Shader Caches</source>
-      <translation>Error Removing Transferable Shader Caches</translation>
+      <translation>Kesalahan Menghapus Semua Cache Shader yang Dapat Dipindahkan</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/game.cpp" line="298" />
       <source>Successfully removed the transferable shader caches.</source>
-      <translation>Successfully removed the transferable shader caches.</translation>
+      <translation>Berhasil menghapus semua cache shader yang dapat ditransfer.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/game.cpp" line="303" />
       <source>Failed to remove the transferable shader cache directory.</source>
-      <translation>Failed to remove the transferable shader cache directory.</translation>
+      <translation>Gagal menghapus direktori cache shader yang dapat dipindahkan.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/game.cpp" line="316" />
       <location filename="../../src/qt_common/util/game.cpp" line="325" />
       <source>Error Removing Custom Configuration</source>
-      <translation>Error Removing Custom Configuration</translation>
+      <translation>Kesalahan Menghapus Konfigurasi Kustom</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/game.cpp" line="317" />
       <source>A custom configuration for this title does not exist.</source>
-      <translation>A custom configuration for this title does not exist.</translation>
+      <translation>Konfigurasi kustom untuk judul ini tidak ada.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/game.cpp" line="323" />
       <source>Successfully removed the custom game configuration.</source>
-      <translation>Successfully removed the custom game configuration.</translation>
+      <translation>Berhasil menghapus konfigurasi game kustom.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/game.cpp" line="326" />
       <source>Failed to remove the custom game configuration.</source>
-      <translation>Failed to remove the custom game configuration.</translation>
+      <translation>Gagal menghapus konfigurasi game kustom.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/game.cpp" line="347" />
@@ -9871,17 +11685,17 @@ Would you like to manually select a portable folder to use?</translation>
     <message>
       <location filename="../../src/qt_common/util/game.cpp" line="353" />
       <source>The metadata cache is already empty.</source>
-      <translation>The metadata cache is already empty.</translation>
+      <translation>Cache metadata sudah kosong.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/game.cpp" line="358" />
       <source>The operation completed successfully.</source>
-      <translation>The operation completed successfully.</translation>
+      <translation>Operasi berhasil diselesaikan.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/game.cpp" line="364" />
       <source>The metadata cache couldn't be deleted. It might be in use or non-existent.</source>
-      <translation>The metadata cache couldn't be deleted. It might be in use or non-existent.</translation>
+      <translation>Cache metadata tidak dapat dihapus. Mungkin sedang digunakan atau tidak ada.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/game.cpp" line="381" />
@@ -9891,67 +11705,71 @@ Would you like to manually select a portable folder to use?</translation>
     <message>
       <location filename="../../src/qt_common/util/game.cpp" line="381" />
       <source>Do you want to launch the game in fullscreen?</source>
-      <translation>Do you want to launch the game in fullscreen?</translation>
+      <translation>Apakah Anda ingin meluncurkan game dalam layar penuh?</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/game.cpp" line="385" />
       <source>Shortcut Created</source>
-      <translation>Shortcut Created</translation>
+      <translation>Pintasan Dibuat</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/game.cpp" line="385" />
       <source>Successfully created a shortcut to %1</source>
-      <translation>Successfully created a shortcut to %1</translation>
+      <translation>Berhasil membuat pintasan ke %1</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/game.cpp" line="390" />
       <source>Shortcut may be Volatile!</source>
-      <translation>Shortcut may be Volatile!</translation>
+      <translation>Pintasan mungkin Bersifat Sementara!</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/game.cpp" line="391" />
       <source>This will create a shortcut to the current AppImage. This may not work well if you update. Continue?</source>
-      <translation>This will create a shortcut to the current AppImage. This may not work well if you update. Continue?</translation>
+      <translation>Ini akan membuat pintasan ke AppImage saat ini. Ini mungkin tidak berfungsi dengan baik jika Anda memperbarui aplikasi. Lanjutkan?</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/game.cpp" line="397" />
       <source>Failed to Create Shortcut</source>
-      <translation>Failed to Create Shortcut</translation>
+      <translation>Gagal Membuat Pintasan</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/game.cpp" line="398" />
       <source>Failed to create a shortcut to %1</source>
-      <translation>Failed to create a shortcut to %1</translation>
+      <translation>Gagal membuat pintasan ke %1</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/game.cpp" line="464" />
       <source>Create Icon</source>
-      <translation>Create Icon</translation>
+      <translation>Buat Ikon</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/game.cpp" line="465" />
       <source>Cannot create icon file. Path "%1" does not exist and cannot be created.</source>
-      <translation>Cannot create icon file. Path "%1" does not exist and cannot be created.</translation>
+      <translation>Tidak dapat membuat file ikon. Jalur "%1" tidak ada dan tidak dapat dibuat.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/game.cpp" line="518" />
       <source>No firmware available</source>
-      <translation>No firmware available</translation>
+      <translation>Tidak ada firmware yang tersedia</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/game.cpp" line="519" />
       <source>Please install firmware to use the home menu.</source>
-      <translation>Please install firmware to use the home menu.</translation>
+      <translation>Harap pasang firmware untuk menggunakan menu beranda.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/game.cpp" line="525" />
       <source>Home Menu Applet</source>
-      <translation>Home Menu Applet</translation>
+      <translation>Applet Menu Beranda</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/game.cpp" line="526" />
       <source>Home Menu is not available. Please reinstall firmware.</source>
-      <translation>Home Menu is not available. Please reinstall firmware.</translation>
+      <translation>Menu Beranda tidak tersedia. Silakan pasang ulang firmware.</translation>
+    </message>
+    <message>
+      <source>Home Menu</source>
+      <translation>Menu Beranda</translation>
     </message>
   </context>
   <context>
@@ -9964,7 +11782,7 @@ Would you like to manually select a portable folder to use?</translation>
     <message>
       <location filename="../../src/qt_common/util/mod.cpp" line="47" />
       <source>What should this mod be called?</source>
-      <translation>What should this mod be called?</translation>
+      <translation>Apa nama mod ini seharusnya?</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/mod.cpp" line="57" />
@@ -9991,25 +11809,25 @@ Would you like to manually select a portable folder to use?</translation>
       <source>Could not detect mod type automatically. Please manually specify the type of mod you downloaded.
 
 Most mods are RomFS mods, but patches (.pchtxt) are typically ExeFS mods.</source>
-      <translation>Could not detect mod type automatically. Please manually specify the type of mod you downloaded.
+      <translation>Tidak dapat mendeteksi jenis mod secara otomatis. Harap tentukan jenis mod yang Anda unduh secara manual.
 
-Most mods are RomFS mods, but patches (.pchtxt) are typically ExeFS mods.</translation>
+Sebagian besar mod adalah mod RomFS, tetapi patch (.pchtxt) biasanya merupakan mod ExeFS.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/mod.cpp" line="126" />
       <location filename="../../src/qt_common/util/mod.cpp" line="139" />
       <source>Mod Extract Failed</source>
-      <translation>Mod Extract Failed</translation>
+      <translation>Ekstraksi Mod Gagal</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/mod.cpp" line="127" />
       <source>Failed to create temporary directory %1</source>
-      <translation>Failed to create temporary directory %1</translation>
+      <translation>Gagal membuat direktori sementara %1</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/mod.cpp" line="140" />
       <source>Zip file %1 is empty</source>
-      <translation>Zip file %1 is empty</translation>
+      <translation>File zip %1 kosong</translation>
     </message>
   </context>
   <context>
@@ -10017,12 +11835,12 @@ Most mods are RomFS mods, but patches (.pchtxt) are typically ExeFS mods.</trans
     <message>
       <location filename="../../src/qt_common/util/path.cpp" line="19" />
       <source>Error Opening Shader Cache</source>
-      <translation>Error Opening Shader Cache</translation>
+      <translation>Kesalahan Membuka Cache Shader</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/path.cpp" line="20" />
       <source>Failed to create or open shader cache for this title, ensure your app data directory has write permissions.</source>
-      <translation>Failed to create or open shader cache for this title, ensure your app data directory has write permissions.</translation>
+      <translation>Gagal membuat atau membuka cache shader untuk judul ini, pastikan direktori data aplikasi Anda memiliki izin tulis.</translation>
     </message>
   </context>
   <context>
@@ -10035,7 +11853,7 @@ Most mods are RomFS mods, but patches (.pchtxt) are typically ExeFS mods.</trans
     <message>
       <location filename="../../src/qt_common/qt_string_lookup.h" line="72" />
       <source>Contains Vulkan and OpenGL pipeline caches. Generally safe to remove.</source>
-      <translation>Contains Vulkan and OpenGL pipeline caches. Generally safe to remove.</translation>
+      <translation>Berisi cache pipeline Vulkan dan OpenGL. Umumnya aman untuk dihapus.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/qt_string_lookup.h" line="73" />
@@ -10045,22 +11863,22 @@ Most mods are RomFS mods, but patches (.pchtxt) are typically ExeFS mods.</trans
     <message>
       <location filename="../../src/qt_common/qt_string_lookup.h" line="74" />
       <source>Contains firmware and applet data.</source>
-      <translation>Contains firmware and applet data.</translation>
+      <translation>Berisi data firmware dan applet.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/qt_string_lookup.h" line="75" />
       <source>Contains game mods, patches, and cheats.</source>
-      <translation>Contains game mods, patches, and cheats.</translation>
+      <translation>Berisi mod, patch, dan cheat game.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/qt_string_lookup.h" line="79" />
       <source>Decryption Keys were successfully installed</source>
-      <translation>Decryption Keys were successfully installed</translation>
+      <translation>Kunci Dekripsi berhasil dipasang</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/qt_string_lookup.h" line="80" />
       <source>Unable to read key directory, aborting</source>
-      <translation>Unable to read key directory, aborting</translation>
+      <translation>Tidak dapat membaca direktori kunci, membatalkan</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/qt_string_lookup.h" line="81" />
@@ -10075,114 +11893,114 @@ Most mods are RomFS mods, but patches (.pchtxt) are typically ExeFS mods.</trans
     <message>
       <location filename="../../src/qt_common/qt_string_lookup.h" line="85" />
       <source>Decryption Keys failed to initialize. Check that your dumping tools are up to date and re-dump keys.</source>
-      <translation>Decryption Keys failed to initialize. Check that your dumping tools are up to date and re-dump keys.</translation>
+      <translation>Kunci Dekripsi gagal diinisialisasi. Pastikan alat dumping Anda mutakhir dan dump ulang kunci.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/qt_string_lookup.h" line="91" />
       <source>Successfully installed firmware version %1</source>
-      <translation>Successfully installed firmware version %1</translation>
+      <translation>Berhasil memasang firmware versi %1</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/qt_string_lookup.h" line="92" />
       <source>Unable to locate potential firmware NCA files</source>
-      <translation>Unable to locate potential firmware NCA files</translation>
+      <translation>Tidak dapat menemukan file NCA firmware yang potensial</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/qt_string_lookup.h" line="93" />
       <source>Failed to delete one or more firmware files.</source>
-      <translation>Failed to delete one or more firmware files.</translation>
+      <translation>Gagal menghapus satu atau lebih file firmware.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/qt_string_lookup.h" line="94" />
       <source>One or more firmware files failed to copy into NAND.</source>
-      <translation>One or more firmware files failed to copy into NAND.</translation>
+      <translation>Satu atau lebih file firmware gagal disalin ke NAND.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/qt_string_lookup.h" line="96" />
       <source>Firmware installation cancelled, firmware may be in a bad state or corrupted. Restart Eden or re-install firmware.</source>
-      <translation>Firmware installation cancelled, firmware may be in a bad state or corrupted. Restart Eden or re-install firmware.</translation>
+      <translation>Pemasangan firmware dibatalkan, firmware mungkin dalam kondisi buruk atau rusak. Mulai ulang STORM SWITCH atau pasang ulang firmware.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/qt_string_lookup.h" line="101" />
       <source>Firmware missing. Firmware is required to run certain games and use the Home Menu.</source>
-      <translation>Firmware missing. Firmware is required to run certain games and use the Home Menu.</translation>
+      <translation>Firmware tidak ada. Firmware diperlukan untuk menjalankan game tertentu dan menggunakan Menu Beranda.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/qt_string_lookup.h" line="104" />
       <source>Firmware reported as present, but was unable to be read. Check for decryption keys and redump firmware if necessary.</source>
-      <translation>Firmware reported as present, but was unable to be read. Check for decryption keys and redump firmware if necessary.</translation>
+      <translation>Firmware dilaporkan ada, tetapi tidak dapat dibaca. Periksa kunci dekripsi dan dump ulang firmware jika perlu.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/qt_string_lookup.h" line="110" />
       <source>Eden has detected user data for the following emulators:</source>
-      <translation>Eden has detected user data for the following emulators:</translation>
+      <translation>STORM SWITCH mendeteksi data pengguna untuk emulator berikut:</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/qt_string_lookup.h" line="112" />
       <source>Would you like to migrate your data for use in Eden?
 Select the corresponding button to migrate data from that emulator.
 This may take a while.</source>
-      <translation>Would you like to migrate your data for use in Eden?
-Select the corresponding button to migrate data from that emulator.
-This may take a while.</translation>
+      <translation>Apakah Anda ingin memigrasikan data Anda untuk digunakan di STORM SWITCH?
+Pilih tombol yang sesuai untuk memigrasikan data dari emulator tersebut.
+Ini mungkin memerlukan beberapa saat.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/qt_string_lookup.h" line="115" />
       <source>Clearing shader cache is recommended for all users.
 Do not uncheck unless you know what you're doing.</source>
-      <translation>Clearing shader cache is recommended for all users.
-Do not uncheck unless you know what you're doing.</translation>
+      <translation>Membersihkan cache shader direkomendasikan untuk semua pengguna.
+Jangan hapus centang kecuali Anda tahu apa yang Anda lakukan.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/qt_string_lookup.h" line="119" />
       <source>Keeps the old data directory. This is recommended if you aren't
 space-constrained and want to keep separate data for the old emulator.</source>
-      <translation>Keeps the old data directory. This is recommended if you aren't
-space-constrained and want to keep separate data for the old emulator.</translation>
+      <translation>Menyimpan direktori data lama. Ini direkomendasikan jika Anda tidak
+kekurangan ruang dan ingin menyimpan data terpisah untuk emulator lama.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/qt_string_lookup.h" line="121" />
       <source>Deletes the old data directory.
 This is recommended on devices with space constraints.</source>
-      <translation>Deletes the old data directory.
-This is recommended on devices with space constraints.</translation>
+      <translation>Menghapus direktori data lama.
+Ini direkomendasikan pada perangkat dengan keterbatasan ruang.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/qt_string_lookup.h" line="124" />
       <source>Creates a filesystem link between the old directory and Eden directory.
 This is recommended if you want to share data between emulators.</source>
-      <translation>Creates a filesystem link between the old directory and Eden directory.
-This is recommended if you want to share data between emulators.</translation>
+      <translation>Membuat tautan sistem file antara direktori lama dan direktori STORM SWITCH.
+Ini direkomendasikan jika Anda ingin berbagi data antar emulator.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/qt_string_lookup.h" line="129" />
       <source>Ryujinx title database does not exist.</source>
-      <translation>Ryujinx title database does not exist.</translation>
+      <translation>Basis data judul Ryujinx tidak ada.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/qt_string_lookup.h" line="130" />
       <source>Invalid header on Ryujinx title database.</source>
-      <translation>Invalid header on Ryujinx title database.</translation>
+      <translation>Header tidak valid pada basis data judul Ryujinx.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/qt_string_lookup.h" line="131" />
       <source>Invalid magic header on Ryujinx title database.</source>
-      <translation>Invalid magic header on Ryujinx title database.</translation>
+      <translation>Magic header tidak valid pada basis data judul Ryujinx.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/qt_string_lookup.h" line="132" />
       <source>Invalid byte alignment on Ryujinx title database.</source>
-      <translation>Invalid byte alignment on Ryujinx title database.</translation>
+      <translation>Perataan byte tidak valid pada basis data judul Ryujinx.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/qt_string_lookup.h" line="133" />
       <source>No items found in Ryujinx title database.</source>
-      <translation>No items found in Ryujinx title database.</translation>
+      <translation>Tidak ada item yang ditemukan di basis data judul Ryujinx.</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/qt_string_lookup.h" line="134" />
       <source>Title %1 not found in Ryujinx title database.</source>
-      <translation>Title %1 not found in Ryujinx title database.</translation>
+      <translation>Judul %1 tidak ditemukan di basis data judul Ryujinx.</translation>
     </message>
   </context>
   <context>
@@ -10190,12 +12008,12 @@ This is recommended if you want to share data between emulators.</translation>
     <message>
       <location filename="../../src/yuzu/applets/qt_controller.ui" line="14" />
       <source>Controller Applet</source>
-      <translation>Controller Applet</translation>
+      <translation>Applet Pengontrol</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/applets/qt_controller.ui" line="129" />
       <source>Supported Controller Types:</source>
-      <translation>Supported Controller Types:</translation>
+      <translation>Tipe Pengontrol yang Didukung:</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/applets/qt_controller.ui" line="282" />
@@ -10447,21 +12265,21 @@ This is recommended if you want to share data between emulators.</translation>
       <location filename="../../src/yuzu/applets/qt_error.cpp" line="43" />
       <location filename="../../src/yuzu/applets/qt_error.cpp" line="58" />
       <source>Error Code: %1-%2 (0x%3)</source>
-      <translation>Error Code: %1-%2 (0x%3)</translation>
+      <translation>Kode Kesalahan: %1-%2 (0x%3)</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/applets/qt_error.cpp" line="34" />
       <source>An error has occurred.
 Please try again or contact the developer of the software.</source>
-      <translation>An error has occurred.
-Please try again or contact the developer of the software.</translation>
+      <translation>Terjadi kesalahan.
+Silakan coba lagi atau hubungi pengembang perangkat lunak.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/applets/qt_error.cpp" line="47" />
       <source>An error occurred on %1 at %2.
 Please try again or contact the developer of the software.</source>
-      <translation>An error occurred on %1 at %2.
-Please try again or contact the developer of the software.</translation>
+      <translation>Terjadi kesalahan pada %1 di %2.
+Silakan coba lagi atau hubungi pengembang perangkat lunak.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/applets/qt_error.cpp" line="62" />
@@ -10470,7 +12288,7 @@ Please try again or contact the developer of the software.</translation>
 %1
 
 %2</source>
-      <translation>An error has occurred.
+      <translation>Terjadi kesalahan.
 
 %1
 
@@ -10495,7 +12313,7 @@ Please try again or contact the developer of the software.</translation>
     <message>
       <location filename="../../src/yuzu/applets/qt_profile_select.cpp" line="169" />
       <source>Profile Creator</source>
-      <translation>Profile Creator</translation>
+      <translation>Pembuat Profil</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/applets/qt_profile_select.cpp" line="172" />
@@ -10506,57 +12324,57 @@ Please try again or contact the developer of the software.</translation>
     <message>
       <location filename="../../src/yuzu/applets/qt_profile_select.cpp" line="175" />
       <source>Profile Icon Editor</source>
-      <translation>Profile Icon Editor</translation>
+      <translation>Editor Ikon Profil</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/applets/qt_profile_select.cpp" line="178" />
       <source>Profile Nickname Editor</source>
-      <translation>Profile Nickname Editor</translation>
+      <translation>Editor Nama Panggilan Profil</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/applets/qt_profile_select.cpp" line="200" />
       <source>Who will receive the points?</source>
-      <translation>Who will receive the points?</translation>
+      <translation>Siapa yang akan menerima poin?</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/applets/qt_profile_select.cpp" line="203" />
       <source>Who is using Nintendo eShop?</source>
-      <translation>Who is using Nintendo eShop?</translation>
+      <translation>Siapa yang menggunakan Nintendo eShop?</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/applets/qt_profile_select.cpp" line="206" />
       <source>Who is making this purchase?</source>
-      <translation>Who is making this purchase?</translation>
+      <translation>Siapa yang melakukan pembelian ini?</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/applets/qt_profile_select.cpp" line="209" />
       <source>Who is posting?</source>
-      <translation>Who is posting?</translation>
+      <translation>Siapa yang memposting?</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/applets/qt_profile_select.cpp" line="212" />
       <source>Select a user to link to a Nintendo Account.</source>
-      <translation>Select a user to link to a Nintendo Account.</translation>
+      <translation>Pilih pengguna untuk ditautkan ke Akun Nintendo.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/applets/qt_profile_select.cpp" line="215" />
       <source>Change settings for which user?</source>
-      <translation>Change settings for which user?</translation>
+      <translation>Ubah pengaturan untuk pengguna mana?</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/applets/qt_profile_select.cpp" line="218" />
       <source>Format data for which user?</source>
-      <translation>Format data for which user?</translation>
+      <translation>Format data untuk pengguna mana?</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/applets/qt_profile_select.cpp" line="221" />
       <source>Which user will be transferred to another console?</source>
-      <translation>Which user will be transferred to another console?</translation>
+      <translation>Pengguna mana yang akan ditransfer ke konsol lain?</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/applets/qt_profile_select.cpp" line="224" />
       <source>Send save data for which user?</source>
-      <translation>Send save data for which user?</translation>
+      <translation>Kirim data penyimpanan untuk pengguna mana?</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/applets/qt_profile_select.cpp" line="228" />
@@ -10593,12 +12411,20 @@ p, li { white-space: pre-wrap; }
       <location filename="../../src/yuzu/applets/qt_software_keyboard.cpp" line="405" />
       <location filename="../../src/yuzu/applets/qt_software_keyboard.cpp" line="415" />
       <source>OK</source>
-      <translation>OK</translation>
+      <translation>OKE</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/applets/qt_software_keyboard.cpp" line="415" />
       <source>Cancel</source>
       <translation>Batalkan</translation>
+    </message>
+    <message>
+      <source>Caps Lock</source>
+      <translation>Caps Lock</translation>
+    </message>
+    <message>
+      <source>Caps Lock Off</source>
+      <translation>Caps Lock Mati</translation>
     </message>
   </context>
   <context>
@@ -10606,26 +12432,26 @@ p, li { white-space: pre-wrap; }
     <message>
       <location filename="../../src/yuzu/ryujinx_dialog.ui" line="14" />
       <source>Ryujinx Link</source>
-      <translation>Ryujinx Link</translation>
+      <translation>Tautan Ryujinx</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/ryujinx_dialog.ui" line="26" />
       <source>Linking save data to Ryujinx lets both Ryujinx and Eden reference the same save files for your games.
 
 By selecting "From Eden", previous save data stored in Ryujinx will be deleted, and vice versa for "From Ryujinx".</source>
-      <translation>Linking save data to Ryujinx lets both Ryujinx and Eden reference the same save files for your games.
+      <translation>Menautkan data simpanan ke Ryujinx memungkinkan Ryujinx dan STORM SWITCH merujuk file simpanan yang sama untuk game Anda.
 
-By selecting "From Eden", previous save data stored in Ryujinx will be deleted, and vice versa for "From Ryujinx".</translation>
+Dengan memilih "Dari STORM SWITCH", data simpanan sebelumnya yang tersimpan di Ryujinx akan dihapus, dan sebaliknya untuk "Dari Ryujinx".</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/ryujinx_dialog.ui" line="40" />
       <source>From Eden</source>
-      <translation>From Eden</translation>
+      <translation>Dari STORM SWITCH</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/ryujinx_dialog.ui" line="47" />
       <source>From Ryujinx</source>
-      <translation>From Ryujinx</translation>
+      <translation>Dari Ryujinx</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/ryujinx_dialog.ui" line="54" />
@@ -10635,12 +12461,12 @@ By selecting "From Eden", previous save data stored in Ryujinx will be deleted, 
     <message>
       <location filename="../../src/yuzu/ryujinx_dialog.cpp" line="37" />
       <source>Failed to link save data</source>
-      <translation>Failed to link save data</translation>
+      <translation>Gagal menautkan data simpanan</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/ryujinx_dialog.cpp" line="38" />
       <source>OS returned error: %1</source>
-      <translation>OS returned error: %1</translation>
+      <translation>OS mengembalikan kesalahan: %1</translation>
     </message>
   </context>
   <context>
@@ -10656,7 +12482,7 @@ By selecting "From Eden", previous save data stored in Ryujinx will be deleted, 
     <message>
       <location filename="../../src/yuzu/set_play_time_dialog.ui" line="14" />
       <source>Set Play Time Data</source>
-      <translation>Set Play Time Data</translation>
+      <translation>Atur Data Waktu Bermain</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/set_play_time_dialog.ui" line="25" />
@@ -10676,7 +12502,11 @@ By selecting "From Eden", previous save data stored in Ryujinx will be deleted, 
     <message>
       <location filename="../../src/yuzu/set_play_time_dialog.cpp" line="49" />
       <source>Total play time reached maximum.</source>
-      <translation>Total play time reached maximum.</translation>
+      <translation>Total waktu bermain mencapai batas maksimum.</translation>
+    </message>
+    <message>
+      <source>Manage Play Time</source>
+      <translation>Kelola waktu bermain</translation>
     </message>
   </context>
   <context>
@@ -10684,56 +12514,56 @@ By selecting "From Eden", previous save data stored in Ryujinx will be deleted, 
     <message>
       <location filename="../../src/yuzu/updater/update_dialog.ui" line="14" />
       <source>Update Available</source>
-      <translation>Update Available</translation>
+      <translation>Pembaruan Tersedia</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/updater/update_dialog.ui" line="20" />
       <location filename="../../src/yuzu/updater/update_dialog.cpp" line="31" />
       <source>&lt;a href="%1"&gt;View on Forgejo&lt;/a&gt;</source>
-      <translation>&lt;a href="%1"&gt;View on Forgejo&lt;/a&gt;</translation>
+      <translation>&lt;a href="%1"&gt;Lihat di Forgejo&lt;/a&gt;</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/updater/update_dialog.ui" line="33" />
       <source>Would you like to install this update?</source>
-      <translation>Would you like to install this update?</translation>
+      <translation>Apakah Anda ingin memasang pembaruan ini?</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/updater/update_dialog.ui" line="50" />
       <source>Available Versions</source>
-      <translation>Available Versions</translation>
+      <translation>Versi Tersedia</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/updater/update_dialog.ui" line="58" />
       <location filename="../../src/yuzu/updater/update_dialog.cpp" line="29" />
       <source>%1 is available for download.</source>
-      <translation>%1 is available for download.</translation>
+      <translation>%1 tersedia untuk diunduh.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/updater/update_dialog.cpp" line="79" />
       <source>New Version Location</source>
-      <translation>New Version Location</translation>
+      <translation>Lokasi Versi Baru</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/updater/update_dialog.cpp" line="81" />
       <source>All Files (*.*)</source>
-      <translation>All Files (*.*)</translation>
+      <translation>Semua File (*.*)</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/updater/update_dialog.cpp" line="89" />
       <location filename="../../src/yuzu/updater/update_dialog.cpp" line="129" />
       <location filename="../../src/yuzu/updater/update_dialog.cpp" line="144" />
       <source>Failed to save file</source>
-      <translation>Failed to save file</translation>
+      <translation>Gagal menyimpan file</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/updater/update_dialog.cpp" line="90" />
       <source>Could not open file %1 for writing.</source>
-      <translation>Could not open file %1 for writing.</translation>
+      <translation>Tidak dapat membuka file %1 untuk penulisan.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/updater/update_dialog.cpp" line="112" />
       <source>Downloading...</source>
-      <translation>Downloading...</translation>
+      <translation>Mengunduh...</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/updater/update_dialog.cpp" line="112" />
@@ -10743,261 +12573,1518 @@ By selecting "From Eden", previous save data stored in Ryujinx will be deleted, 
     <message>
       <location filename="../../src/yuzu/updater/update_dialog.cpp" line="130" />
       <source>Could not write to file %1.</source>
-      <translation>Could not write to file %1.</translation>
+      <translation>Tidak dapat menulis ke file %1.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/updater/update_dialog.cpp" line="145" />
       <source>Could not commit to file %1.</source>
-      <translation>Could not commit to file %1.</translation>
+      <translation>Tidak dapat menyimpan perubahan ke file %1.</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/updater/update_dialog.cpp" line="157" />
       <source>Failed to download file</source>
-      <translation>Failed to download file</translation>
+      <translation>Gagal mengunduh file</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/updater/update_dialog.cpp" line="158" />
       <source>Could not download from %1%2
 Error code: %3</source>
-      <translation>Could not download from %1%2
-Error code: %3</translation>
+      <translation>Tidak dapat mengunduh dari %1%2
+Kode kesalahan: %3</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/updater/update_dialog.cpp" line="171" />
       <source>Download Complete</source>
-      <translation>Download Complete</translation>
+      <translation>Unduhan Selesai</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/updater/update_dialog.cpp" line="172" />
       <source>Successfully downloaded %1. Would you like to open it?</source>
-      <translation>Successfully downloaded %1. Would you like to open it?</translation>
+      <translation>Berhasil mengunduh %1. Apakah Anda ingin membukanya?</translation>
     </message>
   </context>
-<context>
+  <context>
     <name>QPlatformTheme</name>
     <message>
-        <source>Cancel</source>
-        <translation>Batalkan</translation>
+      <source>Cancel</source>
+      <translation>Batalkan</translation>
     </message>
     <message>
-        <source>Close</source>
-        <translation>Tutup</translation>
+      <source>Close</source>
+      <translation>Tutup</translation>
     </message>
     <message>
-        <source>Restore Defaults</source>
-        <translation>Kembalikan ke Semula</translation>
+      <source>Restore Defaults</source>
+      <translation>Kembalikan ke Semula</translation>
     </message>
     <message>
-        <source>Help</source>
-        <translation>Bantuan</translation>
+      <source>Help</source>
+      <translation>Bantuan</translation>
     </message>
     <message>
-        <source>Abort</source>
-        <translation>Batalkan</translation>
+      <source>Abort</source>
+      <translation>Batalkan</translation>
     </message>
     <message>
-        <source>Save</source>
-        <translation>Simpan</translation>
+      <source>Save</source>
+      <translation>Simpan</translation>
     </message>
-</context>
-<context>
+    <message>
+      <source>&amp;Close</source>
+      <translation>&amp;Tutup</translation>
+    </message>
+    <message>
+      <source>&amp;No</source>
+      <translation>&amp;No</translation>
+    </message>
+    <message>
+      <source>Discard</source>
+      <translation>Buang</translation>
+    </message>
+    <message>
+      <source>Apply</source>
+      <translation>Terapkan</translation>
+    </message>
+    <message>
+      <source>Retry</source>
+      <translation>Coba lagi</translation>
+    </message>
+    <message>
+      <source>Yes to &amp;All</source>
+      <translation>Ya untuk &amp;Semua</translation>
+    </message>
+    <message>
+      <source>&amp;Help</source>
+      <translation>&amp;Bantuan</translation>
+    </message>
+    <message>
+      <source>OK</source>
+      <translation>OKE</translation>
+    </message>
+    <message>
+      <source>Open</source>
+      <translation>Buka</translation>
+    </message>
+    <message>
+      <source>&amp;Discard</source>
+      <translation>&amp;Abaikan Perubahan</translation>
+    </message>
+    <message>
+      <source>&amp;Retry</source>
+      <translation>&amp;Coba Lagi</translation>
+    </message>
+    <message>
+      <source>&amp;Restore Defaults</source>
+      <translation>&amp;Pulihkan Default</translation>
+    </message>
+    <message>
+      <source>&amp;Apply</source>
+      <translation>&amp;Terapkan</translation>
+    </message>
+    <message>
+      <source>&amp;Open</source>
+      <translation>&amp;Buka</translation>
+    </message>
+    <message>
+      <source>Reset Defaults</source>
+      <translation>Kembalikan Bawaan</translation>
+    </message>
+    <message>
+      <source>&amp;Reset</source>
+      <translation>&amp;Reset</translation>
+    </message>
+    <message>
+      <source>Yes</source>
+      <translation>Ya</translation>
+    </message>
+    <message>
+      <source>&amp;Cancel</source>
+      <translation>&amp;Batal</translation>
+    </message>
+    <message>
+      <source>&amp;Save</source>
+      <translation>&amp;Simpan</translation>
+    </message>
+    <message>
+      <source>Save All</source>
+      <translation>Simpan Semua</translation>
+    </message>
+    <message>
+      <source>Don't Save</source>
+      <translation>Jangan Simpan</translation>
+    </message>
+    <message>
+      <source>&amp;OK</source>
+      <translation>&amp;OK</translation>
+    </message>
+    <message>
+      <source>Reset</source>
+      <translation>Atur Ulang</translation>
+    </message>
+    <message>
+      <source>N&amp;o to All</source>
+      <translation>Tid&amp;ak untuk Semua</translation>
+    </message>
+    <message>
+      <source>&amp;Yes</source>
+      <translation>&amp;Ya</translation>
+    </message>
+    <message>
+      <source>&amp;Ignore</source>
+      <translation>&amp;Abaikan</translation>
+    </message>
+    <message>
+      <source>&amp;Abort</source>
+      <translation>&amp;Batalkan</translation>
+    </message>
+    <message>
+      <source>Ignore</source>
+      <translation>Abaikan</translation>
+    </message>
+    <message>
+      <source>No</source>
+      <translation>Tidak</translation>
+    </message>
+    <message>
+      <source>Reset to Defaults</source>
+      <translation>Atur Ulang ke Bawaan</translation>
+    </message>
+  </context>
+  <context>
     <name>QDialogButtonBox</name>
     <message>
-        <source>Cancel</source>
-        <translation>Batalkan</translation>
+      <source>Cancel</source>
+      <translation>Batalkan</translation>
     </message>
     <message>
-        <source>Close</source>
-        <translation>Tutup</translation>
+      <source>Close</source>
+      <translation>Tutup</translation>
     </message>
     <message>
-        <source>Restore Defaults</source>
-        <translation>Kembalikan ke Semula</translation>
+      <source>Restore Defaults</source>
+      <translation>Kembalikan ke Semula</translation>
     </message>
     <message>
-        <source>Help</source>
-        <translation>Bantuan</translation>
+      <source>Help</source>
+      <translation>Bantuan</translation>
     </message>
     <message>
-        <source>Abort</source>
-        <translation>Batalkan</translation>
+      <source>Abort</source>
+      <translation>Batalkan</translation>
     </message>
     <message>
-        <source>Save</source>
-        <translation>Simpan</translation>
+      <source>Save</source>
+      <translation>Simpan</translation>
     </message>
-</context>
-<context>
+    <message>
+      <source>&amp;Close</source>
+      <translation>&amp;Tutup</translation>
+    </message>
+    <message>
+      <source>&amp;No</source>
+      <translation>&amp;No</translation>
+    </message>
+    <message>
+      <source>Discard</source>
+      <translation>Buang</translation>
+    </message>
+    <message>
+      <source>Apply</source>
+      <translation>Terapkan</translation>
+    </message>
+    <message>
+      <source>Retry</source>
+      <translation>Coba lagi</translation>
+    </message>
+    <message>
+      <source>Yes to &amp;All</source>
+      <translation>Ya untuk &amp;Semua</translation>
+    </message>
+    <message>
+      <source>&amp;Help</source>
+      <translation>&amp;Bantuan</translation>
+    </message>
+    <message>
+      <source>OK</source>
+      <translation>OKE</translation>
+    </message>
+    <message>
+      <source>Open</source>
+      <translation>Buka</translation>
+    </message>
+    <message>
+      <source>&amp;Discard</source>
+      <translation>&amp;Abaikan Perubahan</translation>
+    </message>
+    <message>
+      <source>&amp;Retry</source>
+      <translation>&amp;Coba Lagi</translation>
+    </message>
+    <message>
+      <source>&amp;Restore Defaults</source>
+      <translation>&amp;Pulihkan Default</translation>
+    </message>
+    <message>
+      <source>&amp;Apply</source>
+      <translation>&amp;Terapkan</translation>
+    </message>
+    <message>
+      <source>&amp;Open</source>
+      <translation>&amp;Buka</translation>
+    </message>
+    <message>
+      <source>Reset Defaults</source>
+      <translation>Kembalikan Bawaan</translation>
+    </message>
+    <message>
+      <source>&amp;Reset</source>
+      <translation>&amp;Reset</translation>
+    </message>
+    <message>
+      <source>Yes</source>
+      <translation>Ya</translation>
+    </message>
+    <message>
+      <source>&amp;Cancel</source>
+      <translation>&amp;Batal</translation>
+    </message>
+    <message>
+      <source>&amp;Save</source>
+      <translation>&amp;Simpan</translation>
+    </message>
+    <message>
+      <source>Save All</source>
+      <translation>Simpan Semua</translation>
+    </message>
+    <message>
+      <source>Don't Save</source>
+      <translation>Jangan Simpan</translation>
+    </message>
+    <message>
+      <source>&amp;OK</source>
+      <translation>&amp;OK</translation>
+    </message>
+    <message>
+      <source>Reset</source>
+      <translation>Atur Ulang</translation>
+    </message>
+    <message>
+      <source>N&amp;o to All</source>
+      <translation>Tid&amp;ak untuk Semua</translation>
+    </message>
+    <message>
+      <source>&amp;Yes</source>
+      <translation>&amp;Ya</translation>
+    </message>
+    <message>
+      <source>&amp;Ignore</source>
+      <translation>&amp;Abaikan</translation>
+    </message>
+    <message>
+      <source>&amp;Abort</source>
+      <translation>&amp;Batalkan</translation>
+    </message>
+    <message>
+      <source>Ignore</source>
+      <translation>Abaikan</translation>
+    </message>
+    <message>
+      <source>No</source>
+      <translation>Tidak</translation>
+    </message>
+    <message>
+      <source>Reset to Defaults</source>
+      <translation>Atur Ulang ke Bawaan</translation>
+    </message>
+  </context>
+  <context>
     <name>QMessageBox</name>
     <message>
-        <source>Cancel</source>
-        <translation>Batalkan</translation>
+      <source>Cancel</source>
+      <translation>Batalkan</translation>
     </message>
     <message>
-        <source>Close</source>
-        <translation>Tutup</translation>
+      <source>Close</source>
+      <translation>Tutup</translation>
     </message>
     <message>
-        <source>Restore Defaults</source>
-        <translation>Kembalikan ke Semula</translation>
+      <source>Restore Defaults</source>
+      <translation>Kembalikan ke Semula</translation>
     </message>
     <message>
-        <source>Help</source>
-        <translation>Bantuan</translation>
+      <source>Help</source>
+      <translation>Bantuan</translation>
     </message>
     <message>
-        <source>Abort</source>
-        <translation>Batalkan</translation>
+      <source>Abort</source>
+      <translation>Batalkan</translation>
     </message>
     <message>
-        <source>Save</source>
-        <translation>Simpan</translation>
+      <source>Save</source>
+      <translation>Simpan</translation>
     </message>
-</context>
-<context>
+    <message>
+      <source>&amp;Close</source>
+      <translation>&amp;Tutup</translation>
+    </message>
+    <message>
+      <source>&amp;No</source>
+      <translation>&amp;No</translation>
+    </message>
+    <message>
+      <source>Discard</source>
+      <translation>Buang</translation>
+    </message>
+    <message>
+      <source>Apply</source>
+      <translation>Terapkan</translation>
+    </message>
+    <message>
+      <source>Retry</source>
+      <translation>Coba lagi</translation>
+    </message>
+    <message>
+      <source>Yes to &amp;All</source>
+      <translation>Ya untuk &amp;Semua</translation>
+    </message>
+    <message>
+      <source>&amp;Help</source>
+      <translation>&amp;Bantuan</translation>
+    </message>
+    <message>
+      <source>OK</source>
+      <translation>OKE</translation>
+    </message>
+    <message>
+      <source>Open</source>
+      <translation>Buka</translation>
+    </message>
+    <message>
+      <source>&amp;Discard</source>
+      <translation>&amp;Abaikan Perubahan</translation>
+    </message>
+    <message>
+      <source>&amp;Retry</source>
+      <translation>&amp;Coba Lagi</translation>
+    </message>
+    <message>
+      <source>&amp;Restore Defaults</source>
+      <translation>&amp;Pulihkan Default</translation>
+    </message>
+    <message>
+      <source>&amp;Apply</source>
+      <translation>&amp;Terapkan</translation>
+    </message>
+    <message>
+      <source>&amp;Open</source>
+      <translation>&amp;Buka</translation>
+    </message>
+    <message>
+      <source>Reset Defaults</source>
+      <translation>Kembalikan Bawaan</translation>
+    </message>
+    <message>
+      <source>&amp;Reset</source>
+      <translation>&amp;Reset</translation>
+    </message>
+    <message>
+      <source>Yes</source>
+      <translation>Ya</translation>
+    </message>
+    <message>
+      <source>&amp;Cancel</source>
+      <translation>&amp;Batal</translation>
+    </message>
+    <message>
+      <source>&amp;Save</source>
+      <translation>&amp;Simpan</translation>
+    </message>
+    <message>
+      <source>Save All</source>
+      <translation>Simpan Semua</translation>
+    </message>
+    <message>
+      <source>Don't Save</source>
+      <translation>Jangan Simpan</translation>
+    </message>
+    <message>
+      <source>&amp;OK</source>
+      <translation>&amp;OK</translation>
+    </message>
+    <message>
+      <source>Reset</source>
+      <translation>Atur Ulang</translation>
+    </message>
+    <message>
+      <source>N&amp;o to All</source>
+      <translation>Tid&amp;ak untuk Semua</translation>
+    </message>
+    <message>
+      <source>&amp;Yes</source>
+      <translation>&amp;Ya</translation>
+    </message>
+    <message>
+      <source>&amp;Ignore</source>
+      <translation>&amp;Abaikan</translation>
+    </message>
+    <message>
+      <source>&amp;Abort</source>
+      <translation>&amp;Batalkan</translation>
+    </message>
+    <message>
+      <source>Ignore</source>
+      <translation>Abaikan</translation>
+    </message>
+    <message>
+      <source>No</source>
+      <translation>Tidak</translation>
+    </message>
+    <message>
+      <source>Reset to Defaults</source>
+      <translation>Atur Ulang ke Bawaan</translation>
+    </message>
+  </context>
+  <context>
     <name>QGuiApplication</name>
     <message>
-        <source>Cancel</source>
-        <translation>Batalkan</translation>
+      <source>Cancel</source>
+      <translation>Batalkan</translation>
     </message>
     <message>
-        <source>Close</source>
-        <translation>Tutup</translation>
+      <source>Close</source>
+      <translation>Tutup</translation>
     </message>
     <message>
-        <source>Restore Defaults</source>
-        <translation>Kembalikan ke Semula</translation>
+      <source>Restore Defaults</source>
+      <translation>Kembalikan ke Semula</translation>
     </message>
     <message>
-        <source>Help</source>
-        <translation>Bantuan</translation>
+      <source>Help</source>
+      <translation>Bantuan</translation>
     </message>
     <message>
-        <source>Abort</source>
-        <translation>Batalkan</translation>
+      <source>Abort</source>
+      <translation>Batalkan</translation>
     </message>
     <message>
-        <source>Save</source>
-        <translation>Simpan</translation>
+      <source>Save</source>
+      <translation>Simpan</translation>
     </message>
-</context>
-<context>
+    <message>
+      <source>&amp;Close</source>
+      <translation>&amp;Tutup</translation>
+    </message>
+    <message>
+      <source>&amp;No</source>
+      <translation>&amp;No</translation>
+    </message>
+    <message>
+      <source>Discard</source>
+      <translation>Buang</translation>
+    </message>
+    <message>
+      <source>Apply</source>
+      <translation>Terapkan</translation>
+    </message>
+    <message>
+      <source>Retry</source>
+      <translation>Coba lagi</translation>
+    </message>
+    <message>
+      <source>Yes to &amp;All</source>
+      <translation>Ya untuk &amp;Semua</translation>
+    </message>
+    <message>
+      <source>&amp;Help</source>
+      <translation>&amp;Bantuan</translation>
+    </message>
+    <message>
+      <source>OK</source>
+      <translation>OKE</translation>
+    </message>
+    <message>
+      <source>Open</source>
+      <translation>Buka</translation>
+    </message>
+    <message>
+      <source>&amp;Discard</source>
+      <translation>&amp;Abaikan Perubahan</translation>
+    </message>
+    <message>
+      <source>&amp;Retry</source>
+      <translation>&amp;Coba Lagi</translation>
+    </message>
+    <message>
+      <source>&amp;Restore Defaults</source>
+      <translation>&amp;Pulihkan Default</translation>
+    </message>
+    <message>
+      <source>&amp;Apply</source>
+      <translation>&amp;Terapkan</translation>
+    </message>
+    <message>
+      <source>&amp;Open</source>
+      <translation>&amp;Buka</translation>
+    </message>
+    <message>
+      <source>Reset Defaults</source>
+      <translation>Kembalikan Bawaan</translation>
+    </message>
+    <message>
+      <source>&amp;Reset</source>
+      <translation>&amp;Reset</translation>
+    </message>
+    <message>
+      <source>Yes</source>
+      <translation>Ya</translation>
+    </message>
+    <message>
+      <source>&amp;Cancel</source>
+      <translation>&amp;Batal</translation>
+    </message>
+    <message>
+      <source>&amp;Save</source>
+      <translation>&amp;Simpan</translation>
+    </message>
+    <message>
+      <source>Save All</source>
+      <translation>Simpan Semua</translation>
+    </message>
+    <message>
+      <source>Don't Save</source>
+      <translation>Jangan Simpan</translation>
+    </message>
+    <message>
+      <source>&amp;OK</source>
+      <translation>&amp;OK</translation>
+    </message>
+    <message>
+      <source>Reset</source>
+      <translation>Atur Ulang</translation>
+    </message>
+    <message>
+      <source>N&amp;o to All</source>
+      <translation>Tid&amp;ak untuk Semua</translation>
+    </message>
+    <message>
+      <source>&amp;Yes</source>
+      <translation>&amp;Ya</translation>
+    </message>
+    <message>
+      <source>&amp;Ignore</source>
+      <translation>&amp;Abaikan</translation>
+    </message>
+    <message>
+      <source>&amp;Abort</source>
+      <translation>&amp;Batalkan</translation>
+    </message>
+    <message>
+      <source>Ignore</source>
+      <translation>Abaikan</translation>
+    </message>
+    <message>
+      <source>No</source>
+      <translation>Tidak</translation>
+    </message>
+    <message>
+      <source>Reset to Defaults</source>
+      <translation>Atur Ulang ke Bawaan</translation>
+    </message>
+  </context>
+  <context>
     <name>QAbstractButton</name>
     <message>
-        <source>Cancel</source>
-        <translation>Batalkan</translation>
+      <source>Cancel</source>
+      <translation>Batalkan</translation>
     </message>
     <message>
-        <source>Close</source>
-        <translation>Tutup</translation>
+      <source>Close</source>
+      <translation>Tutup</translation>
     </message>
     <message>
-        <source>Restore Defaults</source>
-        <translation>Kembalikan ke Semula</translation>
+      <source>Restore Defaults</source>
+      <translation>Kembalikan ke Semula</translation>
     </message>
     <message>
-        <source>Help</source>
-        <translation>Bantuan</translation>
+      <source>Help</source>
+      <translation>Bantuan</translation>
     </message>
     <message>
-        <source>Abort</source>
-        <translation>Batalkan</translation>
+      <source>Abort</source>
+      <translation>Batalkan</translation>
     </message>
     <message>
-        <source>Save</source>
-        <translation>Simpan</translation>
+      <source>Save</source>
+      <translation>Simpan</translation>
     </message>
-</context>
-<context>
+    <message>
+      <source>&amp;Close</source>
+      <translation>&amp;Tutup</translation>
+    </message>
+    <message>
+      <source>&amp;No</source>
+      <translation>&amp;No</translation>
+    </message>
+    <message>
+      <source>Discard</source>
+      <translation>Buang</translation>
+    </message>
+    <message>
+      <source>Apply</source>
+      <translation>Terapkan</translation>
+    </message>
+    <message>
+      <source>Retry</source>
+      <translation>Coba lagi</translation>
+    </message>
+    <message>
+      <source>Yes to &amp;All</source>
+      <translation>Ya untuk &amp;Semua</translation>
+    </message>
+    <message>
+      <source>&amp;Help</source>
+      <translation>&amp;Bantuan</translation>
+    </message>
+    <message>
+      <source>OK</source>
+      <translation>OKE</translation>
+    </message>
+    <message>
+      <source>Open</source>
+      <translation>Buka</translation>
+    </message>
+    <message>
+      <source>&amp;Discard</source>
+      <translation>&amp;Abaikan Perubahan</translation>
+    </message>
+    <message>
+      <source>&amp;Retry</source>
+      <translation>&amp;Coba Lagi</translation>
+    </message>
+    <message>
+      <source>&amp;Restore Defaults</source>
+      <translation>&amp;Pulihkan Default</translation>
+    </message>
+    <message>
+      <source>&amp;Apply</source>
+      <translation>&amp;Terapkan</translation>
+    </message>
+    <message>
+      <source>&amp;Open</source>
+      <translation>&amp;Buka</translation>
+    </message>
+    <message>
+      <source>Reset Defaults</source>
+      <translation>Kembalikan Bawaan</translation>
+    </message>
+    <message>
+      <source>&amp;Reset</source>
+      <translation>&amp;Reset</translation>
+    </message>
+    <message>
+      <source>Yes</source>
+      <translation>Ya</translation>
+    </message>
+    <message>
+      <source>&amp;Cancel</source>
+      <translation>&amp;Batal</translation>
+    </message>
+    <message>
+      <source>&amp;Save</source>
+      <translation>&amp;Simpan</translation>
+    </message>
+    <message>
+      <source>Save All</source>
+      <translation>Simpan Semua</translation>
+    </message>
+    <message>
+      <source>Don't Save</source>
+      <translation>Jangan Simpan</translation>
+    </message>
+    <message>
+      <source>&amp;OK</source>
+      <translation>&amp;OK</translation>
+    </message>
+    <message>
+      <source>Reset</source>
+      <translation>Atur Ulang</translation>
+    </message>
+    <message>
+      <source>N&amp;o to All</source>
+      <translation>Tid&amp;ak untuk Semua</translation>
+    </message>
+    <message>
+      <source>&amp;Yes</source>
+      <translation>&amp;Ya</translation>
+    </message>
+    <message>
+      <source>&amp;Ignore</source>
+      <translation>&amp;Abaikan</translation>
+    </message>
+    <message>
+      <source>&amp;Abort</source>
+      <translation>&amp;Batalkan</translation>
+    </message>
+    <message>
+      <source>Ignore</source>
+      <translation>Abaikan</translation>
+    </message>
+    <message>
+      <source>No</source>
+      <translation>Tidak</translation>
+    </message>
+    <message>
+      <source>Reset to Defaults</source>
+      <translation>Atur Ulang ke Bawaan</translation>
+    </message>
+  </context>
+  <context>
     <name>QColorDialog</name>
     <message>
-        <source>Cancel</source>
-        <translation>Batalkan</translation>
+      <source>Cancel</source>
+      <translation>Batalkan</translation>
     </message>
     <message>
-        <source>Close</source>
-        <translation>Tutup</translation>
+      <source>Close</source>
+      <translation>Tutup</translation>
     </message>
     <message>
-        <source>Restore Defaults</source>
-        <translation>Kembalikan ke Semula</translation>
+      <source>Restore Defaults</source>
+      <translation>Kembalikan ke Semula</translation>
     </message>
     <message>
-        <source>Help</source>
-        <translation>Bantuan</translation>
+      <source>Help</source>
+      <translation>Bantuan</translation>
     </message>
     <message>
-        <source>Abort</source>
-        <translation>Batalkan</translation>
+      <source>Abort</source>
+      <translation>Batalkan</translation>
     </message>
     <message>
-        <source>Save</source>
-        <translation>Simpan</translation>
+      <source>Save</source>
+      <translation>Simpan</translation>
     </message>
-</context>
-<context>
+    <message>
+      <source>&amp;Close</source>
+      <translation>&amp;Tutup</translation>
+    </message>
+    <message>
+      <source>&amp;No</source>
+      <translation>&amp;No</translation>
+    </message>
+    <message>
+      <source>Discard</source>
+      <translation>Buang</translation>
+    </message>
+    <message>
+      <source>Apply</source>
+      <translation>Terapkan</translation>
+    </message>
+    <message>
+      <source>Retry</source>
+      <translation>Coba lagi</translation>
+    </message>
+    <message>
+      <source>Yes to &amp;All</source>
+      <translation>Ya untuk &amp;Semua</translation>
+    </message>
+    <message>
+      <source>&amp;Help</source>
+      <translation>&amp;Bantuan</translation>
+    </message>
+    <message>
+      <source>OK</source>
+      <translation>OKE</translation>
+    </message>
+    <message>
+      <source>Open</source>
+      <translation>Buka</translation>
+    </message>
+    <message>
+      <source>&amp;Discard</source>
+      <translation>&amp;Abaikan Perubahan</translation>
+    </message>
+    <message>
+      <source>&amp;Retry</source>
+      <translation>&amp;Coba Lagi</translation>
+    </message>
+    <message>
+      <source>&amp;Restore Defaults</source>
+      <translation>&amp;Pulihkan Default</translation>
+    </message>
+    <message>
+      <source>&amp;Apply</source>
+      <translation>&amp;Terapkan</translation>
+    </message>
+    <message>
+      <source>&amp;Open</source>
+      <translation>&amp;Buka</translation>
+    </message>
+    <message>
+      <source>Reset Defaults</source>
+      <translation>Kembalikan Bawaan</translation>
+    </message>
+    <message>
+      <source>&amp;Reset</source>
+      <translation>&amp;Reset</translation>
+    </message>
+    <message>
+      <source>Yes</source>
+      <translation>Ya</translation>
+    </message>
+    <message>
+      <source>&amp;Cancel</source>
+      <translation>&amp;Batal</translation>
+    </message>
+    <message>
+      <source>&amp;Save</source>
+      <translation>&amp;Simpan</translation>
+    </message>
+    <message>
+      <source>Save All</source>
+      <translation>Simpan Semua</translation>
+    </message>
+    <message>
+      <source>Don't Save</source>
+      <translation>Jangan Simpan</translation>
+    </message>
+    <message>
+      <source>&amp;OK</source>
+      <translation>&amp;OK</translation>
+    </message>
+    <message>
+      <source>Reset</source>
+      <translation>Atur Ulang</translation>
+    </message>
+    <message>
+      <source>N&amp;o to All</source>
+      <translation>Tid&amp;ak untuk Semua</translation>
+    </message>
+    <message>
+      <source>&amp;Yes</source>
+      <translation>&amp;Ya</translation>
+    </message>
+    <message>
+      <source>&amp;Ignore</source>
+      <translation>&amp;Abaikan</translation>
+    </message>
+    <message>
+      <source>&amp;Abort</source>
+      <translation>&amp;Batalkan</translation>
+    </message>
+    <message>
+      <source>Ignore</source>
+      <translation>Abaikan</translation>
+    </message>
+    <message>
+      <source>No</source>
+      <translation>Tidak</translation>
+    </message>
+    <message>
+      <source>Reset to Defaults</source>
+      <translation>Atur Ulang ke Bawaan</translation>
+    </message>
+  </context>
+  <context>
     <name>QFileDialog</name>
     <message>
-        <source>Cancel</source>
-        <translation>Batalkan</translation>
+      <source>Cancel</source>
+      <translation>Batalkan</translation>
     </message>
     <message>
-        <source>Close</source>
-        <translation>Tutup</translation>
+      <source>Close</source>
+      <translation>Tutup</translation>
     </message>
     <message>
-        <source>Restore Defaults</source>
-        <translation>Kembalikan ke Semula</translation>
+      <source>Restore Defaults</source>
+      <translation>Kembalikan ke Semula</translation>
     </message>
     <message>
-        <source>Help</source>
-        <translation>Bantuan</translation>
+      <source>Help</source>
+      <translation>Bantuan</translation>
     </message>
     <message>
-        <source>Abort</source>
-        <translation>Batalkan</translation>
+      <source>Abort</source>
+      <translation>Batalkan</translation>
     </message>
     <message>
-        <source>Save</source>
-        <translation>Simpan</translation>
+      <source>Save</source>
+      <translation>Simpan</translation>
     </message>
-</context>
-<context>
+    <message>
+      <source>&amp;Close</source>
+      <translation>&amp;Tutup</translation>
+    </message>
+    <message>
+      <source>&amp;No</source>
+      <translation>&amp;No</translation>
+    </message>
+    <message>
+      <source>Discard</source>
+      <translation>Buang</translation>
+    </message>
+    <message>
+      <source>Apply</source>
+      <translation>Terapkan</translation>
+    </message>
+    <message>
+      <source>Retry</source>
+      <translation>Coba lagi</translation>
+    </message>
+    <message>
+      <source>Yes to &amp;All</source>
+      <translation>Ya untuk &amp;Semua</translation>
+    </message>
+    <message>
+      <source>&amp;Help</source>
+      <translation>&amp;Bantuan</translation>
+    </message>
+    <message>
+      <source>OK</source>
+      <translation>OKE</translation>
+    </message>
+    <message>
+      <source>Open</source>
+      <translation>Buka</translation>
+    </message>
+    <message>
+      <source>&amp;Discard</source>
+      <translation>&amp;Abaikan Perubahan</translation>
+    </message>
+    <message>
+      <source>&amp;Retry</source>
+      <translation>&amp;Coba Lagi</translation>
+    </message>
+    <message>
+      <source>&amp;Restore Defaults</source>
+      <translation>&amp;Pulihkan Default</translation>
+    </message>
+    <message>
+      <source>&amp;Apply</source>
+      <translation>&amp;Terapkan</translation>
+    </message>
+    <message>
+      <source>&amp;Open</source>
+      <translation>&amp;Buka</translation>
+    </message>
+    <message>
+      <source>Reset Defaults</source>
+      <translation>Kembalikan Bawaan</translation>
+    </message>
+    <message>
+      <source>&amp;Reset</source>
+      <translation>&amp;Reset</translation>
+    </message>
+    <message>
+      <source>Yes</source>
+      <translation>Ya</translation>
+    </message>
+    <message>
+      <source>&amp;Cancel</source>
+      <translation>&amp;Batal</translation>
+    </message>
+    <message>
+      <source>&amp;Save</source>
+      <translation>&amp;Simpan</translation>
+    </message>
+    <message>
+      <source>Save All</source>
+      <translation>Simpan Semua</translation>
+    </message>
+    <message>
+      <source>Don't Save</source>
+      <translation>Jangan Simpan</translation>
+    </message>
+    <message>
+      <source>&amp;OK</source>
+      <translation>&amp;OK</translation>
+    </message>
+    <message>
+      <source>Reset</source>
+      <translation>Atur Ulang</translation>
+    </message>
+    <message>
+      <source>N&amp;o to All</source>
+      <translation>Tid&amp;ak untuk Semua</translation>
+    </message>
+    <message>
+      <source>&amp;Yes</source>
+      <translation>&amp;Ya</translation>
+    </message>
+    <message>
+      <source>&amp;Ignore</source>
+      <translation>&amp;Abaikan</translation>
+    </message>
+    <message>
+      <source>&amp;Abort</source>
+      <translation>&amp;Batalkan</translation>
+    </message>
+    <message>
+      <source>Ignore</source>
+      <translation>Abaikan</translation>
+    </message>
+    <message>
+      <source>No</source>
+      <translation>Tidak</translation>
+    </message>
+    <message>
+      <source>Reset to Defaults</source>
+      <translation>Atur Ulang ke Bawaan</translation>
+    </message>
+  </context>
+  <context>
     <name>QFontDialog</name>
     <message>
-        <source>Cancel</source>
-        <translation>Batalkan</translation>
+      <source>Cancel</source>
+      <translation>Batalkan</translation>
     </message>
     <message>
-        <source>Close</source>
-        <translation>Tutup</translation>
+      <source>Close</source>
+      <translation>Tutup</translation>
     </message>
     <message>
-        <source>Restore Defaults</source>
-        <translation>Kembalikan ke Semula</translation>
+      <source>Restore Defaults</source>
+      <translation>Kembalikan ke Semula</translation>
     </message>
     <message>
-        <source>Help</source>
-        <translation>Bantuan</translation>
+      <source>Help</source>
+      <translation>Bantuan</translation>
     </message>
     <message>
-        <source>Abort</source>
-        <translation>Batalkan</translation>
+      <source>Abort</source>
+      <translation>Batalkan</translation>
     </message>
     <message>
-        <source>Save</source>
-        <translation>Simpan</translation>
+      <source>Save</source>
+      <translation>Simpan</translation>
     </message>
-</context>
-<context>
+    <message>
+      <source>&amp;Close</source>
+      <translation>&amp;Tutup</translation>
+    </message>
+    <message>
+      <source>&amp;No</source>
+      <translation>&amp;No</translation>
+    </message>
+    <message>
+      <source>Discard</source>
+      <translation>Buang</translation>
+    </message>
+    <message>
+      <source>Apply</source>
+      <translation>Terapkan</translation>
+    </message>
+    <message>
+      <source>Retry</source>
+      <translation>Coba lagi</translation>
+    </message>
+    <message>
+      <source>Yes to &amp;All</source>
+      <translation>Ya untuk &amp;Semua</translation>
+    </message>
+    <message>
+      <source>&amp;Help</source>
+      <translation>&amp;Bantuan</translation>
+    </message>
+    <message>
+      <source>OK</source>
+      <translation>OKE</translation>
+    </message>
+    <message>
+      <source>Open</source>
+      <translation>Buka</translation>
+    </message>
+    <message>
+      <source>&amp;Discard</source>
+      <translation>&amp;Abaikan Perubahan</translation>
+    </message>
+    <message>
+      <source>&amp;Retry</source>
+      <translation>&amp;Coba Lagi</translation>
+    </message>
+    <message>
+      <source>&amp;Restore Defaults</source>
+      <translation>&amp;Pulihkan Default</translation>
+    </message>
+    <message>
+      <source>&amp;Apply</source>
+      <translation>&amp;Terapkan</translation>
+    </message>
+    <message>
+      <source>&amp;Open</source>
+      <translation>&amp;Buka</translation>
+    </message>
+    <message>
+      <source>Reset Defaults</source>
+      <translation>Kembalikan Bawaan</translation>
+    </message>
+    <message>
+      <source>&amp;Reset</source>
+      <translation>&amp;Reset</translation>
+    </message>
+    <message>
+      <source>Yes</source>
+      <translation>Ya</translation>
+    </message>
+    <message>
+      <source>&amp;Cancel</source>
+      <translation>&amp;Batal</translation>
+    </message>
+    <message>
+      <source>&amp;Save</source>
+      <translation>&amp;Simpan</translation>
+    </message>
+    <message>
+      <source>Save All</source>
+      <translation>Simpan Semua</translation>
+    </message>
+    <message>
+      <source>Don't Save</source>
+      <translation>Jangan Simpan</translation>
+    </message>
+    <message>
+      <source>&amp;OK</source>
+      <translation>&amp;OK</translation>
+    </message>
+    <message>
+      <source>Reset</source>
+      <translation>Atur Ulang</translation>
+    </message>
+    <message>
+      <source>N&amp;o to All</source>
+      <translation>Tid&amp;ak untuk Semua</translation>
+    </message>
+    <message>
+      <source>&amp;Yes</source>
+      <translation>&amp;Ya</translation>
+    </message>
+    <message>
+      <source>&amp;Ignore</source>
+      <translation>&amp;Abaikan</translation>
+    </message>
+    <message>
+      <source>&amp;Abort</source>
+      <translation>&amp;Batalkan</translation>
+    </message>
+    <message>
+      <source>Ignore</source>
+      <translation>Abaikan</translation>
+    </message>
+    <message>
+      <source>No</source>
+      <translation>Tidak</translation>
+    </message>
+    <message>
+      <source>Reset to Defaults</source>
+      <translation>Atur Ulang ke Bawaan</translation>
+    </message>
+  </context>
+  <context>
     <name>QtController</name>
     <message>
-        <source>Console Mode</source>
-        <translation>Mode Konsol</translation>
+      <source>Console Mode</source>
+      <translation>Mode Konsol</translation>
     </message>
     <message>
-        <source>Vibration</source>
-        <translation>Getaran</translation>
+      <source>Vibration</source>
+      <translation>Getaran</translation>
     </message>
-</context>
+  </context>
+  <context>
+    <name>FloatingTranslateButton</name>
+    <message>
+      <source>STORM SWITCH - Translate</source>
+      <translation>STORM SWITCH - Terjemahkan</translation>
+    </message>
+    <message>
+      <source>Translate screen now</source>
+      <translation>Terjemahkan layar sekarang</translation>
+    </message>
+    <message>
+      <source>Translator settings...</source>
+      <translation>Pengaturan penerjemah...</translation>
+    </message>
+    <message>
+      <source>Show or hide HUD subtitles</source>
+      <translation>Tampilkan atau sembunyikan takarir HUD</translation>
+    </message>
+    <message>
+      <source>Hide floating button</source>
+      <translation>Sembunyikan tombol mengambang</translation>
+    </message>
+  </context>
+  <context>
+    <name>StormGamesWorldDialog</name>
+    <message>
+      <source>Loading game catalog from stormgamesworld.ru...</source>
+      <translation>Memuat katalog game dari stormgamesworld.ru...</translation>
+    </message>
+    <message>
+      <source>Connection error: %1</source>
+      <translation>Kesalahan koneksi: %1</translation>
+    </message>
+    <message>
+      <source>Catalog loaded (%1). Checking for new games (%2)...</source>
+      <translation>Katalog dimuat (%1). Memeriksa game baru (%2)...</translation>
+    </message>
+    <message>
+      <source>Catalog updated. Total games: %1 (Nintendo Switch: %2, Nintendo Switch 2: %3)</source>
+      <translation>Katalog diperbarui. Total game: %1 (Nintendo Switch: %2, Nintendo Switch 2: %3)</translation>
+    </message>
+    <message>
+      <source>Invalid server response format</source>
+      <translation>Format respons server tidak valid</translation>
+    </message>
+    <message>
+      <source>Showing: %1 / %2</source>
+      <translation>Menampilkan: %1 / %2</translation>
+    </message>
+    <message>
+      <source>Showing: 0</source>
+      <translation>Menampilkan: 0</translation>
+    </message>
+    <message>
+      <source>Recommended latest game version (%1)</source>
+      <translation>Versi game terbaru yang disarankan (%1)</translation>
+    </message>
+    <message>
+      <source>DLCs: %1, Mods: %2 (click to view DLC list)</source>
+      <translation>DLC: %1, Mod: %2 (klik untuk melihat daftar DLC)</translation>
+    </message>
+    <message>
+      <source>Click to view the list of add-ons (DLC)</source>
+      <translation>Klik untuk melihat daftar add-on (DLC)</translation>
+    </message>
+    <message>
+      <source>Includes built-in mod / localization (%1 MOD)</source>
+      <translation>Menyertakan mod / lokalisasi bawaan (%1 MOD)</translation>
+    </message>
+    <message>
+      <source>Downloaded</source>
+      <translation>Diunduh</translation>
+    </message>
+    <message>
+      <source>Downloading...</source>
+      <translation>Mengunduh...</translation>
+    </message>
+    <message>
+      <source>Queued #%1</source>
+      <translation>Dalam Antrean #%1</translation>
+    </message>
+    <message>
+      <source>Available</source>
+      <translation>Tersedia</translation>
+    </message>
+    <message>
+      <source>No games found</source>
+      <translation>Tidak ada game ditemukan</translation>
+    </message>
+    <message>
+      <source>Catalog loaded from cache (available: %1)</source>
+      <translation>Katalog dimuat dari cache (tersedia: %1)</translation>
+    </message>
+    <message>
+      <source>STORM SWITCH - STORM GAMES WORLD Catalog and Game Manager</source>
+      <translation>STORM SWITCH - STORM GAMES WORLD Catalog and Game Manager</translation>
+    </message>
+    <message>
+      <source>All (0)</source>
+      <translation>Semua (0)</translation>
+    </message>
+    <message>
+      <source>All (%1)</source>
+      <translation>Semua (%1)</translation>
+    </message>
+    <message>
+      <source>All</source>
+      <translation>Semua</translation>
+    </message>
+    <message>
+      <source>Search by title, Title ID, or format...</source>
+      <translation>Cari berdasarkan judul, Title ID, atau format...</translation>
+    </message>
+    <message>
+      <source>Refresh Catalog</source>
+      <translation>Segarkan Katalog</translation>
+    </message>
+    <message>
+      <source>Owned</source>
+      <translation>Dimiliki</translation>
+    </message>
+    <message>
+      <source>Format: All</source>
+      <translation>Format: Semua</translation>
+    </message>
+    <message>
+      <source>Format: NSZ</source>
+      <translation>Format: NSZ</translation>
+    </message>
+    <message>
+      <source>Format: NSP</source>
+      <translation>Format: NSP</translation>
+    </message>
+    <message>
+      <source>Format: XCI</source>
+      <translation>Format: XCI</translation>
+    </message>
+    <message>
+      <source>Format: XCZ</source>
+      <translation>Format: XCZ</translation>
+    </message>
+    <message>
+      <source>Sort: By Name (A-Z)</source>
+      <translation>Urutkan: Berdasarkan Nama (A-Z)</translation>
+    </message>
+    <message>
+      <source>Sort: By Name (Z-A)</source>
+      <translation>Urutkan: Berdasarkan Nama (Z-A)</translation>
+    </message>
+    <message>
+      <source>Sort: Nintendo Switch 2 First</source>
+      <translation>Urutkan: Nintendo Switch 2 Terlebih Dahulu</translation>
+    </message>
+    <message>
+      <source>Sort: Size (Smallest)</source>
+      <translation>Urutkan: Ukuran (Terkecil)</translation>
+    </message>
+    <message>
+      <source>Sort: Size (Largest)</source>
+      <translation>Urutkan: Ukuran (Terbesar)</translation>
+    </message>
+    <message>
+      <source>Sort: Owned First</source>
+      <translation>Urutkan: Dimiliki Terlebih Dahulu</translation>
+    </message>
+    <message>
+      <source>Reset</source>
+      <translation>Atur Ulang</translation>
+    </message>
+    <message>
+      <source>Save folder:</source>
+      <translation>Folder penyimpanan:</translation>
+    </message>
+    <message>
+      <source>Browse...</source>
+      <translation>Telusuri...</translation>
+    </message>
+    <message>
+      <source>Open Folder</source>
+      <translation>Buka Folder</translation>
+    </message>
+    <message>
+      <source>Game Title</source>
+      <translation>Judul Game</translation>
+    </message>
+    <message>
+      <source>Platform</source>
+      <translation>Sistem Platform</translation>
+    </message>
+    <message>
+      <source>Version</source>
+      <translation>Versi</translation>
+    </message>
+    <message>
+      <source>Size</source>
+      <translation>Ukuran:</translation>
+    </message>
+    <message>
+      <source>Add-ons and Mods</source>
+      <translation>Add-on dan Mod</translation>
+    </message>
+    <message>
+      <source>Language</source>
+      <translation>Bahasa</translation>
+    </message>
+    <message>
+      <source>Status</source>
+      <translation>Status</translation>
+    </message>
+    <message>
+      <source>Select a game from the list</source>
+      <translation>Pilih game dari daftar</translation>
+    </message>
+    <message>
+      <source>Copy</source>
+      <translation>Salin</translation>
+    </message>
+    <message>
+      <source>Copied!</source>
+      <translation>Disalin!</translation>
+    </message>
+    <message>
+      <source>Version: -</source>
+      <translation>Versi: -</translation>
+    </message>
+    <message>
+      <source>Build: -</source>
+      <translation>Build: -</translation>
+    </message>
+    <message>
+      <source>Size: -</source>
+      <translation>Ukuran: -</translation>
+    </message>
+    <message>
+      <source>Add-ons: -</source>
+      <translation>Add-on: -</translation>
+    </message>
+    <message>
+      <source>Mods: -</source>
+      <translation>Mod: -</translation>
+    </message>
+    <message>
+      <source>Language: -</source>
+      <translation>Bahasa: -</translation>
+    </message>
+    <message>
+      <source>Available Version:</source>
+      <translation>Versi Tersedia:</translation>
+    </message>
+    <message>
+      <source>Description and Release Contents:</source>
+      <translation>Deskripsi dan Konten Rilis:</translation>
+    </message>
+    <message>
+      <source>Select a game to view its story description and package contents...</source>
+      <translation>Pilih game untuk melihat deskripsi cerita dan isi paketnya...</translation>
+    </message>
+    <message>
+      <source>Download Manager</source>
+      <translation>Manajer Unduhan</translation>
+    </message>
+    <message>
+      <source>Ready to download</source>
+      <translation>Siap diunduh</translation>
+    </message>
+    <message>
+      <source>Download Game</source>
+      <translation>Unduh Game</translation>
+    </message>
+    <message>
+      <source>Pause</source>
+      <translation>Jeda</translation>
+    </message>
+    <message>
+      <source>Cancel</source>
+      <translation>Batal</translation>
+    </message>
+    <message>
+      <source>Connecting to stormgamesworld.ru...</source>
+      <translation>Menghubungkan ke stormgamesworld.ru...</translation>
+    </message>
+    <message>
+      <source>Close</source>
+      <translation>Tutup</translation>
+    </message>
+    <message>
+      <source>Select Game Download Folder</source>
+      <translation>Pilih Folder Unduhan Game</translation>
+    </message>
+  </context>
+  <context>
+    <name>ConfigureGameBananaMods</name>
+    <message>
+      <source>Total mods: &lt;b&gt;%1&lt;/b&gt; &amp;nbsp;|&amp;nbsp; Enabled: &lt;b style='color:%4;'&gt;%2&lt;/b&gt; &amp;nbsp;|&amp;nbsp; Disabled: &lt;b style='color:#ff5252;'&gt;%3&lt;/b&gt;</source>
+      <translation>Total mod: &lt;b&gt;%1&lt;/b&gt; &amp;nbsp;|&amp;nbsp; Aktif: &lt;b style='color:%4;'&gt;%2&lt;/b&gt; &amp;nbsp;|&amp;nbsp; Nonaktif: &lt;b style='color:#ff5252;'&gt;%3&lt;/b&gt;</translation>
+    </message>
+  </context>
 </TS>

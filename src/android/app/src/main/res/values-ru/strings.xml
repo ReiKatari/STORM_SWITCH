@@ -2458,12 +2458,7 @@
     <string name="nx2_frames_ahead_auto">Автоматически (Рекомендуется)</string>
     <string name="nx2_frames_ahead_off">Выключено (Минимальная задержка)</string>
     <string name="nx2_frames_ahead_on">Включено (Больше кадров в секунду)</string>
-    <string name="game_engine_mode">Движок запуска</string>
-    <string name="game_engine_mode_description">Выбор между встроенной эмуляцией STORM SWITCH и нативным слоем Banana Native (nxnative) для этой игры.</string>
-    <string name="game_engine_standard">Стандартная эмуляция STORM SWITCH</string>
-    <string name="game_engine_banana_native">Banana Native (nxnative)</string>
-    <string name="game_engine_banana_missing_fallback">Приложение Banana Native (dev.nxnative.android) не установлено; запуск в стандартном режиме эмуляции.</string>
-    <string name="nxspack_shader_pack">Переносимый пакет шейдеров (.nxspack)</string>
+<string name="nxspack_shader_pack">Переносимый пакет шейдеров (.nxspack)</string>
     <string name="nxspack_shader_pack_description">Экспорт, импорт и объединение переносимых кэшей шейдеров Vulkan (.nxspack) между устройствами.</string>
     <string name="nxspack_export">Экспортировать .nxspack</string>
     <string name="nxspack_import_replace">Импортировать .nxspack (заменить)</string>
@@ -2857,4 +2852,15 @@
     <string name="post_proc_deband_description">Сглаживает ступенчатые цветовые переходы на небе, в тумане и темных градиентах.</string>
     <string name="post_proc_scanlines">Линии развертки (CRT)</string>
     <string name="post_proc_scanlines_description">Накладывает мягкие горизонтальные линии развертки для классического вида ЭЛТ-экрана.</string>
+    <string name="clock_custom">Пользовательский</string>
+    <string name="fast_gpu_custom">Пользовательский</string>
+    <string name="custom_cpu_clock_mhz">Пользовательская частота ЦП (МГц)</string>
+    <string name="custom_cpu_clock_mhz_description">Пользовательская частота эмулируемого ЦП в МГц (510-2600) при выборе режима «Пользовательский».</string>
+    <string name="custom_gpu_clock_mhz">Пользовательская частота ГПУ (МГц)</string>
+    <string name="custom_gpu_clock_mhz_description">Пользовательская частота эмулируемого ГПУ в МГц (153-1600) при выборе режима «Пользовательский».</string>
+    <string name="bcn_patching_mode">Обработка текстур BCn</string>
+    <string name="bcn_patching_mode_description">Управляет обработкой сжатых текстур BC1-BC7. Авто сохраняет нативную поддержку BCn драйвера на PanVK и Mali v9/v10+.</string>
+    <string name="bcn_patching_auto">Авто</string>
+    <string name="bcn_patching_native_driver">Нативный драйвер</string>
+    <string name="bcn_patching_software_decode">Программное декодирование</string>
 </resources>

@@ -7,11 +7,16 @@ import android.annotation.SuppressLint
 import android.content.DialogInterface
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.RectF
+import android.util.LruCache
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
+import android.widget.ImageView
 import com.google.android.material.slider.Slider
 import androidx.activity.OnBackPressedCallback
 import androidx.annotation.StringRes
@@ -21,9 +26,16 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
 import androidx.drawerlayout.widget.DrawerLayout
+import androidx.lifecycle.lifecycleScope
+import androidx.preference.PreferenceManager
 import androidx.window.layout.FoldingFeature
 import androidx.window.layout.WindowLayoutInfo
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
 import org.yuzu.yuzu_emu.utils.EdenMaterialDialog
 import org.yuzu.yuzu_emu.R
 import org.yuzu.yuzu_emu.activities.EmulationActivity
@@ -37,6 +49,7 @@ import org.yuzu.yuzu_emu.overlay.model.OverlayLayout
 import org.yuzu.yuzu_emu.utils.InputHandler
 import org.yuzu.yuzu_emu.utils.NativeConfig
 import org.yuzu.yuzu_emu.utils.ViewUtils.setVisible
+import kotlin.math.roundToInt
 import kotlin.or
 
 /**
@@ -52,6 +65,15 @@ internal class EmulationOverlayController(
     private var wasInputOverlayAutoHidden = false
     private var overlayTouchActive = false
     internal var isInFoldableLayout = false
+    private var bezelOverlayView: ImageView? = null
+    private var bezelLoadJob: Job? = null
+    private var bezelLayoutListenerAttached = false
+    private var activeBezelCutout: RectF? = null
+    private var activeBezelAspect: Float = 0f
+    private val bezelBitmapCache = object : LruCache<String, Bitmap>(16 * 1024) {
+        override fun sizeOf(key: String, value: Bitmap): Int =
+            (value.allocationByteCount / 1024).coerceAtLeast(1)
+    }
 
     private val _binding get() = fragment.bindingOrNull
     private val binding get() = fragment.bindingOrNull!!
@@ -94,6 +116,13 @@ internal class EmulationOverlayController(
     fun destroy() {
         _binding?.surfaceInputOverlay?.touchEventListener = null
         overlayTouchActive = false
+        bezelLoadJob?.cancel()
+        bezelLoadJob = null
+        bezelOverlayView?.setImageDrawable(null)
+        bezelOverlayView = null
+        activeBezelCutout = null
+        activeBezelAspect = 0f
+        bezelBitmapCache.evictAll()
     }
 
     fun setupOverlayGamelessEditMode() {
@@ -169,16 +198,86 @@ internal class EmulationOverlayController(
 
     fun updateScreenLayout() {
         val b = _binding ?: return
-        // Keep SurfaceView full-screen (MATCH_PARENT x MATCH_PARENT) at all times so Vulkan
-        // WindowAdaptPass & EmuWindow_Android::UpdateCurrentFramebufferLayout handle all 17
-        // aspect ratios + vertical alignments cleanly without SurfaceView / OEM WSI mismatches
-        // or CoordinatorLayout relayout jitter under QuickSettings.
+        // Keep SurfaceView full-screen (MATCH_PARENT x MATCH_PARENT) unless an optional bezel
+        // manifest cutout is active, so Vulkan WindowAdaptPass handles all aspect ratios cleanly.
         b.surfaceEmulation.setAspectRatio(null)
         b.surfaceEmulation.holder.setSizeFromLayout()
+        applyBezelOverlayLayout(b)
+        if (!isQuickSettingsMenuOpen) {
+            emulationActivity?.buildPictureInPictureParams()
+            updateOrientation()
+        }
+    }
+
+    private fun ensureBezelOverlayView(b: org.yuzu.yuzu_emu.databinding.FragmentEmulationBinding): ImageView {
+        bezelOverlayView?.let { return it }
+        val iv = ImageView(requireContext()).apply {
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            isClickable = false
+            isFocusable = false
+            visibility = View.GONE
+        }
+        val insertIdx = (b.emulationContainer.indexOfChild(b.surfaceEmulation) + 1)
+            .coerceIn(0, b.emulationContainer.childCount)
+        b.emulationContainer.addView(
+            iv,
+            insertIdx,
+            FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        )
+        if (!bezelLayoutListenerAttached) {
+            bezelLayoutListenerAttached = true
+            b.emulationContainer.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+                _binding?.let { syncSurfaceWithBezelCutout(it) }
+            }
+        }
+        bezelOverlayView = iv
+        return iv
+    }
+
+    private fun syncSurfaceWithBezelCutout(b: org.yuzu.yuzu_emu.databinding.FragmentEmulationBinding) {
+        val iv = bezelOverlayView
+        val cutout = activeBezelCutout
+        val bezelAspect = activeBezelAspect
+        val cw = b.emulationContainer.width.toFloat()
+        val ch = b.emulationContainer.height.toFloat()
+        if (iv != null && iv.visibility == View.VISIBLE && cutout != null && bezelAspect > 0f && cw > 10f && ch > 10f) {
+            val fittedW: Float
+            val fittedH: Float
+            if (cw / ch > bezelAspect) {
+                fittedH = ch
+                fittedW = fittedH * bezelAspect
+            } else {
+                fittedW = cw
+                fittedH = fittedW / bezelAspect
+            }
+            val bezelLeft = (cw - fittedW) * 0.5f
+            val bezelTop = (ch - fittedH) * 0.5f
+            val cutW = (fittedW * cutout.width()).roundToInt().coerceAtLeast(120)
+            val cutH = (fittedH * cutout.height()).roundToInt().coerceAtLeast(90)
+            val cutLeft = (bezelLeft + fittedW * cutout.left).roundToInt()
+            val cutTop = (bezelTop + fittedH * cutout.top).roundToInt()
+            val lp = b.surfaceEmulation.layoutParams as? FrameLayout.LayoutParams
+                ?: FrameLayout.LayoutParams(cutW, cutH)
+            if (lp.width != cutW || lp.height != cutH || lp.leftMargin != cutLeft || lp.topMargin != cutTop) {
+                lp.width = cutW
+                lp.height = cutH
+                lp.leftMargin = cutLeft
+                lp.topMargin = cutTop
+                lp.gravity = Gravity.TOP or Gravity.START
+                b.surfaceEmulation.layoutParams = lp
+            }
+            return
+        }
+
         val existing = b.surfaceEmulation.layoutParams as? FrameLayout.LayoutParams
         if (existing == null ||
             existing.width != ViewGroup.LayoutParams.MATCH_PARENT ||
             existing.height != ViewGroup.LayoutParams.MATCH_PARENT ||
+            existing.leftMargin != 0 ||
+            existing.topMargin != 0 ||
             existing.gravity != Gravity.CENTER
         ) {
             val params = FrameLayout.LayoutParams(
@@ -188,9 +287,186 @@ internal class EmulationOverlayController(
             params.gravity = Gravity.CENTER
             b.surfaceEmulation.layoutParams = params
         }
-        if (!isQuickSettingsMenuOpen) {
-            emulationActivity?.buildPictureInPictureParams()
-            updateOrientation()
+    }
+
+    private fun calculateBezelInSampleSize(opts: BitmapFactory.Options, reqW: Int, reqH: Int): Int {
+        val h = opts.outHeight
+        val w = opts.outWidth
+        var sample = 1
+        if (h > reqH || w > reqW) {
+            val halfH = h / 2
+            val halfW = w / 2
+            while ((halfH / sample) >= reqH && (halfW / sample) >= reqW) {
+                sample *= 2
+            }
+        }
+        return sample.coerceAtLeast(1)
+    }
+
+    private fun applyBezelOverlayLayout(b: org.yuzu.yuzu_emu.databinding.FragmentEmulationBinding) {
+        val ctx = context ?: return
+        val prefs = PreferenceManager.getDefaultSharedPreferences(ctx)
+        val skin3dEnabled = prefs.getBoolean("video_skin3d_enabled", false)
+        val skin3dStyle = prefs.getString("video_skin3d_style", "classic_3d") ?: "classic_3d"
+        val useSkin3d = skin3dEnabled &&
+            !skin3dStyle.equals("none", ignoreCase = true) &&
+            !skin3dStyle.equals("off", ignoreCase = true)
+        val bezelEnabled = prefs.getBoolean("video_bezel_enabled", false)
+        val bezelStyle = prefs.getString("video_bezel_style", "hardware_art") ?: "hardware_art"
+        val useBezel = !useSkin3d && bezelEnabled &&
+            !bezelStyle.equals("none", ignoreCase = true) &&
+            !bezelStyle.equals("off", ignoreCase = true)
+
+        if (!useSkin3d && !useBezel) {
+            bezelLoadJob?.cancel()
+            activeBezelCutout = null
+            activeBezelAspect = 0f
+            bezelOverlayView?.visibility = View.GONE
+            bezelOverlayView?.setImageDrawable(null)
+            syncSurfaceWithBezelCutout(b)
+            return
+        }
+
+        val iv = ensureBezelOverlayView(b)
+        val opacity = if (useSkin3d) {
+            (prefs.getInt("video_skin3d_opacity", 100).coerceIn(25, 100) / 100f)
+        } else {
+            (prefs.getInt("video_bezel_opacity", 94).coerceIn(25, 100) / 100f)
+        }
+        val dm = resources.displayMetrics
+        val reqW = b.emulationContainer.width.takeIf { it > 0 } ?: dm.widthPixels.coerceAtLeast(640)
+        val reqH = b.emulationContainer.height.takeIf { it > 0 } ?: dm.heightPixels.coerceAtLeast(360)
+        val isPortrait = resources.configuration.orientation == Configuration.ORIENTATION_PORTRAIT
+
+        bezelLoadJob?.cancel()
+        bezelLoadJob = viewLifecycleOwner.lifecycleScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    val assetRel: String
+                    val cutout: RectF
+                    if (useSkin3d) {
+                        val json = ctx.assets.open("skins3d/skins3d_manifest.json").bufferedReader().use { it.readText() }
+                        val arr = JSONObject(json).optJSONArray("skins") ?: return@runCatching null
+                        var chosen: JSONObject? = null
+                        for (i in 0 until arr.length()) {
+                            val obj = arr.optJSONObject(i) ?: continue
+                            if (i == 0) chosen = obj
+                            val objStyle = obj.optString("style")
+                            val objId = obj.optString("id")
+                            if (objStyle.equals(skin3dStyle, ignoreCase = true) ||
+                                objId.equals(skin3dStyle, ignoreCase = true)
+                            ) {
+                                chosen = obj
+                                break
+                            }
+                        }
+                        val entry = chosen ?: return@runCatching null
+                        val fileRel = if (isPortrait) {
+                            entry.optString("portraitAssetFile").ifBlank {
+                                entry.optString("portraitFile").ifBlank { entry.optString("assetFile") }
+                            }
+                        } else {
+                            entry.optString("landscapeAssetFile").ifBlank {
+                                entry.optString("file").ifBlank { entry.optString("assetFile") }
+                            }
+                        }
+                        if (fileRel.isBlank()) return@runCatching null
+                        assetRel = "skins3d/$fileRel"
+                        val cuts = entry.optJSONArray(if (isPortrait) "cutouts" else "landscapeCutouts")
+                        val c0 = if (cuts != null && cuts.length() > 0) cuts.optJSONObject(0) else null
+                        cutout = if (isPortrait) {
+                            RectF(
+                                (c0?.optDouble("left", entry.optDouble("portraitCutoutLeft", 0.06))
+                                    ?: entry.optDouble("portraitCutoutLeft", 0.06)).toFloat(),
+                                (c0?.optDouble("top", entry.optDouble("portraitCutoutTop", 0.14))
+                                    ?: entry.optDouble("portraitCutoutTop", 0.14)).toFloat(),
+                                (c0?.optDouble("right", entry.optDouble("portraitCutoutRight", 0.94))
+                                    ?: entry.optDouble("portraitCutoutRight", 0.94)).toFloat(),
+                                (c0?.optDouble("bottom", entry.optDouble("portraitCutoutBottom", 0.42))
+                                    ?: entry.optDouble("portraitCutoutBottom", 0.42)).toFloat(),
+                            )
+                        } else {
+                            RectF(
+                                (c0?.optDouble("left", entry.optDouble("cutoutLeft", 0.14))
+                                    ?: entry.optDouble("cutoutLeft", 0.14)).toFloat(),
+                                (c0?.optDouble("top", entry.optDouble("cutoutTop", 0.08))
+                                    ?: entry.optDouble("cutoutTop", 0.08)).toFloat(),
+                                (c0?.optDouble("right", entry.optDouble("cutoutRight", 0.86))
+                                    ?: entry.optDouble("cutoutRight", 0.86)).toFloat(),
+                                (c0?.optDouble("bottom", entry.optDouble("cutoutBottom", 0.92))
+                                    ?: entry.optDouble("cutoutBottom", 0.92)).toFloat(),
+                            )
+                        }
+                    } else {
+                        val json = ctx.assets.open("bezels/bezel_manifest.json").bufferedReader().use { it.readText() }
+                        val arr = JSONObject(json).optJSONArray("bezels") ?: return@runCatching null
+                        var chosen: JSONObject? = null
+                        for (i in 0 until arr.length()) {
+                            val obj = arr.optJSONObject(i) ?: continue
+                            if (i == 0) chosen = obj
+                            if (obj.optString("id").equals(bezelStyle, ignoreCase = true)) {
+                                chosen = obj
+                                break
+                            }
+                        }
+                        val entry = chosen ?: return@runCatching null
+                        val fileRel = if (isPortrait && entry.optString("portraitAssetFile").isNotBlank()) {
+                            entry.optString("portraitAssetFile")
+                        } else {
+                            entry.optString("assetFile")
+                        }
+                        if (fileRel.isBlank()) return@runCatching null
+                        assetRel = "bezels/$fileRel"
+                        cutout = if (isPortrait && entry.optString("portraitAssetFile").isNotBlank()) {
+                            RectF(
+                                entry.optDouble("portraitCutoutLeft", 0.0602).toFloat(),
+                                entry.optDouble("portraitCutoutTop", 0.2288).toFloat(),
+                                entry.optDouble("portraitCutoutRight", 0.9398).toFloat(),
+                                entry.optDouble("portraitCutoutBottom", 0.4512).toFloat(),
+                            )
+                        } else {
+                            RectF(
+                                entry.optDouble("cutoutLeft", 0.0802).toFloat(),
+                                entry.optDouble("cutoutTop", 0.0796).toFloat(),
+                                entry.optDouble("cutoutRight", 0.9198).toFloat(),
+                                entry.optDouble("cutoutBottom", 0.9204).toFloat(),
+                            )
+                        }
+                    }
+
+                    val cacheKey = "$assetRel|${reqW}x$reqH"
+                    val cached = bezelBitmapCache.get(cacheKey)
+                    val bmp = if (cached != null && !cached.isRecycled) {
+                        cached
+                    } else {
+                        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                        ctx.assets.open(assetRel).use { BitmapFactory.decodeStream(it, null, bounds) }
+                        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@runCatching null
+                        val opts = BitmapFactory.Options().apply {
+                            inSampleSize = calculateBezelInSampleSize(bounds, reqW, reqH)
+                            inPreferredConfig = Bitmap.Config.ARGB_8888
+                        }
+                        ctx.assets.open(assetRel).use { BitmapFactory.decodeStream(it, null, opts) }
+                            ?.also { bezelBitmapCache.put(cacheKey, it) }
+                    } ?: return@runCatching null
+                    bmp to cutout
+                }.getOrNull()
+            }
+
+            if (!isAdded || _binding == null) return@launch
+            if (result != null) {
+                val (bmp, cutout) = result
+                activeBezelCutout = cutout
+                activeBezelAspect = if (bmp.height > 0) bmp.width.toFloat() / bmp.height.toFloat() else 0f
+                iv.alpha = opacity
+                iv.setImageBitmap(bmp)
+                iv.visibility = View.VISIBLE
+            } else {
+                activeBezelCutout = null
+                activeBezelAspect = 0f
+                iv.visibility = View.GONE
+            }
+            syncSurfaceWithBezelCutout(b)
         }
     }
 

@@ -796,18 +796,25 @@ Device::Device(VkInstance instance_, vk::PhysicalDevice physical_, VkSurfaceKHR 
     }
 
     // ARM Mali compute shared memory clamp to prevent vkCreateComputePipelines crash on 32KB hardware limits.
-    // On malisx2, preserve hardware-verified TEXTURE_FEATURES_0 BC1-BC7 on v7/v9/v10 (v11/v12 already report false).
+    // Issue #118: Respect bcn_patching_mode (Auto preserves driver BC1-BC7 on malisx2 and Mesa PanVK).
     if (is_mali) {
         properties.properties.limits.maxComputeSharedMemorySize =
             (std::min)(properties.properties.limits.maxComputeSharedMemorySize, 32768U);
-        if (!is_malisx2) {
-            features.features.textureCompressionBC = false;
-        }
     }
-
-    // Adreno 5xx / PowerVR BCn safety
-    if (is_adreno_5xx || is_powervr) {
+    const bool is_panvk = driver_id == VK_DRIVER_ID_MESA_PANVK;
+    const auto bcn_mode = Settings::values.bcn_patching_mode.GetValue();
+    const bool force_sw_bcn =
+        (bcn_mode == Settings::BcnPatchingMode::SoftwareDecode) ||
+        (bcn_mode == Settings::BcnPatchingMode::Auto &&
+         ((is_mali && !is_malisx2 && !is_panvk) || is_adreno_5xx || is_powervr));
+    if (force_sw_bcn) {
         features.features.textureCompressionBC = false;
+    }
+    if (is_mali || is_panvk || is_adreno_5xx || is_powervr) {
+        LOG_INFO(Render_Vulkan,
+                 "BCn patching mode={} (panvk={}, malisx2={}): textureCompressionBC={}",
+                 static_cast<int>(bcn_mode), is_panvk, is_malisx2,
+                 features.features.textureCompressionBC != 0);
     }
 
     const auto dyna_state = Settings::values.dyna_state.GetValue();

@@ -660,42 +660,6 @@ class GamePropertiesFragment : Fragment() {
                 }
                 add(
                     SubmenuProperty(
-                        R.string.game_engine_mode,
-                        R.string.game_engine_mode_description,
-                        R.drawable.ic_storm_gear,
-                        details = {
-                            if (org.yuzu.yuzu_emu.utils.GameEngine.getGameEngine(requireContext(), args.game.programIdHex) ==
-                                org.yuzu.yuzu_emu.utils.GameEngine.ENGINE_BANANA_NATIVE) {
-                                getString(R.string.game_engine_banana_native)
-                            } else {
-                                getString(R.string.game_engine_standard)
-                            }
-                        },
-                        action = {
-                            val currentMode = org.yuzu.yuzu_emu.utils.GameEngine.getGameEngine(
-                                requireContext(), args.game.programIdHex
-                            )
-                            val options = arrayOf(
-                                getString(R.string.game_engine_standard),
-                                getString(R.string.game_engine_banana_native)
-                            )
-                            EdenMaterialDialog.builder(requireContext())
-                                .setTitle(R.string.game_engine_mode)
-                                .setSingleChoiceItems(options, currentMode) { dlg, which ->
-                                    org.yuzu.yuzu_emu.utils.GameEngine.setGameEngine(
-                                        requireContext(), args.game.programIdHex, which
-                                    )
-                                    dlg.dismiss()
-                                    homeViewModel.reloadPropertiesList(true)
-                                }
-                                .setNegativeButton(android.R.string.cancel, null)
-                                .show()
-                        }
-                    )
-                )
-
-                add(
-                    SubmenuProperty(
                         R.string.nxspack_shader_pack,
                         R.string.nxspack_shader_pack_description,
                         R.drawable.ic_save,

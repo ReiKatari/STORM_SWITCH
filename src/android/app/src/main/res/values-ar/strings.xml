@@ -2382,12 +2382,7 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="nx2_frames_ahead_auto">تلقائي (موصى به)</string>
     <string name="nx2_frames_ahead_off">إيقاف (أقل زمن استجابة)</string>
     <string name="nx2_frames_ahead_on">تشغيل (إطارات أعلى)</string>
-    <string name="game_engine_mode">محرك التشغيل</string>
-    <string name="game_engine_mode_description">اختر بين المحاكاة القياسية لـ STORM SWITCH أو طبقة Banana Native (nxnative) لهذه اللعبة.</string>
-    <string name="game_engine_standard">محاكاة STORM SWITCH القياسية</string>
-    <string name="game_engine_banana_native">Banana Native (nxnative)</string>
-    <string name="game_engine_banana_missing_fallback">تطبيق Banana Native (dev.nxnative.android) غير مثبت؛ جاري التشغيل بالمحاكاة القياسية.</string>
-    <string name="nxspack_shader_pack">حزمة المظللات المحمولة (.nxspack)</string>
+<string name="nxspack_shader_pack">حزمة المظللات المحمولة (.nxspack)</string>
     <string name="nxspack_shader_pack_description">تصدير أو استيراد أو دمج ذاكرة التخزين المؤقت المحمولة لمظللات Vulkan (.nxspack) بين الأجهزة.</string>
     <string name="nxspack_export">تصدير .nxspack</string>
     <string name="nxspack_import_replace">استيراد .nxspack (استبدال)</string>
@@ -2557,4 +2552,15 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="frame_skip">تخطي الإطارات</string>
     <string name="frame_skip_description">القيمة 0 ترسم كل إطار. القيم من 1 إلى 3 تتخطى الإطارات الوسيطة لتسريع الأداء مع الحفاظ على عمليات الرسم الكاتبة للذاكرة.</string>
     <string name="fast_forward_toggle">تقديم سريع</string>
+    <string name="clock_custom">مخصص</string>
+    <string name="fast_gpu_custom">مخصص</string>
+    <string name="custom_cpu_clock_mhz">تردد المعالج المخصص (MHz)</string>
+    <string name="custom_cpu_clock_mhz_description">تردد المعالج المحاكى المخصص بالميجاهرتز (510-2600) عند اختيار مخصص.</string>
+    <string name="custom_gpu_clock_mhz">تردد معالج الرسوميات المخصص (MHz)</string>
+    <string name="custom_gpu_clock_mhz_description">تردد الرسوميات المحاكى المخصص بالميجاهرتز (153-1600) عند اختيار مخصص.</string>
+    <string name="bcn_patching_mode">معالجة نُسج BCn</string>
+    <string name="bcn_patching_mode_description">يتحكم في معالجة نُسج BC1-BC7 المضغوطة. التلقائي يحافظ على دعم BCn الأصلي في PanVK وMali v9/v10+.</string>
+    <string name="bcn_patching_auto">تلقائي</string>
+    <string name="bcn_patching_native_driver">التعريف الأصلي</string>
+    <string name="bcn_patching_software_decode">فك التشفير البرمجي</string>
 </resources>

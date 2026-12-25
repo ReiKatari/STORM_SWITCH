@@ -57,9 +57,13 @@ private:
     QWidget* custom_fps_limit_widget{};
     QSlider* custom_fps_slider{};
     QSpinBox* custom_fps_spinbox{};
+    QComboBox* gpu_clock_combobox{};
+    QWidget* custom_gpu_clock_widget{};
+    QSpinBox* custom_gpu_clock_spinbox{};
     QPushButton* flush_memory_btn{};
     QLabel* flush_memory_status_label{};
     QGroupBox* sync_card{};
     QGroupBox* memory_card{};
     void UpdateCustomFpsLimitState();
+    void UpdateCustomGpuClockState();
 };
