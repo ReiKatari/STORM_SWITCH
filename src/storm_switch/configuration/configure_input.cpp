@@ -28,6 +28,7 @@
 #include "storm_switch/configuration/configure_input_advanced.h"
 #include "storm_switch/configuration/configure_input_player.h"
 #include "storm_switch/configuration/configure_motion_touch.h"
+#include "storm_switch/configuration/configure_mouse_panning.h"
 #include "storm_switch/configuration/configure_ringcon.h"
 #include "storm_switch/configuration/configure_touchscreen_advanced.h"
 #include "storm_switch/configuration/configure_vibration.h"
@@ -194,6 +195,10 @@ void ConfigureInput::Initialize(InputCommon::InputSubsystem* input_subsystem,
     adv_scroll->setWidget(advanced);
     advancedLayout->addWidget(adv_scroll);
 
+    connect(advanced, &ConfigureInputAdvanced::CallMouseConfigDialog,
+            [this, input_subsystem] {
+                CallConfigureDialog<ConfigureMousePanning>(*this, input_subsystem, 0.0f, 1.0f);
+            });
     connect(advanced, &ConfigureInputAdvanced::CallDebugControllerDialog,
             [this, input_subsystem, &hid_core] {
                 CallConfigureDialog<ConfigureDebugController>(

@@ -183,7 +183,9 @@ android {
         }
     }
 
-    val signingPropertiesFile = file("F:/STORM ALL PROJECTS/.storm-secrets/storm_signing.properties")
+    val stormSecretsDir = System.getenv("STORM_SECRETS_DIR")?.takeIf { it.isNotBlank() }
+        ?: "${rootDir.parentFile.parentFile.parentFile.parentFile}/STORM ALL PROJECTS/.storm-secrets"
+    val signingPropertiesFile = file("$stormSecretsDir/storm_signing.properties")
     val stormProps = Properties()
     if (signingPropertiesFile.exists()) {
         signingPropertiesFile.inputStream().use { stormProps.load(it) }
@@ -206,7 +208,7 @@ android {
 
     val resolvedKeystoreFile = if (keystorePath != null) {
         val f = file(keystorePath)
-        if (f.isAbsolute && f.exists()) f else file("F:/STORM ALL PROJECTS/.storm-secrets/$keystorePath")
+        if (f.isAbsolute && f.exists()) f else file("$stormSecretsDir/$keystorePath")
     } else null
 
     signingConfigs {

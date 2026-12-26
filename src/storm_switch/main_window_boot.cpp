@@ -988,18 +988,21 @@ void MainWindow::BootGame(const QString& filename, Service::AM::FrontendAppletPa
     refresh_button->setVisible(false);
     SetFPSSuffix();
 
-    if (UISettings::values.hide_mouse || Settings::IsAnyMouseModeActive()) {
-        render_window->setAttribute(Qt::WA_Hover, true);
-    }
-
-    if (UISettings::values.hide_mouse && !Settings::IsAnyMouseModeActive()) {
+    const bool auto_hide_cursor =
+        !Settings::IsAnyMouseModeActive() && UISettings::values.hide_mouse && isFullScreen();
+    render_window->SetHoverEnabled(Settings::IsAnyMouseModeActive() || auto_hide_cursor);
+    if (auto_hide_cursor) {
         mouse_hide_timer.start();
+    } else {
+        mouse_hide_timer.stop();
     }
 
     emulation_running = true;
     UpdateStatusBarResponsiveVisibility();
     if (Settings::IsAnyMouseModeActive()) {
         SetMouseCaptureState(true, true);
+    } else {
+        SetMouseCaptureState(false, false);
     }
     if (ui->action_Fullscreen->isChecked()) {
         ShowFullscreen();

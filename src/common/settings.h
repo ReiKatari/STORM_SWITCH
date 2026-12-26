@@ -745,11 +745,7 @@ struct Values {
                                                  true,
                                                  true};
     SwitchableSetting<bool> vram_garbage_collection{linkage,
-#ifdef __ANDROID__
-                                                    false,
-#else
                                                     true,
-#endif
                                                     "vram_garbage_collection",
                                                     Category::RendererAdvanced,
                                                     Specialization::Default,

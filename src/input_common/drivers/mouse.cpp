@@ -15,7 +15,7 @@
 #include "input_common/drivers/mouse.h"
 
 namespace InputCommon {
-constexpr int update_time = 10;
+constexpr int update_time = 4;
 constexpr float default_panning_sensitivity = 0.0010f;
 constexpr float default_stick_sensitivity = 0.0006f;
 constexpr float default_deadzone_counterweight = 0.01f;
@@ -275,7 +275,7 @@ void Mouse::Move(int x, int y, int center_x, int center_y) {
         return;
     }
 
-    if (button_pressed) {
+    if (button_pressed && Settings::IsAnyMouseModeActive()) {
         const auto mouse_move = Common::MakeVec<int>(x, y) - mouse_origin;
         const float x_sensitivity =
             Settings::values.mouse_panning_x_sensitivity.GetValue() * default_stick_sensitivity;
@@ -348,10 +348,12 @@ void Mouse::TouchMove(f32 touch_x, f32 touch_y) {
 void Mouse::PressButton(int x, int y, MouseButton button) {
     SetButton(identifier, static_cast<int>(button), true);
 
-    // Set initial analog parameters
-    mouse_origin = {x, y};
-    last_mouse_position = {x, y};
-    button_pressed = true;
+    if (!IsMousePanningEnabled()) {
+        // Set initial analog drag parameters only outside panning mode
+        mouse_origin = {x, y};
+        last_mouse_position = {x, y};
+        button_pressed = true;
+    }
 }
 
 void Mouse::PressMouseButton(MouseButton button) {
@@ -456,8 +458,7 @@ bool Mouse::IsMousePanningEnabled() const {
     if (mode != Settings::MouseMode::Off) {
         return mode == Settings::MouseMode::MousePanning;
     }
-    // Disable mouse panning when a real mouse is connected
-    return Settings::values.mouse_panning.GetValue() && !Settings::values.mouse_enabled.GetValue();
+    return Settings::values.mouse_panning.GetValue();
 }
 
 std::vector<Common::ParamPackage> Mouse::GetInputDevices() const {
@@ -467,6 +468,21 @@ std::vector<Common::ParamPackage> Mouse::GetInputDevices() const {
         {"display", "Keyboard/Mouse"},
     });
     return devices;
+}
+
+ButtonMapping Mouse::GetButtonMappingForDevice(
+    [[maybe_unused]] const Common::ParamPackage& params) {
+    ButtonMapping mapping = {};
+    auto make_btn = [&](MouseButton btn) {
+        Common::ParamPackage pkg;
+        pkg.Set("engine", GetEngineName());
+        pkg.Set("button", static_cast<int>(btn));
+        return pkg;
+    };
+    mapping.insert_or_assign(Settings::NativeButton::ZR, make_btn(MouseButton::Left));
+    mapping.insert_or_assign(Settings::NativeButton::ZL, make_btn(MouseButton::Right));
+    mapping.insert_or_assign(Settings::NativeButton::RStick, make_btn(MouseButton::Wheel));
+    return mapping;
 }
 
 AnalogMapping Mouse::GetAnalogMappingForDevice(

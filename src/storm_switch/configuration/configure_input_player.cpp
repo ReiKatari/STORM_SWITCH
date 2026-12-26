@@ -433,31 +433,45 @@ ConfigureInputPlayer::ConfigureInputPlayer(QWidget* parent, std::size_t player_i
         combo_skin->setMinimumWidth(220);
         combo_skin->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
         combo_skin->setMinimumContentsLength(24);
-        combo_skin->addItem(ctrl_lang(
-                                QStringLiteral("Классический полупрозрачный"),
-                                QStringLiteral("Classic Translucent Black"),
-                                QStringLiteral("经典半透明黑"),
-                                QStringLiteral("クラシック半透明ブラック"),
-                                QStringLiteral("클래식 반투명 블랙"),
-                                QStringLiteral("Klassisch Transparent-Schwarz"),
-                                QStringLiteral("Noir translucide classique"),
-                                QStringLiteral("Negro translúcido clásico"),
-                                QStringLiteral("أسود شفاف كلاسيكي")),
-                            static_cast<int>(PlayerControlPreview::ControllerSkin::ClassicBlack));
-        combo_skin->addItem(QStringLiteral("Xenoblade Chronicles 2 (Pyra/Aegis)"),
-                            static_cast<int>(PlayerControlPreview::ControllerSkin::Xenoblade2));
-        combo_skin->addItem(QStringLiteral("Super Smash Bros. Ultimate"),
-                            static_cast<int>(PlayerControlPreview::ControllerSkin::SmashBrosUltimate));
-        combo_skin->addItem(QStringLiteral("The Legend of Zelda: Tears of the Kingdom"),
-                            static_cast<int>(PlayerControlPreview::ControllerSkin::ZeldaTotk));
-        combo_skin->addItem(QStringLiteral("Splatoon 3 Neon"),
-                            static_cast<int>(PlayerControlPreview::ControllerSkin::Splatoon3));
-        combo_skin->addItem(QStringLiteral("Monster Hunter Rise"),
-                            static_cast<int>(PlayerControlPreview::ControllerSkin::MonsterHunterRise));
-        combo_skin->addItem(QStringLiteral("Pokémon Scarlet and Violet"),
-                            static_cast<int>(PlayerControlPreview::ControllerSkin::PokemonScarletViolet));
-        combo_skin->addItem(QStringLiteral("Splatoon 2 Edition (Neon Green / Pink)"),
-                            static_cast<int>(PlayerControlPreview::ControllerSkin::CyberStorm));
+        auto add_skin = [&](const QString& label, PlayerControlPreview::ControllerSkin sk) {
+            combo_skin->addItem(label, static_cast<int>(sk));
+        };
+        add_skin(ctrl_lang(
+                     QStringLiteral("Switch Pro - Классический полупрозрачный чёрный"),
+                     QStringLiteral("Switch Pro - Classic Translucent Black"),
+                     QStringLiteral("Switch Pro - 经典半透明黑"),
+                     QStringLiteral("Switch Pro - クラシック半透明ブラック"),
+                     QStringLiteral("Switch Pro - 클래식 반투명 블랙"),
+                     QStringLiteral("Switch Pro - Klassisch Transparent-Schwarz"),
+                     QStringLiteral("Switch Pro - Noir translucide classique"),
+                     QStringLiteral("Switch Pro - Negro translúcido clásico"),
+                     QStringLiteral("Switch Pro - أسود شفاف كلاسيكي")),
+                 PlayerControlPreview::ControllerSkin::ClassicBlack);
+        add_skin(QStringLiteral("Switch Pro - Splatoon 2 (Neon Green / Pink)"), PlayerControlPreview::ControllerSkin::Splatoon2);
+        add_skin(QStringLiteral("Switch Pro - Xenoblade Chronicles 2 (Pyra/Aegis)"), PlayerControlPreview::ControllerSkin::Xenoblade2);
+        add_skin(QStringLiteral("Switch Pro - Super Smash Bros. Ultimate"), PlayerControlPreview::ControllerSkin::SmashBrosUltimate);
+        add_skin(QStringLiteral("Switch Pro - Monster Hunter Rise (Magnamalo)"), PlayerControlPreview::ControllerSkin::MonsterHunterRise);
+        add_skin(QStringLiteral("Switch Pro - Monster Hunter Rise: Sunbreak (Malzeno)"), PlayerControlPreview::ControllerSkin::MonsterHunterSunbreak);
+        add_skin(QStringLiteral("Switch Pro - Splatoon 3 (Blue / Neon Yellow)"), PlayerControlPreview::ControllerSkin::Splatoon3);
+        add_skin(QStringLiteral("Switch Pro - Zelda: Tears of the Kingdom"), PlayerControlPreview::ControllerSkin::ZeldaTotk);
+        add_skin(QStringLiteral("Joy-Con - Neon Red / Neon Blue"), PlayerControlPreview::ControllerSkin::JoyConNeonRedBlue);
+        add_skin(QStringLiteral("Joy-Con - Gray"), PlayerControlPreview::ControllerSkin::JoyConGray);
+        add_skin(QStringLiteral("Switch OLED - White"), PlayerControlPreview::ControllerSkin::OLEDWhite);
+        add_skin(QStringLiteral("Switch - Animal Crossing: New Horizons"), PlayerControlPreview::ControllerSkin::AnimalCrossing);
+        add_skin(QStringLiteral("Joy-Con - Zelda: Skyward Sword HD"), PlayerControlPreview::ControllerSkin::ZeldaSkywardSword);
+        add_skin(QStringLiteral("Switch - Mario Red Edition"), PlayerControlPreview::ControllerSkin::MarioRed);
+        add_skin(QStringLiteral("Switch OLED - Pokemon Scarlet and Violet"), PlayerControlPreview::ControllerSkin::PokemonScarletViolet);
+        add_skin(QStringLiteral("Joy-Con - Neon Purple / Neon Orange"), PlayerControlPreview::ControllerSkin::NeonPurpleOrange);
+        add_skin(QStringLiteral("Joy-Con - Pastel Pink / Pastel Yellow"), PlayerControlPreview::ControllerSkin::PastelPinkYellow);
+        add_skin(QStringLiteral("Joy-Con - Pastel Purple / Pastel Green"), PlayerControlPreview::ControllerSkin::PastelPurpleGreen);
+        add_skin(QStringLiteral("Switch - Fortnite Wildcat Edition"), PlayerControlPreview::ControllerSkin::FortniteWildcat);
+        add_skin(QStringLiteral("Switch - Let's Go! Pikachu and Eevee"), PlayerControlPreview::ControllerSkin::PikachuEevee);
+        add_skin(QStringLiteral("Nintendo Switch 2 - Official Edition"), PlayerControlPreview::ControllerSkin::Switch2Official);
+        add_skin(QStringLiteral("GameCube - Indigo"), PlayerControlPreview::ControllerSkin::GameCubeIndigo);
+        add_skin(QStringLiteral("GameCube - Jet Black"), PlayerControlPreview::ControllerSkin::GameCubeJetBlack);
+        add_skin(QStringLiteral("GameCube - Platinum"), PlayerControlPreview::ControllerSkin::GameCubePlatinum);
+        add_skin(QStringLiteral("GameCube - Spice Orange"), PlayerControlPreview::ControllerSkin::GameCubeSpiceOrange);
+        add_skin(QStringLiteral("GameCube - Emerald Blue (Translucent)"), PlayerControlPreview::ControllerSkin::GameCubeEmerald);
 
         const u32 cur_skin_idx = std::min(UISettings::values.controller_skin.GetValue(),
                                           static_cast<u32>(PlayerControlPreview::ControllerSkin::Count) - 1);

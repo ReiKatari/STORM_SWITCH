@@ -95,7 +95,13 @@ public:
             *query_pool, static_cast<u32>(start), static_cast<u32>(size), sizeof(u64) * size,
             &host_results[start], sizeof(u64), VK_QUERY_RESULT_64_BIT);
         if (query_result == VK_NOT_READY) {
-            if (device.IsMali()) {
+            const auto driver_id = device.GetDriverID();
+            const bool is_mobile_driver =
+                device.IsMali() ||
+                driver_id == VK_DRIVER_ID_QUALCOMM_PROPRIETARY ||
+                driver_id == VK_DRIVER_ID_ARM_PROPRIETARY ||
+                driver_id == VK_DRIVER_ID_MESA_TURNIP;
+            if (is_mobile_driver) {
                 const auto deadline =
                     std::chrono::steady_clock::now() + std::chrono::milliseconds(50);
                 while (query_result == VK_NOT_READY &&
@@ -110,7 +116,7 @@ public:
                     static std::atomic<u64> last_warn_count{0};
                     if ((last_warn_count.fetch_add(1, std::memory_order_relaxed) & 63ULL) == 0) {
                         LOG_WARNING(Render_Vulkan,
-                                    "Mali occlusion query timeout after 50ms (start={}, size={}), returning sentinel 1",
+                                    "Mobile occlusion query timeout after 50ms (start={}, size={}), returning sentinel 1",
                                     start, size);
                     }
                     for (size_t i = 0; i < size; ++i) {
@@ -278,6 +284,14 @@ public:
             return;
         }
         PauseCounter();
+        const auto driver_id = device.GetDriverID();
+        if (driver_id == VK_DRIVER_ID_QUALCOMM_PROPRIETARY ||
+            driver_id == VK_DRIVER_ID_ARM_PROPRIETARY ||
+            driver_id == VK_DRIVER_ID_MESA_TURNIP) {
+            pending_sync.clear();
+            sync_values_stash.clear();
+            return;
+        }
         sync_values_stash.clear();
         sync_values_stash.emplace_back();
         std::vector<HostSyncValues>* sync_values = &sync_values_stash.back();

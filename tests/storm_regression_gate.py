@@ -3777,5 +3777,78 @@ class TestRelease20110QualityAndFixes(unittest.TestCase):
         self.assertNotIn("[=, this]", smaa_cpp)
 
 
+class TestRelease20120Comprehensive(unittest.TestCase):
+    def test_01_mouse_off_and_wasd_camera_companion(self):
+        ui_h = read_src("src/qt_common/config/uisettings.h")
+        adv_cpp = read_src("src/storm_switch/configuration/configure_input_advanced.cpp")
+        bm_cpp = read_src("src/storm_switch/bootmanager.cpp")
+        ec_cpp = read_src("src/hid_core/frontend/emulated_controller.cpp")
+        mp_cpp = read_src("src/storm_switch/configuration/configure_mouse_panning.cpp")
+        self.assertIn('linkage, false, "hideInactiveMouse"', ui_h)
+        self.assertIn("combo_mouse_mode", adv_cpp)
+        self.assertIn("Settings::values.mouse_panning.SetValue(false);", adv_cpp)
+        self.assertIn("Settings::values.mouse_mode.SetValue(Settings::MouseMode::Off);", adv_cpp)
+        self.assertIn("SetHoverEnabled", bm_cpp)
+        self.assertIn("else if (Settings::values.touchscreen.enabled)", bm_cpp)
+        self.assertIn("KBM_UUID", ec_cpp)
+        self.assertIn("LoadKbmCompanionParams", ec_cpp)
+        self.assertNotIn("QMessageBox::critical", mp_cpp)
+
+    def test_02_true_3d_controller_renderer_and_editions(self):
+        r_h = read_src("src/storm_switch/configuration/controller_3d_renderer.h")
+        r_cpp = read_src("src/storm_switch/configuration/controller_3d_renderer.cpp")
+        w_h = read_src("src/storm_switch/configuration/configure_input_player_widget.h")
+        w_cpp = read_src("src/storm_switch/configuration/configure_input_player_widget.cpp")
+        cmake = read_src("src/storm_switch/CMakeLists.txt")
+        self.assertIn("Controller3DRenderer", r_h)
+        self.assertIn("z_buffer_", r_cpp)
+        self.assertIn("AddSweptGrip", r_cpp)
+        self.assertIn("GameCubeEmerald", r_h)
+        self.assertIn("Switch2Official", w_h)
+        self.assertNotIn("CyberStorm", w_h)
+        self.assertNotIn("CyberStorm", w_cpp)
+        self.assertIn("controller_3d_renderer.cpp", cmake)
+
+    def test_03_android_souldiers_and_pop_lost_crown_fixes(self):
+        qc = read_src("src/video_core/renderer_vulkan/vk_query_cache.cpp")
+        rast = read_src("src/video_core/renderer_vulkan/vk_rasterizer.cpp")
+        fm = read_src("src/video_core/fence_manager.h")
+        pc = read_src("src/video_core/renderer_vulkan/vk_pipeline_cache.cpp")
+        vib = read_src("src/android/app/src/main/java/org/yuzu/yuzu_emu/features/input/YuzuVibrator.kt")
+        drirc = read_src("src/android/app/src/main/java/org/yuzu/yuzu_emu/utils/PerGameDrircGenerator.kt")
+        profs = read_src("src/core/hle/service/game_fix_profiles.json")
+        self.assertIn("VK_DRIVER_ID_QUALCOMM_PROPRIETARY", qc)
+        self.assertIn("VK_DRIVER_ID_ARM_PROPRIETARY", qc)
+        self.assertIn("VK_DRIVER_ID_MESA_TURNIP", qc)
+        self.assertIn("use_safe_mobile_wfi", rast)
+        self.assertIn("IsGPUFenceBehaviorBalanced", fm)
+        self.assertIn("IsGPUFenceBehaviorAccurate", fm)
+        self.assertIn("frame_mandatory_wait_budget_us > 0", pc)
+        self.assertIn("MIN_RUMBLE_INTERVAL_MS", vib)
+        self.assertIn("0100439016FF6", drirc)
+        self.assertIn("0100210019428", drirc)
+        self.assertIn("0x0100439016FF6000", profs)
+        self.assertIn("0x0100210019428000", profs)
+
+    def test_04_repo_hygiene_security_and_readme(self):
+        import re
+        from pathlib import Path
+        repo_root = Path(__file__).resolve().parent.parent
+        self.assertFalse((repo_root / "send_to_telegram.ps1").exists())
+        self.assertFalse((repo_root / ".forgejo").exists())
+        self.assertFalse((repo_root / "CLAUDE.md").exists())
+        self.assertFalse((repo_root / "LICENSE.txt").exists())
+        self.assertFalse((repo_root / "src/android/app/build_trash_1794916630").exists())
+        self.assertTrue((repo_root / ".github/workflows/repo-hygiene-security.yml").exists())
+        self.assertNotIn("C:/Users/ReiKa", read_src("src/android/gradle.properties"))
+        readme = read_src("README.md")
+        self.assertIn('<h1 align="center">STORM SWITCH</h1>', readme)
+        self.assertNotIn("Лицензия, конфиденциальность и информация о бесплатности", readme)
+        for bad in ("\u2012", "\u2013", "\u2014", "\u2015"):
+            self.assertNotIn(bad, readme)
+        credits_part = readme.split("## **Благодарности**", 1)[1]
+        self.assertIsNone(re.search(r"https?://", credits_part), "URL found inside Благодарности")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

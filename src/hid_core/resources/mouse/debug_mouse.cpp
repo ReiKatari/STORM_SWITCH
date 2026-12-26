@@ -50,10 +50,12 @@ void DebugMouse::OnUpdate(const Core::Timing::CoreTiming& core_timing) {
     const auto& last_entry = shared_memory.mouse_lifo.ReadCurrentEntry().state;
     next_state.sampling_number = last_entry.sampling_number + 1;
 
+    const auto current_mouse_mode = Settings::values.mouse_mode.GetValue();
     const bool hid_mouse_active =
-        Settings::values.mouse_mode.GetValue() == Settings::MouseMode::HidMouse ||
-        (Settings::values.mouse_mode.GetValue() == Settings::MouseMode::Off &&
-         Settings::values.mouse_enabled.GetValue());
+        current_mouse_mode == Settings::MouseMode::HidMouse ||
+        (current_mouse_mode == Settings::MouseMode::Off &&
+         Settings::values.mouse_enabled.GetValue() &&
+         !Settings::values.mouse_panning.GetValue());
 
     if (hid_mouse_active) {
         const auto mouse_button_state = emulated_devices->GetMouseButtons();

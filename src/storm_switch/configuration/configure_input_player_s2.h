@@ -164,8 +164,8 @@ inline void ApplyCompactInputLayout(
     }
     for (auto* btn : shoulder_btns) style_btn(btn, "stormShoulderBtn", 74, 132);
     if (controller_frame) {
-        controller_frame->setMinimumSize(360, 220);
-        controller_frame->setMaximumHeight(300);
+        controller_frame->setMinimumSize(380, 260);
+        controller_frame->setMaximumHeight(360);
     }
     for (auto* grp : misc_groups) {
         if (grp) {

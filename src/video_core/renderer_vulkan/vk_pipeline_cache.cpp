@@ -1869,7 +1869,8 @@ GraphicsPipeline* PipelineCache::BuiltPipeline(GraphicsPipeline* pipeline, u32 d
     }
     const bool is_2d_ui_or_font = !has_tess_or_geom && key.state.depth_enabled == 0 && num_color_targets <= 1;
     const bool is_switch2_title = Settings::IsCurrentProgramSwitch2();
-    if (is_2d_ui_or_font && (!has_presented_native_frame || is_switch2_title)) {
+    if (is_2d_ui_or_font &&
+        (!has_presented_native_frame || is_switch2_title || frame_mandatory_wait_budget_us > 0)) {
         return wait_mandatory();
     }
     return nullptr;

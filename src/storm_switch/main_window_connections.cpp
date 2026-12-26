@@ -152,19 +152,29 @@ void MainWindow::InitializeHotkeys() {
         }
     });
     connect_shortcut(QStringLiteral("Toggle Mouse Panning"), [&] {
-        if (render_window && render_window->IsMouseCaptured()) {
-            render_window->SetUserReleasedCapture(true);
-            if (Settings::values.mouse_panning.GetValue()) {
-                Settings::values.mouse_panning.SetValue(false);
+        const bool panning_now =
+            Settings::values.mouse_mode.GetValue() == Settings::MouseMode::MousePanning ||
+            Settings::values.mouse_panning.GetValue();
+        if ((render_window && render_window->IsMouseCaptured()) || panning_now) {
+            if (render_window) {
+                render_window->SetUserReleasedCapture(true);
             }
+            Settings::values.mouse_panning.SetValue(false);
             if (Settings::values.mouse_mode.GetValue() == Settings::MouseMode::MousePanning) {
                 Settings::values.mouse_mode.SetValue(Settings::MouseMode::Off);
+                Settings::values.mouse_enabled.SetValue(false);
+            }
+            if (QtCommon::system) {
+                QtCommon::system->HIDCore().ReloadInputDevices();
             }
             SetMouseCaptureState(false, true);
             return;
         }
-        if (!Settings::IsAnyMouseModeActive()) {
-            Settings::values.mouse_panning.SetValue(true);
+        Settings::values.mouse_mode.SetValue(Settings::MouseMode::MousePanning);
+        Settings::values.mouse_panning.SetValue(true);
+        Settings::values.mouse_enabled.SetValue(true);
+        if (QtCommon::system) {
+            QtCommon::system->HIDCore().ReloadInputDevices();
         }
         if (render_window) {
             render_window->SetUserReleasedCapture(false);

@@ -133,6 +133,8 @@ add_executable(yuzu
     configuration/configure_input_player.ui
     configuration/configure_input_player_widget.cpp
     configuration/configure_input_player_widget.h
+    configuration/controller_3d_renderer.cpp
+    configuration/controller_3d_renderer.h
     configuration/configure_input_player_widget_joycon.cpp
     configuration/configure_input_player_widget_primitives.cpp
     configuration/configure_input_player_widget_pro.cpp

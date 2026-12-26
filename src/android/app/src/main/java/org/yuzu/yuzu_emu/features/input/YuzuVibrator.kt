@@ -6,6 +6,7 @@ package org.yuzu.yuzu_emu.features.input
 import android.content.Context
 import android.os.Build
 import android.os.CombinedVibration
+import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
@@ -13,6 +14,7 @@ import android.view.InputDevice
 import androidx.annotation.Keep
 import androidx.annotation.RequiresApi
 import org.yuzu.yuzu_emu.YuzuApplication
+import kotlin.math.abs
 
 @Keep
 @Suppress("DEPRECATION")
@@ -22,6 +24,9 @@ interface YuzuVibrator {
     fun vibrate(intensity: Float)
 
     companion object {
+        private const val MIN_RUMBLE_INTERVAL_MS = 35L
+        private const val MIN_INTENSITY_DELTA = 0.08f
+
         fun getControllerVibrator(device: InputDevice): YuzuVibrator =
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 YuzuVibratorManager(device.vibratorManager)
@@ -49,28 +54,93 @@ interface YuzuVibrator {
             }
             return null
         }
+
+        internal fun shouldEmit(
+            nowMs: Long,
+            lastMs: Long,
+            intensity: Float,
+            lastIntensity: Float
+        ): Boolean {
+            if (intensity <= 0f) {
+                return lastIntensity > 0f
+            }
+            if (nowMs - lastMs >= MIN_RUMBLE_INTERVAL_MS) {
+                return true
+            }
+            return abs(intensity - lastIntensity) >= MIN_INTENSITY_DELTA
+        }
     }
 }
 
 @RequiresApi(Build.VERSION_CODES.S)
 class YuzuVibratorManager(private val vibratorManager: VibratorManager) : YuzuVibrator {
+    @Volatile
+    private var lastVibrateMs: Long = 0L
+
+    @Volatile
+    private var lastIntensity: Float = 0f
+
     override fun supportsVibration(): Boolean {
-        return vibratorManager.vibratorIds.isNotEmpty()
+        return try {
+            vibratorManager.vibratorIds.isNotEmpty()
+        } catch (_: Throwable) {
+            false
+        }
     }
 
     override fun vibrate(intensity: Float) {
-        val vibration = YuzuVibrator.getVibrationEffect(intensity) ?: return
-        vibratorManager.vibrate(CombinedVibration.createParallel(vibration))
+        val clamped = intensity.coerceIn(0f, 1f)
+        val nowMs = SystemClock.elapsedRealtime()
+        if (!YuzuVibrator.shouldEmit(nowMs, lastVibrateMs, clamped, lastIntensity)) {
+            return
+        }
+        lastVibrateMs = nowMs
+        lastIntensity = clamped
+        try {
+            if (clamped <= 0f) {
+                vibratorManager.cancel()
+                return
+            }
+            val vibration = YuzuVibrator.getVibrationEffect(clamped) ?: return
+            vibratorManager.vibrate(CombinedVibration.createParallel(vibration))
+        } catch (_: Throwable) {
+            // Prevent faulty Bluetooth HID vibrator drivers from stalling InputFlinger or crashing.
+        }
     }
 }
 
 class YuzuVibratorManagerCompat(private val vibrator: Vibrator) : YuzuVibrator {
+    @Volatile
+    private var lastVibrateMs: Long = 0L
+
+    @Volatile
+    private var lastIntensity: Float = 0f
+
     override fun supportsVibration(): Boolean {
-        return vibrator.hasVibrator()
+        return try {
+            vibrator.hasVibrator()
+        } catch (_: Throwable) {
+            false
+        }
     }
 
     override fun vibrate(intensity: Float) {
-        val vibration = YuzuVibrator.getVibrationEffect(intensity) ?: return
-        vibrator.vibrate(vibration)
+        val clamped = intensity.coerceIn(0f, 1f)
+        val nowMs = SystemClock.elapsedRealtime()
+        if (!YuzuVibrator.shouldEmit(nowMs, lastVibrateMs, clamped, lastIntensity)) {
+            return
+        }
+        lastVibrateMs = nowMs
+        lastIntensity = clamped
+        try {
+            if (clamped <= 0f) {
+                vibrator.cancel()
+                return
+            }
+            val vibration = YuzuVibrator.getVibrationEffect(clamped) ?: return
+            vibrator.vibrate(vibration)
+        } catch (_: Throwable) {
+            // Prevent faulty Bluetooth HID vibrator drivers from stalling InputFlinger or crashing.
+        }
     }
 }

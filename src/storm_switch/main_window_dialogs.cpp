@@ -243,12 +243,19 @@ void MainWindow::OnConfigure() {
             s_autofix_snapshot.Snapshot();
             Core::GameFixDatabase::ApplyProfileDirectly(m_current_addons_title_id, m_current_addons_game_path);
         }
-        if (QtCommon::system && QtCommon::system->IsPoweredOn()) {
-            QtCommon::system->ApplySettings();
+        if (QtCommon::system) {
+            QtCommon::system->HIDCore().ReloadInputDevices();
+            if (QtCommon::system->IsPoweredOn()) {
+                QtCommon::system->ApplySettings();
+            }
         }
-        if (render_window && !Settings::IsAnyMouseModeActive()) {
-            SetMouseCaptureState(false, false);
-            render_window->setAttribute(Qt::WA_Hover, false);
+        if (render_window) {
+            if (!Settings::IsAnyMouseModeActive()) {
+                SetMouseCaptureState(false, false);
+                render_window->SetHoverEnabled(false);
+            } else {
+                render_window->SetHoverEnabled(true);
+            }
         }
         UpdateStatusButtons();
     };
@@ -394,17 +401,20 @@ void MainWindow::OnConfigure() {
     }
     UpdateStatusButtons();
 
-    if ((UISettings::values.hide_mouse || Settings::IsAnyMouseModeActive()) && emulation_running) {
-        render_window->setAttribute(Qt::WA_Hover, true);
-    } else {
-        render_window->setAttribute(Qt::WA_Hover, false);
-        if (render_window && !Settings::IsAnyMouseModeActive()) {
+    const bool auto_hide_after_cfg =
+        emulation_running && !Settings::IsAnyMouseModeActive() && UISettings::values.hide_mouse &&
+        isFullScreen();
+    if (render_window) {
+        render_window->SetHoverEnabled((emulation_running && Settings::IsAnyMouseModeActive()) ||
+                                       auto_hide_after_cfg);
+        if (!Settings::IsAnyMouseModeActive()) {
             SetMouseCaptureState(false, false);
         }
     }
-
-    if (UISettings::values.hide_mouse) {
+    if (auto_hide_after_cfg) {
         mouse_hide_timer.start();
+    } else {
+        mouse_hide_timer.stop();
     }
 
     // Restart camera config
@@ -1147,9 +1157,13 @@ void MainWindow::OpenPerGameConfiguration(u64 title_id, const std::string& file_
         Settings::UpdateGPUAccuracy();
         Settings::UpdateRescalingInfo();
         QtCommon::system->ApplySettings();
-        if (render_window && !Settings::IsAnyMouseModeActive()) {
-            SetMouseCaptureState(false, false);
-            render_window->setAttribute(Qt::WA_Hover, false);
+        if (render_window) {
+            if (!Settings::IsAnyMouseModeActive()) {
+                SetMouseCaptureState(false, false);
+                render_window->SetHoverEnabled(false);
+            } else {
+                render_window->SetHoverEnabled(true);
+            }
         }
     }
 

@@ -17,17 +17,21 @@ $sdk27    = "$PSScriptRoot\src\android\app\build\outputs\apk\sdk27\release\app-s
 
 # Sign APKs with APK Signature Scheme v3 Key Rotation (legacy v1 keystore -> STORM SERTIFICATE)
 # so in-place Android upgrades work seamlessly over BOTH pre-16.0.0 installs and 16.2.4 STORM SERTIFICATE installs!
-$secretsDir = "F:\STORM ALL PROJECTS\.storm-secrets"
+$secretsDir = if ($env:STORM_SECRETS_DIR) { $env:STORM_SECRETS_DIR } else { Join-Path (Split-Path -Parent $baseDir) "STORM ALL PROJECTS\.storm-secrets" }
 $propsFile  = Join-Path $secretsDir "storm_signing.properties"
 $oldKs      = Join-Path $secretsDir "storm_switch_legacy_v1.keystore"
 $lineage    = Join-Path $secretsDir "storm_switch_rotation_lineage.bin"
 
-$env:JAVA_HOME = "C:\Users\ReiKa\.jdks\jdk-21.0.12.1+1"
-$apksignerItem = Get-ChildItem "C:\Users\ReiKa\AppData\Local\Android\Sdk\build-tools\*\apksigner.bat" | Sort-Object FullName -Descending | Select-Object -First 1
+if (-not $env:JAVA_HOME -or -not (Test-Path (Join-Path $env:JAVA_HOME "bin\java.exe"))) {
+    $jdk = Get-ChildItem (Join-Path $env:USERPROFILE ".jdks\jdk-21*") -Directory -ErrorAction SilentlyContinue | Where-Object { Test-Path (Join-Path $_.FullName "bin\java.exe") } | Sort-Object Name -Descending | Select-Object -First 1
+    if ($jdk) { $env:JAVA_HOME = $jdk.FullName }
+}
+$androidSdk = if ($env:ANDROID_HOME) { $env:ANDROID_HOME } elseif ($env:ANDROID_SDK_ROOT) { $env:ANDROID_SDK_ROOT } else { Join-Path $env:LOCALAPPDATA "Android\Sdk" }
+$apksignerItem = Get-ChildItem "$androidSdk\build-tools\*\apksigner.bat" -ErrorAction SilentlyContinue | Sort-Object FullName -Descending | Select-Object -First 1
 
 function Sign-ApkWithRotation([string]$apkPath) {
     if (-not (Test-Path $apkPath)) { return }
-    $zipalignItem = Get-ChildItem "C:\Users\ReiKa\AppData\Local\Android\Sdk\build-tools\*\zipalign.exe" | Sort-Object FullName -Descending | Select-Object -First 1
+    $zipalignItem = Get-ChildItem "$androidSdk\build-tools\*\zipalign.exe" -ErrorAction SilentlyContinue | Sort-Object FullName -Descending | Select-Object -First 1
     if ($null -ne $zipalignItem) {
         # Strip legacy intermediate signatures (SF, RSA, DSA) to guarantee clean v2+v3 signature
         try {
@@ -75,7 +79,7 @@ function Sign-ApkWithRotation([string]$apkPath) {
         if ($LASTEXITCODE -ne 0) {
             throw "apksigner verify failed for $apkPath"
         }
-        $aapt2Item = Get-ChildItem "C:\Users\ReiKa\AppData\Local\Android\Sdk\build-tools\*\aapt2.exe" | Sort-Object FullName -Descending | Select-Object -First 1
+        $aapt2Item = Get-ChildItem "$androidSdk\build-tools\*\aapt2.exe" -ErrorAction SilentlyContinue | Sort-Object FullName -Descending | Select-Object -First 1
         if ($null -ne $aapt2Item) {
             $badging = (& $aapt2Item.FullName dump badging $apkPath | Select-Object -First 1)
             if ($badging -match "versionCode='(\d+)'") {

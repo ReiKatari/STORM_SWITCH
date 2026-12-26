@@ -141,7 +141,14 @@ object PerGameDrircGenerator {
             cleanId.startsWith("010019C00D6FE") || // Ori 1
             cleanId.startsWith("0100B1A00FECC") || // Ori 2
             cleanId.startsWith("0100B2B0192A0") || // Vampire Survivors
-            cleanId.startsWith("0100AE801659C") || // Prince of Persia: The Lost Crown
+            cleanId.startsWith("0100210019428") || // Prince of Persia: The Lost Crown (WW)
+            cleanId.startsWith("0100EF101D0EE") || // Prince of Persia: The Lost Crown (Demo)
+            cleanId.startsWith("010034B01314C") || // Prince of Persia: The Lost Crown (Alt)
+            cleanId.startsWith("0100BB70144F8") || // Prince of Persia: The Lost Crown (Alt 2)
+            cleanId.startsWith("01008C1019972") || // Prince of Persia: The Lost Crown (Alt 3)
+            cleanId.startsWith("0100AE801659C") || // Prince of Persia: The Lost Crown (Legacy)
+            cleanId.startsWith("0100439016FF6") || // Souldiers
+            cleanTitle.contains("souldiers") ||
             cleanId.startsWith("0100535012974") || // Hades
             cleanId.startsWith("0100B880182CA") || // Sea of Stars
             cleanId.startsWith("0100570003AC8") || // Octopath Traveler

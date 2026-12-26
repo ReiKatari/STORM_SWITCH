@@ -79,14 +79,17 @@
 
 namespace {
 bool IsPanningModeActive() {
-    return Settings::values.mouse_panning.GetValue() ||
-           Settings::values.mouse_mode.GetValue() == Settings::MouseMode::MousePanning;
+    const auto mode = Settings::values.mouse_mode.GetValue();
+    return mode == Settings::MouseMode::MousePanning ||
+           (mode == Settings::MouseMode::Off && Settings::values.mouse_panning.GetValue());
 }
 
 bool IsHidMouseModeActive() {
-    return Settings::values.mouse_enabled.GetValue() ||
-           Settings::values.mouse_mode.GetValue() == Settings::MouseMode::HidMouse ||
-           Settings::values.mouse_mode.GetValue() == Settings::MouseMode::JoyCon2Mouse;
+    const auto mode = Settings::values.mouse_mode.GetValue();
+    return mode == Settings::MouseMode::HidMouse ||
+           mode == Settings::MouseMode::JoyCon2Mouse ||
+           (mode == Settings::MouseMode::Off && Settings::values.mouse_enabled.GetValue() &&
+            !Settings::values.mouse_panning.GetValue());
 }
 
 bool IsTouchVirtualCursorActive() {
@@ -530,10 +533,12 @@ void GRenderWindow::mousePressEvent(QMouseEvent* event) {
         // Strictly isolated HID mouse channel: never trigger panning PressButton or touch.
         input_subsystem->GetMouse()->PressMouseButton(button);
     } else if (IsPanningModeActive()) {
-        // Strictly isolated panning channel: never trigger touch.
-        input_subsystem->GetMouse()->PressButton(dip_x, dip_y, button);
-    } else {
-        input_subsystem->GetMouse()->PressButton(dip_x, dip_y, button);
+        // Strictly isolated panning channel: only send buttons while mouse is captured.
+        if (mouse_captured) {
+            input_subsystem->GetMouse()->PressButton(dip_x, dip_y, button);
+        }
+    } else if (Settings::values.touchscreen.enabled) {
+        // When all mouse modes are OFF, never write Mouse::PressButton stick/button axes.
         input_subsystem->GetMouse()->PressTouchButton(touch_x, touch_y, button);
     }
     input_subsystem->GetMouse()->NotifyChanged();
@@ -583,13 +588,9 @@ void GRenderWindow::HandlePointerMove(const QPointF& dip_pos, Qt::MouseButtons b
                 QCursor::setPos(mapToGlobal(QPoint{center_x, center_y}));
             }
         }
-    } else {
-        const int center_x = width() / 2;
-        const int center_y = height() / 2;
-        const int pos_x = static_cast<int>(std::round(dip_pos.x()));
-        const int pos_y = static_cast<int>(std::round(dip_pos.y()));
+    } else if (Settings::values.touchscreen.enabled) {
+        // When all mouse modes are OFF, never call Mouse::Move (prevents stray stick/motion axes).
         input_subsystem->GetMouse()->TouchMove(touch_x, touch_y);
-        input_subsystem->GetMouse()->Move(pos_x, pos_y, center_x, center_y);
         input_subsystem->GetMouse()->NotifyChanged();
     }
 
@@ -913,8 +914,9 @@ bool GRenderWindow::InitRenderTarget() {
 
     child_widget->resize(Layout::ScreenUndocked::Width, Layout::ScreenUndocked::Height);
     layout()->addWidget(child_widget);
-    child_widget->setMouseTracking(true);
-    child_widget->setAttribute(Qt::WA_Hover, true);
+    child_widget->setMouseTracking(Settings::IsAnyMouseModeActive() ||
+                                   Settings::values.touchscreen.enabled);
+    child_widget->setAttribute(Qt::WA_Hover, Settings::IsAnyMouseModeActive());
     child_widget->installEventFilter(this);
     if (cursor_hidden) {
         child_widget->setCursor(QCursor(Qt::BlankCursor));
@@ -1295,6 +1297,14 @@ void GRenderWindow::UpdateClipCursor(bool clip) {
 #else
     (void)clip;
 #endif
+}
+
+void GRenderWindow::SetHoverEnabled(bool enabled) {
+    setAttribute(Qt::WA_Hover, enabled);
+    if (child_widget) {
+        child_widget->setAttribute(Qt::WA_Hover, enabled);
+        child_widget->setMouseTracking(enabled || Settings::values.touchscreen.enabled);
+    }
 }
 
 void GRenderWindow::ReleaseMouseCapture() {

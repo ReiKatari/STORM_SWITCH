@@ -485,6 +485,11 @@ private:
     /// Set the params for virtual pad devices
     void LoadVirtualGamepadParams();
 
+    /// Set the params for WASD + Mouse Camera companion devices (P1/Handheld)
+    void LoadKbmCompanionParams();
+    bool IsKbmMouseCameraActive() const;
+    bool IsKbmKeyboardGameplayActive() const;
+
     /**
      * @param use_temporary_value If true tmp_npad_type will be used
      * @return true if the controller style is fullkey
@@ -626,6 +631,12 @@ private:
     StickParams tas_stick_params;
     ButtonDevices tas_button_devices;
     StickDevices tas_stick_devices;
+
+    // Keyboard+Mouse companion layer (WASD + Mouse Camera overlay on P1/Handheld)
+    ButtonParams kbm_button_params;
+    StickParams kbm_stick_params;
+    ButtonDevices kbm_button_devices;
+    StickDevices kbm_stick_devices;
 
     // Virtual gamepad related variables
     ButtonParams virtual_button_params;

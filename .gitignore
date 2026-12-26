@@ -128,3 +128,12 @@ crash_*
 
 # STORM Clean Git & Secrets Policy
 temp_load/
+# STORM Hygiene & Secrets Hardening
+**/build_trash*/
+.tmp_pkg_stage/
+Temp_Package_*/
+**/__pycache__/
+*.pyc
+install_to_phone.ps1
+installer/STORM_SWITCH.iss
+.agent/

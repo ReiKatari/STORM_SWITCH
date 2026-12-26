@@ -674,7 +674,7 @@ void PlayerControlPreview::DrawProController(QPainter& p, const QPointF center) 
                 p.setPen(QPen(QColor(195, 165, 78, 120), 1.1f));
                 p.drawLine(Project(-38.0f, -32.0f, z_hatch - 0.1f).pt, Project(38.0f, -32.0f, z_hatch - 0.1f).pt);
                 p.drawLine(Project(-28.0f,  18.0f, z_hatch - 0.1f).pt, Project(28.0f,  18.0f, z_hatch - 0.1f).pt);
-            } else if (current_skin == ControllerSkin::CyberStorm) {
+            } else if (current_skin == ControllerSkin::Splatoon2) {
                 p.setPen(QPen(QColor(0, 245, 255, 180), 1.5f * zoom));
                 p.drawLine(Project(-42.0f, -38.0f, z_hatch - 0.1f).pt, Project(-18.0f, -38.0f, z_hatch - 0.1f).pt);
                 p.drawLine(Project( 18.0f, -38.0f, z_hatch - 0.1f).pt, Project( 42.0f, -38.0f, z_hatch - 0.1f).pt);
@@ -699,7 +699,7 @@ void PlayerControlPreview::DrawProController(QPainter& p, const QPointF center) 
             p.setPen(QColor(150, 158, 172, 145));
             SetTextFont(p, 0.58f * logo_pos.scale);
             DrawText(p, Project(0.0f, 12.0f, z_hatch - 0.2f).pt, 0.58f * logo_pos.scale,
-                     current_skin == ControllerSkin::CyberStorm
+                     current_skin == ControllerSkin::Splatoon2
                          ? QStringLiteral("STORM PRO 3D // HAC-013")
                          : QStringLiteral("MOD. HAC-013  5V=500mA"));
 
@@ -1000,7 +1000,7 @@ void PlayerControlPreview::DrawProBody(QPainter& p, const QPointF center) {
         p.restore();
         break;
     }
-    case ControllerSkin::CyberStorm: {
+    case ControllerSkin::Splatoon2: {
         // STORM Soft Cyberpunk Vector Grid & Lightning Trace
         p.save();
         p.setPen(QPen(colors.emblem, 1.6));

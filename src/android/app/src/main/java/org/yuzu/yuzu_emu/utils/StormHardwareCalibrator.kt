@@ -676,7 +676,7 @@ object StormHardwareCalibrator {
         BooleanSetting.SMART_SHADER_THROTTLE.setBoolean(false)
         BooleanSetting.CPU_AFFINITY_PINNING.setBoolean(true)
         BooleanSetting.VULKAN_PIPELINE_CACHE.setBoolean(true)
-        BooleanSetting.VRAM_GARBAGE_COLLECTION.setBoolean(profile.totalRamGb < 6.5)
+        BooleanSetting.VRAM_GARBAGE_COLLECTION.setBoolean(true)
         IntSetting.NX2_FRAMES_AHEAD.setInt(0)
         IntSetting.NX2_SPARSE_TEXTURE_MODE.setInt(if (profile.totalRamGb < 7.5) 2 else 0)
     }
@@ -735,7 +735,7 @@ object StormHardwareCalibrator {
         BooleanSetting.SMART_SHADER_THROTTLE.setBoolean(false)
         BooleanSetting.CPU_AFFINITY_PINNING.setBoolean(true)
         BooleanSetting.VULKAN_PIPELINE_CACHE.setBoolean(true)
-        BooleanSetting.VRAM_GARBAGE_COLLECTION.setBoolean(profile.totalRamGb < 6.5)
+        BooleanSetting.VRAM_GARBAGE_COLLECTION.setBoolean(true)
         IntSetting.NX2_FRAMES_AHEAD.setInt(0)
         IntSetting.NX2_SPARSE_TEXTURE_MODE.setInt(if (profile.totalRamGb < 7.5) 2 else 0)
     }
@@ -794,7 +794,7 @@ object StormHardwareCalibrator {
         BooleanSetting.SMART_SHADER_THROTTLE.setBoolean(false)
         BooleanSetting.CPU_AFFINITY_PINNING.setBoolean(true)
         BooleanSetting.VULKAN_PIPELINE_CACHE.setBoolean(true)
-        BooleanSetting.VRAM_GARBAGE_COLLECTION.setBoolean(profile.totalRamGb < 6.5)
+        BooleanSetting.VRAM_GARBAGE_COLLECTION.setBoolean(true)
         IntSetting.NX2_FRAMES_AHEAD.setInt(0)
         IntSetting.NX2_SPARSE_TEXTURE_MODE.setInt(if (profile.totalRamGb < 7.5) 2 else 0)
     }
@@ -900,7 +900,7 @@ object StormHardwareCalibrator {
         BooleanSetting.SMART_SHADER_THROTTLE.setBoolean(false)
         BooleanSetting.CPU_AFFINITY_PINNING.setBoolean(true)
         BooleanSetting.VULKAN_PIPELINE_CACHE.setBoolean(true)
-        BooleanSetting.VRAM_GARBAGE_COLLECTION.setBoolean(profile.totalRamGb < 6.5)
+        BooleanSetting.VRAM_GARBAGE_COLLECTION.setBoolean(true)
         IntSetting.NX2_FRAMES_AHEAD.setInt(0)
         IntSetting.NX2_SPARSE_TEXTURE_MODE.setInt(if (profile.totalRamGb < 7.5) 2 else 0)
     }

@@ -1546,15 +1546,26 @@ void RasterizerVulkan::WaitForIdle() {
     }
 
     scheduler.RequestOutsideRenderPassOperationContext();
-    scheduler.Record([event = *wfi_event, flags](vk::CommandBuffer cmdbuf) {
-        static constexpr VkMemoryBarrier wfi_barrier{
-            .sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER,
-            .pNext = nullptr,
-            .srcAccessMask = VK_ACCESS_MEMORY_WRITE_BIT,
-            .dstAccessMask = VK_ACCESS_MEMORY_READ_BIT | VK_ACCESS_MEMORY_WRITE_BIT,
-        };
+    const auto driver_id = device.GetDriverID();
+    const bool use_safe_mobile_wfi =
+        device.IsMali() ||
+        driver_id == VK_DRIVER_ID_QUALCOMM_PROPRIETARY ||
+        driver_id == VK_DRIVER_ID_ARM_PROPRIETARY ||
+        driver_id == VK_DRIVER_ID_MESA_TURNIP;
+    scheduler.Record([event = *wfi_event, flags, use_safe_mobile_wfi](vk::CommandBuffer cmdbuf) {
         cmdbuf.SetEvent(event, flags);
-        cmdbuf.WaitEvents(event, flags, flags, wfi_barrier, {}, {});
+        if (use_safe_mobile_wfi) {
+            // Avoid Adreno/Turnip/Mali self-event full-stage queue hang on level/map transitions.
+            cmdbuf.WaitEvents(event, flags, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, {}, {}, {});
+        } else {
+            static constexpr VkMemoryBarrier wfi_barrier{
+                .sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER,
+                .pNext = nullptr,
+                .srcAccessMask = VK_ACCESS_MEMORY_WRITE_BIT,
+                .dstAccessMask = VK_ACCESS_MEMORY_READ_BIT | VK_ACCESS_MEMORY_WRITE_BIT,
+            };
+            cmdbuf.WaitEvents(event, flags, flags, wfi_barrier, {}, {});
+        }
     });
     fence_manager.SignalOrdering();
 }

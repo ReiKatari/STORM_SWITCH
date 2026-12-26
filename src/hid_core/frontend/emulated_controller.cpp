@@ -24,6 +24,8 @@ constexpr Common::UUID TAS_UUID =
     Common::UUID{{0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x7, 0xA5, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0}};
 constexpr Common::UUID VIRTUAL_UUID =
     Common::UUID{{0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x7, 0xFF, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0}};
+constexpr Common::UUID KBM_UUID =
+    Common::UUID{{0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x7, 0xB0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x1}};
 
 EmulatedController::EmulatedController(NpadIdType npad_id_type_) : npad_id_type(npad_id_type_) {}
 
@@ -200,6 +202,7 @@ void EmulatedController::LoadDevices() {
 
     LoadTASParams();
     LoadVirtualGamepadParams();
+    LoadKbmCompanionParams();
 
     std::ranges::transform(button_params, button_devices.begin(), Common::Input::CreateInputDevice);
     std::ranges::transform(stick_params, stick_devices.begin(), Common::Input::CreateInputDevice);
@@ -221,6 +224,14 @@ void EmulatedController::LoadDevices() {
                            Common::Input::CreateInputDevice);
     std::ranges::transform(tas_stick_params, tas_stick_devices.begin(),
                            Common::Input::CreateInputDevice);
+
+    // Initialize KBM companion devices (P1 / Handheld only)
+    if (npad_id_type == NpadIdType::Player1 || npad_id_type == NpadIdType::Handheld) {
+        std::ranges::transform(kbm_button_params, kbm_button_devices.begin(),
+                               Common::Input::CreateInputDevice);
+        std::ranges::transform(kbm_stick_params, kbm_stick_devices.begin(),
+                               Common::Input::CreateInputDevice);
+    }
 
     // Initialize virtual gamepad devices
     std::ranges::transform(virtual_button_params, virtual_button_devices.begin(),
@@ -294,6 +305,106 @@ void EmulatedController::LoadVirtualGamepadParams() {
 
     virtual_motion_params[Settings::NativeMotion::MotionLeft].Set("motion", 0);
     virtual_motion_params[Settings::NativeMotion::MotionRight].Set("motion", 0);
+}
+
+bool EmulatedController::IsKbmMouseCameraActive() const {
+    const auto mode = Settings::values.mouse_mode.GetValue();
+    return mode == Settings::MouseMode::MousePanning ||
+           (mode == Settings::MouseMode::Off && Settings::values.mouse_panning.GetValue());
+}
+
+bool EmulatedController::IsKbmKeyboardGameplayActive() const {
+    return Settings::values.keyboard_enabled.GetValue() || IsKbmMouseCameraActive();
+}
+
+void EmulatedController::LoadKbmCompanionParams() {
+    for (auto& param : kbm_button_params) {
+        param = {};
+    }
+    for (auto& param : kbm_stick_params) {
+        param = {};
+    }
+#ifdef __ANDROID__
+    return;
+#else
+    if (npad_id_type != NpadIdType::Player1 && npad_id_type != NpadIdType::Handheld) {
+        return;
+    }
+
+    auto make_key = [](int qt_key) {
+        Common::ParamPackage pkg;
+        pkg.Set("engine", "keyboard");
+        pkg.Set("code", qt_key);
+        pkg.Set("toggle", false);
+        return pkg;
+    };
+    auto make_mouse_btn = [](int btn) {
+        Common::ParamPackage pkg;
+        pkg.Set("engine", "mouse");
+        pkg.Set("button", btn);
+        pkg.Set("toggle", false);
+        return pkg;
+    };
+
+    auto has_kbm_binding = [](const Common::ParamPackage& existing) {
+        const auto eng = existing.Get("engine", "");
+        return eng == "keyboard" || eng == "mouse" || eng == "analog_from_button";
+    };
+
+    if (!has_kbm_binding(stick_params[Settings::NativeAnalog::LStick])) {
+        Common::ParamPackage lstick{
+            {"engine", "analog_from_button"},
+            {"up", make_key(0x57).Serialize()},             // Qt::Key_W
+            {"down", make_key(0x53).Serialize()},           // Qt::Key_S
+            {"left", make_key(0x41).Serialize()},           // Qt::Key_A
+            {"right", make_key(0x44).Serialize()},          // Qt::Key_D
+            {"modifier", make_key(0x01000023).Serialize()}, // Qt::Key_Alt (walk)
+            {"modifier_scale", "0.450000"},
+            {"deadzone", "0.000000"},
+            {"range", "1.000000"},
+        };
+        kbm_stick_params[Settings::NativeAnalog::LStick] = std::move(lstick);
+    }
+
+    // Bind Right Stick companion unconditionally to mouse panning engine (port 0, pad 0, axis 0/1)
+    {
+        Common::ParamPackage rstick;
+        rstick.Set("engine", "mouse");
+        rstick.Set("port", 0);
+        rstick.Set("pad", 0);
+        rstick.Set("axis_x", 0);
+        rstick.Set("axis_y", 1);
+        rstick.Set("threshold", 0.5f);
+        rstick.Set("deadzone", 0.0f);
+        rstick.Set("range", 1.0f);
+        kbm_stick_params[Settings::NativeAnalog::RStick] = std::move(rstick);
+    }
+
+    auto set_btn_if_free = [&](int btn_idx, Common::ParamPackage pkg) {
+        if (!has_kbm_binding(button_params[btn_idx])) {
+            kbm_button_params[btn_idx] = std::move(pkg);
+        }
+    };
+
+    set_btn_if_free(Settings::NativeButton::A, make_key(0x45));               // E (Interact)
+    set_btn_if_free(Settings::NativeButton::B, make_key(0x20));               // Space (Jump/Dodge)
+    set_btn_if_free(Settings::NativeButton::X, make_key(0x46));               // F
+    set_btn_if_free(Settings::NativeButton::Y, make_key(0x43));               // C
+    set_btn_if_free(Settings::NativeButton::L, make_key(0x51));               // Q
+    set_btn_if_free(Settings::NativeButton::R, make_key(0x52));               // R
+    set_btn_if_free(Settings::NativeButton::ZL, make_mouse_btn(1));           // RMB
+    set_btn_if_free(Settings::NativeButton::ZR, make_mouse_btn(0));           // LMB
+    set_btn_if_free(Settings::NativeButton::LStick, make_key(0x01000020));    // Shift (Sprint)
+    set_btn_if_free(Settings::NativeButton::RStick, make_mouse_btn(2));       // MMB
+    set_btn_if_free(Settings::NativeButton::Plus, make_key(0x01000001));      // Tab (Menu)
+    set_btn_if_free(Settings::NativeButton::Minus, make_key(0x4D));           // M (Map)
+    set_btn_if_free(Settings::NativeButton::DLeft, make_key(0x01000012));     // Left
+    set_btn_if_free(Settings::NativeButton::DUp, make_key(0x01000013));       // Up
+    set_btn_if_free(Settings::NativeButton::DRight, make_key(0x01000014));    // Right
+    set_btn_if_free(Settings::NativeButton::DDown, make_key(0x01000015));     // Down
+    set_btn_if_free(Settings::NativeButton::Home, make_key(0x01000010));      // Home
+    set_btn_if_free(Settings::NativeButton::Screenshot, make_key(0x0100003b));// F12
+#endif
 }
 
 void EmulatedController::ReloadInput() {
@@ -449,6 +560,46 @@ void EmulatedController::ReloadInput() {
         });
     }
 
+    // Register KBM companion devices (WASD + Mouse Camera overlay on P1/Handheld)
+    for (std::size_t index = 0; index < kbm_button_devices.size(); ++index) {
+        if (!kbm_button_devices[index]) {
+            continue;
+        }
+        const bool is_mouse_btn = kbm_button_params[index].Get("engine", "") == "mouse";
+        kbm_button_devices[index]->SetCallback({
+            .on_change =
+                [this, index, is_mouse_btn](const Common::Input::CallbackStatus& callback) {
+                    if (is_configuring) {
+                        return;
+                    }
+                    if (is_mouse_btn ? !IsKbmMouseCameraActive() : !IsKbmKeyboardGameplayActive()) {
+                        return;
+                    }
+                    SetButton(callback, index, KBM_UUID);
+                },
+        });
+    }
+
+    for (std::size_t index = 0; index < kbm_stick_devices.size(); ++index) {
+        if (!kbm_stick_devices[index]) {
+            continue;
+        }
+        const bool is_rstick_mouse = (index == Settings::NativeAnalog::RStick);
+        kbm_stick_devices[index]->SetCallback({
+            .on_change =
+                [this, index, is_rstick_mouse](const Common::Input::CallbackStatus& callback) {
+                    if (is_configuring) {
+                        return;
+                    }
+                    if (is_rstick_mouse ? !IsKbmMouseCameraActive()
+                                        : !IsKbmKeyboardGameplayActive()) {
+                        return;
+                    }
+                    SetStick(callback, index, KBM_UUID);
+                },
+        });
+    }
+
     // Register virtual devices. No need to force update
     for (std::size_t index = 0; index < virtual_button_devices.size(); ++index) {
         if (!virtual_button_devices[index]) {
@@ -516,6 +667,12 @@ void EmulatedController::UnloadInput() {
         button.reset();
     }
     for (auto& stick : tas_stick_devices) {
+        stick.reset();
+    }
+    for (auto& button : kbm_button_devices) {
+        button.reset();
+    }
+    for (auto& stick : kbm_stick_devices) {
         stick.reset();
     }
     for (auto& button : virtual_button_devices) {
@@ -919,12 +1076,19 @@ void EmulatedController::SetStick(const Common::Input::CallbackStatus& callback,
     // Only read stick values that have the same uuid or are over the threshold to avoid flapping
     if (controller.stick_values[index].uuid != uuid) {
         const bool is_tas = uuid == TAS_UUID;
+        const bool is_kbm = uuid == KBM_UUID;
         if (is_tas && stick_value.x.value == 0 && stick_value.y.value == 0) {
             trigger_guard.Cancel();
             return;
         }
-        if (!is_tas && !stick_value.down && !stick_value.up && !stick_value.left &&
-            !stick_value.right) {
+        if (is_kbm) {
+            if (std::abs(stick_value.x.value) <= 0.005f &&
+                std::abs(stick_value.y.value) <= 0.005f) {
+                trigger_guard.Cancel();
+                return;
+            }
+        } else if (!is_tas && !stick_value.down && !stick_value.up && !stick_value.left &&
+                   !stick_value.right) {
             trigger_guard.Cancel();
             return;
         }

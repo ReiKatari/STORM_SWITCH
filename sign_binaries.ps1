@@ -1,5 +1,5 @@
 [System.Diagnostics.Process]::GetCurrentProcess().PriorityClass = [System.Diagnostics.ProcessPriorityClass]::BelowNormal
-Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '^(storm_eden|STORM_SWITCH)(-cli|-room)?\.exe$' -and $_.ExecutablePath -like 'F:\STORM SWITCH\*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '^(storm_eden|STORM_SWITCH)(-cli|-room)?\.exe$' -and $_.ExecutablePath -like (Join-Path (Split-Path -Parent $PSScriptRoot) '*') } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 Start-Sleep -Milliseconds 500
 
 $signtool = Get-ChildItem -Path "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" -ErrorAction SilentlyContinue |
@@ -9,9 +9,11 @@ $baseDir = Split-Path -Parent $PSScriptRoot
 $assemblingDir = Join-Path $baseDir "Assembling"
 $filesDir = Join-Path $baseDir "Files"
 
+$secretsDir = if ($env:STORM_SECRETS_DIR) { $env:STORM_SECRETS_DIR } else { Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) 'STORM ALL PROJECTS\.storm-secrets' }
+$propsPath = Join-Path $secretsDir 'storm_signing.properties'
 $sha1 = $env:STORM_CERT_THUMBPRINT
-if (-not $sha1 -and (Test-Path 'F:\STORM ALL PROJECTS\.storm-secrets\storm_signing.properties')) {
-    $propsLine = Get-Content 'F:\STORM ALL PROJECTS\.storm-secrets\storm_signing.properties' | Where-Object { $_ -match '^STORM_CERT_THUMBPRINT=' }
+if (-not $sha1 -and (Test-Path $propsPath)) {
+    $propsLine = Get-Content $propsPath | Where-Object { $_ -match '^STORM_CERT_THUMBPRINT=' }
     if ($propsLine) { $sha1 = ($propsLine -split '=', 2)[1].Trim() }
 }
 if (-not $sha1) {
@@ -106,8 +108,8 @@ function Prepare-Staging($targetDir, $includeCrt) {
     }
 }
 
-$mTargetDir = "M:\CONSOLES\Nintendo Switch\STORM SWITCH"
-if (Test-Path $mTargetDir) {
+$mTargetDir = $env:STORM_LOCAL_DEPLOY_DIR
+if ($mTargetDir -and (Test-Path $mTargetDir)) {
     Write-Host "Syncing signed executables and CRT DLLs to $mTargetDir..."
     $cheatsBundleAsm = Join-Path $assemblingDir "cheats\cheats_bundle.szb"
     if (Test-Path $cheatsBundleAsm) {

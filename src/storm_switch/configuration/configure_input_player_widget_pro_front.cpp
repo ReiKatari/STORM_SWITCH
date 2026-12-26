@@ -113,7 +113,7 @@ void PlayerControlPreview::DrawProFrontShellAndControls3D(QPainter& p, const Pro
             p.setPen(QPen(QColor(255, 218, 68, 210), 1.8f * zoom));
             p.drawLine(Project(sgn * 124.0f, -14.0f, Z_GRIP_FRONT + 0.3f).pt, Project(sgn * 162.0f, 24.0f, Z_GRIP_FRONT + 0.3f).pt);
             p.drawLine(Project(sgn * 162.0f, 24.0f, Z_GRIP_FRONT + 0.3f).pt, Project(sgn * 145.0f, 78.0f, Z_GRIP_FRONT + 0.3f).pt);
-        } else if (current_skin == ControllerSkin::CyberStorm) {
+        } else if (current_skin == ControllerSkin::Splatoon2) {
             const QColor neon_c = is_left ? QColor(0, 248, 255, 220) : QColor(255, 28, 118, 220);
             p.setPen(QPen(neon_c, 2.2f * zoom));
             p.drawLine(Project(sgn * 116.0f, -24.0f, Z_GRIP_FRONT + 0.3f).pt, Project(sgn * 142.0f, 28.0f, Z_GRIP_FRONT + 0.3f).pt);
@@ -130,7 +130,7 @@ void PlayerControlPreview::DrawProFrontShellAndControls3D(QPainter& p, const Pro
 
     auto DrawHandleSeam = [&](bool is_left) {
         const float sgn = is_left ? -1.0f : 1.0f;
-        const QColor seam_glow = (current_skin == ControllerSkin::CyberStorm)
+        const QColor seam_glow = (current_skin == ControllerSkin::Splatoon2)
                                      ? (is_left ? QColor(0, 248, 255, 190) : QColor(255, 28, 118, 190))
                                      : QColor(255, 255, 255, 38);
         p.setPen(QPen(QColor(8, 10, 14, 220), 1.8f));
@@ -174,7 +174,7 @@ void PlayerControlPreview::DrawProFrontShellAndControls3D(QPainter& p, const Pro
             QColor ring_col = QColor(255, 255, 255, 32);
             if (current_skin == ControllerSkin::Splatoon3) {
                 ring_col = is_left_well ? QColor(222, 255, 28, 210) : QColor(146, 52, 255, 210);
-            } else if (current_skin == ControllerSkin::CyberStorm) {
+            } else if (current_skin == ControllerSkin::Splatoon2) {
                 ring_col = is_left_well ? QColor(0, 248, 255, 220) : QColor(255, 28, 118, 220);
             } else if (current_skin == ControllerSkin::ZeldaTotk || current_skin == ControllerSkin::MonsterHunterRise) {
                 ring_col = QColor(238, 192, 52, 210);
@@ -293,7 +293,7 @@ void PlayerControlPreview::DrawProFrontShellAndControls3D(QPainter& p, const Pro
         break;
     }
 
-    case ControllerSkin::CyberStorm: {
+    case ControllerSkin::Splatoon2: {
         // Official Splatoon 2 Edition subtle matte ink-splatter finish on smoked polycarbonate shell
         p.save();
         p.setRenderHint(QPainter::Antialiasing);

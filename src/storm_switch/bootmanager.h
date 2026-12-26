@@ -134,6 +134,9 @@ public:
     /// Shows or hides the system mouse cursor on both GRenderWindow and its native child_widget.
     void SetCursorHidden(bool hidden);
 
+    /// Enables or disables Qt::WA_Hover on both GRenderWindow and its native child_widget.
+    void SetHoverEnabled(bool enabled);
+
     /// Engages or releases mouse capture (cursor hide, Win32 Raw Input, ClipCursor, axis reset).
     void SetMouseCaptured(bool captured);
 

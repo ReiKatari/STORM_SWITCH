@@ -8,6 +8,8 @@
 #include <QWidget>
 
 class QColor;
+class QComboBox;
+class QLabel;
 class QPushButton;
 
 namespace Ui {
@@ -49,5 +51,8 @@ private:
     std::array<std::array<QColor, 4>, 8> controllers_colors;
     std::array<std::array<QPushButton*, 4>, 8> controllers_color_buttons;
 
+    QLabel* mouse_mode_label = nullptr;
+    QComboBox* combo_mouse_mode = nullptr;
+    QPushButton* mouse_panning_configure = nullptr;
     Core::HID::HIDCore& hid_core;
 };

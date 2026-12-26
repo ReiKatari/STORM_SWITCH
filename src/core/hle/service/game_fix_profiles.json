@@ -1392,20 +1392,27 @@
     {
       "title_id": "0x010034B01314C000",
       "game_name": "Prince of Persia: The Lost Crown",
-      "issues_ru": "• Чёрный экран при воспроизведении видеовставок и анимаций амулетов",
-      "issues_en": "• Black screen during video cutscenes and amulet animations",
-      "fixes_ru": "✓ Декодирование видео (NVDEC): На ЦП\n✓ Точность DMA: Безопасная\n✓ Динамическое состояние: Базовое (EDS1)\n✓ Fastmem Exclusives: Отключено",
-      "fixes_en": "✓ NVDEC Video Emulation: CPU\n✓ DMA Accuracy: Safe\n✓ Dynamic State: Basic (EDS1)\n✓ Fastmem Exclusives: Disabled",
+      "issues_ru": "• Чёрный экран в видеовставках и зависание при открытии карты",
+      "issues_en": "• Black screen in video cutscenes and freeze when opening the map",
+      "fixes_ru": "✓ Синхронные шейдеры (защита от зависания карты)\n✓ Реактивный сброс (Reactive Flushing): Включено\n✓ Поведение GPU Fence: Точное (Accurate)\n✓ Динамическое состояние: Отключено (EDS0)\n✓ Сборка мусора VRAM: Включено\n✓ Точность DMA: Безопасная\n✓ Fastmem Exclusives: Отключено",
+      "fixes_en": "✓ Synchronous Shaders (prevents map UI hang/skip)\n✓ Reactive Flushing: Enabled\n✓ GPU Fence Behavior: Accurate\n✓ Dynamic State: Disabled (EDS0)\n✓ VRAM Garbage Collection: Enabled\n✓ DMA Accuracy: Safe\n✓ Fastmem Exclusives: Disabled",
       "ini_settings": {
         "Renderer\\dma_accuracy": "1",
-        "Renderer\\dyna_state": "1",
+        "Renderer\\dyna_state": "0",
         "Renderer\\astc_recompression": "0",
-        "Renderer\\use_asynchronous_shaders": "true",
+        "Renderer\\use_asynchronous_shaders": "false",
+        "Renderer\\use_reactive_flushing": "true",
+        "Renderer\\gpu_fence_behavior": "3",
+        "Renderer\\vram_garbage_collection": "true",
         "Cpu\\cpuopt_fastmem": "true",
         "Cpu\\cpuopt_fastmem_exclusives": "false"
       },
       "alt_title_ids": [
-        "0x0100BB70144F8000"
+        "0x0100210019428000",
+        "0x0100EF101D0EE000",
+        "0x0100BB70144F8000",
+        "0x01008C1019972000",
+        "0x0100AE801659C000"
       ],
       "issues_de": "• Schwarzer Bildschirm während Video-Zwischensequenzen und Amulett-Animationen",
       "fixes_de": "✓ NVDEC-Videoemulation: CPU\n✓ DMA-Genauigkeit: Sicher\n✓ Dynamischer Zustand: Basis (EDS1)\n✓ Fastmem Exclusives: Deaktiviert",
@@ -2483,20 +2490,27 @@
     {
       "title_id": "0x0100BB70144F8000",
       "game_name": "Prince of Persia: The Lost Crown",
-      "issues_ru": "• Статтеры при активации способностей управления временем\n• Искажение фоновых слоев",
-      "issues_en": "• Time powers activation stutter\n• Background parallax distortion",
-      "fixes_ru": "✓ Декодирование видео (NVDEC): На ЦП\n✓ Точность DMA: Безопасная\n✓ Динамическое состояние: Базовое (EDS1)\n✓ Асинхронные шейдеры: Включено\n✓ Быстрая память: Включено\n✓ Сжатие ASTC: Отключено",
-      "fixes_en": "✓ NVDEC Video Emulation: CPU\n✓ DMA Accuracy: Safe\n✓ Dynamic State: Basic (EDS1)\n✓ Asynchronous Shaders: Enabled\n✓ Fastmem: Enabled\n✓ ASTC Recompression: Uncompressed",
+      "issues_ru": "• Чёрный экран в видеовставках и зависание при открытии карты",
+      "issues_en": "• Black screen in video cutscenes and freeze when opening the map",
+      "fixes_ru": "✓ Синхронные шейдеры (защита от зависания карты)\n✓ Реактивный сброс (Reactive Flushing): Включено\n✓ Поведение GPU Fence: Точное (Accurate)\n✓ Динамическое состояние: Отключено (EDS0)\n✓ Сборка мусора VRAM: Включено\n✓ Точность DMA: Безопасная\n✓ Fastmem Exclusives: Отключено",
+      "fixes_en": "✓ Synchronous Shaders (prevents map UI hang/skip)\n✓ Reactive Flushing: Enabled\n✓ GPU Fence Behavior: Accurate\n✓ Dynamic State: Disabled (EDS0)\n✓ VRAM Garbage Collection: Enabled\n✓ DMA Accuracy: Safe\n✓ Fastmem Exclusives: Disabled",
       "ini_settings": {
         "Renderer\\dma_accuracy": "1",
-        "Renderer\\dyna_state": "1",
-        "Renderer\\use_asynchronous_shaders": "true",
+        "Renderer\\dyna_state": "0",
+        "Renderer\\astc_recompression": "0",
+        "Renderer\\use_asynchronous_shaders": "false",
+        "Renderer\\use_reactive_flushing": "true",
+        "Renderer\\gpu_fence_behavior": "3",
+        "Renderer\\vram_garbage_collection": "true",
         "Cpu\\cpuopt_fastmem": "true",
-        "Cpu\\cpuopt_fastmem_exclusives": "false",
-        "Renderer\\astc_recompression": "0"
+        "Cpu\\cpuopt_fastmem_exclusives": "false"
       },
       "alt_title_ids": [
-        "0x010034B01314C000"
+        "0x0100210019428000",
+        "0x0100EF101D0EE000",
+        "0x010034B01314C000",
+        "0x01008C1019972000",
+        "0x0100AE801659C000"
       ],
       "issues_de": "• Ruckler beim Aktivieren von Zeitkräften\n• Verzerrung der Hintergrund-Parallaxe",
       "fixes_de": "✓ NVDEC-Videoemulation: CPU\n✓ DMA-Genauigkeit: Sicher\n✓ Dynamischer Zustand: Basis (EDS1)\n✓ Asynchrone Shader: Aktiviert\n✓ Fastmem: Aktiviert\n✓ ASTC-Neukomprimierung: Unkomprimiert",
@@ -9551,6 +9565,50 @@
       "alt_title_ids": [
         "0x010035300AD04800"
       ]
+    },
+    {
+      "title_id": "0x0100210019428000",
+      "game_name": "Prince of Persia: The Lost Crown",
+      "issues_ru": "• Зависание при нажатии кнопки карты и чёрный экран в кат-сценах",
+      "issues_en": "• Freeze when pressing the Map button and black screen in cutscenes",
+      "fixes_ru": "✓ Синхронные шейдеры (защита от зависания карты)\n✓ Реактивный сброс (Reactive Flushing): Включено\n✓ Поведение GPU Fence: Точное (Accurate)\n✓ Динамическое состояние: Отключено (EDS0)\n✓ Сборка мусора VRAM: Включено\n✓ Точность DMA: Безопасная\n✓ Fastmem Exclusives: Отключено",
+      "fixes_en": "✓ Synchronous Shaders (prevents map UI hang/skip)\n✓ Reactive Flushing: Enabled\n✓ GPU Fence Behavior: Accurate\n✓ Dynamic State: Disabled (EDS0)\n✓ VRAM Garbage Collection: Enabled\n✓ DMA Accuracy: Safe\n✓ Fastmem Exclusives: Disabled",
+      "ini_settings": {
+        "Renderer\\dma_accuracy": "1",
+        "Renderer\\dyna_state": "0",
+        "Renderer\\astc_recompression": "0",
+        "Renderer\\use_asynchronous_shaders": "false",
+        "Renderer\\use_reactive_flushing": "true",
+        "Renderer\\gpu_fence_behavior": "3",
+        "Renderer\\vram_garbage_collection": "true",
+        "Cpu\\cpuopt_fastmem": "true",
+        "Cpu\\cpuopt_fastmem_exclusives": "false"
+      },
+      "alt_title_ids": [
+        "0x0100EF101D0EE000",
+        "0x010034B01314C000",
+        "0x0100BB70144F8000",
+        "0x01008C1019972000",
+        "0x0100AE801659C000"
+      ]
+    },
+    {
+      "title_id": "0x0100439016FF6000",
+      "game_name": "Souldiers",
+      "issues_ru": "• Зависание драйвера GPU, писк звука и перезагрузка Android при загрузке сохранения",
+      "issues_en": "• GPU driver hang, audio screech, and Android device reboot after save selection",
+      "fixes_ru": "✓ Сборка мусора VRAM: Включено (защита от OOM при загрузке уровней Unity)\n✓ Синхронные шейдеры и отключение async presentation (защита от сбоя KGSL/Turnip)\n✓ Динамическое состояние: Отключено (EDS0)\n✓ Точность GPU: Нормальная\n✓ Декодирование видео (NVDEC): GPU",
+      "fixes_en": "✓ VRAM Garbage Collection: Enabled (prevents OOM on Unity level load)\n✓ Synchronous Shaders and async presentation off (prevents KGSL/Turnip hang)\n✓ Dynamic State: Disabled (EDS0)\n✓ GPU Accuracy: Normal\n✓ NVDEC Video Emulation: GPU",
+      "ini_settings": {
+        "Renderer\\vram_garbage_collection": "true",
+        "Renderer\\use_asynchronous_shaders": "false",
+        "Renderer\\async_presentation": "false",
+        "Renderer\\dyna_state": "0",
+        "Renderer\\gpu_accuracy": "1",
+        "Renderer\\nvdec_emulation": "2",
+        "Renderer\\gpu_fence_behavior": "3"
+      },
+      "alt_title_ids": []
     }
   ]
 }

@@ -1,5 +1,5 @@
-- [ ] I have read and followed the [Contribution Guidelines](https://git.eden-emu.dev/eden-emu/eden/src/branch/master/CONTRIBUTING.md#code-contributions).
-- [ ] I have read and followed the [AI Policy](https://git.eden-emu.dev/eden-emu/eden/src/branch/master/docs/policies/AI.md)
-- [ ] I have read and followed the [Coding Guidelines](https://git.eden-emu.dev/eden-emu/eden/src/branch/master/docs/policies/Coding.md) to the best of my ability.
-
--------------------
+- [ ] I have read and followed the [Contribution Guidelines](CONTRIBUTING.md).
+- [ ] All text, comments, and docs use strictly ASCII hyphen `-` (no em/en-dashes).
+- [ ] No secrets, tokens, keys, firmware, ROMs, or hardcoded personal paths are included.
+- [ ] Version strings do not include a `v` prefix.
+- [ ] Relevant regression tests in `tests/storm_regression_gate.py` pass locally.

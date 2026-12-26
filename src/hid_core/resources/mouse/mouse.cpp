@@ -31,10 +31,12 @@ void Mouse::OnInit() {}
 void Mouse::OnRelease() {}
 
 void Mouse::OnUpdate(const Core::Timing::CoreTiming& core_timing) {
+    const auto current_mouse_mode = Settings::values.mouse_mode.GetValue();
     const bool hid_mouse_active =
-        Settings::values.mouse_mode.GetValue() == Settings::MouseMode::HidMouse ||
-        (Settings::values.mouse_mode.GetValue() == Settings::MouseMode::Off &&
-         Settings::values.mouse_enabled.GetValue());
+        current_mouse_mode == Settings::MouseMode::HidMouse ||
+        (current_mouse_mode == Settings::MouseMode::Off &&
+         Settings::values.mouse_enabled.GetValue() &&
+         !Settings::values.mouse_panning.GetValue());
     auto& jcms = JcmsMouseController::Instance();
     const bool jcms_active = jcms.HasRegisteredMemories();
 

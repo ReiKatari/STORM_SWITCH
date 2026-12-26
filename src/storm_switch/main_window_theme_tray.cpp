@@ -524,7 +524,7 @@ void MainWindow::ShowMouseCursor() {
     } else {
         render_window->SetCursorHidden(false);
     }
-    if (QtCommon::emu_thread != nullptr && UISettings::values.hide_mouse &&
+    if (QtCommon::emu_thread != nullptr && UISettings::values.hide_mouse && isFullScreen() &&
         !Settings::IsAnyMouseModeActive()) {
         mouse_hide_timer.start();
     }
@@ -559,8 +559,9 @@ void MainWindow::SetMouseCaptureState(bool active, bool show_osd) {
     if (!active || !is_running || has_overlay_ui || !render_window->isActiveWindow() ||
         !Settings::IsAnyMouseModeActive()) {
         const bool was_captured = render_window->IsMouseCaptured();
+        mouse_hide_timer.stop();
         render_window->SetMouseCaptured(false);
-        render_window->setAttribute(Qt::WA_Hover, false);
+        render_window->SetHoverEnabled(false);
         ShowMouseCursor();
         if (!active && was_captured && show_osd && in_game_notification && is_running) {
             const QString osd_title = StormLang(
@@ -581,7 +582,7 @@ void MainWindow::SetMouseCaptureState(bool active, bool show_osd) {
     }
 
     mouse_hide_timer.stop();
-    render_window->setAttribute(Qt::WA_Hover, true);
+    render_window->SetHoverEnabled(true);
     render_window->SetMouseCaptured(true);
     HideMouseCursor();
 

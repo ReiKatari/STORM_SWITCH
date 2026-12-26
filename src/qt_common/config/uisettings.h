@@ -137,7 +137,7 @@ struct Values {
                                           true,
                                           true};
     Setting<bool> hide_mouse{
-        linkage, true, "hideInactiveMouse", Category::UiGeneral, Settings::Specialization::Default,
+        linkage, false, "hideInactiveMouse", Category::UiGeneral, Settings::Specialization::Default,
         true,    true};
     Setting<bool> controller_applet_disabled{linkage, false, "disableControllerApplet",
                                              Category::UiGeneral};

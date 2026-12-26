@@ -20,8 +20,13 @@
 #include "storm_switch/configuration/configure_input_player_widget.h"
 #include "storm_switch/configuration/configure_input_player_widget_shapes.h"
 
-PlayerControlPreview::PlayerControlPreview(QWidget* parent) : QFrame(parent) {
+PlayerControlPreview::PlayerControlPreview(QWidget* parent)
+    : QFrame(parent), renderer_3d_(std::make_unique<Storm3D::Controller3DRenderer>()) {
     is_controller_set = false;
+    rot_x = -14.0f;
+    rot_y = 18.0f;
+    target_rot_x_ = -14.0f;
+    target_rot_y_ = 18.0f;
     setCursor(Qt::OpenHandCursor);
     update_timer = new QTimer(this);
     connect(update_timer, &QTimer::timeout, this, QOverload<>::of(&PlayerControlPreview::UpdateInput));
@@ -242,7 +247,7 @@ void PlayerControlPreview::UpdateColors() {
         colors.home_led = QColor(255, 85, 95);
         break;
 
-    case ControllerSkin::CyberStorm:
+    case ControllerSkin::Splatoon2:
         // Official Nintendo Switch Pro Controller - Splatoon 2 Edition (Neon Green & Neon Pink)
         colors.primary = QColor(34, 37, 44, 242);
         colors.left = QColor(62, 214, 42);
@@ -449,6 +454,120 @@ void PlayerControlPreview::UpdateInput() {
     if (mapping_active) {
         blink_counter = (blink_counter + 1) % 50;
     }
+
+    // Smooth camera preset easing + live physics animation interpolation (60 FPS)
+    const float kBtnRate = 0.34f;
+    const float kStickRate = 0.38f;
+    auto smooth_f = [](float cur, float target, float rate) {
+        const float next = cur + (target - cur) * rate;
+        return (std::fabs(target - next) < 0.002f) ? target : next;
+    };
+
+    if (smooth_camera_active_ && !is_mouse_dragging) {
+        rot_x = smooth_f(rot_x, target_rot_x_, 0.22f);
+        float dy = target_rot_y_ - rot_y;
+        while (dy > 180.0f) dy -= 360.0f;
+        while (dy < -180.0f) dy += 360.0f;
+        rot_y += dy * 0.22f;
+        zoom = smooth_f(zoom, target_zoom_, 0.22f);
+        if (std::fabs(dy) < 0.2f && std::fabs(rot_x - target_rot_x_) < 0.2f &&
+            std::fabs(zoom - target_zoom_) < 0.005f) {
+            rot_x = target_rot_x_;
+            rot_y = target_rot_y_;
+            zoom = target_zoom_;
+            smooth_camera_active_ = false;
+        }
+        is_rear_view = (std::abs(rot_y) > 90.0f);
+        needs_redraw = true;
+    }
+
+    auto btn_val = [&](size_t idx) -> float {
+        return (idx < button_values.size() && button_values[idx].value) ? 1.0f : 0.0f;
+    };
+    const float prev_sum = anim_state_.a + anim_state_.b + anim_state_.x + anim_state_.y +
+                           anim_state_.l + anim_state_.r + anim_state_.zl + anim_state_.zr +
+                           anim_state_.d_up + anim_state_.d_down + anim_state_.d_left + anim_state_.d_right +
+                           std::fabs(anim_state_.l_stick_x) + std::fabs(anim_state_.l_stick_y) +
+                           std::fabs(anim_state_.r_stick_x) + std::fabs(anim_state_.r_stick_y) +
+                           anim_state_.rumble_left + anim_state_.rumble_right;
+
+    anim_state_.a = smooth_f(anim_state_.a, btn_val(Settings::NativeButton::A), kBtnRate);
+    anim_state_.b = smooth_f(anim_state_.b, btn_val(Settings::NativeButton::B), kBtnRate);
+    anim_state_.x = smooth_f(anim_state_.x, btn_val(Settings::NativeButton::X), kBtnRate);
+    anim_state_.y = smooth_f(anim_state_.y, btn_val(Settings::NativeButton::Y), kBtnRate);
+    anim_state_.l = smooth_f(anim_state_.l, btn_val(Settings::NativeButton::L), kBtnRate);
+    anim_state_.r = smooth_f(anim_state_.r, btn_val(Settings::NativeButton::R), kBtnRate);
+    const float zl_ana = (Settings::NativeTrigger::LTrigger < trigger_values.size())
+                             ? std::clamp(trigger_values[Settings::NativeTrigger::LTrigger].analog.value, 0.0f, 1.0f)
+                             : 0.0f;
+    const float zr_ana = (Settings::NativeTrigger::RTrigger < trigger_values.size())
+                             ? std::clamp(trigger_values[Settings::NativeTrigger::RTrigger].analog.value, 0.0f, 1.0f)
+                             : 0.0f;
+    anim_state_.zl = smooth_f(anim_state_.zl, std::max(btn_val(Settings::NativeButton::ZL), zl_ana), kBtnRate);
+    anim_state_.zr = smooth_f(anim_state_.zr, std::max(btn_val(Settings::NativeButton::ZR), zr_ana), kBtnRate);
+    anim_state_.plus = smooth_f(anim_state_.plus, btn_val(Settings::NativeButton::Plus), kBtnRate);
+    anim_state_.minus = smooth_f(anim_state_.minus, btn_val(Settings::NativeButton::Minus), kBtnRate);
+    anim_state_.home = smooth_f(anim_state_.home, btn_val(Settings::NativeButton::Home), kBtnRate);
+    anim_state_.capture = smooth_f(anim_state_.capture, btn_val(Settings::NativeButton::Screenshot), kBtnRate);
+    anim_state_.sl = smooth_f(anim_state_.sl,
+                              std::max(btn_val(Settings::NativeButton::SLLeft),
+                                       btn_val(Settings::NativeButton::SLRight)),
+                              kBtnRate);
+    anim_state_.sr = smooth_f(anim_state_.sr,
+                              std::max(btn_val(Settings::NativeButton::SRLeft),
+                                       btn_val(Settings::NativeButton::SRRight)),
+                              kBtnRate);
+    anim_state_.c_btn = smooth_f(anim_state_.c_btn, btn_val(Settings::NativeButton::C), kBtnRate);
+    anim_state_.gl = smooth_f(anim_state_.gl, btn_val(Settings::NativeButton::GL), kBtnRate);
+    anim_state_.gr = smooth_f(anim_state_.gr, btn_val(Settings::NativeButton::GR), kBtnRate);
+    anim_state_.d_up = smooth_f(anim_state_.d_up, btn_val(Settings::NativeButton::DUp), kBtnRate);
+    anim_state_.d_down = smooth_f(anim_state_.d_down, btn_val(Settings::NativeButton::DDown), kBtnRate);
+    anim_state_.d_left = smooth_f(anim_state_.d_left, btn_val(Settings::NativeButton::DLeft), kBtnRate);
+    anim_state_.d_right = smooth_f(anim_state_.d_right, btn_val(Settings::NativeButton::DRight), kBtnRate);
+    anim_state_.l_stick_click = smooth_f(anim_state_.l_stick_click, btn_val(Settings::NativeButton::LStick), kBtnRate);
+    anim_state_.r_stick_click = smooth_f(anim_state_.r_stick_click, btn_val(Settings::NativeButton::RStick), kBtnRate);
+
+    anim_state_.l_stick_x = smooth_f(anim_state_.l_stick_x, stick_values[Settings::NativeAnalog::LStick].x.value, kStickRate);
+    anim_state_.l_stick_y = smooth_f(anim_state_.l_stick_y, -stick_values[Settings::NativeAnalog::LStick].y.value, kStickRate);
+    anim_state_.r_stick_x = smooth_f(anim_state_.r_stick_x, stick_values[Settings::NativeAnalog::RStick].x.value, kStickRate);
+    anim_state_.r_stick_y = smooth_f(anim_state_.r_stick_y, -stick_values[Settings::NativeAnalog::RStick].y.value, kStickRate);
+
+    if (is_controller_set && controller != nullptr) {
+        const auto vib_l = controller->GetActualVibrationValue(Core::HID::DeviceIndex::Left);
+        const auto vib_r = controller->GetActualVibrationValue(Core::HID::DeviceIndex::Right);
+        const float amp_l = std::clamp(std::max(vib_l.low_amplitude, vib_l.high_amplitude), 0.0f, 1.0f);
+        const float amp_r = std::clamp(std::max(vib_r.low_amplitude, vib_r.high_amplitude), 0.0f, 1.0f);
+        anim_state_.rumble_left = smooth_f(anim_state_.rumble_left, amp_l, 0.45f);
+        anim_state_.rumble_right = smooth_f(anim_state_.rumble_right, amp_r, 0.45f);
+        const auto leds = controller->GetLedPattern();
+        anim_state_.player_led_mask = static_cast<u8>((leds.position1 ? 1 : 0) | (leds.position2 ? 2 : 0) |
+                                                      (leds.position3 ? 4 : 0) | (leds.position4 ? 8 : 0));
+        if (anim_state_.player_led_mask == 0 && is_connected) {
+            anim_state_.player_led_mask = static_cast<u8>(1u << (player_index & 3));
+        }
+    }
+    if (anim_state_.rumble_left > 0.02f || anim_state_.rumble_right > 0.02f) {
+        rumble_phase_ += 0.016f;
+        anim_state_.rumble_phase = rumble_phase_;
+        needs_redraw = true;
+    }
+
+    anim_state_.mapping_highlight_button = mapping_active ? static_cast<int>(button_mapping_index) : -1;
+    anim_state_.mapping_highlight_stick = mapping_active ? static_cast<int>(analog_mapping_index) : -1;
+    anim_state_.mapping_pulse = 0.5f + 0.5f * std::sin(static_cast<float>(blink_counter) * 0.25f);
+    anim_state_.is_connected = is_connected;
+    anim_state_.gyro_euler = smooth_euler;
+
+    const float new_sum = anim_state_.a + anim_state_.b + anim_state_.x + anim_state_.y +
+                          anim_state_.l + anim_state_.r + anim_state_.zl + anim_state_.zr +
+                          anim_state_.d_up + anim_state_.d_down + anim_state_.d_left + anim_state_.d_right +
+                          std::fabs(anim_state_.l_stick_x) + std::fabs(anim_state_.l_stick_y) +
+                          std::fabs(anim_state_.r_stick_x) + std::fabs(anim_state_.r_stick_y) +
+                          anim_state_.rumble_left + anim_state_.rumble_right;
+    if (std::fabs(new_sum - prev_sum) > 0.001f || mapping_active || needs_redraw) {
+        needs_redraw = false;
+        update();
+    }
 }
 
 void PlayerControlPreview::SetSkin(ControllerSkin skin) {
@@ -458,55 +577,45 @@ void PlayerControlPreview::SetSkin(ControllerSkin skin) {
 }
 
 void PlayerControlPreview::ResetView() {
-    rot_x = 0.0f;
-    rot_y = 0.0f;
-    zoom = 1.0f;
+    target_rot_x_ = -14.0f;
+    target_rot_y_ = 18.0f;
+    target_zoom_ = 1.0f;
+    smooth_camera_active_ = true;
     is_rear_view = false;
     smooth_euler = {};
     motion_values[Settings::NativeMotion::MotionLeft].euler = {};
     update();
 }
 
-
 void PlayerControlPreview::SetRotation(float rx, float ry, float z) {
-    rot_x = std::clamp(rx, -75.0f, 75.0f);
-    rot_y = ry;
-    while (rot_y > 180.0f) {
-        rot_y -= 360.0f;
-    }
-    while (rot_y < -180.0f) {
-        rot_y += 360.0f;
-    }
-    is_rear_view = (std::abs(rot_y) > 90.0f);
-    zoom = std::clamp(z, 0.65f, 2.0f);
+    target_rot_x_ = std::clamp(rx, -75.0f, 75.0f);
+    target_rot_y_ = ry;
+    while (target_rot_y_ > 180.0f) target_rot_y_ -= 360.0f;
+    while (target_rot_y_ < -180.0f) target_rot_y_ += 360.0f;
+    target_zoom_ = std::clamp(z, 0.65f, 1.80f);
+    smooth_camera_active_ = true;
+    is_rear_view = (std::abs(target_rot_y_) > 90.0f);
     update();
 }
 
 void PlayerControlPreview::ToggleRearView() {
     if (std::abs(rot_y) <= 90.0f) {
-        rot_y = 180.0f;
-        rot_x = 0.0f;
-        is_rear_view = true;
+        SetRotation(-12.0f, 180.0f, target_zoom_);
     } else {
-        rot_y = 0.0f;
-        rot_x = 0.0f;
-        is_rear_view = false;
+        SetRotation(-14.0f, 0.0f, target_zoom_);
     }
-    update();
 }
 
 void PlayerControlPreview::SetRearView(bool rear) {
     if (is_rear_view != rear) {
-        is_rear_view = rear;
-        rot_x = 0.0f;
-        rot_y = rear ? 180.0f : 0.0f;
-        update();
+        SetRotation(-12.0f, rear ? 180.0f : 0.0f, target_zoom_);
     }
 }
 
 void PlayerControlPreview::mousePressEvent(QMouseEvent* event) {
     if (event->button() == Qt::LeftButton) {
         is_mouse_dragging = true;
+        smooth_camera_active_ = false;
         last_mouse_pos = event->pos();
         setCursor(Qt::ClosedHandCursor);
         event->accept();
@@ -596,76 +705,99 @@ void PlayerControlPreview::paintEvent(QPaintEvent* event) {
     QPainter p(this);
     p.setRenderHint(QPainter::Antialiasing);
     p.setRenderHint(QPainter::SmoothPixmapTransform);
-    const QPointF center = rect().center();
 
-    if (controller_type == Core::HID::NpadStyleIndex::Fullkey) {
-        DrawProController(p, center);
+    const QRect r = rect().adjusted(2, 2, -2, -2);
+    if (r.width() < 20 || r.height() < 20) {
         return;
     }
 
-    auto draw_current_style = [&](QPainter& painter, QPointF c) {
-        switch (controller_type) {
-        case Core::HID::NpadStyleIndex::Handheld:
-            DrawHandheldController(painter, c);
-            break;
-        case Core::HID::NpadStyleIndex::JoyconDual:
-            DrawDualController(painter, c);
-            break;
-        case Core::HID::NpadStyleIndex::JoyconLeft:
-            DrawLeftController(painter, c);
-            break;
-        case Core::HID::NpadStyleIndex::JoyconRight:
-            DrawRightController(painter, c);
-            break;
-        case Core::HID::NpadStyleIndex::GameCube:
-            DrawGCController(painter, c);
-            break;
-        default:
-            DrawProController(painter, c);
-            break;
-        }
+    // Subtle volumetric studio backdrop radial vignette
+    QRadialGradient bg(r.center(), std::max(r.width(), r.height()) * 0.56f);
+    bg.setColorAt(0.0, QColor(42, 46, 68, 95));
+    bg.setColorAt(0.65, QColor(18, 20, 32, 45));
+    bg.setColorAt(1.0, QColor(0, 0, 0, 0));
+    p.fillRect(r, bg);
+
+    // True 3D Z-buffer PBR rasterization (all controller silhouettes & Switch 2 styles!)
+    const int rw = std::clamp(r.width(), 180, 640);
+    const int rh = std::clamp(r.height(), 140, 420);
+    if (render_buffer_3d_.width() != rw || render_buffer_3d_.height() != rh) {
+        render_buffer_3d_ = QImage(rw, rh, QImage::Format_ARGB32);
+    }
+
+    if (renderer_3d_) {
+        const auto ed = static_cast<Storm3D::ControllerEdition>(
+            std::min(static_cast<u32>(current_skin),
+                     static_cast<u32>(Storm3D::ControllerEdition::Count) - 1));
+        renderer_3d_->Render(render_buffer_3d_, controller_type, ed,
+                             rot_x, rot_y, zoom, anim_state_);
+        p.drawImage(r, render_buffer_3d_);
+    }
+
+    // Compact non-overlapping corner HUD pills: Battery, Gyroscope, Active Pressed Ribbon
+    QFont hud_font = font();
+    hud_font.setPixelSize(10);
+    hud_font.setBold(true);
+    p.setFont(hud_font);
+
+    // Top-left battery & connection pill
+    const QRect bat_rect(r.left() + 8, r.top() + 8, 96, 20);
+    p.setPen(QPen(QColor(90, 120, 170, 120), 1));
+    p.setBrush(QColor(16, 20, 32, 185));
+    p.drawRoundedRect(bat_rect, 6, 6);
+    p.setPen(is_connected ? QColor(56, 236, 176) : QColor(248, 113, 113));
+    p.drawText(bat_rect.adjusted(6, 0, -4, 0), Qt::AlignVCenter | Qt::AlignLeft,
+               is_connected ? QStringLiteral("100%  READY") : QStringLiteral("OFFLINE"));
+
+    // Top-right gyroscope angle pill
+    const QRect gyro_rect(r.right() - 110, r.top() + 8, 102, 20);
+    p.setPen(QPen(QColor(90, 120, 170, 120), 1));
+    p.setBrush(QColor(16, 20, 32, 185));
+    p.drawRoundedRect(gyro_rect, 6, 6);
+    p.setPen(QColor(148, 226, 255));
+    p.drawText(gyro_rect, Qt::AlignCenter,
+               QStringLiteral("P:%1° Y:%2°").arg(static_cast<int>(rot_x)).arg(static_cast<int>(rot_y)));
+
+    // Bottom active buttons ribbon (only when any input is active)
+    QStringList active_labels;
+    auto push_if = [&](float v, const char* lbl) {
+        if (v > 0.25f) active_labels.push_back(QLatin1String(lbl));
     };
-
-    const float rad_y = rot_y * PI_CONST / 180.0f;
-    const float rad_x = rot_x * PI_CONST / 180.0f;
-    const float cos_y = std::cos(rad_y);
-    const float sin_y = std::sin(rad_y);
-    const float cos_x = std::cos(rad_x);
-    const float sin_x = std::sin(rad_x);
-    const float safe_cos_y = (cos_y >= 0.0f) ? std::max(0.18f, cos_y) : std::min(-0.18f, cos_y);
-    const float safe_cos_x = std::max(0.22f, cos_x);
-
-    // Volumetric 3D depth extrusion slices for Handheld / Joy-Con / GameCube styles when rotated
-    if (std::abs(rot_x) > 1.0f || std::abs(rot_y) > 1.0f) {
-        constexpr int depth_slices = 8;
-        for (int s = depth_slices; s >= 1; --s) {
-            p.save();
-            const float z_off = static_cast<float>(s) * 2.2f * (cos_y >= 0.0f ? -1.0f : 1.0f);
-            const float dx = z_off * sin_y * zoom;
-            const float dy = -z_off * cos_y * sin_x * zoom;
-            QTransform t;
-            t.translate(center.x() + dx, center.y() + dy);
-            t.scale(zoom * safe_cos_y, zoom * safe_cos_x);
-            t.shear(-sin_y * sin_x * 0.28f, sin_y * 0.12f);
-            t.translate(-center.x(), -center.y());
-            p.setTransform(t, true);
-            p.setOpacity(0.22);
-            draw_current_style(p, center);
-            p.restore();
-        }
+    push_if(anim_state_.a, "A");
+    push_if(anim_state_.b, "B");
+    push_if(anim_state_.x, "X");
+    push_if(anim_state_.y, "Y");
+    push_if(anim_state_.l, "L");
+    push_if(anim_state_.r, "R");
+    push_if(anim_state_.zl, "ZL");
+    push_if(anim_state_.zr, "ZR");
+    push_if(anim_state_.minus, "-");
+    push_if(anim_state_.plus, "+");
+    push_if(anim_state_.home, "HOME");
+    push_if(anim_state_.capture, "CAP");
+    push_if(anim_state_.c_btn, "C");
+    push_if(anim_state_.gl, "GL");
+    push_if(anim_state_.gr, "GR");
+    push_if(anim_state_.sl, "SL");
+    push_if(anim_state_.sr, "SR");
+    push_if(anim_state_.d_up, "UP");
+    push_if(anim_state_.d_down, "DOWN");
+    push_if(anim_state_.d_left, "LEFT");
+    push_if(anim_state_.d_right, "RIGHT");
+    push_if(anim_state_.l_stick_click, "L3");
+    push_if(anim_state_.r_stick_click, "R3");
+    if (anim_state_.rumble_left > 0.08f || anim_state_.rumble_right > 0.08f) {
+        active_labels.push_back(QStringLiteral("RUMBLE"));
     }
-
-    p.save();
-    if (rot_x != 0.0f || rot_y != 0.0f || zoom != 1.0f) {
-        QTransform t;
-        t.translate(center.x(), center.y());
-        t.scale(zoom * safe_cos_y, zoom * safe_cos_x);
-        t.shear(-sin_y * sin_x * 0.28f, sin_y * 0.12f);
-        t.translate(-center.x(), -center.y());
-        p.setTransform(t, true);
+    if (!active_labels.isEmpty()) {
+        const QString ribbon = active_labels.join(QStringLiteral("  "));
+        const int rw_pill = std::min(r.width() - 24, 18 + static_cast<int>(ribbon.size()) * 7);
+        const QRect pill(r.center().x() - rw_pill / 2, r.bottom() - 26, rw_pill, 20);
+        p.setPen(QPen(QColor(0, 218, 255, 190), 1));
+        p.setBrush(QColor(12, 22, 38, 210));
+        p.drawRoundedRect(pill, 7, 7);
+        p.setPen(QColor(210, 248, 255));
+        p.drawText(pill, Qt::AlignCenter, ribbon);
     }
-    p.setOpacity(1.0);
-    draw_current_style(p, center);
-    p.restore();
 }
 

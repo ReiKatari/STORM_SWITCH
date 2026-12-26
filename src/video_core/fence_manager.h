@@ -74,7 +74,12 @@ public:
 
     void SignalFence(std::function<void()>&& func) {
         VideoCommon::Nx2Profile::Scope fence_scope{VideoCommon::Nx2Profile::Zone::Fence};
-        const bool delay_fence = Settings::IsGPUFenceBehaviorStrict();
+        const bool delay_fence =
+            Settings::IsGPUFenceBehaviorDefault()
+                ? (Settings::IsGPULevelHigh() || Settings::IsGPULevelExtreme())
+                : (Settings::IsGPUFenceBehaviorBalanced() ||
+                   Settings::IsGPUFenceBehaviorAccurate() ||
+                   Settings::IsGPUFenceBehaviorStrict());
         const bool early_release = Settings::values.early_release_fences.GetValue() && !Settings::IsGPULevelHigh() && !Settings::IsGPULevelExtreme();
         bool should_flush = false;
         {

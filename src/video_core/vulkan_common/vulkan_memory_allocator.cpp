@@ -338,6 +338,7 @@ namespace Vulkan {
             alloc_ci_spill.preferredFlags = 0;
             res_image = vmaCreateImage(allocator, &safe_image_ci, &alloc_ci_spill, &handle, &allocation, &alloc_info);
         }
+#ifndef __ANDROID__
         if (res_image == VK_ERROR_OUT_OF_DEVICE_MEMORY) {
             auto alloc_ci_host = alloc_ci;
             alloc_ci_host.flags &= ~(VMA_ALLOCATION_CREATE_WITHIN_BUDGET_BIT |
@@ -347,6 +348,18 @@ namespace Vulkan {
             alloc_ci_host.preferredFlags = 0;
             res_image = vmaCreateImage(allocator, &safe_image_ci, &alloc_ci_host, &handle, &allocation, &alloc_info);
         }
+#else
+        if (res_image == VK_ERROR_OUT_OF_DEVICE_MEMORY &&
+            texels < (4ULL * 1024ULL * 1024ULL)) {
+            auto alloc_ci_host = alloc_ci;
+            alloc_ci_host.flags &= ~(VMA_ALLOCATION_CREATE_WITHIN_BUDGET_BIT |
+                                     VMA_ALLOCATION_CREATE_DEDICATED_MEMORY_BIT);
+            alloc_ci_host.usage = VMA_MEMORY_USAGE_AUTO_PREFER_HOST;
+            alloc_ci_host.requiredFlags = 0;
+            alloc_ci_host.preferredFlags = 0;
+            res_image = vmaCreateImage(allocator, &safe_image_ci, &alloc_ci_host, &handle, &allocation, &alloc_info);
+        }
+#endif
         if (res_image != VK_SUCCESS && is_attachment_or_msaa) {
             auto alloc_ci_min = alloc_ci;
             alloc_ci_min.flags = VMA_ALLOCATION_CREATE_STRATEGY_MIN_MEMORY_BIT;

@@ -576,7 +576,8 @@ object GameFixDatabase {
                 nameLower.contains("tony hawk") -> listOf("tony hawk", "thps", "01000bd00e756000")
                 nameLower.contains("nitro-fueled") -> listOf("nitro", "ctr", "0100f7a00b704000")
                 nameLower.contains("gothic") -> listOf("gothic", "010041201a5ec000", "01007e101bb46000")
-                nameLower.contains("prince of persia") || nameLower.contains("lost crown") -> listOf("prince of persia", "lost crown", "01008c1019972000")
+                nameLower.contains("prince of persia") || nameLower.contains("lost crown") -> listOf("prince of persia", "lost crown", "0100210019428000", "0100ef101d0ee000", "010034b01314c000", "0100bb70144f8000", "01008c1019972000", "0100ae801659c000")
+                nameLower.contains("souldiers") -> listOf("souldiers", "0100439016ff6000")
                 nameLower.contains("echoes of wisdom") -> listOf("echoes of wisdom", "wisdom", "01008cf01ba04000")
                 nameLower.contains("kingdom come") || nameLower.contains("kcd") -> listOf("kingdom come", "kcd", "010062c015792000")
                 nameLower.contains("tomb raider") -> listOf("tomb raider", "0100c4d018a0e000")
@@ -1190,7 +1191,7 @@ object GameFixDatabase {
 
         val fullMap = mutableMapOf(
             "Renderer\\gpu_accuracy" to "1",
-            "Renderer\\vram_garbage_collection" to "false",
+            "Renderer\\vram_garbage_collection" to "true",
             "Renderer\\gpu_fence_behavior" to "0",
             "Renderer\\dma_accuracy" to "0",
             "Renderer\\async_presentation" to "true",

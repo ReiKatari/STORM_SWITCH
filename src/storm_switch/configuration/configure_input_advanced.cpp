@@ -5,6 +5,12 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <QColorDialog>
+#include <QComboBox>
+#include <QGridLayout>
+#include <QHBoxLayout>
+#include <QLabel>
+#include <QPushButton>
+#include <QSignalBlocker>
 #include "common/settings.h"
 #include "core/core.h"
 #include "hid_core/frontend/emulated_controller.h"
@@ -81,8 +87,48 @@ ConfigureInputAdvanced::ConfigureInputAdvanced(Core::HID::HIDCore& hid_core_, QW
         }
     }
 
-    connect(ui->mouse_enabled, &QCheckBox::STATE_CHANGED, this,
-            &ConfigureInputAdvanced::UpdateUIEnabled);
+    mouse_mode_label = new QLabel(this);
+    combo_mouse_mode = new QComboBox(this);
+    combo_mouse_mode->setObjectName(QStringLiteral("combo_mouse_mode"));
+    for (int i = 0; i < 5; ++i) {
+        combo_mouse_mode->addItem(QString());
+    }
+    mouse_panning_configure = new QPushButton(this);
+    mouse_panning_configure->setObjectName(QStringLiteral("mouse_panning_configure"));
+
+    if (auto* grid = qobject_cast<QGridLayout*>(ui->emulatedDevicesGroupBox->layout())) {
+        auto* mouse_row_widget = new QWidget(ui->emulatedDevicesGroupBox);
+        auto* mouse_row = new QHBoxLayout(mouse_row_widget);
+        mouse_row->setContentsMargins(0, 0, 0, 0);
+        mouse_row->setSpacing(6);
+        mouse_row->addWidget(mouse_mode_label);
+        mouse_row->addWidget(combo_mouse_mode, 1);
+        grid->addWidget(mouse_row_widget, 1, 1);
+        grid->addWidget(mouse_panning_configure, 1, 2);
+    }
+
+    connect(ui->mouse_enabled, &QCheckBox::STATE_CHANGED, this, [this](int state) {
+        if (combo_mouse_mode) {
+            const QSignalBlocker blocker(combo_mouse_mode);
+            if (state == Qt::Checked) {
+                if (combo_mouse_mode->currentIndex() == 0) {
+                    combo_mouse_mode->setCurrentIndex(1); // MousePanning (WASD + Mouse Camera)
+                }
+            } else {
+                combo_mouse_mode->setCurrentIndex(0); // Off
+            }
+        }
+        UpdateUIEnabled();
+    });
+    connect(combo_mouse_mode, qOverload<int>(&QComboBox::currentIndexChanged), this,
+            [this](int idx) {
+                const QSignalBlocker blocker(ui->mouse_enabled);
+                ui->mouse_enabled->setChecked(idx != 0);
+                UpdateUIEnabled();
+            });
+    connect(mouse_panning_configure, &QPushButton::clicked, this,
+            [this] { CallMouseConfigDialog(); });
+    RetranslateUI();
     connect(ui->debug_enabled, &QCheckBox::STATE_CHANGED, this,
             &ConfigureInputAdvanced::UpdateUIEnabled);
     connect(ui->touchscreen_enabled, &QCheckBox::STATE_CHANGED, this,
@@ -139,14 +185,27 @@ void ConfigureInputAdvanced::ApplyConfiguration() {
 
     Settings::values.debug_pad_enabled = ui->debug_enabled->isChecked();
     const bool mouse_on = ui->mouse_enabled->isChecked();
-    Settings::values.mouse_enabled = mouse_on;
-    if (mouse_on) {
-        if (Settings::values.mouse_mode.GetValue() == Settings::MouseMode::Off) {
-            Settings::values.mouse_mode.SetValue(Settings::MouseMode::HidMouse);
-        }
-    } else if (Settings::values.mouse_mode.GetValue() == Settings::MouseMode::HidMouse ||
-               Settings::values.mouse_mode.GetValue() == Settings::MouseMode::JoyCon2Mouse) {
+    const int mode_idx = combo_mouse_mode ? combo_mouse_mode->currentIndex() : (mouse_on ? 1 : 0);
+    if (!mouse_on || mode_idx == 0) {
+        Settings::values.mouse_enabled.SetValue(false);
+        Settings::values.mouse_panning.SetValue(false);
         Settings::values.mouse_mode.SetValue(Settings::MouseMode::Off);
+    } else if (mode_idx == 1) {
+        Settings::values.mouse_enabled.SetValue(true);
+        Settings::values.mouse_panning.SetValue(true);
+        Settings::values.mouse_mode.SetValue(Settings::MouseMode::MousePanning);
+    } else if (mode_idx == 2) {
+        Settings::values.mouse_enabled.SetValue(true);
+        Settings::values.mouse_panning.SetValue(false);
+        Settings::values.mouse_mode.SetValue(Settings::MouseMode::HidMouse);
+    } else if (mode_idx == 3) {
+        Settings::values.mouse_enabled.SetValue(true);
+        Settings::values.mouse_panning.SetValue(false);
+        Settings::values.mouse_mode.SetValue(Settings::MouseMode::JoyCon2Mouse);
+    } else {
+        Settings::values.mouse_enabled.SetValue(true);
+        Settings::values.mouse_panning.SetValue(false);
+        Settings::values.mouse_mode.SetValue(Settings::MouseMode::TouchVirtualCursor);
     }
     Settings::values.keyboard_enabled = ui->keyboard_enabled->isChecked();
     Settings::values.emulate_analog_keyboard = ui->emulate_analog_keyboard->isChecked();
@@ -183,7 +242,31 @@ void ConfigureInputAdvanced::LoadConfiguration() {
     }
 
     ui->debug_enabled->setChecked(Settings::values.debug_pad_enabled.GetValue());
-    ui->mouse_enabled->setChecked(Settings::values.mouse_enabled.GetValue());
+    const auto cur_mode = Settings::values.mouse_mode.GetValue();
+    const bool cur_pan = Settings::values.mouse_panning.GetValue();
+    const bool cur_enabled = Settings::values.mouse_enabled.GetValue();
+    int mode_idx = 0;
+    if (cur_mode == Settings::MouseMode::MousePanning) {
+        mode_idx = 1;
+    } else if (cur_mode == Settings::MouseMode::HidMouse) {
+        mode_idx = 2;
+    } else if (cur_mode == Settings::MouseMode::JoyCon2Mouse) {
+        mode_idx = 3;
+    } else if (cur_mode == Settings::MouseMode::TouchVirtualCursor) {
+        mode_idx = 4;
+    } else if (cur_pan) {
+        mode_idx = 1;
+    } else if (cur_enabled) {
+        mode_idx = 2;
+    }
+    if (combo_mouse_mode) {
+        const QSignalBlocker b1(combo_mouse_mode);
+        combo_mouse_mode->setCurrentIndex(mode_idx);
+    }
+    {
+        const QSignalBlocker b2(ui->mouse_enabled);
+        ui->mouse_enabled->setChecked(mode_idx != 0);
+    }
     ui->keyboard_enabled->setChecked(Settings::values.keyboard_enabled.GetValue());
     ui->emulate_analog_keyboard->setChecked(Settings::values.emulate_analog_keyboard.GetValue());
     ui->touchscreen_enabled->setChecked(Settings::values.touchscreen.enabled);
@@ -226,9 +309,88 @@ void ConfigureInputAdvanced::RetranslateUI() {
         QStringLiteral("禁用 SDL WGI 和 XInput 控制器驱动程序。防止扳机冲突、震动问题和意外的 Home 键按下。需要重启模拟器。"),
         QStringLiteral("SDL WGI および XInput コントローラー ドライバーを無効化します。トリガーの競合、振動の問題、予期しない Home ボタンの押下を防ぎます。エミュレータの再起動が必要です。")
     ));
+    ui->enable_raw_input->setText(StormLangStorm11(
+        QStringLiteral("Прямой ввод мыши Raw Input (без ускорения)"),
+        QStringLiteral("Enable Raw Input mouse capture (no acceleration)"),
+        QStringLiteral("Raw-Input-Mauseingabe aktivieren (ohne Beschleunigung)"),
+        QStringLiteral("Activer la capture souris Raw Input (sans accélération)"),
+        QStringLiteral("启用 Raw Input 原始鼠标输入 (无加速)"),
+        QStringLiteral("Raw Input 마우스 캡처 활성화 (가속 없음)"),
+        QStringLiteral("Raw Input マウスキャプチャを有効化 (加速なし)"),
+        QStringLiteral("Activar captura de ratón Raw Input (sin aceleración)"),
+        QStringLiteral("Abilita acquisizione mouse Raw Input (senza accelerazione)"),
+        QStringLiteral("Ativar captura de mouse Raw Input (sem aceleração)"),
+        QStringLiteral("Raw Input माउस कैप्चर सक्षम करें (बिना त्वरण)")
+    ));
+    ui->enable_raw_input->setToolTip(StormLangStorm11(
+        QStringLiteral("Использует низкоуровневый Win32 Raw Input (WM_INPUT) для плавного и точного вращения камеры мышью."),
+        QStringLiteral("Uses low-level Win32 Raw Input (WM_INPUT) for smooth, accurate mouse camera control."),
+        QStringLiteral("Nutzt Win32 Raw Input (WM_INPUT) für flüssige und präzise Mauskamerasteuerung."),
+        QStringLiteral("Utilise Win32 Raw Input (WM_INPUT) pour une caméra souris fluide et précise."),
+        QStringLiteral("使用底层 Win32 Raw Input (WM_INPUT) 实现平滑精准的鼠标视角控制。"),
+        QStringLiteral("부드럽고 정확한 마우스 카메라 제어를 위해 Win32 Raw Input(WM_INPUT)을 사용합니다."),
+        QStringLiteral("滑らかで正確なマウスカメラ操作のために Win32 Raw Input (WM_INPUT) を使用します。"),
+        QStringLiteral("Usa Win32 Raw Input (WM_INPUT) para una cámara con ratón fluida y precisa."),
+        QStringLiteral("Usa Win32 Raw Input (WM_INPUT) per una telecamera mouse fluida e precisa."),
+        QStringLiteral("Usa Win32 Raw Input (WM_INPUT) para controle suave e preciso de câmera com mouse."),
+        QStringLiteral("स्मूद और सटीक माउस कैमरा नियंत्रण के लिए Win32 Raw Input (WM_INPUT) उपयोग करता है।")
+    ));
+    if (mouse_mode_label) {
+        mouse_mode_label->setText(StormLangStorm11(
+            QStringLiteral("Режим:"), QStringLiteral("Mode:"), QStringLiteral("Modus:"),
+            QStringLiteral("Mode :"), QStringLiteral("模式:"), QStringLiteral("모드:"),
+            QStringLiteral("モード:"), QStringLiteral("Modo:"), QStringLiteral("Modalità:"),
+            QStringLiteral("Modo:"), QStringLiteral("मोड:")));
+    }
+    if (combo_mouse_mode && combo_mouse_mode->count() >= 5) {
+        combo_mouse_mode->setItemText(0, StormLangStorm11(
+            QStringLiteral("Выключено"), QStringLiteral("Off"), QStringLiteral("Aus"),
+            QStringLiteral("Désactivé"), QStringLiteral("关闭"), QStringLiteral("끄기"),
+            QStringLiteral("オフ"), QStringLiteral("Desactivado"), QStringLiteral("Disattivato"),
+            QStringLiteral("Desativado"), QStringLiteral("बंद")));
+        combo_mouse_mode->setItemText(1, StormLangStorm11(
+            QStringLiteral("Игровая камера (WASD + Мышь)"), QStringLiteral("Gameplay Camera (WASD + Mouse)"),
+            QStringLiteral("Spielkamera (WASD + Maus)"), QStringLiteral("Caméra de jeu (WASD + Souris)"),
+            QStringLiteral("游戏视角 (WASD + 鼠标)"), QStringLiteral("게임 카메라 (WASD + 마우스)"),
+            QStringLiteral("ゲームカメラ (WASD + マウス)"), QStringLiteral("Cámara de juego (WASD + Ratón)"),
+            QStringLiteral("Telecamera di gioco (WASD + Mouse)"), QStringLiteral("Câmera de jogo (WASD + Mouse)"),
+            QStringLiteral("गेमप्ले कैमरा (WASD + माउस)")));
+        combo_mouse_mode->setItemText(2, StormLangStorm11(
+            QStringLiteral("USB HID мышь"), QStringLiteral("USB HID Mouse"),
+            QStringLiteral("USB-HID-Maus"), QStringLiteral("Souris USB HID"),
+            QStringLiteral("USB HID 鼠标"), QStringLiteral("USB HID 마우스"),
+            QStringLiteral("USB HID マウス"), QStringLiteral("Ratón USB HID"),
+            QStringLiteral("Mouse USB HID"), QStringLiteral("Mouse USB HID"),
+            QStringLiteral("USB HID माउस")));
+        combo_mouse_mode->setItemText(3, StormLangStorm11(
+            QStringLiteral("Мышь Joy-Con 2"), QStringLiteral("Joy-Con 2 Mouse"),
+            QStringLiteral("Joy-Con 2 Maus"), QStringLiteral("Souris Joy-Con 2"),
+            QStringLiteral("Joy-Con 2 鼠标"), QStringLiteral("Joy-Con 2 마우스"),
+            QStringLiteral("Joy-Con 2 マウス"), QStringLiteral("Ratón Joy-Con 2"),
+            QStringLiteral("Mouse Joy-Con 2"), QStringLiteral("Mouse Joy-Con 2"),
+            QStringLiteral("Joy-Con 2 माउस")));
+        combo_mouse_mode->setItemText(4, StormLangStorm11(
+            QStringLiteral("Виртуальный сенсорный курсор"), QStringLiteral("Touch Virtual Cursor"),
+            QStringLiteral("Virtueller Touch-Cursor"), QStringLiteral("Curseur tactile virtuel"),
+            QStringLiteral("虚拟触摸光标"), QStringLiteral("가상 터치 커서"),
+            QStringLiteral("仮想タッチカーソル"), QStringLiteral("Cursor táctil virtual"),
+            QStringLiteral("Cursore touch virtuale"), QStringLiteral("Cursor virtual de toque"),
+            QStringLiteral("वर्चुअल टच कर्सर")));
+    }
+    if (mouse_panning_configure) {
+        mouse_panning_configure->setText(StormLangStorm11(
+            QStringLiteral("Настроить"), QStringLiteral("Configure"), QStringLiteral("Konfigurieren"),
+            QStringLiteral("Configurer"), QStringLiteral("配置"), QStringLiteral("설정"),
+            QStringLiteral("設定"), QStringLiteral("Configurar"), QStringLiteral("Configura"),
+            QStringLiteral("Configurar"), QStringLiteral("कॉन्फ़िगर करें")));
+    }
 }
 
 void ConfigureInputAdvanced::UpdateUIEnabled() {
+    if (mouse_panning_configure && combo_mouse_mode) {
+        mouse_panning_configure->setEnabled(ui->mouse_enabled->isChecked() &&
+                                            combo_mouse_mode->currentIndex() == 1);
+    }
     ui->debug_configure->setEnabled(ui->debug_enabled->isChecked());
     ui->touchscreen_advanced->setEnabled(ui->touchscreen_enabled->isChecked());
     ui->ring_controller_configure->setEnabled(ui->enable_ring_controller->isChecked());

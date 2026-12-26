@@ -626,9 +626,6 @@ void KeyManager::ReloadKeys() {
         "/data/data/com.miHoYo.Yuanshen/files/keys",
         "/data/data/dev.storm_eden/files/keys",
         "/data/user/0/org.yuzu.yuzu_emu/files/keys",
-        "L:/CONSOLES/Nintendo Switch/STORM EDEN/user/keys",
-        "E:/STORM EDEN/user/keys",
-        "E:/STORM EDEN 2/user/keys",
     };
 
 #ifdef _WIN32

@@ -8,7 +8,7 @@ echo ===================================================
 
 powershell -NoProfile -Command "try { $ppid = (Get-CimInstance Win32_Process -Filter \"ProcessId=$PID\").ParentProcessId; (Get-Process -Id $ppid).PriorityClass = 'BelowNormal' } catch {}" 2>nul
 
-powershell -NoProfile -Command "Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Where-Object { $_.ExecutablePath -like 'F:\STORM SWITCH\*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }" 2>nul
+powershell -NoProfile -Command "Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Where-Object { $_.ExecutablePath -like (Join-Path (Split-Path -Parent (Get-Location).Path) '*') } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }" 2>nul
 
 set "CMAKE_BUILD_PARALLEL_LEVEL=4"
 set "VSLANG=1033"
@@ -141,7 +141,7 @@ xcopy /E /Y /I bin\* "%OUTPUT_DIR%\"
 copy /Y "C:\Program Files\7-Zip\7z.exe" "%OUTPUT_DIR%\" 2>nul
 copy /Y "C:\Program Files\7-Zip\7z.dll" "%OUTPUT_DIR%\" 2>nul
 if not exist "%OUTPUT_DIR%\7z.exe" (
-    copy /Y "E:\STORM SWITCH 3\Assembling\7z.*" "%OUTPUT_DIR%\" 2>nul
+    if defined SEVENZIP_DIR copy /Y "%SEVENZIP_DIR%\7z.*" "%OUTPUT_DIR%\" 2>nul
 )
 
 echo Bundling MSVC CRT and OpenMP redistributable libraries for universal Windows 10/11 launch...
@@ -172,9 +172,9 @@ if not exist "%OUTPUT_DIR%\user" (
     mkdir "%OUTPUT_DIR%\user\cache"
 )
 
-if exist "M:\CONSOLES\Nintendo Switch\STORM SWITCH" (
-    echo Syncing executables to M:\CONSOLES\Nintendo Switch\STORM SWITCH...
-    copy /Y "%OUTPUT_DIR%\STORM_SWITCH*.exe" "M:\CONSOLES\Nintendo Switch\STORM SWITCH\" >nul 2>nul
+if defined STORM_LOCAL_DEPLOY_DIR if exist "%STORM_LOCAL_DEPLOY_DIR%" (
+    echo Syncing executables to %STORM_LOCAL_DEPLOY_DIR%...
+    copy /Y "%OUTPUT_DIR%\STORM_SWITCH*.exe" "%STORM_LOCAL_DEPLOY_DIR%\" >nul 2>nul
 )
 
 echo ===================================================

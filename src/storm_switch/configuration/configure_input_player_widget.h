@@ -9,6 +9,9 @@
 #include <array>
 #include <QFrame>
 #include <QPointer>
+#include <memory>
+#include <mutex>
+#include "storm_switch/configuration/controller_3d_renderer.h"
 
 #include "common/input.h"
 #include "common/settings_input.h"
@@ -52,13 +55,31 @@ public:
 
     enum class ControllerSkin : u32 {
         ClassicBlack = 0,
+        Splatoon2,
         Xenoblade2,
         SmashBrosUltimate,
-        ZeldaTotk,
-        Splatoon3,
         MonsterHunterRise,
+        MonsterHunterSunbreak,
+        Splatoon3,
+        ZeldaTotk,
+        JoyConNeonRedBlue,
+        JoyConGray,
+        OLEDWhite,
+        AnimalCrossing,
+        ZeldaSkywardSword,
+        MarioRed,
         PokemonScarletViolet,
-        CyberStorm,
+        NeonPurpleOrange,
+        PastelPinkYellow,
+        PastelPurpleGreen,
+        FortniteWildcat,
+        PikachuEevee,
+        Switch2Official,
+        GameCubeIndigo,
+        GameCubeJetBlack,
+        GameCubePlatinum,
+        GameCubeSpiceOrange,
+        GameCubeEmerald,
         Count
     };
 
@@ -285,5 +306,14 @@ private:
     bool is_rear_view{false};
     QPoint last_mouse_pos{};
     Common::Vec3f smooth_euler{};
+    std::unique_ptr<Storm3D::Controller3DRenderer> renderer_3d_;
+    Storm3D::ControllerAnimState anim_state_{};
+    float target_rot_x_{-14.0f};
+    float target_rot_y_{18.0f};
+    float target_zoom_{1.0f};
+    bool smooth_camera_active_{false};
+    float rumble_phase_{0.0f};
+    mutable std::mutex state_mutex_;
+    QImage render_buffer_3d_;
     QTimer* update_timer{nullptr};
 };

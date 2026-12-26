@@ -42,10 +42,9 @@ import zlib
 from collections import defaultdict
 from pathlib import Path
 
-REPO = Path(r"F:\STORM SWITCH\Build")
-CACHE_DIR = Path(
-    r"C:\Users\ReiKa\.gemini\antigravity\brain\89d9edc1-b05d-4622-bc06-2c07834c539d\scratch\cheat_dbs"
-)
+import os
+REPO = Path(__file__).resolve().parent.parent
+CACHE_DIR = Path(os.environ.get("STORM_CHEAT_DBS_DIR", str(REPO / ".cache" / "cheat_dbs")))
 OUT_DESKTOP = REPO / "dist" / "cheats" / "cheats_bundle.szb"
 OUT_ANDROID = REPO / "src" / "android" / "app" / "src" / "main" / "assets" / "cheats_bundle.szb"
 

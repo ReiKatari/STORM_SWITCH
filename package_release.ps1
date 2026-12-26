@@ -181,8 +181,8 @@ Remove-Item $stagingRoot -Recurse -Force -ErrorAction SilentlyContinue
 Get-ChildItem -Path $filesDir | Unblock-File -ErrorAction SilentlyContinue
 Get-ChildItem -Path $assemblingDir | Unblock-File -ErrorAction SilentlyContinue
 
-$mTargetDir = "M:\CONSOLES\Nintendo Switch\STORM SWITCH"
-if (Test-Path $mTargetDir) {
+$mTargetDir = $env:STORM_LOCAL_DEPLOY_DIR
+if ($mTargetDir -and (Test-Path $mTargetDir)) {
     Write-Host "Syncing executables to $mTargetDir..."
     if (Test-Path (Join-Path $assemblingDir "cheats\cheats_bundle.szb")) {
         $mCheatsDir = Join-Path $mTargetDir "cheats"
