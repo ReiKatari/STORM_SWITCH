@@ -138,9 +138,15 @@ void ConfigureInputAdvanced::ApplyConfiguration() {
     }
 
     Settings::values.debug_pad_enabled = ui->debug_enabled->isChecked();
-    Settings::values.mouse_enabled = ui->mouse_enabled->isChecked();
-    if (ui->mouse_enabled->isChecked() && Settings::values.mouse_mode.GetValue() == Settings::MouseMode::Off) {
-        Settings::values.mouse_mode.SetValue(Settings::MouseMode::HidMouse);
+    const bool mouse_on = ui->mouse_enabled->isChecked();
+    Settings::values.mouse_enabled = mouse_on;
+    if (mouse_on) {
+        if (Settings::values.mouse_mode.GetValue() == Settings::MouseMode::Off) {
+            Settings::values.mouse_mode.SetValue(Settings::MouseMode::HidMouse);
+        }
+    } else if (Settings::values.mouse_mode.GetValue() == Settings::MouseMode::HidMouse ||
+               Settings::values.mouse_mode.GetValue() == Settings::MouseMode::JoyCon2Mouse) {
+        Settings::values.mouse_mode.SetValue(Settings::MouseMode::Off);
     }
     Settings::values.keyboard_enabled = ui->keyboard_enabled->isChecked();
     Settings::values.emulate_analog_keyboard = ui->emulate_analog_keyboard->isChecked();

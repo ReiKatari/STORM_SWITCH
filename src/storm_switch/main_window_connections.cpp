@@ -157,6 +157,9 @@ void MainWindow::InitializeHotkeys() {
             if (Settings::values.mouse_panning.GetValue()) {
                 Settings::values.mouse_panning.SetValue(false);
             }
+            if (Settings::values.mouse_mode.GetValue() == Settings::MouseMode::MousePanning) {
+                Settings::values.mouse_mode.SetValue(Settings::MouseMode::Off);
+            }
             SetMouseCaptureState(false, true);
             return;
         }

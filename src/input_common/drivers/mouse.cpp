@@ -58,6 +58,7 @@ Mouse::Mouse(std::string input_engine_) : InputEngine(std::move(input_engine_)) 
     PreSetController(real_mouse_identifier);
     PreSetController(touch_identifier);
     PreSetController(motion_identifier);
+    PreSetMotion(motion_identifier, 0);
 
     // Initialize all mouse axis
     PreSetAxis(identifier, mouse_axis_x);

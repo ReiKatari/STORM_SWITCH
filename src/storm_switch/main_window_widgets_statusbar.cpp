@@ -542,7 +542,7 @@ void MainWindow::InitializeStatusBarGraphicsButtons() {
                                                 m_session_backup.aspect_ratio, current_game_path,
                                                 last_filename_booted);
                 UpdateAspectText();
-                ApplyDynamicSettingChange();
+                ApplyDynamicSettingChange(true);
             },
             show_at);
     });
@@ -558,7 +558,7 @@ void MainWindow::InitializeStatusBarGraphicsButtons() {
                     Settings::values.resolution_setup, val, m_session_backup.is_active,
                     m_session_backup.resolution_setup, current_game_path, last_filename_booted);
                 UpdateResScaleText();
-                ApplyDynamicSettingChange();
+                ApplyDynamicSettingChange(true);
                 if (QtCommon::system && QtCommon::system->IsPoweredOn()) {
                     statusBar()->showMessage(
                         StormLang(

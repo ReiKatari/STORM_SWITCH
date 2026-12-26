@@ -617,8 +617,25 @@ void ConfigureGraphics::Setup(const ConfigurationShared::Builder& builder) {
                id == Settings::values.frame_gen_dump_flow.Id();
     };
 
+    const auto is_post_proc_setting = [](u32 id) {
+        return id == Settings::values.post_proc_enabled.Id() ||
+               id == Settings::values.post_proc_sharpening.Id() ||
+               id == Settings::values.post_proc_vibrance.Id() ||
+               id == Settings::values.post_proc_saturation.Id() ||
+               id == Settings::values.post_proc_contrast.Id() ||
+               id == Settings::values.post_proc_brightness.Id() ||
+               id == Settings::values.post_proc_gamma.Id() ||
+               id == Settings::values.post_proc_bloom.Id() ||
+               id == Settings::values.post_proc_hdr_tonemap.Id() ||
+               id == Settings::values.post_proc_temperature.Id() ||
+               id == Settings::values.post_proc_vignette.Id() ||
+               id == Settings::values.post_proc_deband.Id() ||
+               id == Settings::values.post_proc_scanlines.Id();
+    };
+
     for (const auto setting : Settings::values.linkage.by_category[Settings::Category::Renderer]) {
-        if (setting->Id() == Settings::values.post_processing_shader.Id()) {
+        if (setting->Id() == Settings::values.post_processing_shader.Id() ||
+            is_post_proc_setting(setting->Id())) {
             continue;
         }
         ConfigurationShared::Widget* widget = [&]() {

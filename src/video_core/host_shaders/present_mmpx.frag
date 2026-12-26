@@ -12,15 +12,15 @@ layout(binding = 0) uniform sampler2D tex;
 #define src(x, y) texture(tex, coord + vec2(x, y) * 1.0 / source_size)
 
 float luma(vec4 col) {
-    return dot(col.rgb, vec3(0.2126, 0.7152, 0.0722)) * (1.0 - col.a);
+    return dot(col.rgb, vec3(0.2126, 0.7152, 0.0722));
 }
 
 bool same(vec4 B, vec4 A0) {
-    return all(equal(B, A0));
+    return all(lessThan(abs(B.rgb - A0.rgb), vec3(0.025)));
 }
 
 bool notsame(vec4 B, vec4 A0) {
-    return any(notEqual(B, A0));
+    return !same(B, A0);
 }
 
 bool all_eq2(vec4 B, vec4 A0, vec4 A1) {
@@ -49,7 +49,10 @@ bool none_eq4(vec4 B, vec4 A0, vec4 A1, vec4 A2, vec4 A3) {
 
 void main()
 {
-    vec2 source_size = vec2(textureSize(tex, 0));
+    vec2 raw_size = max(vec2(textureSize(tex, 0)), vec2(1.0));
+    vec2 pixel_step = vec2(length(vec2(dFdx(tex_coord.x), dFdy(tex_coord.x))),
+                           length(vec2(dFdx(tex_coord.y), dFdy(tex_coord.y))));
+    vec2 source_size = min(raw_size, 1.0 / max(pixel_step, vec2(1e-6)));
     vec2 pos = fract(tex_coord * source_size) - vec2(0.5, 0.5);
     vec2 coord = tex_coord - pos / source_size;
 
@@ -75,7 +78,7 @@ void main()
 
     if(same(E,A) && same(E,B) && same(E,C) && same(E,D) && same(E,F) && same(E,G) && same(E,H) && same(E,I)) return;
 
-    vec4 P  = src(0.0,2.0);
+    vec4 P  = src(0.0,-2.0);
     vec4 Q  = src(-2.0,0.0);
     vec4 R  = src(2.0,0.0);
     vec4 S  = src(0.0,2.0);
@@ -116,7 +119,7 @@ void main()
     if (notsame(F,D)) {
         if (notsame(D,I) && notsame(D,E) && notsame(D,C)) {
             if (all_eq3(D,A,H,S) && none_eq2(D,B,src(1.0,2.0))) J=mix(L, J, 0.5);
-            if (all_eq3(D,G,B,P) && none_eq2(D,H,src(1.0,2.0))) L=mix(J, L, 0.5);
+            if (all_eq3(D,G,B,P) && none_eq2(D,H,src(1.0,-2.0))) L=mix(J, L, 0.5);
         }
 
         if (notsame(F,E) && notsame(F,A) && notsame(F,G)) {

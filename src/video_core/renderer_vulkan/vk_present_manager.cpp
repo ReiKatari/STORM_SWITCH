@@ -453,8 +453,7 @@ void PresentManager::WaitSwapchainFrames() {
     // If presentation uses a dedicated queue family distinct from graphics, drain only that queue
     // so pending vkQueuePresentKHR calls finish consuming swapchain render semaphores.
     if (waited_any && device.GetPresentFamily() != device.GetGraphicsFamily()) {
-        std::scoped_lock submit_lock{scheduler.submit_mutex};
-        static_cast<void>(device.GetPresentQueue().WaitIdle());
+        swapchain.WaitPresentIdle();
     }
 }
 
@@ -692,14 +691,12 @@ void PresentManager::CopyToSwapchainImpl(Frame* frame) {
     }
 
     const VkExtent2D extent = swapchain.GetExtent();
-#ifdef __ANDROID__
     if (extent.width > 0 && extent.height > 0) {
         const auto& cur_layout = render_window.GetFramebufferLayout();
         if (extent.width != cur_layout.width || extent.height != cur_layout.height) {
             render_window.UpdateCurrentFramebufferLayout(extent.width, extent.height);
         }
     }
-#endif
 
     vk::CommandBuffer cmdbuf{frame->cmdbuf};
     cmdbuf.Begin({

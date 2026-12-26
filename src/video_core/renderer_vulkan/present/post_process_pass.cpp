@@ -181,7 +181,8 @@ namespace {
         filter == Settings::ScalingFilter::Fsr3 ||
         filter == Settings::ScalingFilter::Fsr31 ||
         filter == Settings::ScalingFilter::Sgsr ||
-        filter == Settings::ScalingFilter::SgsrEdge) {
+        filter == Settings::ScalingFilter::SgsrEdge ||
+        filter == Settings::ScalingFilter::Cas) {
         return 0.0f;
     }
     const int raw = v.fsr_sharpening_slider.GetValue();

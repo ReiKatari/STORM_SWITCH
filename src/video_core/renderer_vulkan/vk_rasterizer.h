@@ -343,6 +343,8 @@ private:
 
     /// Frame skip state (Settings::values.frame_skip or EDEN_NX2_FRAMESKIP / EDEN_NX2_FRAMESKIP_AUTO).
     u64 frameskip_frame_counter = 0;
+    u32 active_res_up_scale = 0;
+    u32 active_res_down_shift = 0;
     bool frame_draws_skipped{};
     bool frame_clears_skipped{};
     bool frame_present_skipped{};

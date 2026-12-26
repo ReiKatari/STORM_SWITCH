@@ -295,10 +295,16 @@ void MainWindow::UpdateStatusBar() {
         }
     }
 
+    const auto set_text_if_changed = [](QLabel* lbl, const QString& txt) {
+        if (lbl && lbl->text() != txt) {
+            lbl->setText(txt);
+        }
+    };
+
     const QString spd_str = QString::number(results.emulation_speed * 100.0, 'f', 0);
     if (Settings::values.use_speed_limit.GetValue()) {
         const QString limit_str = QString::number(Settings::SpeedLimit());
-        emu_speed_label->setText(StormLang(
+        set_text_if_changed(emu_speed_label, StormLang(
             QStringLiteral("Скорость: %1% / %2%").arg(spd_str, limit_str),
             QStringLiteral("Speed: %1% / %2%").arg(spd_str, limit_str),
             QStringLiteral("Geschwindigkeit: %1% / %2%").arg(spd_str, limit_str),
@@ -307,7 +313,7 @@ void MainWindow::UpdateStatusBar() {
             QStringLiteral("速度: %1% / %2%").arg(spd_str, limit_str)
         ));
     } else {
-        emu_speed_label->setText(StormLang(
+        set_text_if_changed(emu_speed_label, StormLang(
             QStringLiteral("Скорость: %1%").arg(spd_str),
             QStringLiteral("Speed: %1%").arg(spd_str),
             QStringLiteral("Geschwindigkeit: %1%").arg(spd_str),
@@ -341,13 +347,13 @@ void MainWindow::UpdateStatusBar() {
     if (!m_fpsSuffix.isEmpty())
         fpsText = fpsText % QStringLiteral(" (%1)").arg(m_fpsSuffix);
 
-    game_fps_label->setText(fpsText);
+    set_text_if_changed(game_fps_label, fpsText);
 
     const double ft_ms = (std::isfinite(results.frametime) && results.frametime >= 0.0)
                              ? (results.frametime * 1000.0)
                              : 0.0;
     const QString ms_str = QString::number(ft_ms, 'f', 2);
-    emu_frametime_label->setText(StormLangStorm11(
+    set_text_if_changed(emu_frametime_label, StormLangStorm11(
         QStringLiteral("%1 мс"), QStringLiteral("%1 ms"), QStringLiteral("%1 ms"), QStringLiteral("%1 ms"),
         QStringLiteral("%1 毫秒"), QStringLiteral("%1 ms"), QStringLiteral("%1 ms"), QStringLiteral("%1 ms"),
         QStringLiteral("%1 ms"), QStringLiteral("%1 ms"), QStringLiteral("%1 ms")).arg(ms_str));
@@ -378,7 +384,7 @@ void MainWindow::UpdateStatusBar() {
             const QString p_gb = QString::number(proc_ram_gb, 'f', 2);
             const QString u_gb = QString::number(sys_used_gb, 'f', 1);
             const QString t_gb = QString::number(sys_total_gb, 'f', 1);
-            emu_ram_label->setText(StormLangStorm11(
+            set_text_if_changed(emu_ram_label, StormLangStorm11(
                 QStringLiteral("ОЗУ: %1 ГБ (%2/%3)").arg(p_gb, u_gb, t_gb),
                 QStringLiteral("RAM: %1 GB (%2/%3)").arg(p_gb, u_gb, t_gb),
                 QStringLiteral("RAM: %1 GB (%2/%3)").arg(p_gb, u_gb, t_gb),
@@ -494,14 +500,18 @@ void MainWindow::UpdateStatusBar() {
 }
 
 
-void MainWindow::ApplyDynamicSettingChange() {
+void MainWindow::ApplyDynamicSettingChange(bool resize_framebuffer) {
     Settings::UpdateGPUAccuracy();
     const bool is_running = QtCommon::system && QtCommon::system->IsPoweredOn();
     if (is_running) {
-        Settings::RequestResolutionUpdate();
+        if (resize_framebuffer) {
+            Settings::RequestResolutionUpdate();
+        }
         QtCommon::system->ApplySettings();
-        if (render_window) {
+        if (resize_framebuffer && render_window) {
             render_window->OnFramebufferSizeChanged();
+        } else {
+            QtCommon::system->GPU().RefreshPresent();
         }
     } else {
         Settings::UpdateRescalingInfo();

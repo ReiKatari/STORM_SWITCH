@@ -210,12 +210,17 @@ void SMAA::UploadImages(const Device& device, Scheduler& scheduler) {
     UploadImage(device, m_allocator, scheduler, m_static_images[Search], search_extent,
                 VK_FORMAT_R8_UNORM, ARRAY_TO_SPAN(searchTexBytes));
 
+    std::vector<VkImage> images_to_clear;
+    images_to_clear.reserve(m_dynamic_images.size() * MaxDynamicImage);
+    for (const auto& images : m_dynamic_images) {
+        for (size_t i = 0; i < MaxDynamicImage; i++) {
+            images_to_clear.push_back(*images.images[i]);
+        }
+    }
     scheduler.RequestOutsideRenderPassOperationContext();
-    scheduler.Record([this](vk::CommandBuffer cmdbuf) {
-        for (auto& images : m_dynamic_images) {
-            for (size_t i = 0; i < MaxDynamicImage; i++) {
-                ClearColorImage(cmdbuf, *images.images[i]);
-            }
+    scheduler.Record([images_to_clear = std::move(images_to_clear)](vk::CommandBuffer cmdbuf) {
+        for (const VkImage img : images_to_clear) {
+            ClearColorImage(cmdbuf, img);
         }
         const VkMemoryBarrier barrier{
             .sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER,
@@ -254,38 +259,42 @@ void SMAA::Draw(const Device& device, Scheduler& scheduler, size_t image_index, 
     UploadImages(device, scheduler);
     UpdateDescriptorSets(device, *inout_image_view, image_index);
 
+    const VkRenderPass rp_edge = *m_renderpasses[EdgeDetection];
+    const VkRenderPass rp_blend = *m_renderpasses[BlendingWeightCalculation];
+    const VkRenderPass rp_neigh = *m_renderpasses[NeighborhoodBlending];
+    const VkPipeline pipe_edge = *m_pipelines[EdgeDetection];
+    const VkPipeline pipe_blend = *m_pipelines[BlendingWeightCalculation];
+    const VkPipeline pipe_neigh = *m_pipelines[NeighborhoodBlending];
+    const VkPipelineLayout layout_edge = *m_pipeline_layouts[EdgeDetection];
+    const VkPipelineLayout layout_blend = *m_pipeline_layouts[BlendingWeightCalculation];
+    const VkPipelineLayout layout_neigh = *m_pipeline_layouts[NeighborhoodBlending];
+    const VkExtent2D extent = m_extent;
+
     scheduler.RequestOutsideRenderPassOperationContext();
-    scheduler.Record([=, this](vk::CommandBuffer cmdbuf) {
+    scheduler.Record([=](vk::CommandBuffer cmdbuf) {
         TransitionImageLayout(cmdbuf, input_image, VK_IMAGE_LAYOUT_GENERAL);
         TransitionImageLayout(cmdbuf, edges_image, VK_IMAGE_LAYOUT_GENERAL);
-        BeginRenderPass(cmdbuf, *m_renderpasses[EdgeDetection], edge_detection_framebuffer,
-                        m_extent);
-        cmdbuf.BindPipeline(VK_PIPELINE_BIND_POINT_GRAPHICS, *m_pipelines[EdgeDetection]);
-        cmdbuf.BindDescriptorSets(VK_PIPELINE_BIND_POINT_GRAPHICS,
-                                  *m_pipeline_layouts[EdgeDetection], 0,
+        BeginRenderPass(cmdbuf, rp_edge, edge_detection_framebuffer, extent);
+        cmdbuf.BindPipeline(VK_PIPELINE_BIND_POINT_GRAPHICS, pipe_edge);
+        cmdbuf.BindDescriptorSets(VK_PIPELINE_BIND_POINT_GRAPHICS, layout_edge, 0,
                                   edge_detection_descriptor_set, {});
         cmdbuf.Draw(3, 1, 0, 0);
         cmdbuf.EndRenderPass();
 
         TransitionImageLayout(cmdbuf, edges_image, VK_IMAGE_LAYOUT_GENERAL);
         TransitionImageLayout(cmdbuf, blend_image, VK_IMAGE_LAYOUT_GENERAL);
-        BeginRenderPass(cmdbuf, *m_renderpasses[BlendingWeightCalculation],
-                        blending_weight_calculation_framebuffer, m_extent);
-        cmdbuf.BindPipeline(VK_PIPELINE_BIND_POINT_GRAPHICS,
-                            *m_pipelines[BlendingWeightCalculation]);
-        cmdbuf.BindDescriptorSets(VK_PIPELINE_BIND_POINT_GRAPHICS,
-                                  *m_pipeline_layouts[BlendingWeightCalculation], 0,
+        BeginRenderPass(cmdbuf, rp_blend, blending_weight_calculation_framebuffer, extent);
+        cmdbuf.BindPipeline(VK_PIPELINE_BIND_POINT_GRAPHICS, pipe_blend);
+        cmdbuf.BindDescriptorSets(VK_PIPELINE_BIND_POINT_GRAPHICS, layout_blend, 0,
                                   blending_weight_calculation_descriptor_set, {});
         cmdbuf.Draw(3, 1, 0, 0);
         cmdbuf.EndRenderPass();
 
         TransitionImageLayout(cmdbuf, blend_image, VK_IMAGE_LAYOUT_GENERAL);
         TransitionImageLayout(cmdbuf, output_image, VK_IMAGE_LAYOUT_GENERAL);
-        BeginRenderPass(cmdbuf, *m_renderpasses[NeighborhoodBlending],
-                        neighborhood_blending_framebuffer, m_extent);
-        cmdbuf.BindPipeline(VK_PIPELINE_BIND_POINT_GRAPHICS, *m_pipelines[NeighborhoodBlending]);
-        cmdbuf.BindDescriptorSets(VK_PIPELINE_BIND_POINT_GRAPHICS,
-                                  *m_pipeline_layouts[NeighborhoodBlending], 0,
+        BeginRenderPass(cmdbuf, rp_neigh, neighborhood_blending_framebuffer, extent);
+        cmdbuf.BindPipeline(VK_PIPELINE_BIND_POINT_GRAPHICS, pipe_neigh);
+        cmdbuf.BindDescriptorSets(VK_PIPELINE_BIND_POINT_GRAPHICS, layout_neigh, 0,
                                   neighborhood_blending_descriptor_set, {});
         cmdbuf.Draw(3, 1, 0, 0);
         cmdbuf.EndRenderPass();

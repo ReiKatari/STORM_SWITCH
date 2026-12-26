@@ -73,6 +73,8 @@ public:
 private:
     /// Waits only for the last GPU timeline tick that referenced this blitter's pass/layers.
     void WaitForResources();
+    /// Drains all in-flight graphics and presentation work before destroying live passes/layers.
+    void DrainAllPresentWork();
     /// Waits only for the specific frame's fence/tick before recreating its image & framebuffer.
     void WaitForFrame(Frame* frame);
     [[nodiscard]] bool NeedsWindowAdaptRecreate(size_t current_swapchain_image_count,

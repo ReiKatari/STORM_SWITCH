@@ -114,7 +114,7 @@ void MainWindow::StormSessionBackup::Capture() {
     is_active = true;
 }
 
-bool MainWindow::StormSessionBackup::Restore() {
+bool MainWindow::StormSessionBackup::Restore(bool update_rescaling) {
     if (!is_active) return false;
     bool changed = false;
     for (const auto& [s, saved_val, saved_global] : generic_entries) {
@@ -220,7 +220,9 @@ bool MainWindow::StormSessionBackup::Restore() {
     }
 
     Settings::UpdateGPUAccuracy();
-    Settings::UpdateRescalingInfo();
+    if (update_rescaling) {
+        Settings::UpdateRescalingInfo();
+    }
     is_active = false;
     return changed;
 }
@@ -987,7 +989,6 @@ void MainWindow::BootGame(const QString& filename, Service::AM::FrontendAppletPa
     SetFPSSuffix();
 
     if (UISettings::values.hide_mouse || Settings::IsAnyMouseModeActive()) {
-        render_window->installEventFilter(render_window);
         render_window->setAttribute(Qt::WA_Hover, true);
     }
 

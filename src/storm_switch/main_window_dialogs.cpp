@@ -220,7 +220,7 @@ void MainWindow::OnConfigure() {
     const bool had_active_autofix = Core::GameFixDatabase::AreFixesEnabled();
     if (had_active_session_backup) {
         Settings::RestoreGlobalState(false);
-        m_session_backup.Restore();
+        m_session_backup.Restore(!emulation_running);
     } else if (!emulation_running) {
         Settings::RestoreGlobalState(false);
     }
@@ -245,6 +245,10 @@ void MainWindow::OnConfigure() {
         }
         if (QtCommon::system && QtCommon::system->IsPoweredOn()) {
             QtCommon::system->ApplySettings();
+        }
+        if (render_window && !Settings::IsAnyMouseModeActive()) {
+            SetMouseCaptureState(false, false);
+            render_window->setAttribute(Qt::WA_Hover, false);
         }
         UpdateStatusButtons();
     };
@@ -390,12 +394,13 @@ void MainWindow::OnConfigure() {
     }
     UpdateStatusButtons();
 
-    if ((UISettings::values.hide_mouse || Settings::values.mouse_panning) && emulation_running) {
-        render_window->installEventFilter(render_window);
+    if ((UISettings::values.hide_mouse || Settings::IsAnyMouseModeActive()) && emulation_running) {
         render_window->setAttribute(Qt::WA_Hover, true);
     } else {
-        render_window->removeEventFilter(render_window);
         render_window->setAttribute(Qt::WA_Hover, false);
+        if (render_window && !Settings::IsAnyMouseModeActive()) {
+            SetMouseCaptureState(false, false);
+        }
     }
 
     if (UISettings::values.hide_mouse) {
@@ -1142,6 +1147,10 @@ void MainWindow::OpenPerGameConfiguration(u64 title_id, const std::string& file_
         Settings::UpdateGPUAccuracy();
         Settings::UpdateRescalingInfo();
         QtCommon::system->ApplySettings();
+        if (render_window && !Settings::IsAnyMouseModeActive()) {
+            SetMouseCaptureState(false, false);
+            render_window->setAttribute(Qt::WA_Hover, false);
+        }
     }
 
     UISettings::values.configuration_applied = false;

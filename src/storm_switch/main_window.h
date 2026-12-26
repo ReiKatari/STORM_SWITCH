@@ -74,6 +74,9 @@ class QtProfileSelectionDialog;
 class QtSoftwareKeyboardDialog;
 class QtNXWebEngineView;
 class PostProcessingDialog;
+#ifdef _WIN32
+class QWinEventNotifier;
+#endif
 
 namespace VideoCore {
 class ShaderNotify;
@@ -518,7 +521,7 @@ private slots:
 #ifdef ENABLE_UPDATE_CHECKER
     void OnEmulatorUpdateAvailable();
 #endif
-    void ApplyDynamicSettingChange();
+    void ApplyDynamicSettingChange(bool resize_framebuffer = false);
 
 private:
     // A-05: true when optional background work (library scans, cheat downloads) may run:
@@ -714,7 +717,7 @@ private:
         std::vector<std::tuple<Settings::BasicSetting*, std::string, bool>> generic_entries;
 
         void Capture();
-        bool Restore();
+        bool Restore(bool update_rescaling = true);
     };
 
     StormSessionBackup m_session_backup;
@@ -886,8 +889,13 @@ private:
     QMenu* load_state_slots_menu{nullptr};
     std::array<QAction*, 10> save_slot_actions{};
     std::array<QAction*, 10> load_slot_actions{};
-    void* m_restore_event{nullptr};
-    QTimer* m_restore_timer{nullptr};
+#ifdef _WIN32
+    QWinEventNotifier* m_restore_notifier{nullptr};
+    unsigned int m_wm_restore{0};
+#endif
+    void InitializeSingleInstanceListener();
+    void ShutdownSingleInstanceListener();
+    void RestoreAndActivateWindow();
 
     void SetupTrayIcon() {
         InitializeSystemTray();

@@ -1731,7 +1731,12 @@ void ConfigureInputPlayer::UpdateMappingWithDefaults() {
     }
 
     // Reset controller bindings
-    const auto& device = input_devices[ui->comboDevices->currentIndex()];
+    const int dev_idx = ui->comboDevices->currentIndex();
+    if (dev_idx < 0 || dev_idx >= static_cast<int>(input_devices.size())) {
+        UpdateUI();
+        return;
+    }
+    const auto& device = input_devices[dev_idx];
     auto button_mappings = input_subsystem->GetButtonMappingForDevice(device);
     auto analog_mappings = input_subsystem->GetAnalogMappingForDevice(device);
     auto motion_mappings = input_subsystem->GetMotionMappingForDevice(device);
@@ -1862,7 +1867,7 @@ bool ConfigureInputPlayer::eventFilter(QObject* object, QEvent* event) {
     if (object == ui->comboDevices && event->type() == QEvent::MouseButtonPress) {
         RefreshInputDevices();
     }
-    return object->eventFilter(object, event);
+    return QWidget::eventFilter(object, event);
 }
 
 void ConfigureInputPlayer::CreateProfile() {

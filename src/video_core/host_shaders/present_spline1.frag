@@ -14,7 +14,10 @@ layout (location = 0) out vec4 color;
 layout (binding = 0) uniform sampler2D color_texture;
 
 vec4 textureSpline1(sampler2D sam, vec2 uv) {
-    float r = float(textureSize(sam, 0).x);
+    vec2 raw_size = max(vec2(textureSize(sam, 0)), vec2(1.0));
+    vec2 pixel_step = vec2(length(vec2(dFdx(uv.x), dFdy(uv.x))),
+                           length(vec2(dFdx(uv.y), dFdy(uv.y))));
+    vec2 r = min(raw_size, 1.0 / max(pixel_step, vec2(1e-6)));
     vec2 x = fract(uv * r + 0.5);
     return texture(sam, (floor(uv * r + 0.5) + smoothstep(0.0, 1.0, x) - 0.5) / r);
 }

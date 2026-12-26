@@ -328,7 +328,6 @@ void RendererVulkan::Composite(std::span<const Tegra::FramebufferConfig> framebu
 
     const auto current_extent = swapchain.GetExtent();
     Layout::FramebufferLayout effective_layout = render_window.GetFramebufferLayout();
-#ifdef __ANDROID__
     if (current_extent.width > 0 && current_extent.height > 0 &&
         (current_extent.width != effective_layout.width || current_extent.height != effective_layout.height)) {
         render_window.UpdateCurrentFramebufferLayout(current_extent.width, current_extent.height);
@@ -337,7 +336,6 @@ void RendererVulkan::Composite(std::span<const Tegra::FramebufferConfig> framebu
             effective_layout = Layout::DefaultFrameLayout(current_extent.width, current_extent.height);
         }
     }
-#endif
 
     // Frame composition proceeds directly without skipping to preserve smooth VSync pacing
 

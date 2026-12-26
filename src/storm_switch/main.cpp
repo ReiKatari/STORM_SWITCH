@@ -281,52 +281,23 @@ int main(int argc, char* argv[]) {
 
 #ifdef _WIN32
     const std::wstring scoped_mutex_name = StormWin::GetScopedSingleInstanceMutexName();
-    HANDLE hSingleInstanceMutex = CreateMutexW(nullptr, TRUE, scoped_mutex_name.c_str());
-    if (hSingleInstanceMutex && GetLastError() == ERROR_ALREADY_EXISTS) {
-        AllowSetForegroundWindow(ASFW_ANY);
-        const std::wstring scoped_restore_name = StormWin::GetScopedRestoreEventName();
-        HANDLE hRestoreEvent = OpenEventW(EVENT_MODIFY_STATE, FALSE, scoped_restore_name.c_str());
-        if (hRestoreEvent) {
-            SetEvent(hRestoreEvent);
-            CloseHandle(hRestoreEvent);
-        }
-        struct RestoreSearchContext {
-            HWND existingWnd{nullptr};
-            std::wstring targetDir;
-        } search_ctx{nullptr, StormWin::GetCurrentInstallDirLower()};
-        EnumWindows([](HWND hwnd, LPARAM lParam) -> BOOL {
-            auto* ctx = reinterpret_cast<RestoreSearchContext*>(lParam);
-            wchar_t className[256];
-            if (GetClassNameW(hwnd, className, 256) > 0) {
-                if (wcsstr(className, L"Qt") == nullptr && wcsstr(className, L"QWindow") == nullptr) {
-                    return TRUE;
-                }
-            }
-            wchar_t title[256];
-            if (GetWindowTextW(hwnd, title, 256) > 0) {
-                if (wcsstr(title, L"STORM SWITCH") != nullptr &&
-                    StormWin::DoesWindowBelongToInstallDir(hwnd, ctx->targetDir)) {
-                    ctx->existingWnd = hwnd;
-                    return FALSE;
-                }
-            }
-            return TRUE;
-        }, reinterpret_cast<LPARAM>(&search_ctx));
-        HWND existingWnd = search_ctx.existingWnd;
-
-        if (existingWnd) {
-            if (IsIconic(existingWnd)) {
-                ShowWindow(existingWnd, SW_RESTORE);
-            } else {
-                ShowWindow(existingWnd, SW_SHOW);
-            }
-            SetForegroundWindow(existingWnd);
-        }
+    SECURITY_ATTRIBUTES sa{};
+    SECURITY_DESCRIPTOR sd{};
+    LPSECURITY_ATTRIBUTES psa =
+        StormWin::MakePermissiveSecurityAttributes(sa, sd) ? &sa : nullptr;
+    HANDLE hSingleInstanceMutex = CreateMutexW(psa, TRUE, scoped_mutex_name.c_str());
+    const DWORD mutex_err = GetLastError();
+    const bool already_running =
+        (hSingleInstanceMutex != nullptr && mutex_err == ERROR_ALREADY_EXISTS) ||
+        (hSingleInstanceMutex == nullptr && mutex_err == ERROR_ACCESS_DENIED);
+    if (already_running) {
+        StormWin::WakeExistingInstance();
         if (hSingleInstanceMutex) {
             CloseHandle(hSingleInstanceMutex);
         }
         return 0;
     }
+    StormWin::InitPrimaryInstanceIpc();
 #endif
 
     // A-02: Settings are not loaded yet at this point, so read the user's choice from the ini.
@@ -464,6 +435,11 @@ int main(int argc, char* argv[]) {
                 pfnFilterEx(hwnd, 0x0233 /* WM_DROPFILES */, 1 /* MSGFLT_ALLOW */, nullptr);
                 pfnFilterEx(hwnd, 0x004A /* WM_COPYDATA */, 1 /* MSGFLT_ALLOW */, nullptr);
                 pfnFilterEx(hwnd, 0x0049 /* WM_COPYGLOBALDATA */, 1 /* MSGFLT_ALLOW */, nullptr);
+                const UINT wm_restore =
+                    RegisterWindowMessageW(StormWin::GetRestoreWindowMessageName().c_str());
+                if (wm_restore != 0) {
+                    pfnFilterEx(hwnd, wm_restore, 1 /* MSGFLT_ALLOW */, nullptr);
+                }
             }
         }
 #endif
@@ -486,6 +462,7 @@ int main(int argc, char* argv[]) {
     Common::Log::Stop();
     std::fflush(nullptr);
 #ifdef _WIN32
+    StormWin::ShutdownPrimaryInstanceIpc();
     if (hSingleInstanceMutex) {
         ReleaseMutex(hSingleInstanceMutex);
         CloseHandle(hSingleInstanceMutex);

@@ -806,7 +806,7 @@ void MainWindow::UpdateWindowTitle(std::string_view filename, std::string_view d
                 QStringLiteral("Prêt"), QStringLiteral("就绪"), QStringLiteral("준비 완료"),
                 QStringLiteral("準備完了"), QStringLiteral("Listo"), QStringLiteral("Pronto"),
                 QStringLiteral("Pronto"), QStringLiteral("तैयार"));
-            m_tray_header_action->setText(QStringLiteral("STORM SWITCH %1 - %2").arg(build_ver, ready_str));
+            m_tray_header_action->setText(QStringLiteral("STORM SWITCH - %1").arg(ready_str));
         }
     } else {
         const std::string upper_gpu = QString::fromStdString(std::string{gpu_vendor}).toUpper().toStdString();
@@ -833,8 +833,8 @@ void MainWindow::UpdateWindowTitle(std::string_view filename, std::string_view d
                 QStringLiteral("En jeu"), QStringLiteral("游戏中"), QStringLiteral("게임 중"),
                 QStringLiteral("ゲーム中"), QStringLiteral("En juego"), QStringLiteral("In gioco"),
                 QStringLiteral("No jogo"), QStringLiteral("खेल में"));
-            m_tray_header_action->setText(QStringLiteral("STORM SWITCH %1 - %2: %3").arg(
-                build_ver, in_game_str, QString::fromUtf8(filename.data(), static_cast<int>(filename.size()))));
+            m_tray_header_action->setText(QStringLiteral("STORM SWITCH - %1: %2").arg(
+                in_game_str, QString::fromUtf8(filename.data(), static_cast<int>(filename.size()))));
         }
     }
 }

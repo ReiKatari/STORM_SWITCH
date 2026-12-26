@@ -49,6 +49,13 @@ void BlitScreen::WaitForResources() {
     last_draw_tick = 0;
 }
 
+void BlitScreen::DrainAllPresentWork() {
+    scheduler.Finish();
+    present_manager.WaitPresent();
+    present_manager.WaitSwapchainFrames();
+    last_draw_tick = 0;
+}
+
 void BlitScreen::WaitForFrame(Frame* frame) {
     if (!frame) {
         return;
@@ -195,8 +202,7 @@ void BlitScreen::DrawToFrame(const Device& device, RasterizerVulkan& rasterizer,
         current_window_size.height != window_size.height ||
         current_up_factor != up_factor ||
         current_anti_aliasing != active_aa) {
-        WaitForResources();
-        post_process_pass.Release();
+        DrainAllPresentWork();
         layers.clear();
         current_window_size = window_size;
         current_up_factor = up_factor;
@@ -204,10 +210,15 @@ void BlitScreen::DrawToFrame(const Device& device, RasterizerVulkan& rasterizer,
     }
 
     if (resource_update_required) {
-        WaitForResources();
-        post_process_pass.Release();
+        DrainAllPresentWork();
         const bool hdr_changed = IsHdr10SwapchainFormat(swapchain_view_format) !=
                                  IsHdr10SwapchainFormat(current_swapchain_view_format);
+        const bool format_or_count_changed =
+            image_count != current_swapchain_image_count ||
+            swapchain_view_format != current_swapchain_view_format;
+        if (format_or_count_changed) {
+            post_process_pass.Release();
+        }
         image_count = current_swapchain_image_count;
         swapchain_view_format = current_swapchain_view_format;
         if (hdr_changed) {
@@ -242,7 +253,7 @@ void BlitScreen::DrawToFrame(const Device& device, RasterizerVulkan& rasterizer,
 
     if (layers.size() != framebuffers.size()) {
         if (!layers.empty()) {
-            WaitForResources();
+            DrainAllPresentWork();
         }
         layers.clear();
         for (size_t i = 0; i < framebuffers.size(); ++i) {

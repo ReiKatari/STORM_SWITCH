@@ -79,7 +79,7 @@ std::unique_ptr<WindowAdaptPass> MakeScaleForce(const Device& device) {
 
 std::unique_ptr<WindowAdaptPass> MakeArea(const Device& device) {
     return std::make_unique<WindowAdaptPass>(device, CreateBilinearSampler(),
-                                             HostShaders::PRESENT_AREA_FRAG);
+                                             HostShaders::PRESENT_AREA_FRAG, false, true);
 }
 
 std::unique_ptr<WindowAdaptPass> MakeMmpx(const Device& device) {

@@ -15,7 +15,10 @@ vec4 cubic(float x) {
     ) * (1.0 / 2.0));
 }
 vec4 textureBicubic(sampler2D samp, vec2 uv) {
-    vec2 tex_size = vec2(textureSize(samp, 0));
+    vec2 raw_size = max(vec2(textureSize(samp, 0)), vec2(1.0));
+    vec2 pixel_step = vec2(length(vec2(dFdx(uv.x), dFdy(uv.x))),
+                           length(vec2(dFdx(uv.y), dFdy(uv.y))));
+    vec2 tex_size = min(raw_size, 1.0 / max(pixel_step, vec2(1e-6)));
     vec2 cc_tex = uv * tex_size - 0.5f;
     vec2 fex = cc_tex - floor(cc_tex);
     vec4 xcubic = cubic(fex.x);

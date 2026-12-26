@@ -47,7 +47,9 @@ vec4 blurDiagonal(sampler2D textureSampler, vec2 coord, vec2 norm) {
 
 void main() {
     vec4 base = texture(color_texture, vec2(frag_tex_coord)) * weight[0];
-    vec2 tex_offset = 1.0f / textureSize(color_texture, 0);
+    vec2 pixel_step = vec2(length(vec2(dFdx(frag_tex_coord.x), dFdy(frag_tex_coord.x))),
+                           length(vec2(dFdx(frag_tex_coord.y), dFdy(frag_tex_coord.y))));
+    vec2 tex_offset = max(1.0f / max(vec2(textureSize(color_texture, 0)), vec2(1.0)), pixel_step);
 
     // TODO(Blinkhawk): This code can be optimized through shader group instructions.
     vec4 horizontal = blurHorizontal(color_texture, frag_tex_coord, tex_offset);

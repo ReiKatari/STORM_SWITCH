@@ -166,11 +166,16 @@ void FSR::UpdateDescriptorSets(const Device& device, VkImageView image_view, siz
 void FSR::UploadImages(const Device& device, Scheduler& scheduler) {
     if (!m_images_ready) {
         m_images_ready = true;
+        std::vector<VkImage> images_to_clear;
+        images_to_clear.reserve(m_dynamic_images.size() * 2);
+        for (const auto& image : m_dynamic_images) {
+            images_to_clear.push_back(*image.images[Easu]);
+            images_to_clear.push_back(*image.images[Rcas]);
+        }
         scheduler.RequestOutsideRenderPassOperationContext();
-        scheduler.Record([this](vk::CommandBuffer cmdbuf) {
-            for (auto& image : m_dynamic_images) {
-                ClearColorImage(cmdbuf, *image.images[Easu]);
-                ClearColorImage(cmdbuf, *image.images[Rcas]);
+        scheduler.Record([images_to_clear = std::move(images_to_clear)](vk::CommandBuffer cmdbuf) {
+            for (const VkImage img : images_to_clear) {
+                ClearColorImage(cmdbuf, img);
             }
             const VkMemoryBarrier barrier{
                 .sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER,

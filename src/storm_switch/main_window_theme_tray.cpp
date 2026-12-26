@@ -4,6 +4,7 @@
 #include "storm_switch/main_window_internal.h"
 #include "storm_switch/common/storm_icons.h"
 #ifdef _WIN32
+#include <QWinEventNotifier>
 #include "storm_switch/single_instance_win.h"
 #endif
 
@@ -211,7 +212,7 @@ void MainWindow::UpdateInputDrivers() {
         return;
     }
     const bool high_rate = emulation_running || (controller_dialog && controller_dialog->isVisible());
-    const int desired_interval = high_rate ? 2 : 150;
+    const int desired_interval = high_rate ? 4 : 150;
     const Qt::TimerType desired_type = high_rate ? Qt::PreciseTimer : Qt::CoarseTimer;
     if (update_input_timer.timerType() != desired_type) {
         update_input_timer.setTimerType(desired_type);
@@ -229,9 +230,8 @@ void MainWindow::InitializeSystemTray() {
         return;
     }
 
-    const QString build_ver = QString::fromStdString(std::string{Common::g_build_version});
     m_tray_icon = new QSystemTrayIcon(windowIcon(), this);
-    m_tray_icon->setToolTip(QStringLiteral("STORM SWITCH %1").arg(build_ver));
+    m_tray_icon->setToolTip(QStringLiteral("STORM SWITCH"));
 
     m_tray_menu = new QMenu(this);
     m_tray_menu->setObjectName(QStringLiteral("StormSystemTrayMenu"));
@@ -244,7 +244,7 @@ void MainWindow::InitializeSystemTray() {
         QStringLiteral("Prêt"), QStringLiteral("就绪"), QStringLiteral("준비 완료"),
         QStringLiteral("準備完了"), QStringLiteral("Listo"), QStringLiteral("Pronto"),
         QStringLiteral("Pronto"), QStringLiteral("तैयार"));
-    m_tray_header_action = m_tray_menu->addAction(QStringLiteral("STORM SWITCH %1 - %2").arg(build_ver, init_ready));
+    m_tray_header_action = m_tray_menu->addAction(QStringLiteral("STORM SWITCH - %1").arg(init_ready));
 
     m_tray_header_action->setEnabled(false);
 
@@ -285,9 +285,7 @@ void MainWindow::InitializeSystemTray() {
     m_tray_exit_action->setIconVisibleInMenu(false);
 
     connect(m_tray_restore_action, &QAction::triggered, this, [this]() {
-        showNormal();
-        raise();
-        activateWindow();
+        RestoreAndActivateWindow();
     });
 
     connect(m_tray_pause_action, &QAction::triggered, this, [this]() {
@@ -295,9 +293,7 @@ void MainWindow::InitializeSystemTray() {
     });
 
     connect(m_tray_settings_action, &QAction::triggered, this, [this]() {
-        showNormal();
-        raise();
-        activateWindow();
+        RestoreAndActivateWindow();
         OnConfigure();
     });
 
@@ -310,41 +306,101 @@ void MainWindow::InitializeSystemTray() {
 
     connect(m_tray_icon, &QSystemTrayIcon::activated, this, [this](QSystemTrayIcon::ActivationReason reason) {
         if (reason == QSystemTrayIcon::Trigger || reason == QSystemTrayIcon::DoubleClick) {
-            if (isHidden() || isMinimized()) {
-                showNormal();
-                raise();
-                activateWindow();
-            } else {
-                raise();
-                activateWindow();
-            }
+            RestoreAndActivateWindow();
         }
     });
 
     m_tray_icon->setContextMenu(m_tray_menu);
     UpdateSystemTrayStrings();
     m_tray_icon->show();
+}
 
+void MainWindow::InitializeSingleInstanceListener() {
 #ifdef _WIN32
-    if (!m_restore_event) {
-        const std::wstring scoped_restore_name = StormWin::GetScopedRestoreEventName();
-        m_restore_event = CreateEventW(nullptr, FALSE, FALSE, scoped_restore_name.c_str());
-        if (m_restore_event) {
-            m_restore_timer = new QTimer(this);
-            connect(m_restore_timer, &QTimer::timeout, this, [this]() {
-                if (m_restore_event && WaitForSingleObject(static_cast<HANDLE>(m_restore_event), 0) == WAIT_OBJECT_0) {
-                    if (isHidden() || isMinimized()) {
-                        showNormal();
-                    }
-                    setWindowState((windowState() & ~Qt::WindowMinimized) | Qt::WindowActive);
-                    raise();
-                    activateWindow();
-                }
-            });
-            m_restore_timer->start(150);
+    StormWin::InitPrimaryInstanceIpc();
+    HWND hwnd = reinterpret_cast<HWND>(winId());
+    StormWin::UpdatePrimaryInstanceHwnd(hwnd);
+
+    m_wm_restore = RegisterWindowMessageW(StormWin::GetRestoreWindowMessageName().c_str());
+    typedef BOOL(WINAPI* PFN_ChangeWindowMessageFilterEx)(HWND, UINT, DWORD, PCHANGEFILTERSTRUCT);
+    if (m_wm_restore != 0) {
+        if (HMODULE user32 = GetModuleHandleW(L"user32.dll")) {
+            auto pfnFilterEx = reinterpret_cast<PFN_ChangeWindowMessageFilterEx>(
+                GetProcAddress(user32, "ChangeWindowMessageFilterEx"));
+            if (pfnFilterEx) {
+                pfnFilterEx(hwnd, m_wm_restore, 1 /* MSGFLT_ALLOW */, nullptr);
+            }
         }
     }
+
+    HANDLE restore_event = StormWin::GetPrimaryRestoreEventHandle();
+    if (!m_restore_notifier && restore_event) {
+        m_restore_notifier = new QWinEventNotifier(restore_event, this);
+        connect(m_restore_notifier, &QWinEventNotifier::activated, this, [this](Qt::HANDLE) {
+            RestoreAndActivateWindow();
+        });
+    }
 #endif
+}
+
+void MainWindow::ShutdownSingleInstanceListener() {
+#ifdef _WIN32
+    if (m_restore_notifier) {
+        m_restore_notifier->setEnabled(false);
+        delete m_restore_notifier;
+        m_restore_notifier = nullptr;
+    }
+    StormWin::UpdatePrimaryInstanceHwnd(nullptr);
+#endif
+}
+
+void MainWindow::RestoreAndActivateWindow() {
+    if (m_is_closing_window) {
+        return;
+    }
+
+    const Qt::WindowStates cur_state = windowState();
+    const bool was_fullscreen = (cur_state & Qt::WindowFullScreen) != 0;
+    const bool was_maximized = (cur_state & Qt::WindowMaximized) != 0;
+
+    if (was_fullscreen) {
+        setWindowState((cur_state & ~Qt::WindowMinimized) | Qt::WindowActive);
+        showFullScreen();
+    } else if (was_maximized) {
+        setWindowState((cur_state & ~Qt::WindowMinimized) | Qt::WindowActive);
+        showMaximized();
+    } else {
+        setWindowState((cur_state & ~Qt::WindowMinimized) | Qt::WindowActive);
+        show();
+        showNormal();
+    }
+
+#ifdef _WIN32
+    HWND hwnd = reinterpret_cast<HWND>(winId());
+    StormWin::UpdatePrimaryInstanceHwnd(hwnd);
+    if (IsIconic(hwnd)) {
+        ShowWindow(hwnd, SW_RESTORE);
+    } else if (!IsWindowVisible(hwnd)) {
+        ShowWindow(hwnd, SW_SHOW);
+    }
+#endif
+
+    if (render_window && render_window->isWindow() && render_window->parent() == nullptr &&
+        emulation_running) {
+        render_window->setWindowState(
+            (render_window->windowState() & ~Qt::WindowMinimized) | Qt::WindowActive);
+        render_window->show();
+        render_window->raise();
+        render_window->activateWindow();
+    }
+
+#ifdef _WIN32
+    StormWin::ForceWindowToForeground(hwnd);
+    StormWin::SignalRestoreAck();
+#endif
+
+    raise();
+    activateWindow();
 }
 
 void MainWindow::UpdateSystemTrayStrings() {
@@ -352,15 +408,13 @@ void MainWindow::UpdateSystemTrayStrings() {
         return;
     }
 
-    const QString build_ver = QString::fromStdString(std::string{Common::g_build_version});
-
     if (m_tray_header_action) {
         const QString ready_str = StormLangStorm11(
             QStringLiteral("Готов к работе"), QStringLiteral("Ready"), QStringLiteral("Bereit"),
             QStringLiteral("Prêt"), QStringLiteral("就绪"), QStringLiteral("준비 완료"),
             QStringLiteral("準備完了"), QStringLiteral("Listo"), QStringLiteral("Pronto"),
             QStringLiteral("Pronto"), QStringLiteral("तैयार"));
-        m_tray_header_action->setText(QStringLiteral("STORM SWITCH %1 - %2").arg(build_ver, ready_str));
+        m_tray_header_action->setText(QStringLiteral("STORM SWITCH - %1").arg(ready_str));
     }
 
     if (m_tray_restore_action) {
@@ -506,6 +560,7 @@ void MainWindow::SetMouseCaptureState(bool active, bool show_osd) {
         !Settings::IsAnyMouseModeActive()) {
         const bool was_captured = render_window->IsMouseCaptured();
         render_window->SetMouseCaptured(false);
+        render_window->setAttribute(Qt::WA_Hover, false);
         ShowMouseCursor();
         if (!active && was_captured && show_osd && in_game_notification && is_running) {
             const QString osd_title = StormLang(
@@ -526,7 +581,6 @@ void MainWindow::SetMouseCaptureState(bool active, bool show_osd) {
     }
 
     mouse_hide_timer.stop();
-    render_window->installEventFilter(render_window);
     render_window->setAttribute(Qt::WA_Hover, true);
     render_window->SetMouseCaptured(true);
     HideMouseCursor();
@@ -814,6 +868,14 @@ bool MainWindow::ConfirmClose() {
 bool MainWindow::nativeEvent(const QByteArray& eventType, void* message, qintptr* result) {
     if (message != nullptr) {
         const auto* msg = static_cast<const MSG*>(message);
+        if (m_wm_restore != 0 && msg->message == m_wm_restore) {
+            QMetaObject::invokeMethod(
+                this, [this]() { RestoreAndActivateWindow(); }, Qt::QueuedConnection);
+            if (result != nullptr) {
+                *result = 1;
+            }
+            return true;
+        }
         // Hot-plug refresh when MicroSD / USB flash drives are inserted or removed
         if (msg->message == WM_DEVICECHANGE &&
             (msg->wParam == 0x8000 /* DBT_DEVICEARRIVAL */ ||
@@ -862,15 +924,7 @@ void MainWindow::PrepareForProcessExit() {
     if (m_tray_icon) {
         m_tray_icon->hide();
     }
-#ifdef _WIN32
-    if (m_restore_timer) {
-        m_restore_timer->stop();
-    }
-    if (m_restore_event) {
-        CloseHandle(static_cast<HANDLE>(m_restore_event));
-        m_restore_event = nullptr;
-    }
-#endif
+    ShutdownSingleInstanceListener();
     status_bar_update_timer.stop();
     update_input_timer.stop();
     mouse_hide_timer.stop();
@@ -1475,6 +1529,9 @@ void MainWindow::changeEvent(QEvent* event) {
 }
 void MainWindow::showEvent(QShowEvent* event) {
     QMainWindow::showEvent(event);
+#ifdef _WIN32
+    StormWin::UpdatePrimaryInstanceHwnd(reinterpret_cast<HWND>(winId()));
+#endif
     if (!update_input_timer.isActive()) {
         update_input_timer.start();
     }

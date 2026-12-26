@@ -888,6 +888,7 @@ MainWindow::MainWindow(bool has_broken_vulkan)
     // Duplicate UpdateUITheme() removed per plan item 25 to avoid extra layout recalculations
     UpdateStatusButtons();
     InitializeSystemTray();
+    InitializeSingleInstanceListener();
 
     // M-04: Skip redundant OnLanguageChanged() if LoadTranslation() already applied target language.
     const std::string target_language = UISettings::values.language.GetValue();
@@ -1087,14 +1088,8 @@ MainWindow::~MainWindow() {
         delete render_window;
     }
 
+    ShutdownSingleInstanceListener();
 #ifdef _WIN32
-    if (m_restore_timer) {
-        m_restore_timer->stop();
-    }
-    if (m_restore_event) {
-        CloseHandle(static_cast<HANDLE>(m_restore_event));
-        m_restore_event = nullptr;
-    }
     RemoveTitlebarFilter();
 #endif
 #ifdef __unix__

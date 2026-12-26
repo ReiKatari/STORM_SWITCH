@@ -88,6 +88,13 @@ private:
     const bool has_depth_binding{false};
     vk::DescriptorPool descriptor_pool{};
     vk::DescriptorSets descriptor_sets{};
+    struct CachedDescriptor {
+        VkImageView image_view{VK_NULL_HANDLE};
+        VkSampler sampler{VK_NULL_HANDLE};
+        VkImageView depth_view{VK_NULL_HANDLE};
+        VkSampler depth_sampler{VK_NULL_HANDLE};
+    };
+    std::vector<CachedDescriptor> cached_descriptors{};
 
     vk::Buffer buffer{};
     std::vector<vk::Image> raw_images{};

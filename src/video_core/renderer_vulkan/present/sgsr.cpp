@@ -112,10 +112,16 @@ void SGSR::UpdateDescriptorSets(const Device& device, VkImageView image_view, si
 void SGSR::UploadImages(const Device& device, Scheduler& scheduler) {
     if (!m_images_ready) {
         m_images_ready = true;
+        std::vector<VkImage> images_to_clear;
+        images_to_clear.reserve(m_dynamic_images.size());
+        for (const auto& image : m_dynamic_images) {
+            images_to_clear.push_back(*image.image);
+        }
         scheduler.RequestOutsideRenderPassOperationContext();
-        scheduler.Record([this](vk::CommandBuffer cmdbuf) {
-            for (auto& image : m_dynamic_images)
-                ClearColorImage(cmdbuf, *image.image);
+        scheduler.Record([images_to_clear = std::move(images_to_clear)](vk::CommandBuffer cmdbuf) {
+            for (const VkImage img : images_to_clear) {
+                ClearColorImage(cmdbuf, img);
+            }
             const VkMemoryBarrier barrier{
                 .sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER,
                 .pNext = nullptr,
@@ -156,8 +162,13 @@ VkImageView SGSR::Draw(const Device& device, Scheduler& scheduler, size_t image_
                                         : (crop_rect.bottom - crop_rect.top) * input_image_height;
     const f32 viewport_width = (std::max)(std::abs(raw_viewport_width), 1.0f);
     const f32 viewport_height = (std::max)(std::abs(raw_viewport_height), 1.0f);
-    // expected [0, 2]
-    const f32 sharpening = f32(Settings::values.fsr_sharpening_slider.GetValue()) / 100.0f;
+    // expected [0, 2]; Desktop ReverseSlider maps UI 0% -> 200, UI 100% -> 0.
+#ifdef ANDROID
+    const f32 sharpening = std::clamp(f32(Settings::values.fsr_sharpening_slider.GetValue()) / 100.0f, 0.0f, 2.0f);
+#else
+    const int raw_slider = std::clamp(Settings::values.fsr_sharpening_slider.GetValue(), 0, 200);
+    const f32 sharpening = std::clamp(f32(200 - raw_slider) / 100.0f, 0.0f, 2.0f);
+#endif
 
     // p = (tex * viewport) / input = [0,n] (normalized texcoords)
     // p * input = [0,1024], [0,768]

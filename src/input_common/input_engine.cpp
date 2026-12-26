@@ -238,7 +238,8 @@ BasicMotion InputEngine::GetMotion(const PadIdentifier& identifier, int motion) 
         return {};
     }
     const ControllerData& controller = controller_iter->second;
-    return controller.motions.at(motion);
+    const auto it = controller.motions.find(motion);
+    return it != controller.motions.cend() ? it->second : BasicMotion{};
 }
 
 Common::Input::CameraStatus InputEngine::GetCamera(const PadIdentifier& identifier) const {

@@ -68,6 +68,10 @@ public:
     /// Waits for the present thread to finish presenting all queued frames.
     void WaitPresent();
 
+    /// Waits only on fences of in-flight frames that submitted work to the current swapchain
+    /// (avoiding a full vkDeviceWaitIdle stall across unrelated graphics/compute queues).
+    void WaitSwapchainFrames();
+
     /// How many additional frames can be queued without stalling the render thread
     [[nodiscard]] size_t MaxExtraFrames() const;
 
@@ -81,10 +85,6 @@ private:
     void CopyToSwapchainImpl(Frame* frame);
 
     void RecreateSwapchain(Frame* frame);
-
-    /// Waits only on fences of in-flight frames that submitted work to the current swapchain
-    /// (avoiding a full vkDeviceWaitIdle stall across unrelated graphics/compute queues).
-    void WaitSwapchainFrames();
 
     void SetImageCount();
 

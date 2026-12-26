@@ -6,8 +6,10 @@ layout (location = 0) out vec4 color;
 layout (binding = 0) uniform sampler2D color_texture;
 
 vec3 CasFilter(sampler2D tex, vec2 uv) {
-    vec2 size = vec2(textureSize(tex, 0));
-    vec2 step_val = 1.0 / size;
+    vec2 size = max(vec2(textureSize(tex, 0)), vec2(1.0));
+    vec2 pixel_step = vec2(length(vec2(dFdx(uv.x), dFdy(uv.x))),
+                           length(vec2(dFdx(uv.y), dFdy(uv.y))));
+    vec2 step_val = max(1.0 / size, pixel_step);
 
     vec3 a = texture(tex, uv + vec2(-step_val.x, -step_val.y)).rgb;
     vec3 b = texture(tex, uv + vec2(0.0, -step_val.y)).rgb;
@@ -31,7 +33,7 @@ vec3 CasFilter(sampler2D tex, vec2 uv) {
     vec3 amp = clamp(min(min_rgb, 2.0 - max_rgb) * rcp_max, 0.0, 1.0);
     amp = sqrt(amp);
 
-    float sharpness = -0.15;
+    float sharpness = -0.18;
     vec3 w = amp * sharpness;
 
     vec3 rcp_weight = 1.0 / (1.0 + 4.0 * w);

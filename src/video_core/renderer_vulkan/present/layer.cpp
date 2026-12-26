@@ -232,6 +232,7 @@ void Layer::CreateDescriptorPool(const Device& device) {
 void Layer::CreateDescriptorSets(const Device& device, VkDescriptorSetLayout layout) {
     const std::vector layouts(image_count, layout);
     descriptor_sets = CreateWrappedDescriptorSets(descriptor_pool, layouts);
+    cached_descriptors.assign(image_count, CachedDescriptor{});
 }
 
 void Layer::CreateStagingBuffer(const Device& device, const Tegra::FramebufferConfig& framebuffer) {
@@ -446,6 +447,17 @@ void Layer::SetVertexData(const Device& device, PresentPushConstants& data, cons
 }
 
 void Layer::UpdateDescriptorSet(const Device& device, VkImageView image_view, VkSampler sampler, VkImageView depth_view, VkSampler depth_sampler, size_t image_index) {
+    if (image_index < cached_descriptors.size()) {
+        auto& cache = cached_descriptors[image_index];
+        if (cache.image_view == image_view && cache.sampler == sampler &&
+            (!has_depth_binding || (cache.depth_view == depth_view && cache.depth_sampler == depth_sampler))) {
+            return;
+        }
+        cache.image_view = image_view;
+        cache.sampler = sampler;
+        cache.depth_view = depth_view;
+        cache.depth_sampler = depth_sampler;
+    }
     const VkDescriptorImageInfo image_info{
         .sampler = sampler,
         .imageView = image_view,

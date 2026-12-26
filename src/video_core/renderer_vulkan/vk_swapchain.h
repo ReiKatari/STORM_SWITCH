@@ -6,6 +6,7 @@
 
 #pragma once
 
+#include <mutex>
 #include <vector>
 
 #include "common/common_types.h"
@@ -123,6 +124,8 @@ public:
                surface_format.colorSpace == VK_COLOR_SPACE_EXTENDED_SRGB_LINEAR_EXT;
     }
 
+    void WaitPresentIdle();
+
     u32 GetDisplayRefreshHz() const noexcept {
 #ifdef VK_GOOGLE_display_timing
         if (refresh_duration_ns > 0) {
@@ -180,6 +183,7 @@ private:
 
     bool is_outdated{};
     bool is_suboptimal{};
+    std::mutex present_mutex;
     u32 suboptimal_recreations{0};
     VkExtent2D last_suboptimal_extent{0, 0};
 #ifdef VK_GOOGLE_display_timing

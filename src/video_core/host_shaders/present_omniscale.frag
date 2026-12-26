@@ -10,7 +10,10 @@ float rgb_to_luma(vec3 c) {
 }
 
 void main() {
-    vec2 size = vec2(textureSize(color_texture, 0));
+    vec2 raw_size = max(vec2(textureSize(color_texture, 0)), vec2(1.0));
+    vec2 pixel_step = vec2(length(vec2(dFdx(frag_tex_coord.x), dFdy(frag_tex_coord.x))),
+                           length(vec2(dFdx(frag_tex_coord.y), dFdy(frag_tex_coord.y))));
+    vec2 size = min(raw_size, 1.0 / max(pixel_step, vec2(1e-6)));
     vec2 inv_size = 1.0 / size;
     vec2 pos = frag_tex_coord * size;
     vec2 p = floor(pos);

@@ -22,8 +22,10 @@
 namespace OpenGL {
 
 WindowAdaptPass::WindowAdaptPass(const Device& device_, OGLSampler&& sampler_,
-                                 std::string_view frag_source, bool is_depth_3d)
-    : device(device_), depth_3d_enabled(is_depth_3d), sampler(std::move(sampler_)) {
+                                 std::string_view frag_source, bool is_depth_3d,
+                                 bool is_area_filter)
+    : device(device_), depth_3d_enabled(is_depth_3d), area_filter_enabled(is_area_filter),
+      sampler(std::move(sampler_)) {
     vert = CreateProgram(HostShaders::OPENGL_PRESENT_VERT, GL_VERTEX_SHADER);
     frag = CreateProgram(frag_source, GL_FRAGMENT_SHADER);
 
@@ -89,6 +91,9 @@ void WindowAdaptPass::DrawToFramebuffer(ProgramManager& program_manager, std::li
         }};
         glProgramUniform4fv(frag.handle, 1, 1, d_params.data());
         glProgramUniform4fv(frag.handle, 2, 1, d_meta.data());
+    } else if (area_filter_enabled) {
+        glProgramUniform2ui(frag.handle, 1, (std::max)(1u, layout.screen.GetWidth()),
+                            (std::max)(1u, layout.screen.GetHeight()));
     }
 
     glDisable(GL_FRAMEBUFFER_SRGB);

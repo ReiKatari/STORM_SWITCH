@@ -407,6 +407,14 @@ bool Swapchain::AcquireNextImage(bool may_flush) {
     return is_outdated;
 }
 
+void Swapchain::WaitPresentIdle() {
+    std::mutex& queue_lock_mutex =
+        (device.GetPresentFamily() != device.GetGraphicsFamily()) ? present_mutex
+                                                                 : scheduler.submit_mutex;
+    std::scoped_lock lock{queue_lock_mutex};
+    static_cast<void>(device.GetPresentQueue().WaitIdle());
+}
+
 void Swapchain::Present(VkSemaphore render_semaphore) {
     if (!swapchain || image_count == 0 || images.empty()) {
         return;
@@ -465,7 +473,10 @@ void Swapchain::Present(VkSemaphore render_semaphore) {
     }
 #endif
     {
-        std::scoped_lock lock{scheduler.submit_mutex};
+        std::mutex& queue_lock_mutex =
+            (device.GetPresentFamily() != device.GetGraphicsFamily()) ? present_mutex
+                                                                     : scheduler.submit_mutex;
+        std::scoped_lock lock{queue_lock_mutex};
         switch (const VkResult result = present_queue.Present(present_info)) {
         case VK_SUCCESS:
             break;

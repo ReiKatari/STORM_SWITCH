@@ -61,15 +61,20 @@ lvec4 ColorDist(lvec4 ref, lvec4 A, lvec4 B, lvec4 C, lvec4 D) {
 }
 
 vec4 Scaleforce(sampler2D tex, vec2 tex_coord) {
-    lvec4 bl = lvec4(textureOffset(tex, tex_coord, ivec2(-1, -1)));
-    lvec4 bc = lvec4(textureOffset(tex, tex_coord, ivec2(0, -1)));
-    lvec4 br = lvec4(textureOffset(tex, tex_coord, ivec2(1, -1)));
-    lvec4 cl = lvec4(textureOffset(tex, tex_coord, ivec2(-1, 0)));
+    vec2 raw_size = max(vec2(textureSize(tex, 0)), vec2(1.0));
+    vec2 pixel_step = vec2(length(vec2(dFdx(tex_coord.x), dFdy(tex_coord.x))),
+                           length(vec2(dFdx(tex_coord.y), dFdy(tex_coord.y))));
+    vec2 eff_step = max(vec2(1.0) / raw_size, pixel_step);
+
+    lvec4 bl = lvec4(texture(tex, tex_coord + vec2(-1.0, -1.0) * eff_step));
+    lvec4 bc = lvec4(texture(tex, tex_coord + vec2( 0.0, -1.0) * eff_step));
+    lvec4 br = lvec4(texture(tex, tex_coord + vec2( 1.0, -1.0) * eff_step));
+    lvec4 cl = lvec4(texture(tex, tex_coord + vec2(-1.0,  0.0) * eff_step));
     lvec4 cc = lvec4(texture(tex, tex_coord));
-    lvec4 cr = lvec4(textureOffset(tex, tex_coord, ivec2(1, 0)));
-    lvec4 tl = lvec4(textureOffset(tex, tex_coord, ivec2(-1, 1)));
-    lvec4 tc = lvec4(textureOffset(tex, tex_coord, ivec2(0, 1)));
-    lvec4 tr = lvec4(textureOffset(tex, tex_coord, ivec2(1, 1)));
+    lvec4 cr = lvec4(texture(tex, tex_coord + vec2( 1.0,  0.0) * eff_step));
+    lvec4 tl = lvec4(texture(tex, tex_coord + vec2(-1.0,  1.0) * eff_step));
+    lvec4 tc = lvec4(texture(tex, tex_coord + vec2( 0.0,  1.0) * eff_step));
+    lvec4 tr = lvec4(texture(tex, tex_coord + vec2( 1.0,  1.0) * eff_step));
 
     lvec4 offset_tl = ColorDist(cc, tl, tc, tr, cr);
     lvec4 offset_br = ColorDist(cc, br, bc, bl, cl);
@@ -90,7 +95,7 @@ vec4 Scaleforce(sampler2D tex, vec2 tex_coord) {
         // This is because the texels all around are different and total_offset reaches into clear areas.
         // This works pretty well to keep the offset in bounds for these cases.
         lfloat clamp_val = length(total_offset) / total_dist;
-        vec2 final_offset = vec2(clamp(total_offset, -clamp_val, clamp_val)) / textureSize(tex, 0);
+        vec2 final_offset = vec2(clamp(total_offset, -clamp_val, clamp_val)) * eff_step;
 
         return texture(tex, tex_coord - final_offset);
     }

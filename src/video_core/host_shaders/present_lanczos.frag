@@ -23,7 +23,10 @@ float lanczos(float x) {
 }
 
 void main() {
-    vec2 size = vec2(textureSize(color_texture, 0));
+    vec2 tex_size = max(vec2(textureSize(color_texture, 0)), vec2(1.0));
+    vec2 pixel_step = vec2(length(vec2(dFdx(frag_tex_coord.x), dFdy(frag_tex_coord.x))),
+                           length(vec2(dFdx(frag_tex_coord.y), dFdy(frag_tex_coord.y))));
+    vec2 size = min(tex_size, 1.0 / max(pixel_step, vec2(1e-6)));
     vec2 pos = frag_tex_coord * size - 0.5;
     vec2 base = floor(pos);
     vec2 f = pos - base;

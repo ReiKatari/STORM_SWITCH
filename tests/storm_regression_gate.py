@@ -3616,5 +3616,166 @@ class TestUnifiedAppIconAndRoomRc(unittest.TestCase):
             self.assertIn(":/img/storm_switch.png", txt)
 
 
+class TestLaw68SingleInstanceAndTrayRestore(unittest.TestCase):
+    """Law 68: single instance and guaranteed tray/taskbar window restore on re-launch."""
+
+    def test_01_desktop_single_instance_and_ipc_wake(self):
+        si = read_src("src/storm_switch/single_instance_win.h")
+        main_cpp = read_src("src/storm_switch/main.cpp")
+        tray_cpp = read_src("src/storm_switch/main_window_theme_tray.cpp")
+        mw_cpp = read_src("src/storm_switch/main_window.cpp")
+        combined = "\n".join((si, main_cpp, tray_cpp, mw_cpp))
+
+        for ch in FORBIDDEN_DASHES:
+            self.assertNotIn(ch, si, f"single_instance_win.h contains forbidden dash U+{ord(ch):04X}")
+
+        self.assertIn(r'L"Local\\STORM_SWITCH_SingleInstanceMutex"', si)
+        self.assertIn(r'L"Local\\STORM_SWITCH_RestoreEvent"', si)
+        self.assertIn(r'L"Local\\STORM_SWITCH_RestoreAckEvent"', si)
+        self.assertIn(r'L"Local\\STORM_SWITCH_SingleInstanceInfo"', si)
+        self.assertNotIn(r'Global\\STORM_SWITCH_SingleInstanceMutex_', si)
+        self.assertIn("ERROR_ALREADY_EXISTS", main_cpp)
+        self.assertIn("ERROR_ACCESS_DENIED", main_cpp)
+        self.assertIn("WakeExistingInstance", main_cpp)
+        self.assertIn("InitPrimaryInstanceIpc", main_cpp)
+        self.assertIn("ShutdownPrimaryInstanceIpc", main_cpp)
+
+        for token in (
+            "CreateEventW",
+            "OpenEventW",
+            "SetEvent",
+            "AllowSetForegroundWindow",
+            "RegisterWindowMessageW",
+            "QWinEventNotifier",
+            "SW_SHOW",
+            "SW_RESTORE",
+            "SetForegroundWindow",
+            "RestoreAndActivateWindow",
+            "InitializeSingleInstanceListener",
+            "ShutdownSingleInstanceListener",
+        ):
+            self.assertIn(token, combined, f"Missing Law 68 desktop token: {token}")
+
+        self.assertNotIn("m_restore_timer", tray_cpp, "150ms polling timer must be replaced by QWinEventNotifier")
+
+    def test_02_installer_single_instance_and_ipc_wake(self):
+        inst_path = REPO.parent / "installer" / "Program.cs"
+        self.assertTrue(inst_path.is_file(), f"Missing installer: {inst_path}")
+        src = inst_path.read_text(encoding="utf-8")
+
+        for ch in FORBIDDEN_DASHES:
+            self.assertNotIn(ch, src, f"installer/Program.cs contains forbidden dash U+{ord(ch):04X}")
+
+        for token in (
+            r'Local\STORM_SWITCH_Installer_SingleInstanceMutex',
+            r'Local\STORM_SWITCH_Installer_WakeEvent',
+            r'Local\STORM_SWITCH_Installer_WakeAckEvent',
+            "EventWaitHandle",
+            "AllowSetForegroundWindow",
+            "SW_SHOW",
+            "SW_RESTORE",
+            "FormWindowState.Normal",
+            "SetForegroundWindow",
+            "Activate()",
+            "Show()",
+            "AttachSingleInstanceWakeEvents",
+        ):
+            self.assertIn(token, src, f"Missing Law 68 installer token: {token}")
+
+        self.assertIsNotNone(
+            re.search(r"\[STAThread\]\s+private\s+static\s+int\s+Main\s*\(", src),
+            "[STAThread] must directly decorate Main()",
+        )
+
+
+class TestRelease20110QualityAndFixes(unittest.TestCase):
+    """20.11.0 invariants: tray version, exit-on-close, mouse/kb, l10n, filters, live shader drain, perf."""
+
+    def test_01_tray_no_version_and_direct_exit(self):
+        tray_cpp = read_src("src/storm_switch/main_window_theme_tray.cpp")
+        upd_cpp = read_src("src/storm_switch/main_window_updates.cpp")
+        main_cpp = read_src("src/storm_switch/main.cpp")
+        self.assertIn('setToolTip(QStringLiteral("STORM SWITCH"))', tray_cpp)
+        self.assertNotIn('setToolTip(QStringLiteral("STORM SWITCH %1")', tray_cpp)
+        self.assertNotIn('QStringLiteral("STORM SWITCH %1 - %2")', tray_cpp)
+        self.assertNotIn('QStringLiteral("STORM SWITCH %1 - %2")', upd_cpp)
+        self.assertNotIn('QStringLiteral("STORM SWITCH %1 - %2: %3")', upd_cpp)
+        self.assertIn("app.setQuitOnLastWindowClosed(true);", main_cpp)
+
+    def test_02_mouse_and_keyboard_fixes(self):
+        mouse_cpp = read_src("src/input_common/drivers/mouse.cpp")
+        engine_cpp = read_src("src/input_common/input_engine.cpp")
+        adv_cpp = read_src("src/storm_switch/configuration/configure_input_advanced.cpp")
+        player_cpp = read_src("src/storm_switch/configuration/configure_input_player.cpp")
+        tray_cpp = read_src("src/storm_switch/main_window_theme_tray.cpp")
+        boot_cpp = read_src("src/storm_switch/main_window_boot.cpp")
+        dlg_cpp = read_src("src/storm_switch/main_window_dialogs.cpp")
+        self.assertIn("PreSetMotion(motion_identifier, 0);", mouse_cpp)
+        self.assertIn("controller.motions.find(motion)", engine_cpp)
+        self.assertNotIn("controller.motions.at(motion)", engine_cpp)
+        self.assertIn("Settings::MouseMode::Off", adv_cpp)
+        self.assertIn("return QWidget::eventFilter(object, event);", player_cpp)
+        self.assertNotIn("return object->eventFilter(object, event);", player_cpp)
+        self.assertNotIn("render_window->installEventFilter(render_window);", tray_cpp)
+        self.assertNotIn("render_window->installEventFilter(render_window);", boot_cpp)
+        self.assertNotIn("render_window->installEventFilter(render_window);", dlg_cpp)
+
+    def test_03_post_proc_localization_and_skip_inline(self):
+        cg_cpp = read_src("src/storm_switch/configuration/configure_graphics.cpp")
+        s2_h = read_src("src/qt_common/config/shared_translation_s2.h")
+        self.assertIn("is_post_proc_setting", cg_cpp)
+        for key in (
+            "frame_skip",
+            "post_proc_enabled",
+            "post_proc_sharpening",
+            "post_proc_vibrance",
+            "post_proc_saturation",
+            "post_proc_contrast",
+            "post_proc_brightness",
+            "post_proc_gamma",
+            "post_proc_bloom",
+            "post_proc_hdr_tonemap",
+            "post_proc_temperature",
+            "post_proc_vignette",
+            "post_proc_deband",
+            "post_proc_scanlines",
+        ):
+            self.assertIn(f"Settings::values.{key}.Id()", s2_h, f"Missing 12-lang translation for {key}")
+
+    def test_04_scaling_filters_and_live_shader_safety(self):
+        mmpx = read_src("src/video_core/host_shaders/present_mmpx.frag")
+        spline1 = read_src("src/video_core/host_shaders/present_spline1.frag")
+        cas = read_src("src/video_core/host_shaders/present_cas.frag")
+        sgsr = read_src("src/video_core/renderer_vulkan/present/sgsr.cpp")
+        blit = read_src("src/video_core/renderer_vulkan/vk_blit_screen.cpp")
+        rvk = read_src("src/video_core/renderer_vulkan/renderer_vulkan.cpp")
+        pp = read_src("src/video_core/renderer_vulkan/present/post_process_pass.cpp")
+        gl_wap = read_src("src/video_core/renderer_opengl/present/window_adapt_pass.cpp")
+        self.assertNotIn("(1.0 - col.a)", mmpx)
+        self.assertIn("src(0.0,-2.0)", mmpx)
+        self.assertNotIn("textureSize(sam, 0).x", spline1)
+        self.assertIn("texture(color_texture, frag_tex_coord).a", cas)
+        self.assertIn("200 - raw_slider", sgsr)
+        self.assertIn("DrainAllPresentWork()", blit)
+        self.assertIn("Settings::ScalingFilter::Cas", pp)
+        self.assertIn("glProgramUniform2ui(frag.handle, 1,", gl_wap)
+        rvk_sync = rvk[rvk.find("const auto current_extent = swapchain.GetExtent();") : rvk.find("RenderScreenshot(framebuffers);")]
+        self.assertNotIn("#ifdef __ANDROID__", rvk_sync)
+
+    def test_05_perf_and_stability_optimizations(self):
+        sink_h = read_src("src/audio_core/sink/sink_stream.h")
+        sink_cpp = read_src("src/audio_core/sink/sink_stream.cpp")
+        rast_cpp = read_src("src/video_core/renderer_vulkan/vk_rasterizer.cpp")
+        swap_h = read_src("src/video_core/renderer_vulkan/vk_swapchain.h")
+        layer_h = read_src("src/video_core/renderer_vulkan/present/layer.h")
+        smaa_cpp = read_src("src/video_core/renderer_vulkan/present/smaa.cpp")
+        self.assertIn("upmix_scratch", sink_h)
+        self.assertIn("upmix_scratch", sink_cpp)
+        self.assertIn("active_res_up_scale", rast_cpp)
+        self.assertIn("present_mutex", swap_h)
+        self.assertIn("cached_descriptors", layer_h)
+        self.assertNotIn("[=, this]", smaa_cpp)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -270,6 +270,8 @@ RasterizerVulkan::RasterizerVulkan(Core::Frontend::EmuWindow& emu_window_, Tegra
       fence_manager(*this, gpu, texture_cache, buffer_cache, query_cache, device, scheduler),
       wfi_event(device.GetLogical().CreateEvent()) {
     scheduler.SetQueryCache(query_cache);
+    active_res_up_scale = Settings::values.resolution_info.up_scale;
+    active_res_down_shift = Settings::values.resolution_info.down_shift;
     RefreshOotNetworkBypass();
 #if STORM_ENABLE_GPU_CALL_LOGGING
     RefreshGpuCallLoggingFlag();
@@ -1578,10 +1580,19 @@ bool RasterizerVulkan::ApplyPendingResolutionChange() {
     if (!Settings::ConsumeResolutionUpdate()) {
         return false;
     }
+    Settings::ResolutionScalingInfo target_info{};
+    Settings::TranslateResolutionInfo(Settings::values.resolution_setup.GetValue(), target_info);
+    if (active_res_up_scale != 0 &&
+        target_info.up_scale == active_res_up_scale &&
+        target_info.down_shift == active_res_down_shift) {
+        return false;
+    }
     // Drain all prior command buffers and deferred clears BEFORE mutating global resolution_info,
     // rescaling TextureCache images, and tearing down compiled pipelines.
     scheduler.Finish();
     Settings::UpdateRescalingInfo();
+    active_res_up_scale = Settings::values.resolution_info.up_scale;
+    active_res_down_shift = Settings::values.resolution_info.down_shift;
     {
         std::scoped_lock lock{texture_cache.mutex};
         texture_cache.HandleLiveResolutionChange();

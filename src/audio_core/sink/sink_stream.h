@@ -304,6 +304,7 @@ private:
     bool pacer_has_next{false};
     std::atomic<bool> input_aec_enabled{false};
     f32 input_noise_gate_env{0.0f};
+    std::vector<s16> upmix_scratch;
 };
 
 using SinkStreamPtr = std::unique_ptr<SinkStream>;
