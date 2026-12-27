@@ -11,6 +11,27 @@
 
 namespace Vulkan {
 
+VkFormat SelectPresentIntermediateFormat(const Device& device) {
+    // Use 32-bpp intermediate surfaces on TBDR / mobile / integrated GPUs to halve VRAM & memory bandwidth
+    if (device.IsTileBasedGpu() || device.IsIntegrated()) {
+        const VkFormatFeatureFlags req =
+            VK_FORMAT_FEATURE_COLOR_ATTACHMENT_BIT | VK_FORMAT_FEATURE_SAMPLED_IMAGE_BIT |
+            VK_FORMAT_FEATURE_TRANSFER_SRC_BIT | VK_FORMAT_FEATURE_TRANSFER_DST_BIT;
+        const auto supports = [&](VkFormat fmt) {
+            const auto props = device.GetPhysical().GetFormatProperties(fmt);
+            return (props.optimalTilingFeatures & req) == req;
+        };
+        const bool legacy_mali = device.IsMali() && !device.IsMalisx2();
+        if (!legacy_mali && supports(VK_FORMAT_A2B10G10R10_UNORM_PACK32)) {
+            return VK_FORMAT_A2B10G10R10_UNORM_PACK32;
+        }
+        if (supports(VK_FORMAT_R8G8B8A8_UNORM)) {
+            return VK_FORMAT_R8G8B8A8_UNORM;
+        }
+    }
+    return VK_FORMAT_R16G16B16A16_SFLOAT;
+}
+
 vk::Buffer CreateWrappedBuffer(MemoryAllocator& allocator, VkDeviceSize size, MemoryUsage usage) {
     const VkBufferCreateInfo dst_buffer_info{
         .sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO,

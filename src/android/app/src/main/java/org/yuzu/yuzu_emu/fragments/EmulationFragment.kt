@@ -616,7 +616,8 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
         stopCoolingTimer()
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                activity?.window?.setSustainedPerformanceMode(true)
+                val ecoMode = BooleanSetting.ECO_THERMAL_MODE.getBoolean()
+                activity?.window?.setSustainedPerformanceMode(ecoMode)
             }
         } catch (e: Exception) { Log.warning("[EmulationFragment] SustainedPerf resume failed: ${e.message}") }
         clearPausedFrame()

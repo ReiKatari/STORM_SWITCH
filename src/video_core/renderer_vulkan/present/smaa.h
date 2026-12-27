@@ -60,6 +60,7 @@ private:
 
     MemoryAllocator& m_allocator;
     const VkExtent2D m_extent;
+    VkFormat m_intermediate_format{VK_FORMAT_R16G16B16A16_SFLOAT};
     const u32 m_image_count;
 
     vk::DescriptorPool m_descriptor_pool{};

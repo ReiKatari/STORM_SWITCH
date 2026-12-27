@@ -28,20 +28,32 @@ class GameTextRecognizer {
     var lastOcrError: String? = null
         private set
 
-    private val latinRecognizer: TextRecognizer by lazy {
-        TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
-    }
+    private var _latinRecognizer: TextRecognizer? = null
+    private var _japaneseRecognizer: TextRecognizer? = null
+    private var _chineseRecognizer: TextRecognizer? = null
+    private var _koreanRecognizer: TextRecognizer? = null
 
-    private val japaneseRecognizer: TextRecognizer by lazy {
-        TextRecognition.getClient(JapaneseTextRecognizerOptions.Builder().build())
-    }
+    private val latinRecognizer: TextRecognizer
+        get() = _latinRecognizer ?: TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS).also { _latinRecognizer = it }
 
-    private val chineseRecognizer: TextRecognizer by lazy {
-        TextRecognition.getClient(ChineseTextRecognizerOptions.Builder().build())
-    }
+    private val japaneseRecognizer: TextRecognizer
+        get() = _japaneseRecognizer ?: TextRecognition.getClient(JapaneseTextRecognizerOptions.Builder().build()).also { _japaneseRecognizer = it }
 
-    private val koreanRecognizer: TextRecognizer by lazy {
-        TextRecognition.getClient(KoreanTextRecognizerOptions.Builder().build())
+    private val chineseRecognizer: TextRecognizer
+        get() = _chineseRecognizer ?: TextRecognition.getClient(ChineseTextRecognizerOptions.Builder().build()).also { _chineseRecognizer = it }
+
+    private val koreanRecognizer: TextRecognizer
+        get() = _koreanRecognizer ?: TextRecognition.getClient(KoreanTextRecognizerOptions.Builder().build()).also { _koreanRecognizer = it }
+
+    fun close() {
+        runCatching { _latinRecognizer?.close() }
+        runCatching { _japaneseRecognizer?.close() }
+        runCatching { _chineseRecognizer?.close() }
+        runCatching { _koreanRecognizer?.close() }
+        _latinRecognizer = null
+        _japaneseRecognizer = null
+        _chineseRecognizer = null
+        _koreanRecognizer = null
     }
 
     suspend fun recognizeTextBlocks(

@@ -516,9 +516,22 @@ struct System::Impl {
 #else
             constexpr bool is_android = false;
 #endif
-            const bool limited_ram = is_android || (Common::GetMemInfo().TotalPhysicalMemory < (14ULL * 1024ULL * 1024ULL * 1024ULL));
+            const u64 host_phys_ram = Common::GetMemInfo().TotalPhysicalMemory;
+            const bool limited_ram = is_android || (host_phys_ram < (14ULL * 1024ULL * 1024ULL * 1024ULL));
             const auto cur_mem = Settings::values.memory_layout_mode.GetValue();
-            if (limited_ram) {
+            if (is_android && host_phys_ram > 0 && host_phys_ram < (5500ULL * 1024ULL * 1024ULL)) {
+                if (cur_mem != Settings::MemoryLayout::Memory_4Gb) {
+                    LOG_WARNING(Core, "Switch 2 program ({:016X}): <=4 GiB Android host, clamping layout to 4 GiB to prevent LMKD OOM", params.program_id);
+                    Settings::values.memory_layout_mode.SetGlobal(false);
+                    Settings::values.memory_layout_mode.SetValue(Settings::MemoryLayout::Memory_4Gb);
+                }
+            } else if (is_android && host_phys_ram > 0 && host_phys_ram < (7200ULL * 1024ULL * 1024ULL)) {
+                if (cur_mem != Settings::MemoryLayout::Memory_6Gb) {
+                    LOG_WARNING(Core, "Switch 2 program ({:016X}): 6 GiB Android host, clamping layout to 6 GiB", params.program_id);
+                    Settings::values.memory_layout_mode.SetGlobal(false);
+                    Settings::values.memory_layout_mode.SetValue(Settings::MemoryLayout::Memory_6Gb);
+                }
+            } else if (limited_ram) {
                 if (cur_mem == Settings::MemoryLayout::Memory_10Gb ||
                     cur_mem == Settings::MemoryLayout::Memory_12Gb ||
                     cur_mem == Settings::MemoryLayout::Memory_6Gb ||

@@ -56,30 +56,41 @@ void SMAA::CreateImages(const Device& device) {
     m_static_image_views[Search] =
         CreateWrappedImageView(device, m_static_images[Search], VK_FORMAT_R8_UNORM);
 
+    m_intermediate_format = SelectPresentIntermediateFormat(device);
+    // SMAA Blend pass stores right-edge weight in Alpha (.a); A2B10G10R10 only has 2 alpha bits.
+    // Always keep >=8-bit alpha for Blend (R8G8B8A8_UNORM on TBDR/integrated, RGBA16F on discrete).
+    const VkFormat blend_format =
+        (m_intermediate_format == VK_FORMAT_A2B10G10R10_UNORM_PACK32)
+            ? VK_FORMAT_R8G8B8A8_UNORM
+            : m_intermediate_format;
     for (u32 i = 0; i < m_image_count; i++) {
         Images& images = m_dynamic_images.emplace_back();
 
         images.images[Blend] =
-            CreateWrappedImage(m_allocator, m_extent, VK_FORMAT_R16G16B16A16_SFLOAT);
+            CreateWrappedImage(m_allocator, m_extent, blend_format);
         images.images[Edges] = CreateWrappedImage(m_allocator, m_extent, VK_FORMAT_R16G16_SFLOAT);
         images.images[Output] =
-            CreateWrappedImage(m_allocator, m_extent, VK_FORMAT_R16G16B16A16_SFLOAT);
+            CreateWrappedImage(m_allocator, m_extent, m_intermediate_format);
 
         images.image_views[Blend] =
-            CreateWrappedImageView(device, images.images[Blend], VK_FORMAT_R16G16B16A16_SFLOAT);
+            CreateWrappedImageView(device, images.images[Blend], blend_format);
         images.image_views[Edges] =
             CreateWrappedImageView(device, images.images[Edges], VK_FORMAT_R16G16_SFLOAT);
         images.image_views[Output] =
-            CreateWrappedImageView(device, images.images[Output], VK_FORMAT_R16G16B16A16_SFLOAT);
+            CreateWrappedImageView(device, images.images[Output], m_intermediate_format);
     }
 }
 
 void SMAA::CreateRenderPasses(const Device& device) {
+    const VkFormat blend_format =
+        (m_intermediate_format == VK_FORMAT_A2B10G10R10_UNORM_PACK32)
+            ? VK_FORMAT_R8G8B8A8_UNORM
+            : m_intermediate_format;
     m_renderpasses[EdgeDetection] = CreateWrappedRenderPass(device, VK_FORMAT_R16G16_SFLOAT);
     m_renderpasses[BlendingWeightCalculation] =
-        CreateWrappedRenderPass(device, VK_FORMAT_R16G16B16A16_SFLOAT);
+        CreateWrappedRenderPass(device, blend_format);
     m_renderpasses[NeighborhoodBlending] =
-        CreateWrappedRenderPass(device, VK_FORMAT_R16G16B16A16_SFLOAT);
+        CreateWrappedRenderPass(device, m_intermediate_format);
 
     for (auto& images : m_dynamic_images) {
         images.framebuffers[EdgeDetection] = CreateWrappedFramebuffer(

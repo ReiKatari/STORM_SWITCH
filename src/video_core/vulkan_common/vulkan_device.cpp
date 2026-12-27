@@ -24,6 +24,7 @@
 #include "common/fs/fs.h"
 #include "common/fs/path_util.h"
 #include "common/literals.h"
+#include "common/memory_detect.h"
 #include <ranges>
 #include "common/settings.h"
 #include "common/settings_enums.h"
@@ -958,6 +959,11 @@ Device::Device(VkInstance instance_, vk::PhysicalDevice physical_, VkSurfaceKHR 
 #endif
 
     logical = vk::Device::Create(physical, queue_cis, ExtensionListForVulkan(loaded_extensions), first_next, dld);
+    if (!extensions.synchronization2) {
+        // Prevent vkCmdPipelineBarrier2 / vkQueueSubmit2 calls when synchronization2 feature is disabled (e.g. Mali proprietary drivers)
+        dld.vkCmdPipelineBarrier2 = nullptr;
+        dld.vkQueueSubmit2 = nullptr;
+    }
     if (dld.vkGetDeviceProcAddr) {
         const auto get_proc = [&](const char* name) { return dld.vkGetDeviceProcAddr(*logical, name); };
         if (extensions.mesh_shader) {
@@ -1144,19 +1150,29 @@ void Device::SaveStaticPipelineCache() const {
     fp.device_id = properties.properties.deviceID;
     fp.driver_version = properties.properties.driverVersion;
     std::memcpy(fp.uuid.data(), properties.properties.pipelineCacheUUID, VK_UUID_SIZE);
+    auto tmp_filename = filename;
+    tmp_filename += ".tmp";
     try {
-        std::ofstream file(filename, std::ios::binary | std::ios::trunc);
-        file.exceptions(std::ofstream::failbit);
-        if (!file.is_open()) {
-            return;
+        {
+            std::ofstream file(tmp_filename, std::ios::binary | std::ios::trunc);
+            file.exceptions(std::ofstream::failbit);
+            if (!file.is_open()) {
+                return;
+            }
+            file.write(STATIC_CACHE_MAGIC_NUMBER.data(), STATIC_CACHE_MAGIC_NUMBER.size())
+                .write(reinterpret_cast<const char*>(&STATIC_CACHE_VERSION),
+                       sizeof(STATIC_CACHE_VERSION))
+                .write(reinterpret_cast<const char*>(&fp), sizeof(fp))
+                .write(data.data(), static_cast<std::streamsize>(size));
+            file.flush();
         }
-        file.write(STATIC_CACHE_MAGIC_NUMBER.data(), STATIC_CACHE_MAGIC_NUMBER.size())
-            .write(reinterpret_cast<const char*>(&STATIC_CACHE_VERSION),
-                   sizeof(STATIC_CACHE_VERSION))
-            .write(reinterpret_cast<const char*>(&fp), sizeof(fp))
-            .write(data.data(), static_cast<std::streamsize>(size));
+        std::error_code ec;
+        std::filesystem::rename(tmp_filename, filename, ec);
+        if (ec) {
+            Common::FS::RemoveFile(tmp_filename);
+        }
     } catch (const std::ios_base::failure&) {
-        Common::FS::RemoveFile(filename);
+        Common::FS::RemoveFile(tmp_filename);
     }
 }
 
@@ -2221,25 +2237,32 @@ void Device::CollectPhysicalMemoryInfo() {
         // but allow higher VRAM budgets on 12/16+ GB devices when heapBudget reports ample memory.
         const auto vram_mode = Settings::values.vram_usage_mode.GetValue();
         const bool is_switch2 = Settings::IsCurrentProgramSwitch2();
+        const u64 host_ram_vk = Common::GetMemInfo().TotalPhysicalMemory;
+        const bool is_low_ram_android = host_ram_vk > 0 && host_ram_vk < (5500ULL * 1024ULL * 1024ULL);
         const u64 avail_u64 = available_memory > 0 ? static_cast<u64>(available_memory) : 0ULL;
-        u64 max_mobile_cap = 4_GiB;
-        if (vram_mode == Settings::VramUsageMode::Aggressive) {
-            max_mobile_cap = (avail_u64 > 8_GiB)
-                                 ? (std::min<u64>)((avail_u64 * 3ULL) / 4ULL, 10_GiB)
-                                 : 6_GiB;
-        } else if (vram_mode == Settings::VramUsageMode::Normal) {
-            if (avail_u64 > 7_GiB) {
-                max_mobile_cap = is_switch2
-                                     ? (std::min<u64>)((avail_u64 * 2ULL) / 3ULL, 8_GiB)
+        u64 max_mobile_cap = is_low_ram_android ? (1536ULL * 1024ULL * 1024ULL) : 4_GiB;
+        if (!is_low_ram_android) {
+            if (vram_mode == Settings::VramUsageMode::Aggressive) {
+                max_mobile_cap = (avail_u64 > 8_GiB)
+                                     ? (std::min<u64>)((avail_u64 * 3ULL) / 4ULL, 10_GiB)
                                      : 6_GiB;
+            } else if (vram_mode == Settings::VramUsageMode::Normal) {
+                if (avail_u64 > 7_GiB) {
+                    max_mobile_cap = is_switch2
+                                         ? (std::min<u64>)((avail_u64 * 2ULL) / 3ULL, 8_GiB)
+                                         : 6_GiB;
+                }
+            } else if (is_switch2 && avail_u64 > 8_GiB) {
+                max_mobile_cap = 5_GiB;
             }
-        } else if (is_switch2 && avail_u64 > 8_GiB) {
-            max_mobile_cap = 5_GiB;
         }
         memory_size = (std::min<u64>)(memory_size, max_mobile_cap);
+        const s64 min_clamp_mem = is_low_ram_android ? static_cast<s64>(512_MiB) : static_cast<s64>(2_GiB);
+#else
+        const s64 min_clamp_mem = static_cast<s64>(2_GiB);
 #endif
         if (available_memory > 0) {
-            device_access_memory = static_cast<u64>(std::clamp<s64>(available_memory, static_cast<s64>(2_GiB), static_cast<s64>(memory_size)));
+            device_access_memory = static_cast<u64>(std::clamp<s64>(available_memory, min_clamp_mem, static_cast<s64>(memory_size)));
         } else {
             device_access_memory = static_cast<u64>((std::min<u64>)(memory_size, 4_GiB));
         }

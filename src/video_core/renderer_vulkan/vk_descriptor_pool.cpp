@@ -64,7 +64,8 @@ static void AllocatePool(const Device& device, DescriptorBank& bank, u32 extra_s
                          u32 scale_override = 0) {
     std::array<VkDescriptorPoolSize, 6> pool_sizes;
     size_t pool_cursor{};
-    const u32 base_sets = std::max(device.GetSetsPerPool(), 256U);
+    const u32 dev_sets = device.GetSetsPerPool();
+    const u32 base_sets = dev_sets > 0U ? dev_sets : 256U;
     const u32 scale = scale_override > 0 ? scale_override : (1u << std::min<size_t>(bank.pools.size(), 3));
     const u32 sets_per_pool = std::max(base_sets * scale, extra_sets_needed * 2U);
     const auto add = [&](VkDescriptorType type, u32 count) {

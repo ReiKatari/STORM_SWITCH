@@ -34,9 +34,25 @@ void SinkStream::AppendBuffer(SinkBuffer& buffer, std::span<s16> samples) {
     constexpr s32 max = (std::numeric_limits<s16>::max)();
 
     auto yuzu_volume = Settings::Volume();
-    if (yuzu_volume > 1.0f)
-        yuzu_volume = 0.6f + 20.0f * std::log10(yuzu_volume);
+    if (yuzu_volume > 1.0f) {
+        // Continuous monotonic boost curve without the old 101% volume dip
+        yuzu_volume = 1.0f + 0.5f * std::log2(yuzu_volume);
+    }
     auto const volume = system_volume * device_volume * yuzu_volume;
+
+    // Soft-knee limiter above 85% full-scale to prevent harsh digital clipping on 5.1->2.0 downmix
+    const auto soft_limit_s16 = [min, max](f32 v) -> s16 {
+        constexpr f32 inv_scale = 1.0f / 32768.0f;
+        const f32 norm = v * inv_scale;
+        const f32 abs_norm = std::abs(norm);
+        if (abs_norm <= 0.85f) {
+            return static_cast<s16>(std::clamp(static_cast<s32>(v), min, max));
+        }
+        const f32 excess = (abs_norm - 0.85f) / 0.15f;
+        const f32 shaped = 0.85f + 0.15f * std::tanh(excess);
+        const f32 out = std::copysign(shaped * 32767.0f, norm);
+        return static_cast<s16>(std::clamp(static_cast<s32>(out), min, max));
+    };
 
     if (system_channels > device_channels) {
         static constexpr std::array<f32, 4> tcoeff{1.0f, 0.596f, 0.354f, 0.707f};
@@ -57,8 +73,8 @@ void SinkStream::AppendBuffer(SinkBuffer& buffer, std::span<s16> samples) {
             const f32 left  = rcoeff[0] * tcoeff[0] + rcoeff[2] * tcoeff[1] + rcoeff[3] * tcoeff[2] + rcoeff[1] * tcoeff[3];
             const f32 right = rcoeff[5] * tcoeff[0] + rcoeff[2] * tcoeff[1] + rcoeff[3] * tcoeff[2] + rcoeff[4] * tcoeff[3];
 
-            samples[w_offs + 0] = s16(std::clamp(s32(left * volume),  min, max));
-            samples[w_offs + 1] = s16(std::clamp(s32(right * volume), min, max));
+            samples[w_offs + 0] = soft_limit_s16(left * volume);
+            samples[w_offs + 1] = soft_limit_s16(right * volume);
         }
 
         queue.EmplaceWait(buffer);

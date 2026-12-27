@@ -54,6 +54,7 @@ private:
     MemoryAllocator& m_memory_allocator;
     const size_t m_image_count;
     const VkExtent2D m_extent;
+    VkFormat m_intermediate_format{VK_FORMAT_R16G16B16A16_SFLOAT};
 
     // Ping-pong history resources for temporal accumulation
     std::array<vk::Image, 2> m_history_images;

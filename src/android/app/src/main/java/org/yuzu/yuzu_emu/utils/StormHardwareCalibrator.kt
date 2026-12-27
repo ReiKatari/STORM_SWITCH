@@ -55,6 +55,8 @@ object StormHardwareCalibrator {
         val isExynosOrXclipse: Boolean,
         val isTensor: Boolean,
         val isMali: Boolean,
+        val isMaliLowEnd: Boolean,
+        val isPowerVR: Boolean,
         val isTablet: Boolean,
         val isGamingDevice: Boolean,
         val cpuCores: Int
@@ -241,7 +243,28 @@ object StormHardwareCalibrator {
             hw.contains("tokay") || hw.contains("caiman") || hw.contains("komodo") ||
             hw.contains("shiba") || hw.contains("husky")
         )
-        val isMali = !isAdreno && !isExynosOrXclipse
+        val isPowerVR = !isAdreno && !isExynosOrXclipse && (
+            combined.contains("powervr") || combined.contains("rogue") ||
+            combined.contains("img ") || combined.contains("ge83") ||
+            combined.contains("gm94") || combined.contains("bxs-") ||
+            combined.contains("bxm-") || combined.contains("bxe-")
+        )
+        val isMali = !isAdreno && !isExynosOrXclipse && !isPowerVR
+        val isMaliLowEnd = isMali && !isDimensity9400 && !isDimensity9300Or9200 && !isDimensity8xxx && (
+            combined.contains("mali-g57") || combined.contains("mali-g52") ||
+            combined.contains("mali-g51") || combined.contains("mali-g31") ||
+            combined.contains("mali-g68") || combined.contains("mt6789") ||
+            combined.contains("mt6781") || combined.contains("mt6785") ||
+            combined.contains("helio g99") || combined.contains("helio g100") ||
+            combined.contains("helio g96") || combined.contains("helio g95") ||
+            combined.contains("helio g85") || combined.contains("helio g88") ||
+            combined.contains("dimensity 6080") || combined.contains("dimensity 6100") ||
+            combined.contains("dimensity 6300") || combined.contains("dimensity 700") ||
+            combined.contains("exynos 850") || combined.contains("exynos 1280") ||
+            combined.contains("unisoc") || combined.contains("t606") ||
+            combined.contains("t612") || combined.contains("t616") ||
+            totalRamGb < 5.5
+        )
 
         // Distinguish Snapdragon 800-series (Adreno 660/650/640/630) from 700/600-series (Adreno 644/642L/620/619/618/610)
         val isSnapdragon8xxA6xx = isAdreno6xx && (
@@ -358,6 +381,8 @@ object StormHardwareCalibrator {
             isExynosOrXclipse = isExynosOrXclipse,
             isTensor = isTensor,
             isMali = isMali,
+            isMaliLowEnd = isMaliLowEnd,
+            isPowerVR = isPowerVR,
             isTablet = isTablet,
             isGamingDevice = isGamingDevice,
             cpuCores = cpuCores
@@ -452,8 +477,21 @@ object StormHardwareCalibrator {
                     changed = true
                 }
             }
-            if (profile.totalRamGb < 5.5 && IntSetting.ASTC_RECOMPRESSION.getInt() == 0) {
-                IntSetting.ASTC_RECOMPRESSION.setInt(2) // BC3 recompression to prevent OOM on 4GB RAM phones
+            val maliNativeAstcOnly = profile.isMali && !GpuDriverHelper.isMalisx2DriverActive()
+            if (maliNativeAstcOnly) {
+                // ARM Mali proprietary drivers have NATIVE hardware ASTC and NO hardware BC3!
+                // Forcing BC3 recompression on Mali explodes VRAM 4x via SW decode fallback and stalls 2-core GPUs.
+                if (IntSetting.ASTC_RECOMPRESSION.getInt() != 0) {
+                    IntSetting.ASTC_RECOMPRESSION.setInt(0)
+                    changed = true
+                }
+            } else if (profile.totalRamGb < 5.5 && IntSetting.ASTC_RECOMPRESSION.getInt() == 0) {
+                IntSetting.ASTC_RECOMPRESSION.setInt(2) // BC3 recompression on low-RAM Adreno/BCn-capable GPUs
+                changed = true
+            }
+            if (profile.isMaliLowEnd && IntSetting.RENDERER_SCALING_FILTER.getInt() == 6) {
+                // Replace heavy 2-pass AMD FSR with lightweight 1-pass SGSR mobile upscaler on 2-core Mali-G57 MC2
+                IntSetting.RENDERER_SCALING_FILTER.setInt(13)
                 changed = true
             }
 
@@ -493,6 +531,7 @@ object StormHardwareCalibrator {
 
             if (changed) {
                 Log.info("[StormHardwareCalibrator] Auto-sanitized settings for ${profile.socName} (${String.format("%.1f", profile.totalRamGb)} GB RAM, Turnip=$isTurnip)")
+                runCatching { NativeConfig.saveGlobalConfig() }
             }
         } catch (e: Exception) {
             Log.warning("[StormHardwareCalibrator] Failed to sanitize settings: ${e.message}")
@@ -541,8 +580,11 @@ object StormHardwareCalibrator {
             if (profile.totalRamGb < 6.5 || profile.isAdreno6xx || !profile.isAdreno) {
                 settings["Renderer\\vram_usage_mode"] = "0"
             }
-            if (profile.totalRamGb < 5.5 && settings["Renderer\\astc_recompression"] == "0") {
-                settings["Renderer\\astc_recompression"] = "2" // BC3 prevents OOM on 4GB RAM devices
+            val maliNativeAstcOnly = profile.isMali && !GpuDriverHelper.isMalisx2DriverActive()
+            if (maliNativeAstcOnly) {
+                settings["Renderer\\astc_recompression"] = "0" // Preserve native hardware ASTC on ARM Mali
+            } else if (profile.totalRamGb < 5.5 && settings["Renderer\\astc_recompression"] == "0") {
+                settings["Renderer\\astc_recompression"] = "2" // BC3 prevents OOM on 4GB RAM Adreno devices
             }
             val gpuLower = profile.gpuName.lowercase()
             val isAdreno61x = gpuLower.contains("adreno (tm) 61") || gpuLower.contains("adreno 61")
@@ -599,25 +641,31 @@ object StormHardwareCalibrator {
         }
         IntSetting.RENDERER_RESOLUTION.setInt(defaultRes)
 
-        // VSync: Mailbox (1) for flagship Adreno 830/7xx, FIFO (2) for Mali / Dimensity / Exynos / budget
-        IntSetting.RENDERER_VSYNC.setInt(if (profile.isAdreno && profile.tier >= HardwareTier.FLAGSHIP) 1 else 2)
+        // VSync: Mailbox (1) for flagship Adreno, FifoRelaxed (3) for budget/low-end Mali (avoids 60->15->12 FPS cliff), FIFO (2) otherwise
+        val defaultVsync = when {
+            profile.isAdreno && profile.tier >= HardwareTier.FLAGSHIP -> 1
+            profile.isMaliLowEnd || profile.totalRamGb < 5.2 -> 3
+            else -> 2
+        }
+        IntSetting.RENDERER_VSYNC.setInt(defaultVsync)
         IntSetting.RENDERER_ANTI_ALIASING.setInt(0) // None
 
-        // Scaling filter: AMD FSR (6) with 80% Sharpening
-        IntSetting.RENDERER_SCALING_FILTER.setInt(6)
-        IntSetting.FSR_SHARPENING_SLIDER.setInt(80)
+        // Scaling filter: 1-pass SGSR (13) on budget/low-end Mali-G57 MC2, AMD FSR (6) on mid/flagship GPUs
+        IntSetting.RENDERER_SCALING_FILTER.setInt(if (profile.isMaliLowEnd || profile.totalRamGb < 5.2) 13 else 6)
+        IntSetting.FSR_SHARPENING_SLIDER.setInt(if (profile.isMaliLowEnd) 50 else 80)
 
-        // ASTC Decode: GPU (1) by default; BC3 (2) on <5.5GB RAM devices, Uncompressed (0) otherwise
+        // ASTC Decode: Native hardware ASTC (recompression=0) on ARM Mali; BC3 (2) only on <5.5GB non-Mali GPUs
+        val maliNativeAstc = profile.isMali && !GpuDriverHelper.isMalisx2DriverActive()
         IntSetting.RENDERER_ASTC_DECODE_METHOD.setInt(1)
-        IntSetting.ASTC_RECOMPRESSION.setInt(if (profile.totalRamGb < 5.5) 2 else 0)
+        IntSetting.ASTC_RECOMPRESSION.setInt(if (profile.totalRamGb < 5.5 && !maliNativeAstc) 2 else 0)
         IntSetting.RENDERER_NVDEC_EMULATION.setInt(2) // GPU
         IntSetting.DMA_ACCURACY.setInt(1) // Normal
 
         // VRAM Usage Mode: Normal (1) for Flagships/High-midrange on Adreno with >=8GB RAM, Conservative (0) otherwise
         IntSetting.RENDERER_VRAM_USAGE_MODE.setInt(if (profile.isAdreno && profile.tier >= HardwareTier.HIGH_MIDRANGE && profile.totalRamGb >= 8.0 && !profile.isAdreno6xx) 1 else 0)
 
-        // GPU Fence Behavior: Balanced (2)
-        IntSetting.GPU_FENCE_BEHAVIOR.setInt(2)
+        // GPU Fence Behavior: Immediate (1) on low-end 2-core Mali to eliminate stall bubbles, Balanced (2) otherwise
+        IntSetting.GPU_FENCE_BEHAVIOR.setInt(if (profile.isMaliLowEnd) 1 else 2)
         IntSetting.MAX_ANISOTROPY.setInt(0) // Automatic
 
         // Dynamic State: EDS1 (1) on whitelisted drivers (Turnip, malisx2, verified Adreno 7xx), Disabled (0) elsewhere
@@ -693,14 +741,15 @@ object StormHardwareCalibrator {
         IntSetting.RENDERER_RESOLUTION.setInt(res)
         IntSetting.RENDERER_ACCURACY.setInt(if (profile.totalRamGb < 4.5) 0 else 1)
         IntSetting.DMA_ACCURACY.setInt(1)
-        IntSetting.RENDERER_VSYNC.setInt(if (profile.isAdreno && profile.tier >= HardwareTier.FLAGSHIP) 1 else 2)
+        IntSetting.RENDERER_VSYNC.setInt(if (profile.isAdreno && profile.tier >= HardwareTier.FLAGSHIP) 1 else if (profile.isMaliLowEnd || profile.totalRamGb < 5.2) 3 else 2)
         IntSetting.RENDERER_VRAM_USAGE_MODE.setInt(0) // Conservative
         IntSetting.GPU_FENCE_BEHAVIOR.setInt(1) // Immediate (Fast)
         IntSetting.RENDERER_ANTI_ALIASING.setInt(0)
-        IntSetting.RENDERER_SCALING_FILTER.setInt(6)
-        IntSetting.FSR_SHARPENING_SLIDER.setInt(80)
+        IntSetting.RENDERER_SCALING_FILTER.setInt(if (profile.isMaliLowEnd || profile.totalRamGb < 5.2) 1 else 6) // Bilinear on 2-core Mali for max FPS
+        IntSetting.FSR_SHARPENING_SLIDER.setInt(if (profile.isMaliLowEnd) 40 else 80)
+        val maliNativeAstcFast = profile.isMali && !GpuDriverHelper.isMalisx2DriverActive()
         IntSetting.RENDERER_ASTC_DECODE_METHOD.setInt(1) // GPU
-        IntSetting.ASTC_RECOMPRESSION.setInt(if (profile.isAdreno6xx || profile.totalRamGb < 6.5) 2 else 0)
+        IntSetting.ASTC_RECOMPRESSION.setInt(if (!maliNativeAstcFast && (profile.isAdreno6xx || profile.totalRamGb < 6.5)) 2 else 0)
         IntSetting.RENDERER_NVDEC_EMULATION.setInt(2) // GPU
         IntSetting.MAX_ANISOTROPY.setInt(0)
         IntSetting.CPU_BACKEND.setInt(1)
@@ -756,10 +805,11 @@ object StormHardwareCalibrator {
         IntSetting.RENDERER_VRAM_USAGE_MODE.setInt(if (profile.totalRamGb < 8.0 || !profile.isAdreno || profile.isAdreno6xx) 0 else 1)
         IntSetting.GPU_FENCE_BEHAVIOR.setInt(2) // Balanced
         IntSetting.RENDERER_ANTI_ALIASING.setInt(0)
-        IntSetting.RENDERER_SCALING_FILTER.setInt(6)
-        IntSetting.FSR_SHARPENING_SLIDER.setInt(80)
+        IntSetting.RENDERER_SCALING_FILTER.setInt(if (profile.isMaliLowEnd || profile.totalRamGb < 5.2) 13 else 6)
+        IntSetting.FSR_SHARPENING_SLIDER.setInt(if (profile.isMaliLowEnd) 50 else 80)
+        val maliNativeAstcNorm = profile.isMali && !GpuDriverHelper.isMalisx2DriverActive()
         IntSetting.RENDERER_ASTC_DECODE_METHOD.setInt(1) // GPU
-        IntSetting.ASTC_RECOMPRESSION.setInt(if (profile.totalRamGb < 5.5) 2 else 0)
+        IntSetting.ASTC_RECOMPRESSION.setInt(if (!maliNativeAstcNorm && profile.totalRamGb < 5.5) 2 else 0)
         IntSetting.RENDERER_NVDEC_EMULATION.setInt(2) // GPU
         IntSetting.MAX_ANISOTROPY.setInt(0)
         IntSetting.CPU_BACKEND.setInt(1)
@@ -811,10 +861,11 @@ object StormHardwareCalibrator {
         IntSetting.RENDERER_VRAM_USAGE_MODE.setInt(0)
         IntSetting.GPU_FENCE_BEHAVIOR.setInt(1)
         IntSetting.RENDERER_ANTI_ALIASING.setInt(0)
-        IntSetting.RENDERER_SCALING_FILTER.setInt(6)
-        IntSetting.FSR_SHARPENING_SLIDER.setInt(80)
+        IntSetting.RENDERER_SCALING_FILTER.setInt(if (profile.isMaliLowEnd || profile.totalRamGb < 5.2) 1 else 6)
+        IntSetting.FSR_SHARPENING_SLIDER.setInt(if (profile.isMaliLowEnd) 40 else 80)
+        val maliNativeAstcBat = profile.isMali && !GpuDriverHelper.isMalisx2DriverActive()
         IntSetting.RENDERER_ASTC_DECODE_METHOD.setInt(1)
-        IntSetting.ASTC_RECOMPRESSION.setInt(if (profile.totalRamGb < 5.5) 2 else 0)
+        IntSetting.ASTC_RECOMPRESSION.setInt(if (!maliNativeAstcBat && profile.totalRamGb < 5.5) 2 else 0)
         IntSetting.RENDERER_NVDEC_EMULATION.setInt(2)
         IntSetting.MAX_ANISOTROPY.setInt(0)
         IntSetting.CPU_BACKEND.setInt(1)
@@ -865,10 +916,11 @@ object StormHardwareCalibrator {
         IntSetting.RENDERER_VRAM_USAGE_MODE.setInt(if (profile.isAdreno6xx || profile.totalRamGb < 8.0) 0 else if (profile.tier >= HardwareTier.FLAGSHIP && !profile.isDimensity9400 && profile.isAdreno) 2 else 1)
         IntSetting.GPU_FENCE_BEHAVIOR.setInt(0) // Strict
         IntSetting.RENDERER_ANTI_ALIASING.setInt(if (profile.isAdreno6xx || profile.totalRamGb < 7.0) 0 else if (profile.tier >= HardwareTier.FLAGSHIP) 2 else 1)
-        IntSetting.RENDERER_SCALING_FILTER.setInt(6) // AMD FSR
+        IntSetting.RENDERER_SCALING_FILTER.setInt(if (profile.isMaliLowEnd) 13 else 6) // SGSR on Mali-G57, AMD FSR elsewhere
         IntSetting.FSR_SHARPENING_SLIDER.setInt(90)
+        val maliNativeAstcAcc = profile.isMali && !GpuDriverHelper.isMalisx2DriverActive()
         IntSetting.RENDERER_ASTC_DECODE_METHOD.setInt(1) // GPU
-        IntSetting.ASTC_RECOMPRESSION.setInt(if (profile.totalRamGb < 5.5) 2 else 0)
+        IntSetting.ASTC_RECOMPRESSION.setInt(if (!maliNativeAstcAcc && profile.totalRamGb < 5.5) 2 else 0)
         IntSetting.RENDERER_NVDEC_EMULATION.setInt(2) // GPU
         IntSetting.MAX_ANISOTROPY.setInt(if (profile.isAdreno6xx || profile.totalRamGb < 7.0) 0 else if (profile.tier >= HardwareTier.FLAGSHIP) 4 else 2)
         IntSetting.CPU_BACKEND.setInt(1)

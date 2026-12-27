@@ -9609,6 +9609,36 @@
         "Renderer\\gpu_fence_behavior": "3"
       },
       "alt_title_ids": []
+    },
+    {
+      "title_id": "0x010099F0138D2000",
+      "alt_title_ids": [
+        "0x0100253013344000",
+        "0x01000F4014258000"
+      ],
+      "game_name": "Ys IX: Monstrum Nox",
+      "issues_ru": "Просадки до 12-15 FPS и высокое потребление ОЗУ на мобильных Mali GPU (Helio G99 / Mali-G57 MC2) в тюрьме Балдук и городе из-за FIFO VSync, тяжелого 2-проходного FSR и рекомпрессии ASTC в BC3.",
+      "issues_en": "12-15 FPS drops and high RAM saturation on mobile Mali GPUs (Helio G99 / Mali-G57 MC2) in Balduq Prison and city zones due to FIFO VSync, 2-pass FSR overhead, and ASTC->BC3 recompression.",
+      "fixes_ru": "Оптимизированный профиль для Mali/Android и ПК: точность GPU Normal, Immediate fence, отключение Reactive Flushing, нативный аппаратный ASTC и однопроходный SGSR на Mali с VSync FifoRelaxed.",
+      "fixes_en": "Optimized Mali/Android & Desktop profile: Normal GPU accuracy, Immediate fence, Reactive Flushing off, native hardware ASTC, and single-pass SGSR with FifoRelaxed VSync on Mali.",
+      "ini_settings": {
+        "Renderer\\gpu_accuracy": "1",
+        "Renderer\\use_asynchronous_shaders": "true",
+        "Renderer\\use_reactive_flushing": "false",
+        "Renderer\\vram_usage_mode": "0",
+        "Renderer\\gpu_fence_behavior": "1",
+        "Renderer\\nvdec_emulation": "2"
+      },
+      "vendor_overrides": {
+        "mali": {
+          "Renderer\\astc_recompression": "0",
+          "Renderer\\scaling_filter": "13",
+          "Renderer\\use_vsync": "3",
+          "Renderer\\gpu_fence_behavior": "1",
+          "Renderer\\vram_usage_mode": "0",
+          "Renderer\\use_reactive_flushing": "false"
+        }
+      }
     }
   ]
 }

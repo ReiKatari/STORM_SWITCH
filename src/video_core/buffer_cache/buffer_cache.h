@@ -14,6 +14,7 @@
 #include <numeric>
 #include <stdexcept>
 
+#include "common/memory_detect.h"
 #include "common/range_sets.inc"
 #include "shader_recompiler/shader_info.h"
 #include "video_core/buffer_cache/buffer_cache_base.h"
@@ -61,10 +62,12 @@ BufferCache<P>::BufferCache(Tegra::MaxwellDeviceMemoryManager& device_memory_, R
         (std::max)((std::min)(device_local_memory - min_vacancy_critical, min_spacing_critical),
                  DEFAULT_CRITICAL_MEMORY));
 #ifdef __ANDROID__
-    // On UMA mobile devices (8-16 GiB shared RAM), prevent desktop budget formulas from
-    // letting dead buffers accumulate into multi-gigabyte RSS/Swap bloat.
-    minimum_memory = (std::min)(minimum_memory, static_cast<u64>(384_MiB));
-    critical_memory = (std::min)(critical_memory, static_cast<u64>(640_MiB));
+    // On UMA mobile devices, scale buffer cache caps to physical RAM so 3-4 GB phones survive LMKD.
+    const u64 host_ram_buf = Common::GetMemInfo().TotalPhysicalMemory;
+    const u64 buf_min_cap = host_ram_buf < (5500ULL * 1024ULL * 1024ULL) ? 128_MiB : 384_MiB;
+    const u64 buf_crit_cap = host_ram_buf < (5500ULL * 1024ULL * 1024ULL) ? 256_MiB : 640_MiB;
+    minimum_memory = (std::min)(minimum_memory, buf_min_cap);
+    critical_memory = (std::min)(critical_memory, buf_crit_cap);
 #endif
 }
 

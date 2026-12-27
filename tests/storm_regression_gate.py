@@ -3850,5 +3850,96 @@ class TestRelease20120Comprehensive(unittest.TestCase):
         self.assertIsNone(re.search(r"https?://", credits_part), "URL found inside Благодарности")
 
 
+
+
+class TestRelease20130StormTeamWaveABC(unittest.TestCase):
+    """Reproducing regression tests for STORM TEAM 20.13.0 Wave A, B, and C fixes."""
+
+    @staticmethod
+    def _read(rel_path: str) -> str:
+        return (Path(__file__).resolve().parent.parent / rel_path).read_text(encoding="utf-8", errors="replace")
+
+    def test_01_mali_calibrator_native_astc_and_powervr(self):
+        src = self._read("src/android/app/src/main/java/org/yuzu/yuzu_emu/utils/StormHardwareCalibrator.kt")
+        self.assertIn("isPowerVR", src)
+        self.assertIn("isMaliLowEnd", src)
+        self.assertIn("maliNativeAstcOnly", src)
+        self.assertIn("NativeConfig.saveGlobalConfig()", src)
+
+    def test_02_android_hud_resolution_dedup_and_no_overlap(self):
+        src = self._read("src/android/app/src/main/java/org/yuzu/yuzu_emu/fragments/EmulationStatsOverlayController.kt")
+        self.assertIn("0 -> 0.25f", src)
+        self.assertIn("1 -> 0.50f", src)
+        self.assertNotIn("1 -> 0.65f", src)
+        self.assertIn('!cleanFw.equals("N/A", ignoreCase = true)', src)
+        self.assertIn("lastLoadTopMargin", src)
+
+    def test_03_low_ram_android_budgets_and_trim_memory(self):
+        tc = self._read("src/video_core/texture_cache/texture_cache.h")
+        bc = self._read("src/video_core/buffer_cache/buffer_cache.h")
+        vkd = self._read("src/video_core/vulkan_common/vulkan_device.cpp")
+        core = self._read("src/core/core.cpp")
+        app = self._read("src/android/app/src/main/java/org/yuzu/yuzu_emu/YuzuApplication.kt")
+        self.assertIn("cap_expected = 256_MiB;", tc)
+        self.assertIn("128_MiB : 384_MiB", bc)
+        self.assertIn("is_low_ram_android", vkd)
+        self.assertIn("clamping layout to 4 GiB to prevent LMKD OOM", core)
+        self.assertIn("override fun onTrimMemory", app)
+        self.assertIn("override fun onLowMemory", app)
+
+    def test_04_two_big_core_affinity_and_lazy_translator(self):
+        thr = self._read("src/common/thread.cpp")
+        tr = self._read("src/android/app/src/main/java/org/yuzu/yuzu_emu/translator/GameTranslatorManager.kt")
+        ocr = self._read("src/android/app/src/main/java/org/yuzu/yuzu_emu/translator/ocr/GameTextRecognizer.kt")
+        self.assertIn("is_two_big_cluster", thr)
+        self.assertIn("computeFastDHash", tr)
+        self.assertIn("private val recognizer by lazy", tr)
+        self.assertIn("fun close()", ocr)
+
+    def test_05_vulkan_sync2_guard_descriptor_pool_32bpp_and_gpu_pragma(self):
+        gpuh = self._read("src/video_core/gpu.h")
+        vkd = self._read("src/video_core/vulkan_common/vulkan_device.cpp")
+        dp = self._read("src/video_core/renderer_vulkan/vk_descriptor_pool.cpp")
+        util = self._read("src/video_core/renderer_vulkan/present/util.cpp")
+        fsr2 = self._read("src/video_core/renderer_vulkan/present/fsr2.cpp")
+        fxaa = self._read("src/video_core/renderer_vulkan/present/fxaa.cpp")
+        smaa = self._read("src/video_core/renderer_vulkan/present/smaa.cpp")
+        self.assertLess(gpuh.index("#pragma once"), gpuh.index("#include <functional>"))
+        self.assertIn("dld.vkCmdPipelineBarrier2 = nullptr;", vkd)
+        self.assertIn("dev_sets > 0U ? dev_sets : 256U", dp)
+        self.assertIn("SelectPresentIntermediateFormat", util)
+        self.assertIn("SelectPresentIntermediateFormat", fsr2)
+        self.assertIn("SelectPresentIntermediateFormat", fxaa)
+        self.assertIn("SelectPresentIntermediateFormat", smaa)
+
+    def test_06_gamefix_mali_vendor_overrides_ys9_and_homebrew_guard(self):
+        gfd = self._read("src/android/app/src/main/java/org/yuzu/yuzu_emu/model/GameFixDatabase.kt")
+        j = self._read("src/core/hle/service/game_fix_profiles.json")
+        self.assertIn("0x0100000000010000L", gfd)
+        self.assertIn("getDetectedGpuVendor()", gfd)
+        self.assertIn("Ys IX: Monstrum Nox", j)
+        self.assertIn("0x010099F0138D2000", j)
+
+    def test_07_audio_memory_input_switch2_turbo_and_3d_controller(self):
+        cubeb = self._read("src/audio_core/sink/cubeb_sink.cpp")
+        sdet = self._read("src/audio_core/sink/sink_details.cpp")
+        sstream = self._read("src/audio_core/sink/sink_stream.cpp")
+        mem = self._read("src/core/memory.cpp")
+        sdl = self._read("src/input_common/drivers/sdl_driver.cpp")
+        npad = self._read("src/hid_core/resources/npad/npad.cpp")
+        turbo = self._read("src/video_core/renderer_vulkan/vk_turbo_mode.cpp")
+        c3d = self._read("src/storm_switch/configuration/controller_3d_renderer.cpp")
+        self.assertIn("STORM_QA_SILENT_BG", sdet)
+        self.assertIn("soft_limit_s16", sstream)
+        self.assertIn("0x00FFFFFFFFFFFFFFULL", mem)
+        self.assertIn("if (!joystick)", sdl)
+        self.assertIn("btn::GR | btn::C", npad)
+        self.assertIn("btn::GL", npad)
+        self.assertIn("saved_sysfs_nodes", turbo)
+        self.assertIn("{0.0f, 6.0f, 26.4f}", c3d)
+        list_fn = cubeb[cubeb.index("ListCubebSinkDevices"):]
+        self.assertLess(list_fn.index("SCOPE_EXIT"), list_fn.index("cubeb_enumerate_devices"))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

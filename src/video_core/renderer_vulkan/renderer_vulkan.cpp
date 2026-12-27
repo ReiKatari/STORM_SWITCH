@@ -29,6 +29,7 @@
 #include "video_core/gpu.h"
 #include "video_core/present.h"
 #include "video_core/renderer_vulkan/present/util.h"
+#include "video_core/nx2.h"
 #include "video_core/renderer_vulkan/renderer_vulkan.h"
 #include "video_core/renderer_vulkan/vk_blit_screen.h"
 #include "video_core/renderer_vulkan/vk_rasterizer.h"
@@ -284,6 +285,9 @@ RendererVulkan::~RendererVulkan() {
     scheduler.Shutdown();
     void(device.GetLogical().WaitIdle());
     VideoCommon::SetSelectiveAstcBc3Enabled(false);
+    Tegra::Nx2ClearSemaphoreRegions();
+    Tegra::Nx2ClearSparseRegions();
+    Tegra::Nx2ClearGpuWrittenPages();
     performance_scaler.reset();
 }
 

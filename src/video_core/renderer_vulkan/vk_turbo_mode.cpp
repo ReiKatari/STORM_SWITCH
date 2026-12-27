@@ -20,6 +20,10 @@
 #endif
 #endif
 
+#include <string>
+#include <utility>
+#include <vector>
+
 #include "common/literals.h"
 #include "common/logging.h"
 #include "common/scope_exit.h"
@@ -118,43 +122,66 @@ void TurboMode::Run(std::stop_token stop_token, const vk::Instance& instance,
         SetThreadExecutionState(ES_CONTINUOUS);
     };
 #elif defined(__ANDROID__)
-#if defined(ARCHITECTURE_arm64)
-    adrenotools_set_turbo(true);
-#endif
-    // Strictly target GPU power/frequency nodes ONLY - never force CPU prime cores (policy0/4/7)
-    // to 'performance' or setpriority(-20), avoiding thermal throttling (90C+) on Snapdragon 8 Gen 3 / 8 Elite.
-    static const char* const gpu_perf_nodes[] = {
-        "/sys/devices/platform/mali.0/power_policy",
-        "/sys/devices/platform/13000000.mali/power_policy",
-        "/sys/devices/platform/13040000.mali/power_policy",
-        "/sys/class/devfreq/13000000.mali/governor",
-        "/sys/class/devfreq/13040000.mali/governor",
-        "/sys/class/devfreq/mali.0/governor",
-        "/sys/class/kgsl/kgsl-3d0/force_clk_on",
-        "/sys/class/kgsl/kgsl-3d0/force_bus_on",
-        "/sys/class/kgsl/kgsl-3d0/force_rail_on",
-        "/sys/class/kgsl/kgsl-3d0/max_pwrlevel",
-    };
-
+    std::vector<std::pair<const char*, std::string>> saved_sysfs_nodes;
     auto write_node = [](const char* path, const char* val) {
         int fd = open(path, O_WRONLY);
         if (fd >= 0) {
-            write(fd, val, std::strlen(val));
+            (void)write(fd, val, std::strlen(val));
             close(fd);
         }
     };
-
-    for (const auto* node : gpu_perf_nodes) {
-        if (std::strstr(node, "governor")) {
-            write_node(node, "performance\n");
-        } else if (std::strstr(node, "power_policy")) {
-            write_node(node, "always_on\n");
-        } else {
-            write_node(node, "1\n");
+    auto read_node = [](const char* path) -> std::string {
+        int fd = open(path, O_RDONLY);
+        if (fd < 0) {
+            return {};
         }
-    }
+        char buf[128]{};
+        const ssize_t n = read(fd, buf, sizeof(buf) - 1);
+        close(fd);
+        return n > 0 ? std::string(buf, static_cast<size_t>(n)) : std::string{};
+    };
 
-    LOG_INFO(Render_Vulkan, "STORM Turbo Mode enabled: Mobile GPU turbo active (CPU thermal protection preserved)");
+    if (!eco_mode) {
+#if defined(ARCHITECTURE_arm64)
+        adrenotools_set_turbo(true);
+#endif
+        static const char* const gpu_perf_nodes[] = {
+            "/sys/devices/platform/mali.0/power_policy",
+            "/sys/devices/platform/13000000.mali/power_policy",
+            "/sys/devices/platform/13040000.mali/power_policy",
+            "/sys/class/devfreq/13000000.mali/governor",
+            "/sys/class/devfreq/13040000.mali/governor",
+            "/sys/class/devfreq/mali.0/governor",
+            "/sys/class/kgsl/kgsl-3d0/force_clk_on",
+            "/sys/class/kgsl/kgsl-3d0/force_bus_on",
+            "/sys/class/kgsl/kgsl-3d0/force_rail_on",
+            "/sys/class/kgsl/kgsl-3d0/max_pwrlevel",
+        };
+        for (const auto* node : gpu_perf_nodes) {
+            std::string prev = read_node(node);
+            if (!prev.empty()) {
+                saved_sysfs_nodes.emplace_back(node, std::move(prev));
+            }
+            if (std::strstr(node, "governor")) {
+                write_node(node, "performance\n");
+            } else if (std::strstr(node, "power_policy")) {
+                write_node(node, "always_on\n");
+            } else {
+                write_node(node, "1\n");
+            }
+        }
+        LOG_INFO(Render_Vulkan, "STORM Turbo Mode enabled: Mobile GPU turbo active (with clean sysfs rollback)");
+    } else {
+        LOG_INFO(Render_Vulkan, "STORM Eco Thermal Mode active: skipping Android GPU turbo overrides to reduce heat/battery draw");
+    }
+    SCOPE_EXIT {
+#if defined(ARCHITECTURE_arm64)
+        adrenotools_set_turbo(false);
+#endif
+        for (const auto& [path, orig_val] : saved_sysfs_nodes) {
+            write_node(path, orig_val.c_str());
+        }
+    };
 #endif
 
 #if defined(__linux__) && !defined(__ANDROID__)
@@ -239,7 +266,7 @@ void TurboMode::Run(std::stop_token stop_token, const vk::Instance& instance,
 #endif
 
 #if defined(__ANDROID__)
-    bool turbo_currently_enabled = true;
+    bool turbo_currently_enabled = !eco_mode;
     auto read_max_thermal_celsius = []() -> int {
         static const char* const thermal_nodes[] = {
             "/sys/class/kgsl/kgsl-3d0/temp",
@@ -311,7 +338,7 @@ void TurboMode::Run(std::stop_token stop_token, const vk::Instance& instance,
         }
 #endif
 #if defined(__ANDROID__)
-        if (!stop_token.stop_requested()) {
+        if (!stop_token.stop_requested() && !eco_mode) {
             const int temp_c = read_max_thermal_celsius();
             if (turbo_currently_enabled && temp_c >= 76) {
 #if defined(ARCHITECTURE_arm64)

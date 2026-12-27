@@ -108,26 +108,27 @@ Pipeline::Pipeline(const Device& device, MemoryAllocator& memory_allocator, size
 Pipeline::~Pipeline() = default;
 
 void Pipeline::CreateImages(const Device& device) {
-    m_history_images[0] = CreateWrappedImage(m_memory_allocator, m_extent, VK_FORMAT_R16G16B16A16_SFLOAT);
-    m_history_images[1] = CreateWrappedImage(m_memory_allocator, m_extent, VK_FORMAT_R16G16B16A16_SFLOAT);
-    m_history_views[0] = CreateWrappedImageView(device, m_history_images[0], VK_FORMAT_R16G16B16A16_SFLOAT);
-    m_history_views[1] = CreateWrappedImageView(device, m_history_images[1], VK_FORMAT_R16G16B16A16_SFLOAT);
+    m_intermediate_format = SelectPresentIntermediateFormat(device);
+    m_history_images[0] = CreateWrappedImage(m_memory_allocator, m_extent, m_intermediate_format);
+    m_history_images[1] = CreateWrappedImage(m_memory_allocator, m_extent, m_intermediate_format);
+    m_history_views[0] = CreateWrappedImageView(device, m_history_images[0], m_intermediate_format);
+    m_history_views[1] = CreateWrappedImageView(device, m_history_images[1], m_intermediate_format);
 
     m_frames.resize(m_image_count);
     for (auto& frame : m_frames) {
-        frame.rcas_output_image = CreateWrappedImage(m_memory_allocator, m_extent, VK_FORMAT_R16G16B16A16_SFLOAT);
-        frame.rcas_output_view = CreateWrappedImageView(device, frame.rcas_output_image, VK_FORMAT_R16G16B16A16_SFLOAT);
+        frame.rcas_output_image = CreateWrappedImage(m_memory_allocator, m_extent, m_intermediate_format);
+        frame.rcas_output_view = CreateWrappedImageView(device, frame.rcas_output_image, m_intermediate_format);
     }
 }
 
 void Pipeline::CreateRenderPasses(const Device& device) {
-    m_temporal_renderpass = CreateWrappedRenderPass(device, VK_FORMAT_R16G16B16A16_SFLOAT,
+    m_temporal_renderpass = CreateWrappedRenderPass(device, m_intermediate_format,
                                                    VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
                                                    VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL);
     m_history_framebuffers[0] = CreateWrappedFramebuffer(device, m_temporal_renderpass, m_history_views[0], m_extent);
     m_history_framebuffers[1] = CreateWrappedFramebuffer(device, m_temporal_renderpass, m_history_views[1], m_extent);
 
-    m_rcas_renderpass = CreateWrappedRenderPass(device, VK_FORMAT_R16G16B16A16_SFLOAT,
+    m_rcas_renderpass = CreateWrappedRenderPass(device, m_intermediate_format,
                                                VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
                                                VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL);
     for (auto& frame : m_frames) {

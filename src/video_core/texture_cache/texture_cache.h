@@ -139,14 +139,18 @@ TextureCache<P>::TextureCache(Runtime& runtime_, Tegra::MaxwellDeviceMemoryManag
             minimum_memory = s2.minimum;
         } else {
             const u64 host_ram = Common::GetMemInfo().TotalPhysicalMemory;
-            u64 cap_expected = 768_MiB;
-            u64 cap_critical = 1152_MiB;
-            if (host_ram >= 12_GiB) {
+            u64 cap_expected = 512_MiB;
+            u64 cap_critical = 768_MiB;
+            if (host_ram < (5500ULL * 1024ULL * 1024ULL)) {
+                // Low-RAM Android (3-4 GB devices like SM-A075F): prevent LMKD OOM thrashing
+                cap_expected = 256_MiB;
+                cap_critical = 448_MiB;
+            } else if (host_ram >= 12_GiB) {
                 cap_expected = 2048_MiB;
                 cap_critical = 3072_MiB;
             } else if (host_ram >= 8_GiB) {
-                cap_expected = 1280_MiB;
-                cap_critical = 1792_MiB;
+                cap_expected = 1024_MiB;
+                cap_critical = 1536_MiB;
             }
             expected_memory = (std::min)(expected_memory, cap_expected);
             critical_memory = (std::min)(critical_memory, cap_critical);
@@ -158,8 +162,11 @@ TextureCache<P>::TextureCache(Runtime& runtime_, Tegra::MaxwellDeviceMemoryManag
         critical_memory = DEFAULT_CRITICAL_MEMORY + 512_MiB;
         minimum_memory = 0;
 #ifdef __ANDROID__
-        expected_memory = (std::min)(expected_memory, static_cast<u64>(768_MiB));
-        critical_memory = (std::min)(critical_memory, static_cast<u64>(1152_MiB));
+        const u64 host_ram_fb = Common::GetMemInfo().TotalPhysicalMemory;
+        const u64 fb_expected = host_ram_fb < (5500ULL * 1024ULL * 1024ULL) ? 256_MiB : 512_MiB;
+        const u64 fb_critical = host_ram_fb < (5500ULL * 1024ULL * 1024ULL) ? 448_MiB : 768_MiB;
+        expected_memory = (std::min)(expected_memory, fb_expected);
+        critical_memory = (std::min)(critical_memory, fb_critical);
 #endif
     }
 

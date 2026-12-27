@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <cstring>
+#include <limits>
 #include <mutex>
 #include <span>
 #include <thread>
@@ -669,7 +670,7 @@ struct Memory::Impl {
         if (ptr) {
             return Common::AtomicCompareAndSwap(reinterpret_cast<T*>(ptr), data, expected);
         }
-        return true;
+        return false;
     }
 
     bool WriteExclusive128(Common::ProcessAddress vaddr, const u128 data, const u128 expected) {
@@ -683,7 +684,7 @@ struct Memory::Impl {
         if (ptr) {
             return Common::AtomicCompareAndSwap(reinterpret_cast<u64*>(ptr), data, expected);
         }
-        return true;
+        return false;
     }
 
     void HandleRasterizerDownload(VAddr v_address, size_t size) {
@@ -841,7 +842,8 @@ void Memory::ProtectRegion(Common::PageTable& page_table, Common::ProcessAddress
 
 bool Memory::IsValidVirtualAddress(const Common::ProcessAddress vaddr) const {
     const auto& page_table = *impl->current_page_table;
-    const size_t page = vaddr >> YUZU_PAGEBITS;
+    const u64 untagged = GetInteger(vaddr) & 0x00FFFFFFFFFFFFFFULL;
+    const size_t page = static_cast<size_t>(untagged >> YUZU_PAGEBITS);
     if (page >= page_table.entries.size()) {
         return false;
     }
@@ -851,12 +853,22 @@ bool Memory::IsValidVirtualAddress(const Common::ProcessAddress vaddr) const {
 }
 
 bool Memory::IsValidVirtualAddressRange(Common::ProcessAddress base, u64 size) const {
-    Common::ProcessAddress end = base + size;
-    Common::ProcessAddress page = Common::AlignDown(GetInteger(base), YUZU_PAGESIZE);
+    if (size == 0) {
+        return true;
+    }
+    const u64 base_u64 = GetInteger(base) & 0x00FFFFFFFFFFFFFFULL;
+    if (base_u64 > (std::numeric_limits<u64>::max)() - size) {
+        return false;
+    }
+    const u64 end_u64 = base_u64 + size;
+    u64 page_u64 = Common::AlignDown(base_u64, YUZU_PAGESIZE);
 
-    for (; page < end; page += YUZU_PAGESIZE) {
-        if (!IsValidVirtualAddress(page)) {
+    for (; page_u64 < end_u64; page_u64 += YUZU_PAGESIZE) {
+        if (!IsValidVirtualAddress(Common::ProcessAddress{page_u64})) {
             return false;
+        }
+        if (page_u64 > (std::numeric_limits<u64>::max)() - YUZU_PAGESIZE) {
+            break;
         }
     }
 

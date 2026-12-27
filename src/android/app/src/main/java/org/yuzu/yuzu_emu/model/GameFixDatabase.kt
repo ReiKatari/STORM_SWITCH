@@ -140,7 +140,7 @@ object GameFixSessionState {
 object GameFixDatabase {
 
     @Volatile
-    private var detectedGpuVendor: String = "adreno"
+    private var detectedGpuVendor: String = ""
 
     fun setDetectedGpuVendor(vendor: String) {
         val v = vendor.lowercase()
@@ -156,19 +156,35 @@ object GameFixDatabase {
         Log.info("[GameFixDatabase] Detected GPU vendor set to: $detectedGpuVendor (raw: $vendor)")
     }
 
-    fun getDetectedGpuVendor(): String = detectedGpuVendor
+    fun getDetectedGpuVendor(): String {
+        val cur = detectedGpuVendor
+        if (cur.isNotEmpty()) return cur
+        val autoVendor = try {
+            when {
+                org.yuzu.yuzu_emu.utils.GpuDriverHelper.isXclipseGpu() -> "xclipse"
+                org.yuzu.yuzu_emu.utils.GpuDriverHelper.isMaliGpu() -> "mali"
+                org.yuzu.yuzu_emu.utils.GpuDriverHelper.isAdrenoGpu() -> "adreno"
+                else -> "other"
+            }
+        } catch (_: Throwable) {
+            "adreno"
+        }
+        detectedGpuVendor = autoVendor
+        return autoVendor
+    }
 
     fun getAppliedOverrides(titleId: Long): List<AppliedProfileOverride> {
-        val baseId = titleId and 0x1FFFL.inv()
+        val baseId = if (titleId >= 0x0100000000010000L) (titleId and 0x1FFFL.inv()) else titleId
         val fix = profileByIdMap[titleId] ?: profileByIdMap[baseId] ?: return emptyList()
+        val activeVendor = getDetectedGpuVendor()
         val result = mutableMapOf<String, AppliedProfileOverride>()
         for ((k, v) in fix.settingsMap) {
             result[k] = AppliedProfileOverride(k, v, "base")
         }
-        val vendorMap = fix.vendorOverrides[detectedGpuVendor]
+        val vendorMap = fix.vendorOverrides[activeVendor]
         if (vendorMap != null) {
             for ((k, v) in vendorMap) {
-                result[k] = AppliedProfileOverride(k, v, detectedGpuVendor)
+                result[k] = AppliedProfileOverride(k, v, activeVendor)
             }
         }
         return result.values.toList()
@@ -448,7 +464,8 @@ object GameFixDatabase {
     fun getSpecificFix(game: Game): GameFixProfile? {
         val idLong = resolveTitleId(game)
         if (idLong != 0L) {
-            val baseId = idLong and 0x1FFFL.inv()
+            // Avoid masking homebrew IDs (< 0x0100000000010000) into 0x0100000000000000
+            val baseId = if (idLong >= 0x0100000000010000L) (idLong and 0x1FFFL.inv()) else idLong
             val byId = profileByIdMap[idLong] ?: profileByIdMap[baseId]
             if (byId != null) return byId
         }
@@ -997,6 +1014,8 @@ object GameFixDatabase {
             // all 26 default keys as use_global = false into their custom file on disk!
             if (isFileCustom) {
                 val customSettings = fix.settingsMap.toMutableMap()
+                val activeVendor = getDetectedGpuVendor()
+                fix.vendorOverrides[activeVendor]?.let { customSettings.putAll(it) }
                 org.yuzu.yuzu_emu.utils.StormHardwareCalibrator.sanitizeFixMapForHardware(customSettings)
                 for ((fullKey, value) in customSettings) {
                     if (fullKey == "Renderer\\aspect_ratio" || fullKey.endsWith("aspect_ratio") ||
@@ -1062,10 +1081,11 @@ object GameFixDatabase {
             )
 
             val settings = (if (fix.settingsMap.isNotEmpty()) fix.settingsMap else getFullSettingsMap(fix)).toMutableMap()
-            val vendorMap = fix.vendorOverrides[detectedGpuVendor]
+            val activeVendor = getDetectedGpuVendor()
+            val vendorMap = fix.vendorOverrides[activeVendor]
             if (vendorMap != null) {
                 settings.putAll(vendorMap)
-                Log.info("[GameFixDatabase] Merged ${vendorMap.size} vendor overrides for '$detectedGpuVendor' into clean settings")
+                Log.info("[GameFixDatabase] Merged ${vendorMap.size} vendor overrides for '$activeVendor' into clean settings")
             }
             org.yuzu.yuzu_emu.utils.StormHardwareCalibrator.sanitizeFixMapForHardware(settings)
             for ((fullKey, value) in settings) {
@@ -1482,6 +1502,11 @@ object GameFixDatabase {
             sb.append("user_custom = false\n\n")
 
             val settings = (if (fix.settingsMap.isNotEmpty()) fix.settingsMap else getFullSettingsMap(fix)).toMutableMap()
+            val activeVendor = getDetectedGpuVendor()
+            fix.vendorOverrides[activeVendor]?.let { vendorMap ->
+                settings.putAll(vendorMap)
+                Log.info("[GameFixDatabase] Merged ${vendorMap.size} vendor overrides for '$activeVendor' into clean GameFix")
+            }
             org.yuzu.yuzu_emu.utils.StormHardwareCalibrator.sanitizeFixMapForHardware(settings)
             val sections = mutableMapOf<String, MutableMap<String, String>>()
             for ((fullKey, value) in settings) {

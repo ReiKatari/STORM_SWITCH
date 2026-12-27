@@ -34,15 +34,16 @@ FXAA::FXAA(const Device& device, MemoryAllocator& allocator, size_t image_count,
 FXAA::~FXAA() = default;
 
 void FXAA::CreateImages(const Device& device, MemoryAllocator& allocator) {
+    m_intermediate_format = SelectPresentIntermediateFormat(device);
     for (u32 i = 0; i < m_image_count; i++) {
         Image& image = m_dynamic_images.emplace_back();
-        image.image = CreateWrappedImage(allocator, m_extent, VK_FORMAT_R16G16B16A16_SFLOAT);
-        image.image_view = CreateWrappedImageView(device, image.image, VK_FORMAT_R16G16B16A16_SFLOAT);
+        image.image = CreateWrappedImage(allocator, m_extent, m_intermediate_format);
+        image.image_view = CreateWrappedImageView(device, image.image, m_intermediate_format);
     }
 }
 
 void FXAA::CreateRenderPasses(const Device& device) {
-    m_renderpass = CreateWrappedRenderPass(device, VK_FORMAT_R16G16B16A16_SFLOAT);
+    m_renderpass = CreateWrappedRenderPass(device, m_intermediate_format);
 
     for (auto& image : m_dynamic_images) {
         image.framebuffer =

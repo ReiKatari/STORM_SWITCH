@@ -72,6 +72,34 @@ class YuzuApplication : Application() {
         org.yuzu.yuzu_emu.utils.CrashHandler.install(base)
     }
 
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_MODERATE ||
+            level == android.content.ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN
+        ) {
+            Log.info("[YuzuApplication] onTrimMemory(level=$level): flushing native GPU/VRAM caches")
+            try {
+                if (NativeLibrary.isRunning()) {
+                    NativeLibrary.flushMemoryCaches()
+                }
+            } catch (err: Throwable) {
+                Log.warning("[YuzuApplication] onTrimMemory flush failed: ${err.message}")
+            }
+        }
+    }
+
+    override fun onLowMemory() {
+        super.onLowMemory()
+        Log.warning("[YuzuApplication] onLowMemory(): aggressively flushing native caches to prevent LMKD kill")
+        try {
+            if (NativeLibrary.isRunning()) {
+                NativeLibrary.flushMemoryCaches()
+            }
+        } catch (err: Throwable) {
+            Log.warning("[YuzuApplication] onLowMemory flush failed: ${err.message}")
+        }
+    }
+
     override fun onCreate() {
         super.onCreate()
         application = this

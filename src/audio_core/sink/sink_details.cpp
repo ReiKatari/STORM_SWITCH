@@ -6,6 +6,8 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cstdlib>
+#include <cstring>
 #include <map>
 #include <memory>
 #include <mutex>
@@ -77,6 +79,14 @@ constexpr SinkDetails sink_details[] = {
 };
 
 const SinkDetails& GetOutputSinkDetails(Settings::AudioEngine sink_id) {
+    // Enforce silent-background QA/headless compliance (#3052) automatically
+    if (const char* silent_bg = std::getenv("STORM_QA_SILENT_BG");
+        silent_bg != nullptr && std::strcmp(silent_bg, "1") == 0) {
+        sink_id = Settings::AudioEngine::Null;
+    } else if (const char* sdl_drv = std::getenv("SDL_AUDIODRIVER");
+               sdl_drv != nullptr && std::strcmp(sdl_drv, "dummy") == 0) {
+        sink_id = Settings::AudioEngine::Null;
+    }
 #if defined(__ANDROID__)
     if (sink_id == Settings::AudioEngine::Sdl3) {
 #if defined(HAVE_CUBEB)

@@ -44,6 +44,7 @@ private:
     };
     std::vector<Image> m_dynamic_images{};
     const VkExtent2D m_extent;
+    VkFormat m_intermediate_format{VK_FORMAT_R16G16B16A16_SFLOAT};
     const u32 m_image_count;
     vk::ShaderModule m_vertex_shader{};
     vk::ShaderModule m_fragment_shader{};

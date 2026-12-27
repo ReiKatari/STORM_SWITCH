@@ -44,39 +44,73 @@ class GameTranslatorManager(
     private val context: Context,
     private val coroutineScope: CoroutineScope
 ) {
-    private val httpClient = OkHttpClient.Builder()
-        .connectTimeout(5, TimeUnit.SECONDS)
-        .readTimeout(8, TimeUnit.SECONDS)
-        .build()
+    // Strictly lazy initialization so 0 MB RAM / 0 threads are consumed when Live Translator is unused.
+    private val httpClient by lazy {
+        OkHttpClient.Builder()
+            .connectTimeout(5, TimeUnit.SECONDS)
+            .readTimeout(8, TimeUnit.SECONDS)
+            .build()
+    }
 
-    private val recognizer = GameTextRecognizer()
-    val ttsManager = GameTtsManager(context)
+    private val recognizer by lazy { GameTextRecognizer() }
+    val ttsManager by lazy { GameTtsManager(context) }
 
     private val translationCache = ConcurrentHashMap<String, String>()
 
-    private val yandexEngine = YandexTranslateEngine(httpClient)
-    private val googleEngine = GoogleTranslateEngine(httpClient)
-    private val lingvaEngine = LingvaTranslateEngine(httpClient)
-    private val myMemoryEngine = MyMemoryTranslateEngine(httpClient)
-    private val deepLEngine = DeepLEngine(httpClient) {
-        PreferenceManager.getDefaultSharedPreferences(context).getString("translator_deepl_api_key", "") ?: ""
+    private val yandexEngine by lazy { YandexTranslateEngine(httpClient) }
+    private val googleEngine by lazy { GoogleTranslateEngine(httpClient) }
+    private val lingvaEngine by lazy { LingvaTranslateEngine(httpClient) }
+    private val myMemoryEngine by lazy { MyMemoryTranslateEngine(httpClient) }
+    private val deepLEngine by lazy {
+        DeepLEngine(httpClient) {
+            PreferenceManager.getDefaultSharedPreferences(context).getString("translator_deepl_api_key", "") ?: ""
+        }
     }
-    private val libreEngine = LibreTranslateEngine(httpClient, {
-        PreferenceManager.getDefaultSharedPreferences(context).getString("translator_libre_server", "https://translate.terraprint.co/translate") ?: "https://translate.terraprint.co/translate"
-    }, {
-        PreferenceManager.getDefaultSharedPreferences(context).getString("translator_libre_api_key", "") ?: ""
-    })
-    private val customAiEngine = CustomAiEngine(httpClient, {
-        PreferenceManager.getDefaultSharedPreferences(context).getString("translator_ai_api_key", "") ?: ""
-    }, {
-        PreferenceManager.getDefaultSharedPreferences(context).getString("translator_ai_endpoint", "https://api.openai.com/v1/chat/completions") ?: "https://api.openai.com/v1/chat/completions"
-    }, {
-        PreferenceManager.getDefaultSharedPreferences(context).getString("translator_ai_model", "gpt-4o-mini") ?: "gpt-4o-mini"
-    })
+    private val libreEngine by lazy {
+        LibreTranslateEngine(httpClient, {
+            PreferenceManager.getDefaultSharedPreferences(context).getString("translator_libre_server", "https://translate.terraprint.co/translate") ?: "https://translate.terraprint.co/translate"
+        }, {
+            PreferenceManager.getDefaultSharedPreferences(context).getString("translator_libre_api_key", "") ?: ""
+        })
+    }
+    private val customAiEngine by lazy {
+        CustomAiEngine(httpClient, {
+            PreferenceManager.getDefaultSharedPreferences(context).getString("translator_ai_api_key", "") ?: ""
+        }, {
+            PreferenceManager.getDefaultSharedPreferences(context).getString("translator_ai_endpoint", "https://api.openai.com/v1/chat/completions") ?: "https://api.openai.com/v1/chat/completions"
+        }, {
+            PreferenceManager.getDefaultSharedPreferences(context).getString("translator_ai_model", "gpt-4o-mini") ?: "gpt-4o-mini"
+        })
+    }
 
     private var activeTranslationJob: Job? = null
     private var autoTranslateJob: Job? = null
     private var lastRecognizedTextHash: Int = 0
+    private var lastFrameDHash: Long = 0L
+    private var hasLastFrameDHash: Boolean = false
+
+    private fun computeFastDHash(bmp: Bitmap): Long {
+        val w = bmp.width
+        val h = bmp.height
+        if (w < 9 || h < 8) return 0L
+        var hash = 0L
+        var bit = 0
+        for (row in 0 until 8) {
+            val y = (row * h) / 8
+            var prevLuma = 0
+            for (col in 0 until 9) {
+                val x = (col * w) / 9
+                val px = bmp.getPixel(x, y)
+                val luma = (((px shr 16) and 0xFF) * 77 + ((px shr 8) and 0xFF) * 150 + (px and 0xFF) * 29) shr 8
+                if (col > 0) {
+                    if (luma > prevLuma) hash = hash or (1L shl bit)
+                    bit++
+                }
+                prevLuma = luma
+            }
+        }
+        return hash
+    }
     var overlayView: GameTranslationOverlayView? = null
 
     @Volatile
@@ -101,6 +135,13 @@ class GameTranslatorManager(
                 val mode = TranslatorTriggerMode.fromPreference(prefs.getString("translator_trigger_mode", "on_demand"))
                 if (mode == TranslatorTriggerMode.AUTO_SCREEN_CHANGE) {
                     val bitmap = captureFrame(surfaceView) ?: continue
+                    val frameHash = computeFastDHash(bitmap)
+                    if (hasLastFrameDHash && java.lang.Long.bitCount(frameHash xor lastFrameDHash) <= 2) {
+                        bitmap.recycle()
+                        continue
+                    }
+                    lastFrameDHash = frameHash
+                    hasLastFrameDHash = true
                     val sourceLang = prefs.getString("translator_source_lang", "auto") ?: "auto"
                     val customRegionsJson = prefs.getString("translator_custom_regions", null)
                     val customRegions = org.yuzu.yuzu_emu.translator.model.TranslationRegion.listFromJson(customRegionsJson)
@@ -129,6 +170,10 @@ class GameTranslatorManager(
     fun stopAutoTranslateLoop() {
         autoTranslateJob?.cancel()
         autoTranslateJob = null
+        hasLastFrameDHash = false
+        if (activeTranslationJob?.isActive != true) {
+            runCatching { recognizer.close() }
+        }
     }
 
     fun triggerTranslation(surfaceView: SurfaceView?) {

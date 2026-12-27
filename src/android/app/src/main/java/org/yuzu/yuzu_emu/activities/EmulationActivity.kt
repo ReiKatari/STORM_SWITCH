@@ -509,12 +509,10 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
             NativeLibrary.setStandardSpeedLimit(originalSpeedLimit)
         }
         startThermalMonitor()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-            val powerManager = getSystemService(Context.POWER_SERVICE) as? android.os.PowerManager
-            if (powerManager?.isSustainedPerformanceModeSupported == true) {
-                window.setSustainedPerformanceMode(true)
-            }
-        }
+        // Only enable Android SustainedPerformanceMode when eco thermal mode or thermal throttling is active;
+        // forcing it unconditionally at 35C artificially caps CPU/GPU clocks on Mali-G57 / budget SoCs.
+        val enableSustained = BooleanSetting.ECO_THERMAL_MODE.getBoolean() || thermalLevel == 1
+        updateSustainedPerformance(enableSustained)
         nfcReader.startScanning()
         startMotionSensorListener()
         InputHandler.updateControllerData()

@@ -510,33 +510,33 @@ void BuildProControllerMesh(ControllerMesh& mesh, bool is_switch2) {
     }
 
     // Center system buttons: Minus, Plus, Capture, Home (with LED halo), Switch 2 C
-    mesh.pivots[static_cast<size_t>(PartId::BtnMinus)] = {-18.0f, 28.0f, 22.0f};
+    mesh.pivots[static_cast<size_t>(PartId::BtnMinus)] = {-18.0f, 28.0f, 25.0f};
     mesh.normals[static_cast<size_t>(PartId::BtnMinus)] = {0, 0, 1};
-    AddCylinderZ(mesh, {-18.0f, 28.0f, 22.0f}, 3.6f, 3.3f, 3.1f, 12, 0.5f,
+    AddCylinderZ(mesh, {-18.0f, 28.0f, 25.0f}, 3.6f, 3.3f, 3.2f, 12, 0.5f,
                  PartId::BtnMinus, RegionId::ButtonDark);
 
-    mesh.pivots[static_cast<size_t>(PartId::BtnPlus)] = {18.0f, 28.0f, 22.0f};
+    mesh.pivots[static_cast<size_t>(PartId::BtnPlus)] = {18.0f, 28.0f, 25.0f};
     mesh.normals[static_cast<size_t>(PartId::BtnPlus)] = {0, 0, 1};
-    AddCylinderZ(mesh, {18.0f, 28.0f, 22.0f}, 3.6f, 3.3f, 3.1f, 12, 0.5f,
+    AddCylinderZ(mesh, {18.0f, 28.0f, 25.0f}, 3.6f, 3.3f, 3.2f, 12, 0.5f,
                  PartId::BtnPlus, RegionId::ButtonDark);
 
-    mesh.pivots[static_cast<size_t>(PartId::BtnCapture)] = {-13.0f, 14.0f, 22.0f};
+    mesh.pivots[static_cast<size_t>(PartId::BtnCapture)] = {-13.0f, 14.0f, 25.4f};
     mesh.normals[static_cast<size_t>(PartId::BtnCapture)] = {0, 0, 1};
-    AddSculptedBox(mesh, {-13.0f, 14.0f, 23.2f}, {3.7f, 3.7f, 1.8f}, 0.9f, 0.3f,
+    AddSculptedBox(mesh, {-13.0f, 14.0f, 26.2f}, {3.7f, 3.7f, 1.8f}, 0.9f, 0.3f,
                    3, 3, 2, PartId::BtnCapture, RegionId::ButtonDark);
 
-    // Home LED ring + dome button
-    AddTorusZ(mesh, {13.0f, 14.0f, 22.6f}, 4.8f, 1.1f, 18, 6, PartId::Body, RegionId::LedHome);
-    mesh.pivots[static_cast<size_t>(PartId::BtnHome)] = {13.0f, 14.0f, 22.0f};
+    // Home LED ring + dome button proud above center shell dome
+    AddTorusZ(mesh, {13.0f, 14.0f, 25.8f}, 4.8f, 1.15f, 18, 6, PartId::Body, RegionId::LedHome);
+    mesh.pivots[static_cast<size_t>(PartId::BtnHome)] = {13.0f, 14.0f, 25.2f};
     mesh.normals[static_cast<size_t>(PartId::BtnHome)] = {0, 0, 1};
-    AddCylinderZ(mesh, {13.0f, 14.0f, 22.0f}, 4.0f, 3.8f, 3.3f, 16, 0.6f,
+    AddCylinderZ(mesh, {13.0f, 14.0f, 25.2f}, 4.0f, 3.8f, 3.4f, 16, 0.6f,
                  PartId::BtnHome, RegionId::ButtonDark);
 
     if (is_switch2) {
-        // Front GameChat C button (distinctive Switch 2 Pro hardware)
-        mesh.pivots[static_cast<size_t>(PartId::BtnC)] = {0.0f, 6.0f, 22.5f};
+        // Front GameChat C button (distinctive Switch 2 Pro hardware) proud above center dome
+        mesh.pivots[static_cast<size_t>(PartId::BtnC)] = {0.0f, 6.0f, 25.5f};
         mesh.normals[static_cast<size_t>(PartId::BtnC)] = {0, 0, 1};
-        AddSculptedBox(mesh, {0.0f, 6.0f, 24.0f}, {3.8f, 3.8f, 1.8f}, 1.0f, 0.35f,
+        AddSculptedBox(mesh, {0.0f, 6.0f, 26.4f}, {3.8f, 3.8f, 1.8f}, 1.0f, 0.35f,
                        3, 3, 2, PartId::BtnC, RegionId::ButtonDark);
 
         // Sculpted rear grip paddles GL & GR

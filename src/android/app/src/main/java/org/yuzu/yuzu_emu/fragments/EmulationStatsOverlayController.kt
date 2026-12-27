@@ -90,6 +90,8 @@ internal class EmulationStatsOverlayController(
     @Volatile private var cachedCpuUsagePercent: Int = 0
     @Volatile private var cachedGpuUsagePercent: Int = -1
     @Volatile private var cachedRamText: String = ""
+    @Volatile private var cachedSysRamUsedPct: Int = 0
+    private var lastLoadTopMargin: Int = -1
     private var metricsExecutor: ScheduledExecutorService? = null
     private var metricsFuture: ScheduledFuture<*>? = null
 
@@ -224,6 +226,9 @@ internal class EmulationStatsOverlayController(
             if (memInfo != null) {
                 val sysUsedGb = (memInfo.totalMem - memInfo.availMem) / (1024.0 * 1024.0 * 1024.0)
                 val sysTotalGb = memInfo.totalMem / (1024.0 * 1024.0 * 1024.0)
+                cachedSysRamUsedPct = if (memInfo.totalMem > 0L) {
+                    (((memInfo.totalMem - memInfo.availMem) * 100L) / memInfo.totalMem).toInt().coerceIn(0, 100)
+                } else 0
                 val gbUnit = appCtx.getString(R.string.memory_gigabyte)
                 cachedRamText = if (appRssGb >= 0.0) {
                     String.format(java.util.Locale.US, "%.2f %s (%.1f/%.1f)", appRssGb, gbUnit, sysUsedGb, sysTotalGb)
@@ -549,9 +554,13 @@ internal class EmulationStatsOverlayController(
                     binding.showStatsOverlayText.text = sb.toString()
                 }
 
-                // Auto-correction floating button: show ONLY if FPS < 30.0 and battery temp >= 40.0°C
+                // Auto-correction floating button: show on thermal slowdowns OR severe FPS/RAM pressure (<22 FPS & >=85% RAM)
                 val currentBatteryTemp = getBatteryTemperature()
-                val shouldShowAutoCorrection = actualFps > 0.0 && actualFps < 30.0 && currentBatteryTemp >= 40.0f
+                val highRamPressure = cachedSysRamUsedPct >= 85
+                val shouldShowAutoCorrection = actualFps > 0.0 && (
+                    (actualFps < 30.0 && currentBatteryTemp >= 40.0f) ||
+                    (actualFps < 22.0 && highRamPressure)
+                )
                 val targetVisibility = if (shouldShowAutoCorrection) View.VISIBLE else View.GONE
                 if (binding.buttonFloatingAutoCorrection.visibility != targetVisibility) {
                     binding.buttonFloatingAutoCorrection.visibility = targetVisibility
@@ -731,17 +740,33 @@ internal class EmulationStatsOverlayController(
                     }
 
                     if (BooleanSetting.SHOW_GPU_MODEL.getBoolean()) {
-                        appendWithPipe(gpuModel)
+                        val existingHud = sb.toString()
+                        val cleanGpu = gpuModel.trim()
+                        if (cleanGpu.isNotEmpty() &&
+                            !cleanGpu.equals("Unknown", ignoreCase = true) &&
+                            !existingHud.contains(cleanGpu.replace(' ', '\u00A0'), ignoreCase = true)
+                        ) {
+                            appendWithPipe(cleanGpu)
+                        }
                     }
 
                     if (Build.VERSION.SDK_INT >= 31) {
                         if (BooleanSetting.SHOW_SOC_MODEL.getBoolean()) {
-                            appendWithPipe(Build.SOC_MODEL)
+                            val soc = Build.SOC_MODEL.trim()
+                            if (soc.isNotEmpty() && !soc.equals("Unknown", ignoreCase = true)) {
+                                appendWithPipe(soc)
+                            }
                         }
                     }
 
                     if (BooleanSetting.SHOW_FW_VERSION.getBoolean()) {
-                        appendWithPipe(fwVersion)
+                        val cleanFw = fwVersion.trim()
+                        if (cleanFw.isNotEmpty() &&
+                            !cleanFw.equals("N/A", ignoreCase = true) &&
+                            !cleanFw.equals("Unknown", ignoreCase = true)
+                        ) {
+                            appendWithPipe(cleanFw)
+                        }
                     }
 
                     val dm = resources.displayMetrics
@@ -810,9 +835,10 @@ internal class EmulationStatsOverlayController(
                     val isDocked = BooleanSetting.USE_DOCKED_MODE.getBoolean()
                     val resSetting = IntSetting.RENDERER_RESOLUTION.getInt()
                     val (baseW, baseH) = if (isDocked) Pair(1920, 1080) else Pair(1280, 720)
+                    // Exact match to Settings::ResolutionSetup (settings_enums.h:161)
                     val scale = when (resSetting) {
-                        0 -> 0.5f
-                        1 -> 0.65f
+                        0 -> 0.25f
+                        1 -> 0.50f
                         2 -> 0.75f
                         3 -> 1.0f
                         4 -> 1.25f
@@ -854,18 +880,24 @@ internal class EmulationStatsOverlayController(
                     } catch (_: Throwable) {
                     }
 
-                    // Position layout params: under SOC overlay if enabled, else Top-Right
+                    // Tight non-overlapping top-right stacking right beneath SoC line (preserving SoC topMargin if FPS shares top-right)
                     val showSoc = BooleanSetting.SHOW_SOC_OVERLAY.getBoolean()
-                    val params = binding.showLoadOverlayText.layoutParams as FrameLayout.LayoutParams
-                    params.gravity = Gravity.TOP or Gravity.END
-                    val socHeight = binding.showSocOverlayText.height.takeIf { it > 0 } ?: (resources.getDimensionPixelSize(R.dimen.spacing_large) + 16)
-                    val topMargin = if (showSoc) {
-                        resources.getDimensionPixelSize(R.dimen.spacing_large) + socHeight + 4
-                    } else {
-                        resources.getDimensionPixelSize(R.dimen.spacing_large)
+                    val socLp = binding.showSocOverlayText.layoutParams as? FrameLayout.LayoutParams
+                    val socTopMargin = if (showSoc && socLp != null && (socLp.gravity and Gravity.TOP) == Gravity.TOP &&
+                        (socLp.gravity and Gravity.END) == Gravity.END
+                    ) socLp.topMargin else 0
+                    val socHeight = binding.showSocOverlayText.height.takeIf { it > 0 }
+                        ?: (binding.showSocOverlayText.lineHeight.takeIf { it > 0 } ?: 24)
+                    val topMargin = if (showSoc) (socTopMargin + socHeight + 2) else 2
+                    if (lastLoadTopMargin != topMargin) {
+                        lastLoadTopMargin = topMargin
+                        val params = binding.showLoadOverlayText.layoutParams as FrameLayout.LayoutParams
+                        params.gravity = Gravity.TOP or Gravity.END
+                        params.setMargins(0, topMargin, resources.getDimensionPixelSize(R.dimen.spacing_large), 0)
+                        binding.showLoadOverlayText.layoutParams = params
+                        binding.showLoadOverlayText.setShadowLayer(2.5f, 1.0f, 1.0f, android.graphics.Color.BLACK)
+                        binding.showSocOverlayText.setShadowLayer(2.5f, 1.0f, 1.0f, android.graphics.Color.BLACK)
                     }
-                    params.setMargins(0, topMargin, resources.getDimensionPixelSize(R.dimen.spacing_large), 0)
-                    binding.showLoadOverlayText.layoutParams = params
 
                     val targetLoadBg = if (BooleanSetting.SOC_OVERLAY_BACKGROUND.getBoolean()) {
                         R.color.yuzu_transparent_black
