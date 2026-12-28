@@ -74,15 +74,15 @@
 
 <div>
 
-**Plattformuebergreifender Emulator fuer Nintendo Switch und Nintendo Switch 2 unter Windows x64 und Android ARM64 auf Basis von Vulkan 1.4, NCE und Dynarmic JIT.**
+**Plattformuebergreifender Emulator für Nintendo Switch und Nintendo Switch 2 unter Windows x64 und Android ARM64 auf Basis von Vulkan 1.4, NCE und Dynarmic JIT.**
 
-- **Vulkan-GPL-Grafikpipeline**: 4-Komponenten-Pipeline-Bibliothek mit Hintergrund-LTO, Unterstuetzung fuer Turnip, PanVK, Xclipse, AMD FSR/CAS, Qualcomm SGSR und 74 RetroArch-Shadern.
+- **Vulkan-GPL-Grafikpipeline**: 4-Komponenten-Pipeline-Bibliothek mit Hintergrund-LTO, Unterstützung für Turnip, PanVK, Xclipse, AMD FSR/CAS, Qualcomm SGSR und 74 RetroArch-Shadern.
 - **Switch- und Switch-2-Architektur**: Dynarmic JIT und Native Code Execution (NCE) auf Android ARM64 sowie Tegra-T239-(Ampere)-HLE/LLE, SM-8.7-Uebersetzer und pl:u-Schriftdienst.
-- **Streaming von NSZ / NCZ / XCZ und .nup**: Direktes Ausfuehren komprimierter Spiele, Updates und DLCs ohne vorheriges Entpacken ueber einen Zstandard-LRU-Ringcache.
-- **3D-Controller-Vorschau und WASD + Maus**: PBR-Renderer mit Z-Buffer fuer 26 offizielle Nintendo-Editionen sowie ein isolierter Raw-Input-Kameramodus fuer WASD und Maus.
+- **Streaming von NSZ / NCZ / XCZ und .nup**: Direktes Ausführen komprimierter Spiele, Updates und DLCs ohne vorheriges Entpacken über einen Zstandard-LRU-Ringcache.
+- **3D-Controller-Vorschau und WASD + Maus**: PBR-Renderer mit Z-Buffer für 26 offizielle Nintendo-Editionen sowie ein isolierter Raw-Input-Kameramodus für WASD und Maus.
 - **GameFix-Datenbank mit 355+ Profilen**: Automatische Anpassung von GPU/CPU-Genauigkeit, Android-VRAM-Bereinigung, NVDEC und Bluetooth-Vibrationsdrosselung.
 
-Laden Sie fuer Windows das Setup.exe-Paket oder ein portables ZIP-Archiv bzw. fuer Android ARM64 die passende APK aus den GitHub Releases herunter und richten Sie prod.keys sowie Firmware ein.
+Laden Sie für Windows das Setup.exe-Paket oder ein portables ZIP-Archiv bzw. für Android ARM64 die passende APK aus den GitHub Releases herunter und richten Sie prod.keys sowie Firmware ein.
 
 </div>
 
