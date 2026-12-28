@@ -9,6 +9,10 @@
 #define NOMINMAX
 #endif
 #include <windows.h>
+#include <sddl.h>
+#ifdef _MSC_VER
+#pragma comment(lib, "advapi32.lib")
+#endif
 
 #include <cstdint>
 #include <cstdio>
@@ -107,24 +111,43 @@ inline std::wstring GetRestoreWindowMessageName() {
     return L"STORM_SWITCH_WM_RESTORE" + GetInstanceScopeSuffix();
 }
 
+inline constexpr ULONG_PTR kStormCopyDataBootRom = 0x5354524DULL; // "STRM"
+
 struct SharedInstanceInfo {
     DWORD version;
     DWORD pid;
     uint64_t hwnd;
 };
 
-inline bool MakePermissiveSecurityAttributes(SECURITY_ATTRIBUTES& sa, SECURITY_DESCRIPTOR& sd) {
-    if (!InitializeSecurityDescriptor(&sd, SECURITY_DESCRIPTOR_REVISION)) {
-        return false;
+/// Restricted DACL granting full access only to Owner, Administrators, and SYSTEM (never NULL DACL).
+struct RestrictedSecurityAttributes {
+    SECURITY_ATTRIBUTES sa{};
+    PSECURITY_DESCRIPTOR sd{nullptr};
+
+    RestrictedSecurityAttributes() {
+        // Owner (OW) + Builtin Administrators (BA) + Local System (SY)
+        if (ConvertStringSecurityDescriptorToSecurityDescriptorW(
+                L"D:(A;;GA;;;OW)(A;;GA;;;BA)(A;;GA;;;SY)", SDDL_REVISION_1, &sd, nullptr)) {
+            sa.nLength = sizeof(SECURITY_ATTRIBUTES);
+            sa.lpSecurityDescriptor = sd;
+            sa.bInheritHandle = FALSE;
+        }
     }
-    if (!SetSecurityDescriptorDacl(&sd, TRUE, nullptr, FALSE)) {
-        return false;
+
+    ~RestrictedSecurityAttributes() {
+        if (sd != nullptr) {
+            LocalFree(sd);
+            sd = nullptr;
+        }
     }
-    sa.nLength = sizeof(SECURITY_ATTRIBUTES);
-    sa.lpSecurityDescriptor = &sd;
-    sa.bInheritHandle = FALSE;
-    return true;
-}
+
+    RestrictedSecurityAttributes(const RestrictedSecurityAttributes&) = delete;
+    RestrictedSecurityAttributes& operator=(const RestrictedSecurityAttributes&) = delete;
+
+    LPSECURITY_ATTRIBUTES get() {
+        return sd != nullptr ? &sa : nullptr;
+    }
+};
 
 /// Returns true only if the top-level window belongs to an executable inside target_dir_lower.
 inline bool DoesWindowBelongToInstallDir(HWND hwnd, const std::wstring& target_dir_lower) {
@@ -321,9 +344,8 @@ inline void CancelExitWatchdog() {
 /// Initializes primary instance IPC objects (auto-reset wake event, ack event, shared HWND mapping).
 inline void InitPrimaryInstanceIpc() {
     auto& host = detail::GetSingleInstanceHostState();
-    SECURITY_ATTRIBUTES sa{};
-    SECURITY_DESCRIPTOR sd{};
-    LPSECURITY_ATTRIBUTES psa = MakePermissiveSecurityAttributes(sa, sd) ? &sa : nullptr;
+    RestrictedSecurityAttributes rsa;
+    LPSECURITY_ATTRIBUTES psa = rsa.get();
 
     if (!host.restore_event) {
         const std::wstring name = GetScopedRestoreEventName();
@@ -395,19 +417,24 @@ inline void ShutdownPrimaryInstanceIpc() {
     }
 }
 
-/// Signals the existing primary instance to restore from tray/taskbar and keeps this process alive
-/// until acknowledged so Windows foreground activation rights do not expire prematurely.
-inline void WakeExistingInstance() {
+/// Signals the existing primary instance to restore from tray/taskbar (and optionally boot a ROM
+/// forwarded via WM_COPYDATA) while verifying process identity before sending window messages.
+inline void WakeExistingInstance(const std::wstring& rom_path = {}) {
     DWORD target_pid = 0;
     HWND target_hwnd = nullptr;
+    const std::wstring current_dir = GetCurrentInstallDirLower();
 
     const std::wstring mapping_name = GetScopedInstanceInfoMappingName();
     if (HANDLE hMap = OpenFileMappingW(FILE_MAP_READ, FALSE, mapping_name.c_str())) {
         if (const auto* view = static_cast<const SharedInstanceInfo*>(
                 MapViewOfFile(hMap, FILE_MAP_READ, 0, 0, sizeof(SharedInstanceInfo)))) {
             if (view->version == 1) {
-                target_pid = view->pid;
-                target_hwnd = reinterpret_cast<HWND>(static_cast<uintptr_t>(view->hwnd));
+                HWND candidate = reinterpret_cast<HWND>(static_cast<uintptr_t>(view->hwnd));
+                if (candidate && IsWindow(candidate) &&
+                    DoesWindowBelongToInstallDir(candidate, current_dir)) {
+                    target_pid = view->pid;
+                    target_hwnd = candidate;
+                }
             }
             UnmapViewOfFile(view);
         }
@@ -439,6 +466,17 @@ inline void WakeExistingInstance() {
     if (hRestore) {
         event_signaled = (SetEvent(hRestore) != FALSE);
         CloseHandle(hRestore);
+    }
+
+    if (!rom_path.empty() && target_hwnd && IsWindow(target_hwnd) &&
+        rom_path.size() <= 32760) {
+        COPYDATASTRUCT cds{};
+        cds.dwData = kStormCopyDataBootRom;
+        cds.cbData = static_cast<DWORD>((rom_path.size() + 1) * sizeof(wchar_t));
+        cds.lpData = const_cast<wchar_t*>(rom_path.c_str());
+        DWORD_PTR send_result = 0;
+        SendMessageTimeoutW(target_hwnd, WM_COPYDATA, 0, reinterpret_cast<LPARAM>(&cds),
+                            SMTO_ABORTIFHUNG, 2000, &send_result);
     }
 
     const UINT wm_restore = RegisterWindowMessageW(GetRestoreWindowMessageName().c_str());

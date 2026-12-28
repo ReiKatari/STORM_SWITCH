@@ -1386,7 +1386,7 @@ IGeneralService::IGeneralService(Core::System& system_)
 }
 
 void IGeneralService::Unknown101(HLERequestContext& ctx) {
-    LOG_DEBUG(Service_NIFM, "(STUBBED) IGeneralService::Unknown101 called");
+    STORM_LOG_STUB_ONCE(Service_NIFM, "(STUBBED) IGeneralService::Unknown101 called");
     IPC::ResponseBuilder rb{ctx, 4};
     rb.Push(ResultSuccess);
     rb.Push<u64>(0);

@@ -1,3 +1,4 @@
+$ErrorActionPreference = "Stop"
 [System.Diagnostics.Process]::GetCurrentProcess().PriorityClass = [System.Diagnostics.ProcessPriorityClass]::BelowNormal
 $baseDir = Split-Path -Parent $PSScriptRoot
 $gitTagPath = Join-Path $PSScriptRoot "GIT-TAG"
@@ -136,7 +137,9 @@ if (Test-Path $zipWin10) { Remove-Item $zipWin10 -Force }
 Write-Host "Creating $zipWin10..."
 Push-Location $stageWin10
 if (Test-Path $sevenZip) { & $sevenZip a -tzip -mx=7 -mmt=4 "$zipWin10" * } else { & tar.exe -a -c -f "$zipWin10" * }
+$rc10 = $LASTEXITCODE
 Pop-Location
+if ($rc10 -ne 0 -or -not (Test-Path $zipWin10)) { throw "FATAL: Failed to create $zipWin10 (exit=$rc10)" }
 
 # Zip Windows 11
 $zipWin11 = Join-Path $filesDir "STORM_SWITCH_${version}_Windows11.zip"
@@ -144,7 +147,9 @@ if (Test-Path $zipWin11) { Remove-Item $zipWin11 -Force }
 Write-Host "Creating $zipWin11..."
 Push-Location $stageWin11
 if (Test-Path $sevenZip) { & $sevenZip a -tzip -mx=7 -mmt=4 "$zipWin11" * } else { & tar.exe -a -c -f "$zipWin11" * }
+$rc11 = $LASTEXITCODE
 Pop-Location
+if ($rc11 -ne 0 -or -not (Test-Path $zipWin11)) { throw "FATAL: Failed to create $zipWin11 (exit=$rc11)" }
 
 # K-03: Separate x86-64-v3 (AVX2) artifact when build_ninja_avx2 has been compiled
 $buildNinjaAvx2Bin = Join-Path $PSScriptRoot "build_ninja_avx2\bin"
@@ -181,8 +186,11 @@ Remove-Item $stagingRoot -Recurse -Force -ErrorAction SilentlyContinue
 Get-ChildItem -Path $filesDir | Unblock-File -ErrorAction SilentlyContinue
 Get-ChildItem -Path $assemblingDir | Unblock-File -ErrorAction SilentlyContinue
 
-$mTargetDir = $env:STORM_LOCAL_DEPLOY_DIR
+$mTargetDir = if ($env:STORM_LOCAL_DEPLOY_DIR) { $env:STORM_LOCAL_DEPLOY_DIR } else { "M:\CONSOLES\Nintendo Switch\STORM SWITCH" }
 if ($mTargetDir -and (Test-Path $mTargetDir)) {
+    Get-ChildItem -Path $mTargetDir -File -ErrorAction SilentlyContinue |
+        Where-Object { $_.Extension -in @('.dmp', '.log', '.tmp', '.old', '.pdb') } |
+        Remove-Item -Force -ErrorAction SilentlyContinue
     Write-Host "Syncing executables to $mTargetDir..."
     if (Test-Path (Join-Path $assemblingDir "cheats\cheats_bundle.szb")) {
         $mCheatsDir = Join-Path $mTargetDir "cheats"
@@ -211,5 +219,12 @@ $cleanupTool = Join-Path $PSScriptRoot "tools\storm_workspace_cleanup.py"
 if ((Test-Path $cleanupTool) -and (Get-Command python -ErrorAction SilentlyContinue)) {
     & python $cleanupTool --apply --keep-versions 2
 }
+
+$shaPath = Join-Path $filesDir "SHA256SUMS.txt"
+$shaLines = Get-ChildItem -Path $filesDir -File |
+    Where-Object { $_.Name -like "STORM_SWITCH_${version}*" } |
+    Sort-Object Name |
+    ForEach-Object { "$((Get-FileHash -Path $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant())  $($_.Name)" }
+Set-Content -Path $shaPath -Value $shaLines -Encoding UTF8
 
 Write-Host "Packaging complete for $version!"

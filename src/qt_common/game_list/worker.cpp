@@ -1669,7 +1669,9 @@ void GameListWorker::ScanDirectory(const std::string& dir_path, bool deep_scan,
                     try {
                         const u64 cand = std::stoull(it->str(), nullptr, 16);
                         if (cand != 0 && (best_parsed_id == 0 || Common::IsSwitch2TitleId(cand))) best_parsed_id = cand;
-                    } catch (...) {}
+                    } catch (const std::exception& e) {
+                        LOG_DEBUG(Frontend, "Filename TitleID parse skipped: {}", e.what());
+                    }
                 }
                 if (best_parsed_id != 0) {
                     try {
@@ -1684,8 +1686,6 @@ void GameListWorker::ScanDirectory(const std::string& dir_path, bool deep_scan,
                         }
                     } catch (const std::exception& e) {
                         LOG_DEBUG(Frontend, "Specialized loader fallback failed for {}: {}", file_info.physical_name, e.what());
-                    } catch (...) {
-                        LOG_DEBUG(Frontend, "Specialized loader fallback failed for {} (unknown exception)", file_info.physical_name);
                     }
                 }
             }
@@ -1785,8 +1785,6 @@ void GameListWorker::ScanDirectory(const std::string& dir_path, bool deep_scan,
             }
         } catch (const std::exception& e) {
             LOG_WARNING(Frontend, "Exception while scanning file {}: {}", file_info.physical_name, e.what());
-        } catch (...) {
-            LOG_WARNING(Frontend, "Unknown exception while scanning file {}", file_info.physical_name);
         }
     };
 
@@ -1918,8 +1916,6 @@ void GameListWorker::run() {
         LOG_INFO(Frontend, "GameList populated {} entries across {} dirs in {} ms", emitted_entries.size(), game_dirs.size(), elapsed_ms);
     } catch (const std::exception& e) {
         LOG_ERROR(Frontend, "GameListWorker exception: {}", e.what());
-    } catch (...) {
-        LOG_ERROR(Frontend, "GameListWorker unknown exception");
     }
 
     const bool completed = !stop_requested.load();

@@ -1,20 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <network-security-config>
-    <!-- Trust only system CA certificates; reject user-installed MITM roots in release builds. -->
-    <!-- Base cleartext remains permitted solely for user-initiated local LAN IP save sync. -->
-    <base-config cleartextTrafficPermitted="true">
+    <!-- Strictly block cleartext HTTP globally and trust only system CA certificates. -->
+    <!-- Authenticated LAN save sync runs over RFC1918-validated raw sockets in StormSaveSyncNetworkHelper. -->
+    <base-config cleartextTrafficPermitted="false">
         <trust-anchors>
             <certificates src="system" />
         </trust-anchors>
     </base-config>
 
-    <!-- Strict HTTPS-only + system CA verification for all remote updater and catalog hosts (I-01). -->
+    <!-- Explicit HTTPS-only + system CA verification for all remote updater, catalog, mod, and API hosts (I-01). -->
     <domain-config cleartextTrafficPermitted="false">
         <domain includeSubdomains="true">stormgamesworld.ru</domain>
         <domain includeSubdomains="true">github.com</domain>
         <domain includeSubdomains="true">githubusercontent.com</domain>
         <domain includeSubdomains="true">cloudflare-dns.com</domain>
         <domain includeSubdomains="true">dns.google</domain>
+        <domain includeSubdomains="true">ynet-fun.xyz</domain>
+        <domain includeSubdomains="true">gamebanana.com</domain>
+        <domain includeSubdomains="true">tinfoil.media</domain>
+        <domain includeSubdomains="true">cdn.jsdelivr.net</domain>
+        <domain includeSubdomains="true">amiiboapi.org</domain>
         <trust-anchors>
             <certificates src="system" />
         </trust-anchors>

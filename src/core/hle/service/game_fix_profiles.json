@@ -9047,7 +9047,15 @@
         "Renderer\\gpu_accuracy": "1",
         "Renderer\\use_asynchronous_shaders": "true"
       },
-      "alt_title_ids": []
+      "alt_title_ids": [],
+      "issues_de": "• Kartenlogik-Fehler unter Android NCE (Eichhörnchen-Platzierung und Opfer-Fehler im Tutorial)",
+      "issues_fr": "• Corruption de la logique des cartes sous Android NCE (placement d'écureuil et sacrifice dans le tutoriel)",
+      "issues_zh": "• Android NCE 下卡牌逻辑异常（教程中无法放置松鼠与献祭故障）",
+      "issues_ja": "• Android NCE でのカード処理異常（チュートリアルでリスの配置や生贄が機能しない不具合）",
+      "fixes_de": "✓ CPU-Backend: Dynarmic JIT + genaue CPU-Emulation auf Android\n✓ Ignorieren von Speicherabbrüchen deaktiviert für stabile Unity-IL2CPP-Logik",
+      "fixes_fr": "✓ Backend CPU : Dynarmic JIT + émulation CPU précise sur Android\n✓ Désactivation de l'ignorance des erreurs mémoire pour la logique Unity IL2CPP",
+      "fixes_zh": "✓ CPU 后端：Android 启用 Dynarmic JIT 与精确 CPU 模拟\n✓ 关闭忽略内存中止以保证 Unity IL2CPP 逻辑正确",
+      "fixes_ja": "✓ CPU バックエンド: Android で Dynarmic JIT + 正確な CPU エミュレーションを有効化\n✓ Unity IL2CPP ロジックの正常化のためメモリアボート無視を無効化"
     },
     {
       "title_id": "0x0100E870163CA000",
@@ -9066,7 +9074,15 @@
       },
       "alt_title_ids": [
         "0x01001D4017DA8000"
-      ]
+      ],
+      "issues_de": "• Faelschliche Uebernahme durch das Arkham-Knight-Profil\n• UE3-Kamera- und Bewegungsdrift unter Android",
+      "fixes_de": "✓ Eigenstaendiges Arkham-Asylum-Profil getrennt von Arkham Knight\n✓ Speicherlayout: 6 GB DRAM; stabile Bildsynchronisation",
+      "issues_fr": "• Detourne a tort par le profil Arkham Knight\n• Derive de la camera et des deplacements UE3 sur Android",
+      "fixes_fr": "✓ Profil dedie Arkham Asylum isole de Arkham Knight\n✓ Memoire: 6 Go DRAM; synchronisation d'images stable",
+      "issues_ja": "• Arkham Knight プロファイルによる誤判定\n• Android の UE3 におけるカメラおよび移動のドリフト",
+      "fixes_ja": "✓ Arkham Knight から分離した専用の Arkham Asylum プロファイル\n✓ メモリレイアウト: 6GB DRAM、安定したフレーム同期",
+      "issues_zh": "• 被 Arkham Knight 配置文件错误劫持\n• Android 平台 UE3 引擎镜头与角色漂移",
+      "fixes_zh": "✓ 独立于 Arkham Knight 的专属 Arkham Asylum 配置\n✓ 内存布局: 6GB DRAM，稳定帧同步"
     },
     {
       "title_id": "0x0100FBD00F5F6000",
@@ -9085,7 +9101,15 @@
         "Renderer\\use_fast_gpu_time": "false",
         "Cpu\\cpuopt_ignore_memory_aborts": "true"
       },
-      "alt_title_ids": []
+      "alt_title_ids": [],
+      "issues_de": "• Ploetzlicher FPS-Einbruch und Absturz durch UE4-VRAM-Cache-Ueberlauf unter Android",
+      "fixes_de": "✓ Speicherlayout: 6 GB DRAM\n✓ VRAM-Speicherbereinigung, VRAM-Budget-Regler und ASTC-BC3-Rekompression aktiviert",
+      "issues_fr": "• Chute brutale de FPS et plantage dus a la saturation du cache VRAM UE4 sur Android",
+      "fixes_fr": "✓ Memoire: 6 Go DRAM\n✓ Nettoyage VRAM, regulateur de budget VRAM et recompression ASTC BC3 actives",
+      "issues_ja": "• Android の UE4 における VRAM キャッシュ枯渇による急激な FPS 低下とクラッシュ",
+      "fixes_ja": "✓ メモリレイアウト: 6GB DRAM\n✓ VRAM ガベージコレクション、VRAM バジェット制御、ASTC BC3 再圧縮を有効化",
+      "issues_zh": "• Android 平台 UE4 显存缓存耗尽导致帧率骤降与崩溃",
+      "fixes_zh": "✓ 内存布局: 6GB DRAM\n✓ 启用 VRAM 垃圾回收、显存预算调控与 ASTC BC3 重压缩"
     },
     {
       "title_id": "0x01009040091E0000",
@@ -9112,7 +9136,15 @@
       },
       "alt_title_ids": [
         "0x01002A3008E88000"
-      ]
+      ],
+      "issues_de": "• Faelschliche Uebernahme durch das Wolf3D/iortcw-Profil\n• Vollflaechige id-Tech-6-Grafikfehler auf Adreno 8xx durch float16 und fehlendes EDS",
+      "fixes_de": "✓ Dediziertes id-Tech-6-Profil: Hohe GPU-Genauigkeit, synchrone Shader, reaktives Flushing und Barrier-Feedback-Loops\n✓ Auf Adreno: fehlerhaftes float16 (fix_bloom_effects=true) und dyna_state=0 deaktiviert",
+      "issues_fr": "• Detourne a tort par le profil Wolf3D/iortcw\n• Artefacts plein ecran id Tech 6 sur Adreno 8xx lies au float16 et a l'absence d'EDS",
+      "fixes_fr": "✓ Profil dedie id Tech 6: precision GPU elevee, shaders synchrones, vidage reactif et boucles de barriere\n✓ Sur Adreno: desactivation du float16 defectueux (fix_bloom_effects=true) et dyna_state=0",
+      "issues_ja": "• Wolf3D/iortcw プロファイルによる誤判定\n• Adreno 8xx における float16 および EDS 未対応による id Tech 6 画面全体の描画乱れ",
+      "fixes_ja": "✓ 専用 id Tech 6 プロファイル: 高 GPU 精度、同期シェーダー、リアクティブフラッシュ、バリアフィードバックループ\n✓ Adreno 環境: 不具合のある float16 を無効化 (fix_bloom_effects=true) および dyna_state=0",
+      "issues_zh": "• 被 Wolf3D/iortcw 配置文件错误劫持\n• Adreno 8xx 因 float16 与缺少 EDS 导致 id Tech 6 全屏画面花屏",
+      "fixes_zh": "✓ 专属 id Tech 6 配置: 高 GPU 精度、同步着色器、响应式刷新与屏障反馈循环\n✓ Adreno 设备: 禁用异常 float16 (fix_bloom_effects=true) 并设置 dyna_state=0"
     },
     {
       "title_id": "0x0100650018FE0000",
@@ -9132,7 +9164,15 @@
       },
       "alt_title_ids": [
         "0x010062C015792000"
-      ]
+      ],
+      "issues_de": "• Hoher CryEngine-Speicherverbrauch und Abstuerze bei laengeren Spielsitzungen",
+      "fixes_de": "✓ Speicherlayout: 8 GB DRAM\n✓ VRAM-Speicherbereinigung, Budget-Regler und stabile GPU-Fences aktiviert",
+      "issues_fr": "• Forte consommation memoire CryEngine et plantages lors de longues sessions",
+      "fixes_fr": "✓ Memoire: 8 Go DRAM\n✓ Nettoyage VRAM, regulateur de budget et fences GPU stables actives",
+      "issues_ja": "• 長時間プレイ時の CryEngine の高メモリ消費およびクラッシュ",
+      "fixes_ja": "✓ メモリレイアウト: 8GB DRAM\n✓ VRAM ガベージコレクション、予算制御、安定した GPU フェンスを有効化",
+      "issues_zh": "• 长时间游玩时 CryEngine 内存占用过高并导致崩溃",
+      "fixes_zh": "✓ 内存布局: 8GB DRAM\n✓ 启用 VRAM 垃圾回收、显存预算调控与稳定 GPU 围栏"
     },
     {
       "title_id": "0x01008C8012920000",
@@ -9150,7 +9190,15 @@
         "Renderer\\vram_budget_governor": "true",
         "Renderer\\use_asynchronous_shaders": "true"
       },
-      "alt_title_ids": []
+      "alt_title_ids": [],
+      "issues_de": "• VRAM-Ueberlauf-Abstuerze und Darstellungsfehler auf mobilen Adreno-8xx- / SD-8-Elite-GPUs",
+      "fixes_de": "✓ Speicherlayout: 6 GB DRAM\n✓ Reaktives Flushing, VRAM-GC und vorzeitige Fence-Freigabe deaktiviert",
+      "issues_fr": "• Plantages par saturation VRAM et defauts graphiques sur GPU mobiles Adreno 8xx / SD 8 Elite",
+      "fixes_fr": "✓ Memoire: 6 Go DRAM\n✓ Vidage reactif, nettoyage VRAM et liberation anticipee des fences desactivee",
+      "issues_ja": "• モバイル GPU (Adreno 8xx / SD 8 Elite) における VRAM 枯渇クラッシュと描画不具合",
+      "fixes_ja": "✓ メモリレイアウト: 6GB DRAM\n✓ リアクティブフラッシュ、VRAM GC、早期フェンス解放の無効化",
+      "issues_zh": "• Adreno 8xx / 骁龙 8 至尊版移动 GPU 出现显存耗尽崩溃与渲染异常",
+      "fixes_zh": "✓ 内存布局: 6GB DRAM\n✓ 启用响应式刷新与 VRAM 垃圾回收，并禁用过早围栏释放"
     },
     {
       "title_id": "0x01008F2005154000",
@@ -9167,7 +9215,15 @@
         "Renderer\\early_release_fences": "false",
         "Renderer\\use_asynchronous_shaders": "true"
       },
-      "alt_title_ids": []
+      "alt_title_ids": [],
+      "issues_de": "• Snowdrop-Schattenartefakte und Instabilitaet ohne Basisprofil",
+      "fixes_de": "✓ Snowdrop-Basisprofil: 6 GB DRAM, Barrier-Feedback-Loops und stabile GPU-Fences",
+      "issues_fr": "• Artefacts d'ombres Snowdrop et instabilite sans profil de base",
+      "fixes_fr": "✓ Base Snowdrop: 6 Go DRAM, boucles de barriere et fences GPU stables",
+      "issues_ja": "• ベースプロファイル未適用時の Snowdrop シャドウアーティファクトおよび不安定動作",
+      "fixes_ja": "✓ Snowdrop ベース設定: 6GB DRAM、バリアフィードバックループ、安定した GPU フェンス",
+      "issues_zh": "• 缺少基础配置时 Snowdrop 引擎出现阴影伪影与运行不稳定",
+      "fixes_zh": "✓ Snowdrop 基础配置: 6GB DRAM、屏障反馈循环与稳定 GPU 围栏"
     },
     {
       "title_id": "0x04003F40232DE000",
@@ -9202,7 +9258,15 @@
           "Renderer\\nx2_sparse_texture_mode": "2",
           "Renderer\\vram_budget_governor": "true"
         }
-      }
+      },
+      "issues_de": "• Streaming-Wettlaufbedingung bei ungedrosselten Switch-2-Modulladevorgaengen\n• FPS-Einbrueche und Shader-Ruckler in Massenschlachten",
+      "fixes_de": "✓ Switch-2-Modulgeschwindigkeits-Emulation (100 MB/s): Aktiviert\n✓ GPU-Genauigkeit: Normal\n✓ Asynchrone Shader und Festplatten-Shader-Cache: Aktiviert\n✓ Fastmem: Aktiviert",
+      "issues_fr": "• Condition de course lors des lectures non limitees de cartouche Switch 2\n• Baisses de FPS et saccades de compilation de shaders dans les grandes batailles",
+      "fixes_fr": "✓ Emulation de vitesse cartouche Switch 2 (100 Mo/s): activee\n✓ Precision GPU: Normale\n✓ Shaders asynchrones et cache disque: actives\n✓ Fastmem: active",
+      "issues_ja": "• 無制限な Switch 2 カートリッジ読み込みによるストリーミング競合\n• 大規模戦闘時の FPS 低下とシェーダーコンパイルのカクつき",
+      "fixes_ja": "✓ Switch 2 カートリッジ速度エミュレーション (100 MB/s): 有効\n✓ GPU 精度: 標準\n✓ 非同期シェーダーおよびディスクシェーダーキャッシュ: 有効\n✓ Fastmem: 有効",
+      "issues_zh": "• Switch 2 卡带无限速读取引发流式加载竞态条件\n• 大规模战斗中掉帧与着色器编译卡顿",
+      "fixes_zh": "✓ Switch 2 卡带速度模拟 (100 MB/s): 已启用\n✓ GPU 精度: 标准\n✓ 异步着色器与磁盘着色器缓存: 已启用\n✓ Fastmem: 已启用"
     },
     {
       "title_id": "0x040036601D380000",
@@ -9227,7 +9291,15 @@
       "alt_title_ids": [
         "0x0400965017338000",
         "0x0400C9D013F0E000"
-      ]
+      ],
+      "issues_de": "• Haenger oder Initialisierungsfehler der USB-C-Kamera und des GameChat-Mikrofons im Switch-2-Modus\n• FPS-Einbrueche und Figurenflackern bei Shader-Cache-Aktualisierungen",
+      "fixes_de": "✓ GPU-Genauigkeit: Normal\n✓ Asynchrone Shader und Festplatten-Shader-Cache: Aktiviert\n✓ Fastmem und stabile GPU-Fences: Aktiviert\n✓ ASTC-Dekodierung: GPU",
+      "issues_fr": "• Blocage ou echec d'initialisation camera USB-C et micro GameChat en mode Switch 2\n• Chutes de FPS et scintillement des personnages lors des mises a jour du cache shaders",
+      "fixes_fr": "✓ Precision GPU: Normale\n✓ Shaders asynchrones et cache disque: actives\n✓ Fastmem et fences GPU stables: actives\n✓ Decodage ASTC: GPU",
+      "issues_ja": "• Switch 2 Jamboree TV / GameChat モードでの USB-C カメラ・マイク初期化失敗またはフリーズ\n• シェーダーキャッシュ更新時の FPS 低下とキャラクターちらつき",
+      "fixes_ja": "✓ GPU 精度: 標準\n✓ 非同期シェーダーおよびディスクシェーダーキャッシュ: 有効\n✓ Fastmem および安定した GPU フェンス: 有効\n✓ ASTC デコード: GPU",
+      "issues_zh": "• Switch 2 模式下 USB-C 摄像头与 GameChat 麦克风初始化失败或卡死\n• 更新着色器缓存时出现掉帧与角色闪烁",
+      "fixes_zh": "✓ GPU 精度: 标准\n✓ 异步着色器与磁盘着色器缓存: 已启用\n✓ Fastmem 与稳定 GPU 围栏: 已启用\n✓ ASTC 解码: GPU"
     },
     {
       "title_id": "0x040000B00006C000",
@@ -9247,7 +9319,15 @@
         "Cpu\\cpuopt_fastmem": "true",
         "Cpu\\cpuopt_ignore_memory_aborts": "true"
       },
-      "alt_title_ids": []
+      "alt_title_ids": [],
+      "issues_de": "• Startinstabilitaet bei fehlendem Switch-2-Eglantine-System- und Speicherprofil",
+      "fixes_de": "✓ Switch-2-Basisprofil: Normale GPU-Genauigkeit, Fastmem und asynchrone Shader",
+      "issues_fr": "• Instabilite au lancement lorsque le profil systeme et memoire Switch 2 Eglantine manque",
+      "fixes_fr": "✓ Profil de base Switch 2: precision GPU normale, Fastmem et shaders asynchrones",
+      "issues_ja": "• Switch 2 Eglantine のシステムおよびメモリプロファイル初期値不足による起動不安定",
+      "fixes_ja": "✓ Switch 2 ベースライン設定: 標準 GPU 精度、Fastmem、非同期シェーダー",
+      "issues_zh": "• 缺少 Switch 2 Eglantine 系统与内存默认配置时启动不稳定",
+      "fixes_zh": "✓ Switch 2 基础配置: 标准 GPU 精度、Fastmem 与异步着色器"
     },
     {
       "title_id": "0x0400380020056000",
@@ -9267,7 +9347,15 @@
         "Cpu\\cpuopt_fastmem": "true",
         "Cpu\\cpuopt_ignore_memory_aborts": "true"
       },
-      "alt_title_ids": []
+      "alt_title_ids": [],
+      "issues_de": "• Bildsynchronisations-Stockungen bei aktiviertem Frame-Ahead in der Switch-2-Pipeline",
+      "fixes_de": "✓ Stabile GPU-Fences ohne vorzeitige Freigabe\n✓ Asynchrone Shader und Fastmem: Aktiviert",
+      "issues_fr": "• Blocages de synchronisation d'images avec frame-ahead active dans le pipeline Switch 2",
+      "fixes_fr": "✓ Fences GPU stables sans liberation anticipee\n✓ Shaders asynchrones et Fastmem: actives",
+      "issues_ja": "• Switch 2 パイプラインで frame-ahead 有効時に発生するフレーム同期ストール",
+      "fixes_ja": "✓ 早期解放を行わない安定した GPU フェンス\n✓ 非同期シェーダーおよび Fastmem: 有効",
+      "issues_zh": "• Switch 2 管线开启提前帧时出现帧同步停顿",
+      "fixes_zh": "✓ 禁用过早释放的稳定 GPU 围栏\n✓ 异步着色器与 Fastmem: 已启用"
     },
     {
       "title_id": "0x0400D1D02399A000",
@@ -9288,7 +9376,15 @@
         "Cpu\\cpuopt_fastmem": "true",
         "Cpu\\cpuopt_ignore_memory_aborts": "true"
       },
-      "alt_title_ids": []
+      "alt_title_ids": [],
+      "issues_de": "• Fehler beim Lesen von Konstantenpuffern in reinen GPU-Speicherbereichen der Switch 2",
+      "fixes_de": "✓ GPU-Genauigkeit: Normal mit reaktivem Flushing und Fastmem",
+      "issues_fr": "• Echecs de lecture des tampons constants dans les zones memoire GPU-only de la Switch 2",
+      "fixes_fr": "✓ Precision GPU: Normale avec vidage reactif et Fastmem",
+      "issues_ja": "• Switch 2 の GPU 専用メモリ領域における定数バッファ読み取り失敗",
+      "fixes_ja": "✓ 標準 GPU 精度、リアクティブフラッシュ、Fastmem を適用",
+      "issues_zh": "• Switch 2 仅限 GPU 内存区域中的常量缓冲区读取失败",
+      "fixes_zh": "✓ GPU 精度: 标准，并启用响应式刷新与 Fastmem"
     },
     {
       "title_id": "0x0400453019AA8001",
@@ -9590,7 +9686,15 @@
         "0x0100BB70144F8000",
         "0x01008C1019972000",
         "0x0100AE801659C000"
-      ]
+      ],
+      "issues_de": "• Einfrieren beim Oeffnen der Karte und schwarzer Bildschirm in Zwischensequenzen",
+      "fixes_de": "✓ Synchrone Shader (verhindert Karten-UI-Haenger)\n✓ Reaktives Flushing: Aktiviert\n✓ GPU-Fence-Verhalten: Praezise\n✓ Dynamic State: Deaktiviert (EDS0)\n✓ VRAM-Speicherbereinigung: Aktiviert\n✓ DMA-Genauigkeit: Sicher\n✓ Fastmem-Exclusives: Deaktiviert",
+      "issues_fr": "• Gel lors de l'ouverture de la carte et ecran noir pendant les cinematiques",
+      "fixes_fr": "✓ Shaders synchrones (evite le gel de la carte)\n✓ Vidage reactif: active\n✓ Fences GPU: precis\n✓ Dynamic State: desactive (EDS0)\n✓ Nettoyage VRAM: active\n✓ Precision DMA: sure\n✓ Fastmem Exclusives: desactive",
+      "issues_ja": "• マップボタンを押した際のフリーズおよびカットシーンでの黒画面",
+      "fixes_ja": "✓ 同期シェーダー (マップ UI のフリーズを防止)\n✓ リアクティブフラッシュ: 有効\n✓ GPU フェンス動作: 正確\n✓ Dynamic State: 無効 (EDS0)\n✓ VRAM ガベージコレクション: 有効\n✓ DMA 精度: 安全\n✓ Fastmem Exclusives: 無効",
+      "issues_zh": "• 按下地图键时画面卡死以及过场动画黑屏",
+      "fixes_zh": "✓ 同步着色器 (防止地图界面卡死)\n✓ 响应式刷新: 已启用\n✓ GPU 围栏模式: 精确\n✓ 动态状态: 已禁用 (EDS0)\n✓ VRAM 垃圾回收: 已启用\n✓ DMA 精度: 安全\n✓ Fastmem 独占访问: 已禁用"
     },
     {
       "title_id": "0x0100439016FF6000",
@@ -9608,7 +9712,15 @@
         "Renderer\\nvdec_emulation": "2",
         "Renderer\\gpu_fence_behavior": "3"
       },
-      "alt_title_ids": []
+      "alt_title_ids": [],
+      "issues_de": "• GPU-Treiber-Haenger, Tonpfeifen und Android-Neustart nach Auswahl eines Spielstands",
+      "fixes_de": "✓ VRAM-Speicherbereinigung: Aktiviert (verhindert OOM beim Unity-Level-Laden)\n✓ Synchrone Shader und asynchrone Darstellung aus (verhindert KGSL/Turnip-Haenger)\n✓ Dynamic State: Deaktiviert (EDS0)\n✓ GPU-Genauigkeit: Normal\n✓ NVDEC-Videodekodierung: GPU",
+      "issues_fr": "• Blocage du pilote GPU, sifflement audio et redemarrage Android apres choix de la sauvegarde",
+      "fixes_fr": "✓ Nettoyage VRAM: active (evite l'OOM au chargement des niveaux Unity)\n✓ Shaders synchrones et presentation asynchrone desactivee (evite le blocage KGSL/Turnip)\n✓ Dynamic State: desactive (EDS0)\n✓ Precision GPU: Normale\n✓ Decodage video NVDEC: GPU",
+      "issues_ja": "• セーブデータ選択後の GPU ドライバハング、異音、Android 端末再起動",
+      "fixes_ja": "✓ VRAM ガベージコレクション: 有効 (Unity ステージ読込時の OOM 防止)\n✓ 同期シェーダーおよび非同期表示無効 (KGSL/Turnip ハング防止)\n✓ Dynamic State: 無効 (EDS0)\n✓ GPU 精度: 標準\n✓ NVDEC 動画デコード: GPU",
+      "issues_zh": "• 选择存档后出现 GPU 驱动卡死、音频尖叫以及 Android 设备重启",
+      "fixes_zh": "✓ VRAM 垃圾回收: 已启用 (防止 Unity 关卡加载内存溢出)\n✓ 同步着色器并关闭异步呈现 (防止 KGSL/Turnip 卡死)\n✓ 动态状态: 已禁用 (EDS0)\n✓ GPU 精度: 标准\n✓ NVDEC 视频解码: GPU"
     },
     {
       "title_id": "0x010099F0138D2000",
@@ -9638,7 +9750,15 @@
           "Renderer\\vram_usage_mode": "0",
           "Renderer\\use_reactive_flushing": "false"
         }
-      }
+      },
+      "issues_de": "Einbrueche auf 12-15 FPS und hohe RAM-Auslastung auf mobilen Mali-GPUs (Helio G99 / Mali-G57 MC2) im Gefaengnis Balduq und in der Stadt durch FIFO-VSync, 2-Pass-FSR und ASTC->BC3-Rekompression.",
+      "fixes_de": "Optimiertes Mali/Android- und Desktop-Profil: normale GPU-Genauigkeit, Immediate-Fence, reaktives Flushing aus, natives Hardware-ASTC sowie 1-Pass-SGSR mit FifoRelaxed-VSync auf Mali.",
+      "issues_fr": "Chutes a 12-15 FPS et forte saturation RAM sur GPU mobiles Mali (Helio G99 / Mali-G57 MC2) dans la prison de Balduq et la ville a cause du VSync FIFO, du FSR 2 passes et de la recompression ASTC->BC3.",
+      "fixes_fr": "Profil optimise Mali/Android et bureau: precision GPU normale, fence immediat, vidage reactif desactive, ASTC materiel natif et SGSR en une passe avec VSync FifoRelaxed sur Mali.",
+      "issues_ja": "モバイル Mali GPU (Helio G99 / Mali-G57 MC2) のバルドゥーク監獄および市街で FIFO VSync、2 パス FSR、ASTC->BC3 再圧縮により 12-15 FPS への低下と高 RAM 消費が発生します。",
+      "fixes_ja": "Mali/Android およびデスクトップ向け最適化プロファイル: 標準 GPU 精度、Immediate フェンス、リアクティブフラッシュ無効、ネイティブ ASTC、Mali 向け単一パス SGSR と FifoRelaxed VSync。",
+      "issues_zh": "在移动 Mali GPU (Helio G99 / Mali-G57 MC2) 的巴尔铎克监狱与城区场景中，因 FIFO 垂直同步、双通道 FSR 与 ASTC->BC3 重压缩导致帧率降至 12-15 FPS 且内存占用过高。",
+      "fixes_zh": "针对 Mali/Android 与桌面端优化的配置: 标准 GPU 精度、即时围栏、关闭响应式刷新、原生硬件 ASTC，以及 Mali 端单通道 SGSR 与 FifoRelaxed 垂直同步。"
     }
   ]
 }

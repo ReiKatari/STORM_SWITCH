@@ -83,8 +83,12 @@ public:
     explicit StormSaveSyncDialog(QWidget* parent = nullptr, u64 target_program_id = 0);
     ~StormSaveSyncDialog() override;
 
-    static QString GenerateConnectionKey(const QHostAddress& ip, quint16 port);
-    static bool ParseConnectionKey(const QString& key, QString& out_ip, quint16& out_port);
+    static QString GenerateConnectionKey(const QHostAddress& ip, quint16 port,
+                                         const QString& session_token = {});
+    static bool ParseConnectionKey(const QString& key, QString& out_ip, quint16& out_port,
+                                   QString* out_token = nullptr);
+    static QString GenerateSessionToken();
+    static bool IsPrivateLanIpv4(const QHostAddress& addr);
     static QString FormatDateTime(const QDateTime& dt);
     static QString FormatSize(qint64 bytes);
     static void CreateAutoBackupForTitle(u64 title_id);
@@ -135,10 +139,13 @@ private:
     QNetworkAccessManager* m_network_mgr{nullptr};
 
     QString m_local_key;
+    QString m_local_public_key;
+    QString m_local_session_token;
     QString m_local_ip;
     quint16 m_local_port{28443};
     QString m_connected_remote_ip;
     quint16 m_connected_remote_port{28443};
+    QString m_remote_session_token;
     QString m_remote_device_name;
     bool m_is_connected{false};
 

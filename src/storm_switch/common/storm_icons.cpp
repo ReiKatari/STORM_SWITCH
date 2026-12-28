@@ -2,9 +2,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "storm_switch/common/storm_icons.h"
+#include "qt_common/config/uisettings.h"
 
 #include <algorithm>
 #include <cmath>
+#include <utility>
 #include <QApplication>
 #include <QDir>
 #include <QFile>
@@ -458,6 +460,27 @@ void RenderSvgToPainter(QPainter& p, const QByteArray& raw_svg, const QRectF& ta
     if (svg_data.contains("{{ACCENT}}")) {
         const QString hex = accent.isValid() ? accent.name(QColor::HexRgb) : QStringLiteral("#38BDF8");
         svg_data.replace("{{ACCENT}}", hex.toUtf8());
+    }
+    // Law 61 DAY theme WCAG AA >= 4.5:1 multi-color icon contrast remapping (--ico-*)
+    if (!UISettings::IsDarkTheme()) {
+        static constexpr std::pair<const char*, const char*> kDayIconMap[] = {
+            {"#c084fc", "#6d28d9"}, {"#C084FC", "#6d28d9"},
+            {"#818cf8", "#4338ca"}, {"#818CF8", "#4338ca"},
+            {"#38bdf8", "#0369a1"}, {"#38BDF8", "#0369a1"},
+            {"#22d3ee", "#0e7490"}, {"#22D3EE", "#0e7490"},
+            {"#2dd4bf", "#0f766e"}, {"#2DD4BF", "#0f766e"},
+            {"#34d399", "#047857"}, {"#34D399", "#047857"},
+            {"#a3e635", "#3f6212"}, {"#A3E635", "#3f6212"},
+            {"#fbbf24", "#b45309"}, {"#FBBF24", "#b45309"},
+            {"#fb923c", "#c2410c"}, {"#FB923C", "#c2410c"},
+            {"#fb7185", "#be123c"}, {"#FB7185", "#be123c"},
+            {"#f472b6", "#be185d"}, {"#F472B6", "#be185d"},
+        };
+        for (const auto& [dark_hex, day_hex] : kDayIconMap) {
+            if (svg_data.contains(dark_hex)) {
+                svg_data.replace(dark_hex, day_hex);
+            }
+        }
     }
 
     QXmlStreamReader xml(svg_data);

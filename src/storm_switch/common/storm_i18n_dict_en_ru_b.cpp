@@ -1135,7 +1135,7 @@ std::span<const StrPair> GetEnToRuTablePartB() {
         {"Continue anyway", "Продолжить"},
         {"System firmware is missing (Tools -> Install firmware).", "Системная прошивка отсутствует (Инструменты -> Установить прошивку)."},
         {"Failed to check for updates on GitHub and stormgamesworld.ru: %1", "Не удалось проверить обновления на GitHub и stormgamesworld.ru: %1"},
-        {"Total mods: <b>%1</b> &nbsp;|&nbsp; Enabled: <b style='color:#00f2fe;'>%2</b> &nbsp;|&nbsp; Disabled: <b style='color:#ff5252;'>%3</b>", "Всего модов: <b>%1</b> &nbsp;|&nbsp; Включено: <b style='color:#00f2fe;'>%2</b> &nbsp;|&nbsp; Отключено: <b style='color:#ff5252;'>%3</b>"},
+        {"Total mods:", "Всего модов:"},
         {"Translate screen now", "Перевести экран сейчас"},
         {"Translator settings...", "Настройки переводчика..."},
         {"Show or hide HUD subtitles", "Показать или скрыть HUD субтитры"},

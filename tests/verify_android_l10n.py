@@ -23,6 +23,12 @@ MANDATORY_LOCALES = (
     "values-pt",
     "values-pt-rBR",
     "values-hi",
+    "values-ar",
+    "values-uk",
+    "values-vi",
+    "values-be",
+    "values-ur",
+    "values-bn",
 )
 
 URL_RE = re.compile(r"^https?://\S+$")
@@ -170,6 +176,9 @@ BRAND_ALLOWLIST_VALUES: frozenset[str] = frozenset(
         "%s °C",
         "%1$s / %2$s GB",
         "%1$d KB",
+        "%.1f MB",
+        "%1$.1f / %2$.1f MB",
+        "%.1f MB/s",
         "+%1$d MOD",
         "ZL",
         "ZR",
@@ -584,17 +593,14 @@ def verify_exposed_locales_above_threshold(
     for hidden_name in (
         "app_language_thai",
         "app_language_central_kurdish",
-        "app_language_vietnamese",
         "app_language_hebrew",
         "app_language_norwegian",
-        "app_language_arabic",
         "app_language_czech",
         "app_language_persian",
         "app_language_hungarian",
         "app_language_indonesian",
         "app_language_polish",
         "app_language_serbian",
-        "app_language_ukrainian",
     ):
         if any(hidden_name in n for n in names):
             errors.append(f"arrays.xml still exposes incomplete (<95%) locale '{hidden_name}'")

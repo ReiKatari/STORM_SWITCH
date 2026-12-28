@@ -4,7 +4,7 @@ The "FAQ".
 
 This handbook is primarily aimed at the end-user - baking useful knowledge for enhancing their emulation experience.
 
-A copy of this handbook is [available online](https://git.eden-emu.dev/eden-emu/eden/src/branch/master/docs/user/README.md).
+A copy of this handbook is [available online](https://github.com/ReiKatari/STORM_SWITCH).
 
 ## Basics
 

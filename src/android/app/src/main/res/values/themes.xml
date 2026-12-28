@@ -14,7 +14,7 @@
 
 
 
-        <item name="windowSplashScreenBackground">@color/storm_night_background</item>
+        <item name="windowSplashScreenBackground">@color/storm_midnight_background</item>
 
 
 
@@ -22,7 +22,7 @@
 
 
 
-        <item name="postSplashScreenTheme">@style/Theme.Storm.Night</item>
+        <item name="postSplashScreenTheme">@style/Theme.Storm.Midnight</item>
 
 
 
@@ -46,7 +46,7 @@
 
 
 
-        <item name="colorOnPrimary">#0A0E17</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
 
 
 
@@ -89,7 +89,7 @@
 
 
 
-        <item name="colorOnPrimary">#0A0E17</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
 
 
 
@@ -105,7 +105,7 @@
 
 
 
-        <item name="colorOnSecondary">#0A0E17</item>
+        <item name="colorOnSecondary">#FFFFFF</item>
 
 
 
@@ -259,7 +259,7 @@
 
 
 
-        <item name="colorOnPrimary">#0F172A</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
 
 
 
@@ -275,7 +275,7 @@
 
 
 
-        <item name="colorOnSecondary">#0F172A</item>
+        <item name="colorOnSecondary">#FFFFFF</item>
 
 
 
@@ -359,7 +359,7 @@
 
 
 
-        <item name="colorOnPrimary">#0A0E17</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
 
 
 
@@ -375,7 +375,7 @@
 
 
 
-        <item name="colorOnSecondary">#0A0E17</item>
+        <item name="colorOnSecondary">#FFFFFF</item>
 
 
 
@@ -579,7 +579,7 @@
 
 
 
-        <item name="colorOnPrimary">#0B0914</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
 
 
 
@@ -595,7 +595,7 @@
 
 
 
-        <item name="colorOnSecondary">#0B0914</item>
+        <item name="colorOnSecondary">#FFFFFF</item>
 
 
 
@@ -679,7 +679,7 @@
 
 
 
-        <item name="colorOnPrimary">#05100B</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
 
 
 
@@ -695,7 +695,7 @@
 
 
 
-        <item name="colorOnSecondary">#05100B</item>
+        <item name="colorOnSecondary">#FFFFFF</item>
 
 
 
@@ -779,7 +779,7 @@
 
 
 
-        <item name="colorOnPrimary">#08090D</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
 
 
 
@@ -795,7 +795,7 @@
 
 
 
-        <item name="colorOnSecondary">#08090D</item>
+        <item name="colorOnSecondary">#FFFFFF</item>
 
 
 
@@ -879,7 +879,7 @@
 
 
 
-        <item name="colorOnPrimary">#120E08</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
 
 
 
@@ -895,7 +895,7 @@
 
 
 
-        <item name="colorOnSecondary">#120E08</item>
+        <item name="colorOnSecondary">#FFFFFF</item>
 
 
 
@@ -979,7 +979,7 @@
 
 
 
-        <item name="colorOnPrimary">#111215</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
 
 
 
@@ -995,7 +995,7 @@
 
 
 
-        <item name="colorOnSecondary">#111215</item>
+        <item name="colorOnSecondary">#FFFFFF</item>
 
 
 
@@ -1079,7 +1079,7 @@
 
 
 
-        <item name="colorOnPrimary">#09090B</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
 
 
 
@@ -1095,7 +1095,7 @@
 
 
 
-        <item name="colorOnSecondary">#09090B</item>
+        <item name="colorOnSecondary">#FFFFFF</item>
 
 
 
@@ -1179,7 +1179,7 @@
 
 
 
-        <item name="colorOnPrimary">#050D0A</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
 
 
 
@@ -1195,7 +1195,7 @@
 
 
 
-        <item name="colorOnSecondary">#050D0A</item>
+        <item name="colorOnSecondary">#FFFFFF</item>
 
 
 
@@ -1279,7 +1279,7 @@
 
 
 
-        <item name="colorOnPrimary">#0C0A09</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
 
 
 
@@ -1295,7 +1295,7 @@
 
 
 
-        <item name="colorOnSecondary">#0C0A09</item>
+        <item name="colorOnSecondary">#FFFFFF</item>
 
 
 
@@ -1379,7 +1379,7 @@
 
 
 
-        <item name="colorOnPrimary">#061A14</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
 
 
 
@@ -1395,7 +1395,7 @@
 
 
 
-        <item name="colorOnSecondary">#061A14</item>
+        <item name="colorOnSecondary">#FFFFFF</item>
 
 
 
@@ -1479,7 +1479,7 @@
 
 
 
-        <item name="colorOnPrimary">#081A24</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
 
 
 
@@ -1495,7 +1495,7 @@
 
 
 
-        <item name="colorOnSecondary">#081A24</item>
+        <item name="colorOnSecondary">#FFFFFF</item>
 
 
 
@@ -1579,7 +1579,7 @@
 
 
 
-        <item name="colorOnPrimary">#15081C</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
 
 
 
@@ -1595,7 +1595,7 @@
 
 
 
-        <item name="colorOnSecondary">#15081C</item>
+        <item name="colorOnSecondary">#FFFFFF</item>
 
 
 
@@ -1737,7 +1737,7 @@
 
 
 
-        <item name="colorOnPrimary">#091318</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
 
 
 
@@ -1753,7 +1753,7 @@
 
 
 
-        <item name="colorOnSecondary">#091318</item>
+        <item name="colorOnSecondary">#FFFFFF</item>
 
 
 
@@ -1837,7 +1837,7 @@
 
 
 
-        <item name="colorOnPrimary">#0A0D14</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
 
 
 
@@ -1853,7 +1853,7 @@
 
 
 
-        <item name="colorOnSecondary">#0A0D14</item>
+        <item name="colorOnSecondary">#FFFFFF</item>
 
 
 

@@ -195,7 +195,18 @@ std::optional<std::string> MakeRequest(const std::string& url, const std::string
     try {
         constexpr std::size_t timeout_seconds = 10;
 
-        std::unique_ptr<httplib::Client> client = std::make_unique<httplib::Client>(url);
+        std::string safe_url = url;
+        if (safe_url.rfind("http://", 0) == 0) {
+            const std::string_view rest{safe_url.data() + 7, safe_url.size() - 7};
+            const bool is_loopback = rest.rfind("127.0.0.1", 0) == 0 || rest.rfind("localhost", 0) == 0;
+            if (!is_loopback) {
+                safe_url = "https://" + std::string(rest);
+            }
+        } else if (!safe_url.empty() && safe_url.rfind("https://", 0) != 0) {
+            safe_url = "https://" + safe_url;
+        }
+
+        std::unique_ptr<httplib::Client> client = std::make_unique<httplib::Client>(safe_url);
         client->set_connection_timeout(timeout_seconds);
         client->set_read_timeout(timeout_seconds);
         client->set_write_timeout(timeout_seconds);

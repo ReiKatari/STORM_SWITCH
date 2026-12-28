@@ -1,3 +1,4 @@
+$ErrorActionPreference = "Stop"
 [System.Diagnostics.Process]::GetCurrentProcess().PriorityClass = [System.Diagnostics.ProcessPriorityClass]::BelowNormal
 Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '^(storm_eden|STORM_SWITCH)(-cli|-room)?\.exe$' -and $_.ExecutablePath -like (Join-Path (Split-Path -Parent $PSScriptRoot) '*') } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 Start-Sleep -Milliseconds 500
@@ -108,8 +109,12 @@ function Prepare-Staging($targetDir, $includeCrt) {
     }
 }
 
-$mTargetDir = $env:STORM_LOCAL_DEPLOY_DIR
+$mTargetDir = if ($env:STORM_LOCAL_DEPLOY_DIR) { $env:STORM_LOCAL_DEPLOY_DIR } else { "M:\CONSOLES\Nintendo Switch\STORM SWITCH" }
 if ($mTargetDir -and (Test-Path $mTargetDir)) {
+    # Clean stray dumps/logs/old backups in root while preserving user/ and custom cheats/
+    Get-ChildItem -Path $mTargetDir -File -ErrorAction SilentlyContinue |
+        Where-Object { $_.Extension -in @('.dmp', '.log', '.tmp', '.old', '.pdb') } |
+        Remove-Item -Force -ErrorAction SilentlyContinue
     Write-Host "Syncing signed executables and CRT DLLs to $mTargetDir..."
     $cheatsBundleAsm = Join-Path $assemblingDir "cheats\cheats_bundle.szb"
     if (Test-Path $cheatsBundleAsm) {
@@ -147,7 +152,11 @@ if (Test-Path $sevenZip) {
 } else {
     & tar.exe -a -c -f $zipPathWin11 *
 }
+$zipRc = $LASTEXITCODE
 Pop-Location
+if ($zipRc -ne 0 -or -not (Test-Path $zipPathWin11)) {
+    throw "FATAL: Failed to archive $zipPathWin11 (exit=$zipRc)"
+}
 Unblock-File $zipPathWin11 -ErrorAction SilentlyContinue
 Remove-Item $stageWin11 -Recurse -Force
 
@@ -162,6 +171,9 @@ if (Test-Path $installerDir) {
     Write-Host "Updating installer Payload.zip and publishing StormInstaller.csproj..."
     Copy-Item $zipPathWin11 $payloadZip -Force
     & dotnet publish "$installerDir\StormInstaller.csproj" -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:BuildInParallel=false -maxcpucount:2 -o "$filesDir"
+    if ($LASTEXITCODE -ne 0) {
+        throw "FATAL: dotnet publish StormInstaller.csproj failed (exit=$LASTEXITCODE)"
+    }
     Remove-Item "$filesDir\*.pdb" -Force -ErrorAction SilentlyContinue
 }
 
@@ -169,6 +181,15 @@ $setupExe = Join-Path $filesDir "STORM_SWITCH_${version}_Setup.exe"
 if (Test-Path $setupExe) {
     Write-Host "Signing Installer Setup with unified STORM SERTIFICATE..."
     Sign-StormExe "$setupExe"
+} else {
+    throw "FATAL: Expected installer $setupExe was not produced!"
 }
+
+$shaPath = Join-Path $filesDir "SHA256SUMS.txt"
+$shaLines = Get-ChildItem -Path $filesDir -File |
+    Where-Object { $_.Name -like "STORM_SWITCH_${version}*" } |
+    Sort-Object Name |
+    ForEach-Object { "$((Get-FileHash -Path $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant())  $($_.Name)" }
+Set-Content -Path $shaPath -Value $shaLines -Encoding UTF8
 
 Write-Host "All Windows $version executables signed and packaged successfully into $filesDir!"

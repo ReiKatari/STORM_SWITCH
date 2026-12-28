@@ -1,5 +1,5 @@
 <?xml version="1.0"?>
-<!DOCTYPE TS[]>
+<!DOCTYPE TS>
 <TS version="2.1" language="pl" sourcelanguage="en_US">
   <context>
     <name>AboutDialog</name>
@@ -3170,7 +3170,7 @@ Gdy ta opcja jest włączona, niedopasowanie jest uruchamiane tylko wtedy, gdy d
       <location filename="../../src/yuzu/configuration/configure_filesystem.cpp" line="111" />
       <location filename="../../src/yuzu/configuration/configure_filesystem.cpp" line="159" />
       <source>Select Save Data Directory...</source>
-      <translation>Wybierz katalog danych zapisu…</translation>
+      <translation>Wybierz katalog danych zapisu...</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_filesystem.cpp" line="114" />
@@ -9564,7 +9564,7 @@ Wykonaj to tylko, jeśli w 100% chcesz usunąć te dane.</translation>
     <message>
       <location filename="../../src/qt_common/util/content.cpp" line="361" />
       <source>Clearing...</source>
-      <translation>Czyszczenie…</translation>
+      <translation>Czyszczenie...</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/content.cpp" line="375" />
@@ -9586,7 +9586,7 @@ Wykonaj to tylko, jeśli w 100% chcesz usunąć te dane.</translation>
     <message>
       <location filename="../../src/qt_common/util/content.cpp" line="381" />
       <source>Exporting data. This may take a while...</source>
-      <translation>Eksportowanie danych. To może chwilę potrwać…</translation>
+      <translation>Eksportowanie danych. To może chwilę potrwać...</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/content.cpp" line="383" />
@@ -9641,7 +9641,7 @@ Wykonaj to tylko, jeśli w 100% chcesz usunąć te dane.</translation>
     <message>
       <location filename="../../src/qt_common/util/content.cpp" line="444" />
       <source>Importing data. This may take a while...</source>
-      <translation>Importowanie danych. To może chwilę potrwać…</translation>
+      <translation>Importowanie danych. To może chwilę potrwać...</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/content.cpp" line="446" />
@@ -10808,7 +10808,7 @@ Wybierając „Z Eden”, dotychczasowe dane zapisu przechowywane w Ryujinx zost
     <message>
       <location filename="../../src/yuzu/updater/update_dialog.cpp" line="112" />
       <source>Downloading...</source>
-      <translation>Pobieranie…</translation>
+      <translation>Pobieranie...</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/updater/update_dialog.cpp" line="112" />

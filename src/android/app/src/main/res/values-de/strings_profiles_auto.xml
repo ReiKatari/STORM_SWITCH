@@ -2,7 +2,7 @@
 <resources>
     <string name="storm_prof_title">Einstellungsprofile</string>
     <string name="storm_prof_subtitle_fmt">Integrierte Vorlagen: %1$d • Eigene: %2$d</string>
-    <string name="storm_prof_search_hint">Nach Name oder Beschreibung suchen…</string>
+    <string name="storm_prof_search_hint">Nach Name oder Beschreibung suchen...</string>
     <string name="storm_prof_filter_all">Alle</string>
     <string name="storm_prof_filter_presets">Vorlagen</string>
     <string name="storm_prof_filter_custom">Meine Profile</string>

@@ -5692,12 +5692,12 @@ To invert the axes, first move your joystick vertically, and then horizontally.<
     <message>
       <location filename="../../src/yuzu/configuration/configure_input_player.cpp" line="1106" />
       <source>Left Joycon</source>
-      <translation>Левый Joy-Сon</translation>
+      <translation>Левый Joy-Con</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_input_player.cpp" line="1110" />
       <source>Right Joycon</source>
-      <translation>Правый Joy-Сon</translation>
+      <translation>Правый Joy-Con</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_input_player.cpp" line="1114" />
@@ -12154,7 +12154,7 @@ This is recommended if you want to share data between emulators.</source>
       <location filename="../../src/yuzu/applets/qt_controller.ui" line="2059" />
       <location filename="../../src/yuzu/applets/qt_controller.cpp" line="474" />
       <source>Dual Joycons</source>
-      <translation>Двойные Joy-Сon'ы</translation>
+      <translation>Двойные Joy-Con'ы</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/applets/qt_controller.ui" line="524" />
@@ -12167,7 +12167,7 @@ This is recommended if you want to share data between emulators.</source>
       <location filename="../../src/yuzu/applets/qt_controller.ui" line="2064" />
       <location filename="../../src/yuzu/applets/qt_controller.cpp" line="478" />
       <source>Left Joycon</source>
-      <translation>Левый Joy-Сon</translation>
+      <translation>Левый Joy-Con</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/applets/qt_controller.ui" line="529" />
@@ -12180,7 +12180,7 @@ This is recommended if you want to share data between emulators.</source>
       <location filename="../../src/yuzu/applets/qt_controller.ui" line="2069" />
       <location filename="../../src/yuzu/applets/qt_controller.cpp" line="482" />
       <source>Right Joycon</source>
-      <translation>Правый Joy-Сon</translation>
+      <translation>Правый Joy-Con</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/applets/qt_controller.ui" line="538" />

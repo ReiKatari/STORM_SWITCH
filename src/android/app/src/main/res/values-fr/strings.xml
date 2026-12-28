@@ -141,7 +141,7 @@
     <string name="multiplayer_unknown_error">Erreur inconnue</string>
     <string name="multiplayer_room_uninitialized">Salon non initialisé</string>
     <string name="multiplayer_room_idle">Salon inactif</string>
-    <string name="multiplayer_room_joining">Connexion au salon…</string>
+    <string name="multiplayer_room_joining">Connexion au salon...</string>
     <string name="multiplayer_room_joined">Salon rejoint</string>
     <string name="multiplayer_room_moderator">Modérateur du salon</string>
     <string name="multiplayer_member_join">%1$s a rejoint</string>
@@ -151,15 +151,15 @@
     <string name="multiplayer_address_unbanned">Adresse débannie</string>
     <string name="multiplayer_kick_member">Expulser</string>
     <string name="multiplayer_password">Mot de passe</string>
-    <string name="multiplayer_joining">Connexion…</string>
-    <string name="multiplayer_creating">Création…</string>
+    <string name="multiplayer_joining">Connexion...</string>
+    <string name="multiplayer_creating">Création...</string>
     <string name="multiplayer_room_name">Nom du salon</string>
     <string name="multiplayer_max_players_value">Joueurs maximum : %d</string>
     <string name="multiplayer_chat">Discussion</string>
     <string name="multiplayer_more_options">Plus d\'options</string>
     <string name="chat">Discussion</string>
     <string name="clear">Effacer</string>
-    <string name="type_message">Écrire un message…</string>
+    <string name="type_message">Écrire un message...</string>
     <string name="send_message">Envoyer un message</string>
     <string name="multiplayer_moderation">Modération</string>
     <string name="multiplayer_moderation_title">Liste des bannis</string>
@@ -178,7 +178,7 @@
     <string name="multiplayer_hide_full_rooms">Masquer les salons pleins</string>
     <string name="multiplayer_hide_empty_rooms">Masquer les salons vides</string>
     <string name="multiplayer_tap_refresh_to_check_again">Toucher pour actualiser</string>
-    <string name="multiplayer_search_public_lobbies">Rechercher des salons…</string>
+    <string name="multiplayer_search_public_lobbies">Rechercher des salons...</string>
     <string name="multiplayer_preferred_game_name">Jeu préféré</string>
     <string name="multiplayer_lobby_type">Type de lobby</string>
     <string name="multiplayer_room_name_error">Doit contenir entre 3 et 20 caractères</string>
@@ -672,8 +672,8 @@
     <string name="driver_failed_title">Échec de l\'installation du pilote</string>
     <string name="failed_install_driver">Échec de l\'installation du pilote %1$s, votre système le prend-il en charge ?</string>
     <string name="driver_empty">Le pilote téléchargé est vide, vérifiez votre connexion Internet</string>
-    <string name="downloading">Téléchargement en cours…</string>
-    <string name="installing">Installation en cours…</string>
+    <string name="downloading">Téléchargement en cours...</string>
+    <string name="installing">Installation en cours...</string>
     <string name="latest">Dernière</string>
     <string name="recommended_driver">Pilote recommandé :</string>
     <string name="gpu_model">Modèle GPU</string>
@@ -1108,7 +1108,7 @@
     <string name="search_amiibo_hint">Rechercher par nom, personnage ou ID...</string>
     <string name="cheats_download_success">Base de codes téléchargée avec succès ! %1$d codes trouvés.</string>
     <string name="auto_optimization_wizard_description">Analyse le CPU, le GPU et la RAM pour appliquer automatiquement les paramètres optimaux à votre appareil</string>
-    <string name="downloading_cheats">Téléchargement de la base de codes de triche…</string>
+    <string name="downloading_cheats">Téléchargement de la base de codes de triche...</string>
     <string name="deselect_all">Tout désélectionner</string>
     <string name="amiibo_database_title">Base de données Amiibo en ligne</string>
     <string name="translator_title">TRADUCTEUR STORM</string>
@@ -1239,7 +1239,7 @@
     <string name="lossless_scaling_locked_description">Lossless.dll ne peut pas être modifié pendant l\'exécution d\'un jeu.</string>
     <string name="lossless_scaling_remove_unavailable">Rien à supprimer</string>
     <string name="lossless_scaling_remove_unavailable_description">Lossless.dll n\'est pas encore installé.</string>
-    <string name="lossless_scaling_installing">Préparation des shaders de génération d\'images…</string>
+    <string name="lossless_scaling_installing">Préparation des shaders de génération d\'images...</string>
     <string name="lossless_scaling_install_success">Lossless.dll installé avec succès</string>
     <string name="lossless_scaling_install_failed">Impossible d\'installer Lossless.dll</string>
     <string name="error_lossless_copy_failed">Impossible de copier le fichier sélectionné.</string>
@@ -1300,16 +1300,16 @@
     <string name="amiibo_saved_format">Enregistré : %1$s</string>
     <string name="amiibo_injected_success">%1$s chargé avec succès dans le jeu !</string>
     <string name="amiibo_injected_fail">Échec de l\'injection de l\'Amiibo. Assurez-vous que le jeu attend un Amiibo.</string>
-    <string name="amiibo_pick_file">Choisir un fichier .bin local…</string>
+    <string name="amiibo_pick_file">Choisir un fichier .bin local...</string>
     <string name="amiibo_disconnect_button">Déconnecter l\'Amiibo actuel</string>
     <string name="amiibo_currently_attached">Amiibo actif : %1$s</string>
     <string name="amiibo_no_attached">Aucun Amiibo actif sur la manette</string>
     <string name="amiibo_removed_toast">Amiibo retiré de la manette</string>
     <string name="gamebanana_mods">Mods GameBanana</string>
     <string name="gamebanana_mods_description">Parcourez et installez des mods pour vos jeux</string>
-    <string name="gamebanana_search_hint">Rechercher des mods…</string>
+    <string name="gamebanana_search_hint">Rechercher des mods...</string>
     <string name="gamebanana_no_mods">Aucun mod trouvé</string>
-    <string name="gamebanana_downloading">Téléchargement du mod…</string>
+    <string name="gamebanana_downloading">Téléchargement du mod...</string>
     <string name="gamebanana_install_success">Mod installé avec succès !</string>
     <string name="gamebanana_install_error">Erreur lors de l\'installation du mod</string>
     <string name="gamebanana_author">Auteur : %1$s</string>
@@ -1323,7 +1323,7 @@
     <string name="sort_name">Par nom</string>
     <string name="page_1">Page n° 1</string>
     <string name="page_format">Page n° %1$d</string>
-    <string name="loading_mod_details">Chargement des détails et fichiers…</string>
+    <string name="loading_mod_details">Chargement des détails et fichiers...</string>
     <string name="installing_mod_title">Installation de %1$s</string>
     <string name="gamebanana_no_files">Aucun fichier disponible pour ce mod.</string>
     <string name="gamebanana_installed_success">%1$s installé avec succès !</string>
@@ -1423,14 +1423,6 @@
     <string name="freedreno_var_name">Nom de la variable (ex: TU_DEBUG)</string>
     <string name="freedreno_info_description">Configurer les options du pilote Freedreno/Turnip pour le débogage et l\'optimisation des performances.</string>
     <string name="fullscreen_mode_description">Masquer les barres système Android dans l\'application. Balayez depuis le bord pour les afficher.</string>
-    <string name="theme_storm_dark">STORM DARK (Cyber sombre)</string>
-    <string name="theme_storm_night">STORM NIGHT (OLED noir)</string>
-    <string name="theme_storm_day">STORM DAY (Clair)</string>
-    <string name="theme_storm_midnight">STORM MIDNIGHT (Nuit améthyste)</string>
-    <string name="theme_storm_matrix">STORM MATRIX (Vert matrice)</string>
-    <string name="theme_storm_cyberpunk">STORM CYBERPUNK (Néon Night-City)</string>
-    <string name="theme_storm_fantasy">STORM FANTASY (Or royal)</string>
-    <string name="theme_storm_warhammer_40k">STORM WARHAMMER 40K (Gothique impérial)</string>
     <string name="search">Rechercher</string>
     <string name="addons_overview">Extensions et modifications</string>
     <string name="addons_overview_description">Gérer les mises à jour, DLC et mods personnalisés installés</string>
@@ -1535,7 +1527,7 @@
     <string name="accelerate_astc_hybrid">Hybride</string>
     <string name="gamebanana_install_manual">Installer un mod manuellement</string>
     <string name="gamebanana_install_manual_description">Sélectionner une archive ZIP contenant le mod pour la décompresser et l\'organiser dans load</string>
-    <string name="gamebanana_installing_manual">Extraction et organisation de la structure du mod…</string>
+    <string name="gamebanana_installing_manual">Extraction et organisation de la structure du mod...</string>
     <string name="gamebanana_manual_success">Mod «%1$s» installé avec succès et disponible dans Extensions !</string>
     <string name="gamebanana_manual_error">Échec de l\'installation du mod depuis l\'archive sélectionnée</string>
     <string name="gamebanana_manual_source_zip">Sélectionner une archive ZIP</string>
@@ -1606,7 +1598,7 @@
     <string name="storm_sync_saves_count_fmt">Jeux avec sauvegardes (%1$d)</string>
     <string name="storm_sync_saves_filtered_fmt">Jeux avec sauvegardes (%1$d sur %2$d)</string>
     <string name="storm_sync_btn_sync_all">Tout synchroniser</string>
-    <string name="storm_sync_search_hint">Rechercher un jeu par titre ou Title ID…</string>
+    <string name="storm_sync_search_hint">Rechercher un jeu par titre ou Title ID...</string>
     <string name="storm_sync_empty_saves">Aucune sauvegarde à afficher.
 Lancez un jeu ou connectez-vous à un autre appareil.</string>
     <string name="storm_sync_conflict_desc">Sauvegardes détectées sur les deux appareils. Choisissez une action :</string>
@@ -1657,7 +1649,7 @@ Lancez un jeu ou connectez-vous à un autre appareil.</string>
     <string name="storm_sync_btn_download">Télécharger</string>
     <string name="storm_sync_badge_unknown">Inconnu</string>
     <string name="storm_world_subtitle">Catalogue Nintendo Switch et Nintendo Switch 2</string>
-    <string name="storm_world_search_hint">Rechercher un jeu par titre ou ID…</string>
+    <string name="storm_world_search_hint">Rechercher un jeu par titre ou ID...</string>
     <string name="storm_world_filter_all_langs">Toutes les langues</string>
     <string name="storm_world_filter_russian">Russe</string>
     <string name="storm_world_filter_dlc_mods">DLC et Mods</string>
@@ -1669,8 +1661,8 @@ Lancez un jeu ou connectez-vous à un autre appareil.</string>
     <string name="storm_world_btn_retry">Réessayer</string>
     <string name="storm_world_btn_downloaded">Téléchargé</string>
     <string name="storm_world_btn_download_short">Télécharger</string>
-    <string name="storm_world_btn_connecting">Connexion…</string>
-    <string name="storm_world_btn_downloading">Téléchargement…</string>
+    <string name="storm_world_btn_connecting">Connexion...</string>
+    <string name="storm_world_btn_downloading">Téléchargement...</string>
     <string name="storm_world_empty_games">Aucun jeu trouvé</string>
     <string name="storm_world_sort_az_short">A-Z</string>
     <string name="storm_world_sort_za_short">Z-A</string>
@@ -1687,7 +1679,7 @@ Lancez un jeu ou connectez-vous à un autre appareil.</string>
     <string name="storm_world_toast_download_folder_fmt">Dossier de téléchargement : %1$s</string>
     <string name="storm_world_toast_bg_download">Le téléchargement du jeu continue en arrière-plan</string>
     <string name="storm_world_status_available_fmt">Jeux disponibles dans le cloud : %1$d</string>
-    <string name="storm_world_status_syncing">Synchronisation avec le catalogue cloud…</string>
+    <string name="storm_world_status_syncing">Synchronisation avec le catalogue cloud...</string>
     <string name="storm_world_empty_cloud">Aucun jeu disponible dans le cloud</string>
     <string name="storm_world_error_network_default">Erreur réseau</string>
     <string name="storm_world_error_connection_fmt">Erreur de connexion : %1$s</string>
@@ -2125,8 +2117,6 @@ Moteur de triche Atmosphere DMNT VM : Actif (60Hz / I-Cache Sync)</string>
     <string name="apply_driver_positive">Appliquer</string>
     <string name="apply_driver_negative">Plus tard</string>
 
-    <string name="theme_storm_elemental">STORM ELEMENTAL (Feu élémentaire)</string>
-    <string name="theme_storm_flagship">STORM (Vaisseau amiral)</string>
     <string name="auto_opt_dialog_title">CONFIGURATION AUTOMATIQUE</string>
     <string name="auto_opt_dialog_subtitle">Profilage matériel intelligent</string>
     <string name="auto_opt_telemetry_title">TÉLÉMÉTRIE MATÉRIELLE</string>
@@ -2160,7 +2150,7 @@ Moteur de triche Atmosphere DMNT VM : Actif (60Hz / I-Cache Sync)</string>
     <string name="mali_turnip_incompatible_warning">Avertissement : Les pilotes Adreno Turnip sont conçus spécifiquement pour les GPU Qualcomm Adreno. L\'installation sur un GPU Mali ou non-Adreno peut entraîner des instabilités graphiques ou des plantages. Voulez-vous continuer ?</string>
     <string name="storm_check_updates_now">Vérifier les mises à jour</string>
     <string name="storm_check_updates_now_desc">Rechercher une nouvelle version sur GitHub et STORM GAMES WORLD et l’installer directement</string>
-    <string name="storm_checking_updates">Recherche de mises à jour…</string>
+    <string name="storm_checking_updates">Recherche de mises à jour...</string>
     <string name="storm_up_to_date_fmt">Vous disposez de la dernière version (%1$s)</string>
 
     <string name="profile_btn_save_current">Enregistrer le profil actuel</string>
@@ -2294,7 +2284,7 @@ Moteur de triche Atmosphere DMNT VM : Actif (60Hz / I-Cache Sync)</string>
     <string name="tab_driver_qualcomm">Qualcomm propriétaire</string>
     <string name="install_storm_driver_10">Télécharger STORM DRIVER 13.0.0</string>
     <string name="storm_driver_10_recommendation">GPU : %1$s • Recommandé : %2$s</string>
-    <string name="storm_driver_downloading">Téléchargement de STORM DRIVER 13.0.0 en cours…</string>
+    <string name="storm_driver_downloading">Téléchargement de STORM DRIVER 13.0.0 en cours...</string>
     <string name="game_fix_launch_method">Méthode de lancement</string>
     <string name="storm_folder_picker_title">Sélectionner un dossier</string>
     <string name="storm_folder_picker_select_current">Sélectionner ce dossier</string>
@@ -2726,7 +2716,6 @@ Moteur de triche Atmosphere DMNT VM : Actif (60Hz / I-Cache Sync)</string>
     <string name="frame_skip">Saut d\'images</string>
     <string name="frame_skip_description">0 affiche chaque image. Les valeurs de 1 à 3 ignorent des images intermédiaires pour accélérer l\'émulation tout en conservant les rendus écrivant en mémoire.</string>
     <string name="fast_forward_toggle">Avance rapide</string>
-    <string name="theme_storm_gothic">STORM GOTHIC (Gothique sombre)</string>
 
     <!-- STORM SWITCH 20.8.0 -->
     <string name="menu_section_game_saves">Jeu et sauvegardes</string>
@@ -2824,4 +2813,19 @@ Moteur de triche Atmosphere DMNT VM : Actif (60Hz / I-Cache Sync)</string>
     <string name="bcn_patching_auto">Automatique</string>
     <string name="bcn_patching_native_driver">Pilote natif</string>
     <string name="bcn_patching_software_decode">Décodage logiciel</string>
+    <string name="accent_color_title">Couleur d\'accentuation</string>
+    <string name="ui_font_title">Police d\'interface</string>
+    <string name="accent_violet">Violet profond</string>
+    <string name="accent_cyan">Bleu cyan</string>
+    <string name="accent_blue">Bleu électrique</string>
+    <string name="accent_indigo">Indigo royal</string>
+    <string name="accent_teal">Menthe sarcelle</string>
+    <string name="accent_emerald">Vert émeraude</string>
+    <string name="accent_lime">Citron néon</string>
+    <string name="accent_amber">Or ambré</string>
+    <string name="accent_orange">Orange solaire</string>
+    <string name="accent_crimson">Rouge cramoisi</string>
+    <string name="accent_rose">Rose vif</string>
+    <string name="accent_pink">Magenta fuchsia</string>
+    <string name="accent_platinum">Argent platine</string>
 </resources>

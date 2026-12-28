@@ -11,6 +11,10 @@ namespace Core {
 class System;
 }
 
+class QFrame;
+class QLabel;
+class QPushButton;
+
 namespace Ui {
 class ConfigureUi;
 }
@@ -59,6 +63,8 @@ private:
     void UpdateSecondRowComboBox(bool init = false);
 
     void UpdateWidthText();
+    void BuildAppearancePreview();
+    void UpdateAppearancePreview();
 
     std::unique_ptr<Ui::ConfigureUi> ui;
 
@@ -66,4 +72,9 @@ private:
     Settings::ResolutionSetup resolution_setting;
     Core::System& system;
     bool m_fonts_fully_populated{false};
+    QFrame* m_appearance_preview{};
+    QLabel* m_preview_title{};
+    QLabel* m_preview_meta{};
+    QPushButton* m_preview_primary_btn{};
+    QPushButton* m_preview_emerald_btn{};
 };

@@ -18,6 +18,12 @@ Official setup and troubleshooting reference for **STORM SWITCH** (Windows and A
 - **KO (한국어)**: STORM SWITCH에서 게임을 실행하려면 복호화 키(`prod.keys`), Nintendo Switch 시스템 펌웨어, 게임 파일(`NSP`, `XCI`, `NSZ`, `XCZ`)이 있는 폴더가 필요합니다.
 - **ZH (中文)**: 在 STORM SWITCH 中运行游戏需要解密密钥（`prod.keys`）、Nintendo Switch 系统固件以及存放游戏镜像（`NSP`、`XCI`、`NSZ`、`XCZ`）的目录。
 - **HI (हिन्दी)**: STORM SWITCH में गेम चलाने के लिए डिक्रिप्शन कुंजी (`prod.keys`), Nintendo Switch सिस्टम फ़र्मवेयर और गेम फ़ाइलों (`NSP`, `XCI`, `NSZ`, `XCZ`) वाला फ़ोल्डर आवश्यक है।
+- **AR (العربية)**: لتشغيل الألعاب في STORM SWITCH يلزم توفر مفاتيح فك التشفير (`prod.keys`) والبرنامج الثابت لنظام Nintendo Switch ومجلد صور الألعاب (`NSP`, `XCI`, `NSZ`, `XCZ`).
+- **UK (Українська)**: Для запуску ігор у STORM SWITCH потрібні ключі розшифрування (`prod.keys`), системна прошивка Nintendo Switch та папка з образами ігор (`NSP`, `XCI`, `NSZ`, `XCZ`).
+- **VI (Tiếng Việt)**: Để chạy trò chơi trong STORM SWITCH, bạn cần khóa giải mã (`prod.keys`), firmware hệ thống Nintendo Switch và thư mục chứa tệp trò chơi (`NSP`, `XCI`, `NSZ`, `XCZ`).
+- **BE (Беларуская)**: Для запуску гульняў у STORM SWITCH патрэбны ключы расшыфроўкі (`prod.keys`), сістэмная прашыўка Nintendo Switch і папка з вобразамі гульняў (`NSP`, `XCI`, `NSZ`, `XCZ`).
+- **UR (اردو)**: STORM SWITCH میں گیمز چلانے کے لیے ڈکرپشن کیز (`prod.keys`)، نینٹینڈو سوئچ سسٹم فرم ویئر اور گیم امیجز (`NSP`, `XCI`, `NSZ`, `XCZ`) کا فولڈر درکار ہے۔
+- **BN (বাংলা)**: STORM SWITCH-এ গেম চালাতে ডিক্রিপশন কী (`prod.keys`), Nintendo Switch সিস্টেম ফার্মওয়্যার এবং গেম ইমেজ (`NSP`, `XCI`, `NSZ`, `XCZ`) ফোল্ডার প্রয়োজন।
 
 ---
 
@@ -105,3 +111,11 @@ Official setup and troubleshooting reference for **STORM SWITCH** (Windows and A
 - **KO**: 암호화된 ROM 오류는 손상된 덤프 또는 구버전 키 때문입니다. nxdumptool로 게임 카드(`XCI`) 또는 디지털 타이틀(`NSP`)을 다시 덤프하고 `prod.keys`를 최신으로 갱신하세요.
 - **ZH**: 加密镜像错误通常表示转储损坏或密钥过旧。请使用 nxdumptool 重新导出卡带（`XCI`）或数字版游戏（`NSP`），并更新 `prod.keys`。
 - **HI**: एन्क्रिप्टेड ROM त्रुटि क्षतिग्रस्त डंप या पुरानी कुंजी का संकेत है। nxdumptool से अपना गेम कार्ड (`XCI`) या डिजिटल टाइटल (`NSP`) पुनः डंप करें और `prod.keys` अपडेट करें।
+
+---
+
+<a id="mali-g57-low-ram-tuning"></a>
+## **Performance optimization (1X-6X scaling, 60 FPS and mobile Mali-G57 / SM-A075F tuning)**
+
+- **RU**: STORM SWITCH включает автоматическую адаптацию под мобильные GPU начального и среднего класса (включая **ARM Mali-G57 MC2 / Samsung Galaxy A07 SM-A075F** с 3.5-4 ГБ ОЗУ): включается режим ограниченного бюджета VRAM/ОЗУ, быстрая декомпрессия текстур и тепловой троттлинг без сброса кадров. Для настольных ПК и флагманов Android доступны масштабирование **1X-6X**, **AMD FSR 3.1 / CAS / OmniScale HQ**, асинхронная компиляция шейдеров и база автопрофилей **GameFix Database**.
+- **EN**: STORM SWITCH automatically tunes memory and thermal profiles for budget and mid-range mobile GPUs (including **ARM Mali-G57 MC2 / Samsung Galaxy A07 SM-A075F** with 3.5-4 GB RAM), capping texture cache footprint and preventing thermal spikes. Desktop and flagship mobile devices support **1X-6X** resolution scaling, **AMD FSR 3.1 / CAS / OmniScale HQ**, asynchronous shader compilation, and automatic per-game tuning via **GameFix Database**.

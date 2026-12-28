@@ -1,9 +1,16 @@
 $ErrorActionPreference = "Stop"
 $baseDir = Split-Path -Parent $PSScriptRoot
-$version = '20.0.0'
-if (Test-Path "$PSScriptRoot\GIT-RELEASE") {
-    $v = (Get-Content "$PSScriptRoot\GIT-RELEASE" -Raw).Trim()
-    if ($v) { $version = $v }
+$gitTagPath = Join-Path $PSScriptRoot "GIT-TAG"
+$gitRelPath = Join-Path $PSScriptRoot "GIT-RELEASE"
+if (Test-Path $gitTagPath) {
+    $version = (Get-Content $gitTagPath -Raw -Encoding UTF8).Trim().TrimStart([char]0xFEFF)
+} elseif (Test-Path $gitRelPath) {
+    $version = (Get-Content $gitRelPath -Raw -Encoding UTF8).Trim().TrimStart([char]0xFEFF)
+} else {
+    throw "FATAL: Neither GIT-TAG nor GIT-RELEASE found in $PSScriptRoot"
+}
+if ($version -notmatch '^\d+\.\d+\.\d+$') {
+    throw "FATAL: Invalid version '$version' (expected MAJOR.MINOR.PATCH without 'v')"
 }
 
 $filesDir = Join-Path $baseDir "Files"
@@ -50,6 +57,12 @@ function Sign-ApkWithRotation([string]$apkPath) {
         }
     }
     if (-not (Test-Path $apkPath)) { return }
+    if (-not (Test-Path $propsFile)) {
+        throw "FATAL: Android signing properties missing: $propsFile"
+    }
+    if ($null -eq $apksignerItem) {
+        throw "FATAL: apksigner.bat not found under $androidSdk\build-tools"
+    }
     if ((Test-Path $propsFile) -and ($null -ne $apksignerItem)) {
         $props = @{}
         foreach ($line in (Get-Content $propsFile -Encoding UTF8)) {
@@ -120,5 +133,12 @@ Get-ChildItem -Path $filesDir -Filter "*.idsig" | Remove-Item -Force -ErrorActio
 
 Get-ChildItem -Path $filesDir | Unblock-File -ErrorAction SilentlyContinue
 Get-ChildItem -Path $assemblingDir | Unblock-File -ErrorAction SilentlyContinue
+
+$shaPath = Join-Path $filesDir "SHA256SUMS.txt"
+$shaLines = Get-ChildItem -Path $filesDir -File |
+    Where-Object { $_.Name -like "STORM_SWITCH_${version}*" } |
+    Sort-Object Name |
+    ForEach-Object { "$((Get-FileHash -Path $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant())  $($_.Name)" }
+Set-Content -Path $shaPath -Value $shaLines -Encoding UTF8
 
 Write-Host "Canonical $version APKs signed with STORM SERTIFICATE (V1+V2+V3) and copied to $filesDir and $assemblingDir successfully!"

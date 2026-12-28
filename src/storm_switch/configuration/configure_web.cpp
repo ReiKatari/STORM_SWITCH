@@ -81,13 +81,13 @@ void ConfigureWeb::BuildAdvancedWebControls() {
     // Web API Server row inside groupBoxWebConfig
     m_web_api_lbl = new QLabel(ui->groupBoxWebConfig);
     m_web_api_edit = new QLineEdit(ui->groupBoxWebConfig);
-    m_web_api_edit->setPlaceholderText(QStringLiteral("api.ynet-fun.xyz"));
+    m_web_api_edit->setPlaceholderText(QStringLiteral("https://api.ynet-fun.xyz"));
     m_web_api_reset_btn = new QPushButton(ui->groupBoxWebConfig);
     ui->gridLayoutYuzuUsername->addWidget(m_web_api_lbl, 3, 0);
     ui->gridLayoutYuzuUsername->addWidget(m_web_api_edit, 3, 1, 1, 4);
     ui->gridLayoutYuzuUsername->addWidget(m_web_api_reset_btn, 3, 5);
     connect(m_web_api_reset_btn, &QPushButton::clicked, this, [this]() {
-        m_web_api_edit->setText(QStringLiteral("api.ynet-fun.xyz"));
+        m_web_api_edit->setText(QStringLiteral("https://api.ynet-fun.xyz"));
     });
 
     // Opt-in toggle and live whitelist validation inside groupBoxNx2Online
@@ -285,8 +285,17 @@ void ConfigureWeb::TestMirrorsLatency() {
         StormLang(QStringLiteral("Проверка отклика зеркал..."),
                   QStringLiteral("Testing mirror latency...")));
 
-    const QString api_host = m_web_api_edit ? m_web_api_edit->text().trimmed()
-                                            : QStringLiteral("api.ynet-fun.xyz");
+    QString api_host = m_web_api_edit ? m_web_api_edit->text().trimmed()
+                                      : QStringLiteral("api.ynet-fun.xyz");
+    if (api_host.startsWith(QStringLiteral("https://"), Qt::CaseInsensitive)) {
+        api_host = api_host.mid(8);
+    } else if (api_host.startsWith(QStringLiteral("http://"), Qt::CaseInsensitive)) {
+        api_host = api_host.mid(7);
+    }
+    const int slash_pos = api_host.indexOf(QLatin1Char('/'));
+    if (slash_pos != -1) {
+        api_host = api_host.left(slash_pos);
+    }
     QPointer<ConfigureWeb> self(this);
     (void)QtConcurrent::run([self, api_host]() {
         auto probe = [](const QString& host, quint16 port) -> QString {

@@ -773,8 +773,9 @@ struct System::Impl {
                         }
                     }
                 }
-            } catch (...) {
+            } catch (const std::exception& e) {
                 // Fall back to existing detected vendor / post-init LoadOverrides
+                LOG_WARNING(Core, "Pre-init GPU vendor probe skipped: {}", e.what());
             }
         }
 

@@ -379,7 +379,7 @@ void PerformanceOverlay::SetupUI() {
 
     auto* tab_cheats = new QWidget();
     SetupCheatsTab(tab_cheats);
-    m_tabs->addTab(tab_cheats, tr("Читы"));
+    m_tabs->addTab(tab_cheats, StormLang(QStringLiteral("Читы"), QStringLiteral("Cheats")));
 
     auto* tab_saves = new QWidget();
     SetupSaveStatesTab(tab_saves);
@@ -437,7 +437,7 @@ void PerformanceOverlay::SetupMonitoringTab(QWidget* tab) {
 
     // Row 2: FPS + 1% Low
     auto* fps_box = new QHBoxLayout();
-    auto* fps_title = new QLabel(tr("FPS игры:"), tab);
+    auto* fps_title = new QLabel(StormLang(QStringLiteral("Кадры в секунду:"), QStringLiteral("Game FPS:")), tab);
     fps_title->setProperty("ovRole", QStringLiteral("fpsTitle"));
     fps_box->addWidget(fps_title);
 
@@ -463,19 +463,19 @@ void PerformanceOverlay::SetupMonitoringTab(QWidget* tab) {
 
     // Row 3: DPS, Resolution, LSFG & Shaders
     auto* info_box = new QHBoxLayout();
-    m_lbl_dps = new QLabel(tr("DPS: Выкл"), tab);
+    m_lbl_dps = new QLabel(StormLang(QStringLiteral("Динамическое разрешение: Выкл"), QStringLiteral("DPS: Off")), tab);
     m_lbl_dps->setProperty("ovRole", QStringLiteral("boldGreen"));
     info_box->addWidget(m_lbl_dps);
 
-    m_lbl_res = new QLabel(tr("Масштаб: 1.0x"), tab);
+    m_lbl_res = new QLabel(StormLang(QStringLiteral("Масштаб: 1.0x"), QStringLiteral("Scale: 1.0x")), tab);
     m_lbl_res->setProperty("ovRole", QStringLiteral("textPrimary"));
     info_box->addWidget(m_lbl_res);
 
-    m_lbl_lsfg = new QLabel(tr("LSFG: Выкл"), tab);
+    m_lbl_lsfg = new QLabel(StormLang(QStringLiteral("Генерация кадров: Выкл"), QStringLiteral("LSFG: Off")), tab);
     m_lbl_lsfg->setProperty("ovRole", QStringLiteral("boldSky"));
     info_box->addWidget(m_lbl_lsfg);
 
-    m_lbl_shaders = new QLabel(tr("Шейдеры: 0"), tab);
+    m_lbl_shaders = new QLabel(StormLang(QStringLiteral("Шейдеры: 0"), QStringLiteral("Shaders: 0")), tab);
     m_lbl_shaders->setProperty("ovRole", QStringLiteral("textAccent"));
     info_box->addWidget(m_lbl_shaders);
 
@@ -525,7 +525,7 @@ void PerformanceOverlay::SetupCheatsTab(QWidget* tab) {
     layout->setSpacing(8);
 
     auto* top_row = new QHBoxLayout();
-    m_cheat_status = new QLabel(tr("Чит-коды для текущей игры:"), tab);
+    m_cheat_status = new QLabel(StormLang(QStringLiteral("Чит-коды для текущей игры:"), QStringLiteral("Cheats for current game:")), tab);
     m_cheat_status->setProperty("ovRole", QStringLiteral("cheatStatus"));
     top_row->addWidget(m_cheat_status);
     top_row->addStretch(1);
@@ -558,7 +558,7 @@ void PerformanceOverlay::SetupSaveStatesTab(QWidget* tab) {
         auto* row = new QHBoxLayout();
         row->setSpacing(8);
 
-        m_slots[i].label = new QLabel(tr("Слот %1: [Пусто]").arg(i + 1), tab);
+        m_slots[i].label = new QLabel(StormLang(QStringLiteral("Слот %1: [Пусто]"), QStringLiteral("Slot %1: [Empty]")).arg(i + 1), tab);
         m_slots[i].label->setProperty("ovRole", QStringLiteral("slotLabel"));
         row->addWidget(m_slots[i].label, 1);
 
@@ -586,7 +586,7 @@ void PerformanceOverlay::SetupAmiiboTab(QWidget* tab) {
     layout->setContentsMargins(12, 12, 12, 12);
     layout->setSpacing(10);
 
-    auto* desc = new QLabel(tr("Инжектор виртуальных фигурок Amiibo:"), tab);
+    auto* desc = new QLabel(StormLang(QStringLiteral("Инжектор виртуальных фигурок Amiibo:"), QStringLiteral("Virtual Amiibo Injector:")), tab);
     desc->setProperty("ovRole", QStringLiteral("boldAmber"));
     layout->addWidget(desc);
 
@@ -595,7 +595,7 @@ void PerformanceOverlay::SetupAmiiboTab(QWidget* tab) {
     m_amiibo_combo->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     select_row->addWidget(m_amiibo_combo, 1);
 
-    m_btn_browse_amiibo = new QPushButton(tr("Обзор..."), tab);
+    m_btn_browse_amiibo = new QPushButton(StormLang(QStringLiteral("Обзор..."), QStringLiteral("Browse...")), tab);
     connect(m_btn_browse_amiibo, &QPushButton::clicked, this, &PerformanceOverlay::OnBrowseAmiibo);
     select_row->addWidget(m_btn_browse_amiibo);
     layout->addLayout(select_row);
@@ -613,7 +613,7 @@ void PerformanceOverlay::SetupAmiiboTab(QWidget* tab) {
     btn_row->addStretch(1);
     layout->addLayout(btn_row);
 
-    m_amiibo_status = new QLabel(tr("Amiibo не подключен"), tab);
+    m_amiibo_status = new QLabel(StormLang(QStringLiteral("Amiibo не подключен"), QStringLiteral("No Amiibo Loaded")), tab);
     m_amiibo_status->setProperty("ovRole", QStringLiteral("amiiboStatus"));
     layout->addWidget(m_amiibo_status);
     layout->addStretch(1);
@@ -626,7 +626,7 @@ void PerformanceOverlay::SetupCfwTab(QWidget* tab) {
 
     // 1. ReverseNX (Docked / Handheld on the fly)
     auto* docked_box = new QHBoxLayout();
-    m_docked_status = new QLabel(tr("Режим Switch: ТВ (Docked)"), tab);
+    m_docked_status = new QLabel(StormLang(QStringLiteral("Режим Switch: ТВ (Docked)"), QStringLiteral("Switch Mode: Docked")), tab);
     m_docked_status->setProperty("ovRole", QStringLiteral("dockedStatus"));
     docked_box->addWidget(m_docked_status, 1);
 
@@ -638,28 +638,28 @@ void PerformanceOverlay::SetupCfwTab(QWidget* tab) {
 
     // 2. Universal Aspect Ratio Selector (All 17 formats)
     auto* aspect_box = new QHBoxLayout();
-    auto* aspect_lbl = new QLabel(tr("Формат экрана (Все режимы):"), tab);
+    auto* aspect_lbl = new QLabel(StormLang(QStringLiteral("Формат экрана (Все режимы):"), QStringLiteral("Aspect Ratio (All Modes):")), tab);
     aspect_lbl->setProperty("ovRole", QStringLiteral("fieldLabel"));
     aspect_box->addWidget(aspect_lbl);
 
     m_aspect_combo = new QComboBox(tab);
-    m_aspect_combo->addItem(tr("16:9 (Стандарт)"), static_cast<u32>(Settings::AspectRatio::R16_9));
-    m_aspect_combo->addItem(tr("4:3 (Классический)"), static_cast<u32>(Settings::AspectRatio::R4_3));
+    m_aspect_combo->addItem(StormLang(QStringLiteral("16:9 (Стандарт)"), QStringLiteral("16:9 (Default)")), static_cast<u32>(Settings::AspectRatio::R16_9));
+    m_aspect_combo->addItem(StormLang(QStringLiteral("4:3 (Классический)"), QStringLiteral("4:3 (Classic)")), static_cast<u32>(Settings::AspectRatio::R4_3));
     m_aspect_combo->addItem(tr("21:9 (UltraWide)"), static_cast<u32>(Settings::AspectRatio::R21_9));
     m_aspect_combo->addItem(tr("16:10 (Steam Deck / WUXGA)"), static_cast<u32>(Settings::AspectRatio::R16_10));
-    m_aspect_combo->addItem(tr("Растянуть во всё окно (Stretch)"), static_cast<u32>(Settings::AspectRatio::Stretch));
+    m_aspect_combo->addItem(StormLang(QStringLiteral("Растянуть во всё окно (Stretch)"), QStringLiteral("Stretch to Window")), static_cast<u32>(Settings::AspectRatio::Stretch));
     m_aspect_combo->addItem(tr("32:9 (Super UltraWide)"), static_cast<u32>(Settings::AspectRatio::R32_9));
-    m_aspect_combo->addItem(tr("1:1 (Квадрат)"), static_cast<u32>(Settings::AspectRatio::R1_1));
-    m_aspect_combo->addItem(tr("3:2 (Surface / Портатив)"), static_cast<u32>(Settings::AspectRatio::R3_2));
+    m_aspect_combo->addItem(StormLang(QStringLiteral("1:1 (Квадрат)"), QStringLiteral("1:1 (Square)")), static_cast<u32>(Settings::AspectRatio::R1_1));
+    m_aspect_combo->addItem(StormLang(QStringLiteral("3:2 (Surface / Портатив)"), QStringLiteral("3:2 (Surface / Handheld)")), static_cast<u32>(Settings::AspectRatio::R3_2));
     m_aspect_combo->addItem(tr("5:4 (SXGA)"), static_cast<u32>(Settings::AspectRatio::R5_4));
     m_aspect_combo->addItem(tr("18:9 (2:1 Univisium)"), static_cast<u32>(Settings::AspectRatio::R18_9));
-    m_aspect_combo->addItem(tr("19.5:9 (Смартфоны)"), static_cast<u32>(Settings::AspectRatio::R19_5_9));
-    m_aspect_combo->addItem(tr("20:9 (Киноформат)"), static_cast<u32>(Settings::AspectRatio::R20_9));
-    m_aspect_combo->addItem(tr("21:10 (Широкий 16:10)"), static_cast<u32>(Settings::AspectRatio::R21_10));
+    m_aspect_combo->addItem(StormLang(QStringLiteral("19.5:9 (Смартфоны)"), QStringLiteral("19.5:9 (Smartphones)")), static_cast<u32>(Settings::AspectRatio::R19_5_9));
+    m_aspect_combo->addItem(StormLang(QStringLiteral("20:9 (Киноформат)"), QStringLiteral("20:9 (Cinema)")), static_cast<u32>(Settings::AspectRatio::R20_9));
+    m_aspect_combo->addItem(StormLang(QStringLiteral("21:10 (Широкий 16:10)"), QStringLiteral("21:10 (Wide 16:10)")), static_cast<u32>(Settings::AspectRatio::R21_10));
     m_aspect_combo->addItem(tr("24:10 (3840x1600 UltraWide+)"), static_cast<u32>(Settings::AspectRatio::R24_10));
     m_aspect_combo->addItem(tr("32:10 (Super UltraWide 16:10)"), static_cast<u32>(Settings::AspectRatio::R32_10));
-    m_aspect_combo->addItem(tr("48:9 (Три монитора 3x16:9)"), static_cast<u32>(Settings::AspectRatio::R48_9));
-    m_aspect_combo->addItem(tr("Авто по размеру окна (3D Fit)"), static_cast<u32>(Settings::AspectRatio::Auto_Window));
+    m_aspect_combo->addItem(StormLang(QStringLiteral("48:9 (Три монитора 3x16:9)"), QStringLiteral("48:9 (Triple Monitor 3x16:9)")), static_cast<u32>(Settings::AspectRatio::R48_9));
+    m_aspect_combo->addItem(StormLang(QStringLiteral("Авто по размеру окна (3D Fit)"), QStringLiteral("Auto Window Fit (3D Fit)")), static_cast<u32>(Settings::AspectRatio::Auto_Window));
     connect(m_aspect_combo, QOverload<int>::of(&QComboBox::currentIndexChanged),
             this, &PerformanceOverlay::OnAspectRatioChanged);
     aspect_box->addWidget(m_aspect_combo, 1);
@@ -667,7 +667,7 @@ void PerformanceOverlay::SetupCfwTab(QWidget* tab) {
 
     // 3. FPS Locker / Speed limit
     auto* fps_limit_box = new QHBoxLayout();
-    auto* fps_limit_lbl = new QLabel(tr("Лимит частоты кадров (FPS Locker):"), tab);
+    auto* fps_limit_lbl = new QLabel(StormLang(QStringLiteral("Лимит частоты кадров (FPS Locker):"), QStringLiteral("Framerate Limit (FPS Locker):")), tab);
     fps_limit_lbl->setProperty("ovRole", QStringLiteral("fieldLabel"));
     fps_limit_box->addWidget(fps_limit_lbl);
 
@@ -675,33 +675,33 @@ void PerformanceOverlay::SetupCfwTab(QWidget* tab) {
     m_speed_limit_combo->addItem(tr("60 FPS (100%)"), 100);
     m_speed_limit_combo->addItem(tr("30 FPS (50%)"), 50);
     m_speed_limit_combo->addItem(tr("120 FPS (200%)"), 200);
-    m_speed_limit_combo->addItem(tr("Разблокирован (Без лимита)"), 0);
+    m_speed_limit_combo->addItem(StormLang(QStringLiteral("Разблокирован (Без лимита)"), QStringLiteral("Unlocked (No Limit)")), 0);
     connect(m_speed_limit_combo, QOverload<int>::of(&QComboBox::currentIndexChanged),
             this, &PerformanceOverlay::OnSpeedLimitChanged);
     fps_limit_box->addWidget(m_speed_limit_combo, 1);
     layout->addLayout(fps_limit_box);
 
     // 4. Toggles Grid (DPS, Auto-Aspect 3D Patch, Auto 60 FPS Unlock, LSFG, HDR10)
-    m_chk_auto_aspect = new QCheckBox(tr("Авто-патч 3D-камеры под формат экрана (без растяжения)"), tab);
+    m_chk_auto_aspect = new QCheckBox(StormLang(QStringLiteral("Авто-патч 3D-камеры под формат экрана (без растяжения)"), QStringLiteral("Auto 3D Camera Aspect Patch (No Stretch)")), tab);
     m_chk_auto_aspect->setChecked(Settings::values.auto_aspect_ratio_patch.GetValue());
     m_chk_auto_aspect->setProperty("ovRole", QStringLiteral("chkSky"));
     connect(m_chk_auto_aspect, &QCheckBox::toggled, this, &PerformanceOverlay::OnAutoAspectPatchToggled);
     layout->addWidget(m_chk_auto_aspect);
 
-    m_chk_60fps_unlock = new QCheckBox(tr("Авто-разблокировка 60/120 FPS (Снятие лимита 30 FPS VSync)"), tab);
+    m_chk_60fps_unlock = new QCheckBox(StormLang(QStringLiteral("Авто-разблокировка 60/120 FPS (Снятие лимита 30 FPS VSync)"), QStringLiteral("Auto 60/120 FPS Unlock (Remove 30 FPS Cap)")), tab);
     m_chk_60fps_unlock->setChecked(Settings::values.auto_60fps_unlock.GetValue());
     m_chk_60fps_unlock->setProperty("ovRole", QStringLiteral("chkAccent"));
     connect(m_chk_60fps_unlock, &QCheckBox::toggled, this, &PerformanceOverlay::OnAuto60FpsToggled);
     layout->addWidget(m_chk_60fps_unlock);
 
     auto* row_toggles = new QHBoxLayout();
-    m_chk_dps = new QCheckBox(tr("Динамическое разрешение (DPS)"), tab);
+    m_chk_dps = new QCheckBox(StormLang(QStringLiteral("Динамическое разрешение (DPS)"), QStringLiteral("Dynamic Resolution Scaling (DPS)")), tab);
     m_chk_dps->setChecked(Settings::values.dynamic_performance_scaler.GetValue());
     m_chk_dps->setProperty("ovRole", QStringLiteral("chkGreen"));
     connect(m_chk_dps, &QCheckBox::toggled, this, &PerformanceOverlay::OnDpsToggled);
     row_toggles->addWidget(m_chk_dps);
 
-    m_chk_lsfg = new QCheckBox(tr("Генерация кадров LSFG"), tab);
+    m_chk_lsfg = new QCheckBox(StormLang(QStringLiteral("Генерация кадров LSFG"), QStringLiteral("Frame Generation (LSFG)")), tab);
     m_chk_lsfg->setChecked(Settings::values.frame_gen.GetValue());
     m_chk_lsfg->setProperty("ovRole", QStringLiteral("chkAmber"));
     connect(m_chk_lsfg, &QCheckBox::toggled, this, &PerformanceOverlay::OnLsfgToggled);
@@ -716,17 +716,17 @@ void PerformanceOverlay::SetupCfwTab(QWidget* tab) {
 
     // 5. GPU Accuracy & 1-Click Artifact Auto-Healer
     auto* gpu_acc_box = new QHBoxLayout();
-    auto* gpu_acc_lbl = new QLabel(tr("Точность GPU:"), tab);
+    auto* gpu_acc_lbl = new QLabel(StormLang(QStringLiteral("Точность графики:"), QStringLiteral("Graphics Accuracy:")), tab);
     gpu_acc_lbl->setProperty("ovRole", QStringLiteral("fieldLabel"));
     gpu_acc_box->addWidget(gpu_acc_lbl);
 
-    m_btn_gpu_acc = new QPushButton(tr("Точность GPU: High"), tab);
+    m_btn_gpu_acc = new QPushButton(StormLang(QStringLiteral("Точность графики: Высокая"), QStringLiteral("Graphics Accuracy: High")), tab);
     connect(m_btn_gpu_acc, &QPushButton::clicked, this, &PerformanceOverlay::OnToggleGpuAccuracy);
     gpu_acc_box->addWidget(m_btn_gpu_acc, 1);
 
     m_btn_heal_gpu = new QPushButton(tr("Auto-heal artifacts"), tab);
     m_btn_heal_gpu->setProperty("ovRole", QStringLiteral("healGpuBtn"));
-    m_btn_heal_gpu->setToolTip(tr("Мгновенно устраняет полосы, засветы и битые текстуры (GPU High + Safe DMA + Accurate Barriers + Reactive Flushing)"));
+    m_btn_heal_gpu->setToolTip(StormLang(QStringLiteral("Мгновенно устраняет полосы, засветы и битые текстуры (GPU High + Safe DMA + Accurate Barriers + Reactive Flushing)"), QStringLiteral("Instantly repairs striping, bloom glow, and broken textures (GPU High + Safe DMA + Accurate Barriers + Reactive Flushing)")));
     connect(m_btn_heal_gpu, &QPushButton::clicked, this, &PerformanceOverlay::OnAutoHealGraphicsArtifacts);
     gpu_acc_box->addWidget(m_btn_heal_gpu, 1);
     layout->addLayout(gpu_acc_box);
@@ -891,21 +891,21 @@ void PerformanceOverlay::updateStats(const Core::PerfStatsResults& results,
         if (m_lbl_dps) m_lbl_dps->setText(dpsText);
     } else {
         m_compact_dps->setVisible(false);
-        if (m_lbl_dps) m_lbl_dps->setText(tr("DPS: Выкл"));
+        if (m_lbl_dps) m_lbl_dps->setText(StormLang(QStringLiteral("Динамическое разрешение: Выкл"), QStringLiteral("DPS: Off")));
     }
 
     // Resolution scale info
     if (m_lbl_res) {
         const auto& ri = Settings::values.resolution_info;
         const float res_scale = static_cast<float>(ri.up_scale) / static_cast<float>(1U << ri.down_shift);
-        m_lbl_res->setText(tr("Масштаб: %1x").arg(res_scale, 0, 'f', 1));
+        m_lbl_res->setText(StormLang(QStringLiteral("Масштаб: %1x"), QStringLiteral("Scale: %1x")).arg(res_scale, 0, 'f', 1));
     }
 
     if (m_lbl_lsfg) {
         if (Settings::values.frame_gen.GetValue()) {
             m_lbl_lsfg->setText(tr("LSFG: %1x").arg(Settings::values.frame_gen_multiplier.GetValue()));
         } else {
-            m_lbl_lsfg->setText(tr("LSFG: Выкл"));
+            m_lbl_lsfg->setText(StormLang(QStringLiteral("Генерация кадров: Выкл"), QStringLiteral("LSFG: Off")));
         }
     }
 
@@ -914,9 +914,9 @@ void PerformanceOverlay::updateStats(const Core::PerfStatsResults& results,
         const u64 jit_opt = Core::ARM::StormTier2Compiler::GetRewrittenCount() +
                             Core::ARM::StormTier2Compiler::GetSuperblockOptCount();
         if (building > 0) {
-            m_lbl_shaders->setText(tr("Шейдеры: +%1 | STORM COMPILER: %2").arg(building).arg(jit_opt));
+            m_lbl_shaders->setText(StormLang(QStringLiteral("Шейдеры: +%1 | STORM COMPILER: %2"), QStringLiteral("Shaders: +%1 | STORM COMPILER: %2")).arg(building).arg(jit_opt));
         } else {
-            m_lbl_shaders->setText(tr("Шейдеры: OK | STORM COMPILER: %1").arg(jit_opt));
+            m_lbl_shaders->setText(StormLang(QStringLiteral("Шейдеры: OK | STORM COMPILER: %1"), QStringLiteral("Shaders: OK | STORM COMPILER: %1")).arg(jit_opt));
         }
     }
 
@@ -1046,10 +1046,10 @@ void PerformanceOverlay::RefreshCheats() {
     m_cheat_list->blockSignals(false);
 
     if (m_cheats.empty()) {
-        m_cheat_status->setText(tr("Для данной игры читы не найдены в load/ или SDMC."));
+        m_cheat_status->setText(StormLang(QStringLiteral("Для данной игры читы не найдены в load/ или SDMC."), QStringLiteral("No cheats found in load/ or SDMC for this game.")));
         StormDesign::ApplyDynamicProperty(m_cheat_status, "ovTone", QStringLiteral("empty"));
     } else {
-        m_cheat_status->setText(tr("Активно читов: %1 из %2 (Применяются на лету)").arg(active_count).arg(m_cheats.size()));
+        m_cheat_status->setText(StormLang(QStringLiteral("Активно читов: %1 из %2 (Применяются на лету)"), QStringLiteral("Active cheats: %1 of %2 (Live applied)")).arg(active_count).arg(m_cheats.size()));
         StormDesign::ApplyDynamicProperty(m_cheat_status, "ovTone", QStringLiteral("active"));
     }
 }
@@ -1096,7 +1096,7 @@ void PerformanceOverlay::OnCheatToggled(int row) {
 
     // Dynamically apply to running game!
     QtCommon::system->ReloadCheatList(std::move(active_cheat_list));
-    m_cheat_status->setText(tr("Читы обновлены на лету! Активно: %1 из %2").arg(active_count).arg(m_cheats.size()));
+    m_cheat_status->setText(StormLang(QStringLiteral("Читы обновлены на лету! Активно: %1 из %2"), QStringLiteral("Cheats updated live! Active: %1 of %2")).arg(active_count).arg(m_cheats.size()));
     StormDesign::ApplyDynamicProperty(m_cheat_status, "ovTone", QStringLiteral("updated"));
 }
 
@@ -1118,11 +1118,11 @@ void PerformanceOverlay::RefreshSaveSlots() {
         if (exists && header.timestamp > 0) {
             const QDateTime dt = QDateTime::fromSecsSinceEpoch(header.timestamp);
             const double mb = static_cast<double>(header.dram_compressed_size) / (1024.0 * 1024.0);
-            ui_slot.label->setText(tr("Слот %1: %2 (%3 МБ)").arg(slot).arg(dt.toString(QStringLiteral("dd.MM.yyyy HH:mm"))).arg(mb, 0, 'f', 1));
+            ui_slot.label->setText(StormLang(QStringLiteral("Слот %1: %2 (%3 МБ)"), QStringLiteral("Slot %1: %2 (%3 MB)")).arg(slot).arg(dt.toString(QStringLiteral("dd.MM.yyyy HH:mm"))).arg(mb, 0, 'f', 1));
             StormDesign::ApplyDynamicProperty(ui_slot.label, "ovTone", QStringLiteral("occupied"));
             ui_slot.btn_load->setEnabled(true);
         } else {
-            ui_slot.label->setText(tr("Слот %1: [Пусто]").arg(slot));
+            ui_slot.label->setText(StormLang(QStringLiteral("Слот %1: [Пусто]"), QStringLiteral("Slot %1: [Empty]")).arg(slot));
             StormDesign::ApplyDynamicProperty(ui_slot.label, "ovTone", QStringLiteral("empty"));
             ui_slot.btn_load->setEnabled(false);
         }
@@ -1190,7 +1190,7 @@ void PerformanceOverlay::RefreshAmiiboList() {
         m_amiibo_status->setText(tr("Virtual Amiibo active in game"));
         StormDesign::ApplyDynamicProperty(m_amiibo_status, "ovTone", QStringLiteral("active"));
     } else {
-        m_amiibo_status->setText(tr("Amiibo не подключен"));
+        m_amiibo_status->setText(StormLang(QStringLiteral("Amiibo не подключен"), QStringLiteral("No Amiibo Loaded")));
         StormDesign::ApplyDynamicProperty(m_amiibo_status, "ovTone", QStringLiteral("idle"));
     }
 }
@@ -1214,7 +1214,7 @@ void PerformanceOverlay::OnEjectAmiibo() {
 }
 
 void PerformanceOverlay::OnBrowseAmiibo() {
-    const QString path = QFileDialog::getOpenFileName(this, tr("Выберите файл Amiibo"), {}, tr("Файлы Amiibo (*.bin);;Все файлы (*.*)"));
+    const QString path = QFileDialog::getOpenFileName(this, StormLang(QStringLiteral("Выберите файл Amiibo"), QStringLiteral("Select Amiibo File")), {}, StormLang(QStringLiteral("Файлы Amiibo (*.bin);;Все файлы (*.*)"), QStringLiteral("Amiibo Files (*.bin);;All Files (*.*)")));
     if (path.isEmpty()) return;
 
     m_amiibo_combo->addItem(QFileInfo(path).baseName(), path);
@@ -1224,7 +1224,7 @@ void PerformanceOverlay::OnBrowseAmiibo() {
 
 void PerformanceOverlay::RefreshCfwInfo() {
     const bool is_docked = Settings::values.use_docked_mode.GetValue() == Settings::ConsoleMode::Docked;
-    m_docked_status->setText(is_docked ? tr("Режим Switch: ТВ (Docked)") : tr("Режим Switch: Портативный (Handheld)"));
+    m_docked_status->setText(is_docked ? StormLang(QStringLiteral("Режим Switch: ТВ (Docked)"), QStringLiteral("Switch Mode: Docked")) : StormLang(QStringLiteral("Режим Switch: Портативный (Handheld)"), QStringLiteral("Switch Mode: Handheld")));
     StormDesign::ApplyDynamicProperty(m_docked_status, "ovTone",
                                       is_docked ? QStringLiteral("docked") : QStringLiteral("handheld"));
 
@@ -1279,7 +1279,7 @@ void PerformanceOverlay::RefreshCfwInfo() {
     }
 
     const auto gpu_acc = Settings::values.gpu_accuracy.GetValue();
-    m_btn_gpu_acc->setText(gpu_acc == Settings::GpuAccuracy::High ? tr("Точность GPU: High") : tr("Точность GPU: Normal"));
+    m_btn_gpu_acc->setText(gpu_acc == Settings::GpuAccuracy::High ? StormLang(QStringLiteral("Точность графики: Высокая"), QStringLiteral("Graphics Accuracy: High")) : StormLang(QStringLiteral("Точность графики: Обычная"), QStringLiteral("Graphics Accuracy: Normal")));
 }
 
 void PerformanceOverlay::OnToggleDocked() {

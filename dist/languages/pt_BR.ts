@@ -12256,7 +12256,7 @@ Ao selecionar "Do STORM SWITCH", os dados salvos anteriores armazenados no Ryuji
     <message>
       <location filename="../../src/yuzu/updater/update_dialog.cpp" line="112" />
       <source>Downloading...</source>
-      <translation>Baixando…</translation>
+      <translation>Baixando...</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/updater/update_dialog.cpp" line="112" />

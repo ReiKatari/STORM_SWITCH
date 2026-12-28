@@ -1,5 +1,5 @@
 <?xml version="1.0"?>
-<!DOCTYPE TS[]>
+<!DOCTYPE TS>
 <TS version="2.1" language="nb" sourcelanguage="en_US">
   <context>
     <name>AboutDialog</name>

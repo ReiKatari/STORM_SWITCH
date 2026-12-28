@@ -673,7 +673,8 @@ static void* TryMapFreeGapFromProcMaps(size_t virtual_size, uintptr_t min_addr, 
             if (e > min_addr && s < max_addr) {
                 used.emplace_back(s, e);
             }
-        } catch (...) {
+        } catch (const std::exception& e) {
+            LOG_DEBUG(Common_Memory, "Skipping unparseable /proc/self/maps line: {}", e.what());
         }
     }
     std::sort(used.begin(), used.end());

@@ -33,11 +33,20 @@ struct Client::Impl {
         }
 
         if (this->host.empty()) {
-            this->host = "api.ynet-fun.xyz";
+            this->host = "https://api.ynet-fun.xyz";
         }
-        // Normalize host expression
+        // Normalize host expression and enforce HTTPS (never plaintext port 80 for credentials/JWT)
         while (!this->host.empty() && this->host.back() == '/') {
             this->host.pop_back();
+        }
+        if (this->host.rfind("http://", 0) == 0) {
+            const std::string_view rest{this->host.data() + 7, this->host.size() - 7};
+            const bool is_loopback = rest.rfind("127.0.0.1", 0) == 0 || rest.rfind("localhost", 0) == 0;
+            if (!is_loopback) {
+                this->host = "https://" + std::string(rest);
+            }
+        } else if (this->host.rfind("https://", 0) != 0) {
+            this->host = "https://" + this->host;
         }
     }
 

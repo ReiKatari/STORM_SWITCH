@@ -43,6 +43,7 @@ static inline void ApplyDarkToTopLevel(QWidget* w, bool on) {
 #include <QDialogButtonBox>
 #include <QPushButton>
 #include "storm_switch/common/storm_lang.h"
+#include "storm_switch/common/storm_ecosystem_profile.h"
 #include "storm_switch/common/storm_theme.h"
 #include "storm_switch/configuration/storm_ui_structure_helper.h"
 
@@ -653,6 +654,7 @@ MainWindow::MainWindow(bool has_broken_vulkan)
 
     UISettings::RestoreWindowState(config);
 
+    StormEcosystemProfile::LoadAndApplyIfDefault();
     const std::string initial_language = UISettings::values.language.GetValue();
     LoadTranslation();
     m_loaded_language = initial_language;

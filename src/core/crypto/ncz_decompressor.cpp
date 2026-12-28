@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <array>
 #include <cstring>
+#include <limits>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -85,6 +86,10 @@ std::optional<std::pair<std::vector<Section>, std::optional<BlockHeader>>> Parse
         Section s{};
         s.offset = static_cast<s64>(Le(e, 8));
         s.size = static_cast<s64>(Le(e + 8, 8));
+        if (s.offset < 0 || s.size < 0 ||
+            static_cast<u64>(s.offset) > std::numeric_limits<u64>::max() - static_cast<u64>(s.size)) {
+            return std::nullopt;
+        }
         s.crypto_type = Le(e + 16, 8);
         std::memcpy(s.key.data(), e + 32, 16);
         std::memcpy(s.counter.data(), e + 48, 16);
@@ -304,6 +309,9 @@ public:
           payload_start{payload_start_} {
         const auto raw_header = source->ReadBytes(HeaderSize, 0);
         data.assign(raw_header.begin(), raw_header.end());
+        if (data.size() < HeaderSize) {
+            data.resize(HeaderSize, 0);
+        }
         frontier = HeaderSize;
     }
 
@@ -337,6 +345,7 @@ public:
             return 0;
         }
         if (needed > frontier && !DecodeTo(needed)) return 0;
+        if (data.size() < needed) return 0;
         std::memcpy(out, data.data() + off, len);
         return len;
     }
@@ -371,6 +380,10 @@ private:
             const u64 end = std::max<u64>(static_cast<u64>(s.offset) + static_cast<u64>(s.size),
                                           begin);
             if (end <= frontier) continue;
+            if (begin > frontier) {
+                data.resize(static_cast<std::size_t>(begin), 0);
+                frontier = begin;
+            }
             u64 pos = std::max<u64>(begin, frontier);
 
             std::optional<AESCipher<Key128>> cipher;
@@ -381,6 +394,7 @@ private:
                 std::size_t produced = 0;
                 while (produced < want) {
                     if (in.pos >= in.size) {
+                        if (read_pos >= file_size) { LOG_ERROR(Crypto, "Solid NCZ: truncated"); return false; }
                         const u64 remaining = file_size - read_pos;
                         const std::size_t chunk = static_cast<std::size_t>(
                             std::min<u64>(Chunk, remaining));

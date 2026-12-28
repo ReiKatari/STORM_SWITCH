@@ -6,7 +6,7 @@
 QWidget {
     color: #ffffff;
     background-color: #080E1A;
-    font-family: "Segoe UI", "Outfit", -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+    font-family: "Century Gothic", "Segoe UI", "Outfit", -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
     font-size: 9pt;
     outline: none;
     border: none;
@@ -875,4 +875,30 @@ QLineEdit QToolButton, QLineEdit QToolButton:hover, QLineEdit QToolButton:presse
     min-width: 0px;
     border: none;
     background: transparent;
+}
+/* STORM HYPER VELVET 2.0.0 CANONICAL TOKENS */
+QWidget {
+    color: #eef2fa;
+    background-color: #040508;
+}
+QMainWindow, QDialog, QStackedWidget {
+    background-color: #040508;
+}
+QMenuBar, QToolBar, QStatusBar, QMenu {
+    background-color: #0a0d14;
+    color: #eef2fa;
+}
+QGroupBox, QFrame[stormCard="true"], QTreeView, QListView, QTableView {
+    background-color: #101520;
+    color: #eef2fa;
+    border-radius: 9px;
+}
+QTreeView::item:hover, QListView::item:hover, QTableView::item:hover, QMenuBar::item:selected {
+    background-color: #1e283e;
+}
+QLabel[hvFieldLabel="true"], QHeaderView::section {
+    font-weight: 700;
+}
+QWidget:disabled {
+    color: #9aa7c2;
 }

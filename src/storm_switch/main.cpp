@@ -34,6 +34,7 @@
 #include <windows.h>
 #include <processthreadsapi.h>
 #include <dbghelp.h>
+#include <shellapi.h>
 #include <QScreen>
 #include "common/logging.h"
 
@@ -176,24 +177,8 @@ static void OverrideWindowsFont() {
 #endif
 
 static Qt::HighDpiScaleFactorRoundingPolicy GetHighDpiRoundingPolicy() {
-#ifdef _WIN32
-    // Query primary screen dimensions directly via Win32 without constructing a temporary
-    // QApplication (which corrupts Qt6 global statics when destroyed before the main QApplication).
-    const int real_width = GetSystemMetrics(SM_CXSCREEN);
-    const int real_height = GetSystemMetrics(SM_CYSCREEN);
-    if (real_width <= 0 || real_height <= 0) {
-        return Qt::HighDpiScaleFactorRoundingPolicy::PassThrough;
-    }
-    constexpr double minimum_width = 1350.0;
-    constexpr double minimum_height = 900.0;
-    const double width_ratio = (std::max)(1.0, static_cast<double>(real_width) / minimum_width);
-    const double height_ratio = (std::max)(1.0, static_cast<double>(real_height) / minimum_height);
-    const double max_ratio = std::trunc((std::min)(width_ratio, height_ratio));
-    return max_ratio >= 2.0 ? Qt::HighDpiScaleFactorRoundingPolicy::Round
-                            : Qt::HighDpiScaleFactorRoundingPolicy::Floor;
-#else
+    // STORM HYPER VELVET 2.0.0: Crisp Hi-DPI fractional scaling (125%, 150%, 175%, 200%)
     return Qt::HighDpiScaleFactorRoundingPolicy::PassThrough;
-#endif
 }
 
 int main(int argc, char* argv[]) {
@@ -281,17 +266,39 @@ int main(int argc, char* argv[]) {
 
 #ifdef _WIN32
     const std::wstring scoped_mutex_name = StormWin::GetScopedSingleInstanceMutexName();
-    SECURITY_ATTRIBUTES sa{};
-    SECURITY_DESCRIPTOR sd{};
-    LPSECURITY_ATTRIBUTES psa =
-        StormWin::MakePermissiveSecurityAttributes(sa, sd) ? &sa : nullptr;
-    HANDLE hSingleInstanceMutex = CreateMutexW(psa, TRUE, scoped_mutex_name.c_str());
+    StormWin::RestrictedSecurityAttributes rsa;
+    HANDLE hSingleInstanceMutex = CreateMutexW(rsa.get(), TRUE, scoped_mutex_name.c_str());
     const DWORD mutex_err = GetLastError();
     const bool already_running =
         (hSingleInstanceMutex != nullptr && mutex_err == ERROR_ALREADY_EXISTS) ||
         (hSingleInstanceMutex == nullptr && mutex_err == ERROR_ACCESS_DENIED);
     if (already_running) {
-        StormWin::WakeExistingInstance();
+        std::wstring rom_handoff;
+        int wargc = 0;
+        if (LPWSTR* wargv = CommandLineToArgvW(GetCommandLineW(), &wargc)) {
+            auto has_rom_ext = [](const std::wstring& s) {
+                const size_t dot = s.find_last_of(L'.');
+                if (dot == std::wstring::npos) return false;
+                std::wstring ext = s.substr(dot);
+                CharLowerBuffW(ext.data(), static_cast<DWORD>(ext.size()));
+                return ext == L".nsp" || ext == L".xci" || ext == L".nsz" || ext == L".xcz" ||
+                       ext == L".nro" || ext == L".nso" || ext == L".nca" || ext == L".kip" ||
+                       ext == L".nup";
+            };
+            for (int i = 1; i < wargc; ++i) {
+                std::wstring arg = wargv[i];
+                if ((arg == L"-g" || arg == L"--game") && i + 1 < wargc) {
+                    rom_handoff = wargv[++i];
+                    break;
+                }
+                if (!arg.empty() && arg[0] != L'-' && has_rom_ext(arg)) {
+                    rom_handoff = arg;
+                    break;
+                }
+            }
+            LocalFree(wargv);
+        }
+        StormWin::WakeExistingInstance(rom_handoff);
         if (hSingleInstanceMutex) {
             CloseHandle(hSingleInstanceMutex);
         }

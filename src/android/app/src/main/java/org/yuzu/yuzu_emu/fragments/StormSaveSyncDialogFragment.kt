@@ -34,10 +34,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.OkHttpClient
-import okhttp3.Request
-import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
 import org.yuzu.yuzu_emu.NativeLibrary
@@ -115,11 +111,9 @@ class StormSaveSyncDialogFragment : DialogFragment() {
 
     private val gamesViewModel: GamesViewModel by activityViewModels()
 
-    private val httpClient = OkHttpClient.Builder()
-        .connectTimeout(8, TimeUnit.SECONDS)
-        .readTimeout(30, TimeUnit.SECONDS)
-        .writeTimeout(30, TimeUnit.SECONDS)
-        .build()
+    private var localPublicKey: String = ""
+    private var localSessionToken: String = StormSaveSyncNetworkHelper.generateSessionToken()
+    private var remoteSessionToken: String = ""
 
     private var serverSocket: ServerSocket? = null
     private var serverJob: Job? = null
@@ -273,6 +267,7 @@ class StormSaveSyncDialogFragment : DialogFragment() {
                 isConnected = false
                 remoteIp = ""
                 remotePort = 28443
+                remoteSessionToken = ""
                 remoteDeviceName = ""
                 binding.textConnectionState.text = getString(R.string.storm_sync_state_disconnected)
                 binding.btnConnect.text = getString(R.string.storm_sync_btn_connect_short)
@@ -293,12 +288,16 @@ class StormSaveSyncDialogFragment : DialogFragment() {
                 Toast.makeText(requireContext(), getString(R.string.storm_sync_toast_enter_key), Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
-            val parsed = parseConnectionKey(input)
-            if (parsed == null) {
+            val parsed = StormSaveSyncNetworkHelper.parseConnectionKey(input)
+            if (parsed == null || !StormSaveSyncNetworkHelper.isPrivateLanAddress(parsed.ip)) {
                 Toast.makeText(requireContext(), getString(R.string.storm_sync_toast_invalid_key), Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
-            connectToRemote(parsed.first, parsed.second)
+            if (parsed.token.isEmpty()) {
+                promptForSessionPinAndConnect(parsed.ip, parsed.port)
+                return@setOnClickListener
+            }
+            connectToRemote(parsed.ip, parsed.port, parsed.token)
         }
 
         binding.btnSearchDevices.setOnClickListener {
@@ -334,7 +333,8 @@ class StormSaveSyncDialogFragment : DialogFragment() {
     private fun startLocalServer() {
         localIp = getLocalIpAddress() ?: "127.0.0.1"
         localPort = 28443
-        localKey = generateConnectionKey(localIp, localPort)
+        localPublicKey = StormSaveSyncNetworkHelper.generateConnectionKey(localIp, localPort)
+        localKey = StormSaveSyncNetworkHelper.generateConnectionKey(localIp, localPort, localSessionToken)
 
         binding.textMyKey.text = "$localKey ($localIp:$localPort)"
 
@@ -344,7 +344,8 @@ class StormSaveSyncDialogFragment : DialogFragment() {
                     ServerSocket(localPort)
                 } catch (_: Exception) {
                     localPort = 28445
-                    localKey = generateConnectionKey(localIp, localPort)
+                    localPublicKey = StormSaveSyncNetworkHelper.generateConnectionKey(localIp, localPort)
+                    localKey = StormSaveSyncNetworkHelper.generateConnectionKey(localIp, localPort, localSessionToken)
                     withContext(Dispatchers.Main) {
                         _binding?.textMyKey?.text = "$localKey ($localIp:$localPort)"
                     }
@@ -408,7 +409,7 @@ class StormSaveSyncDialogFragment : DialogFragment() {
                     val msg = String(packet.data, 0, packet.length).trim()
 
                     if (msg == "STORM_SYNC_DISCOVER") {
-                        val reply = "STORM_SYNC_ANNOUNCE:$localKey:${Build.MANUFACTURER} ${Build.MODEL}:Android"
+                        val reply = "STORM_SYNC_ANNOUNCE:$localPublicKey:${Build.MANUFACTURER} ${Build.MODEL}:Android"
                         val replyData = reply.toByteArray(Charsets.UTF_8)
                         val replyPacket = DatagramPacket(replyData, replyData.size, packet.address, packet.port)
                         udpSocket?.send(replyPacket)
@@ -416,7 +417,7 @@ class StormSaveSyncDialogFragment : DialogFragment() {
                         val tokens = msg.split(":")
                         if (tokens.size >= 3) {
                             val rKey = tokens[1]
-                            if (rKey.equals(localKey, ignoreCase = true)) {
+                            if (rKey.equals(localKey, ignoreCase = true) || rKey.equals(localPublicKey, ignoreCase = true)) {
                                 continue
                             }
                             val rName = tokens[2]
@@ -505,9 +506,10 @@ class StormSaveSyncDialogFragment : DialogFragment() {
                 if (position > 0) {
                     val selectedKey = keys[position]
                     binding.editRemoteKey.setText(selectedKey)
-                    val parsed = parseConnectionKey(selectedKey)
-                    if (parsed != null) {
-                        connectToRemote(parsed.first, parsed.second)
+                    val parsed = StormSaveSyncNetworkHelper.parseConnectionKey(selectedKey)
+                    if (parsed != null && StormSaveSyncNetworkHelper.isPrivateLanAddress(parsed.ip)) {
+                        if (parsed.token.isNotEmpty()) connectToRemote(parsed.ip, parsed.port, parsed.token)
+                        else promptForSessionPinAndConnect(parsed.ip, parsed.port)
                     }
                 }
             }
@@ -568,10 +570,8 @@ class StormSaveSyncDialogFragment : DialogFragment() {
             }
 
             fun sendResponse(status: Int, contentType: String, body: ByteArray) {
-                val head = "HTTP/1.1 $status OK\r\n" +
-                        "Content-Type: $contentType\r\n" +
-                        "Content-Length: ${body.size}\r\n" +
-                        "Connection: close\r\n\r\n"
+                val reason = when (status) { 200 -> "OK"; 400 -> "Bad Request"; 401 -> "Unauthorized"; 403 -> "Forbidden"; 404 -> "Not Found"; else -> "Error" }
+                val head = "HTTP/1.1 $status $reason\r\nContent-Type: $contentType\r\nContent-Length: ${body.size}\r\nConnection: close\r\n\r\n"
                 output.write(head.toByteArray(Charsets.UTF_8))
                 output.write(body)
                 output.flush()
@@ -584,19 +584,35 @@ class StormSaveSyncDialogFragment : DialogFragment() {
                 if (p.size == 2) p[0] to p[1] else null
             }.toMap()
 
+            if (!StormSaveSyncNetworkHelper.isPrivateLanInetAddress(socket.inetAddress)) {
+                sendResponse(403, "text/plain", "LAN peers only".toByteArray())
+                return
+            }
+            val authToken = headers["x-storm-sync-token"]
+                ?: headers["authorization"]?.takeIf { it.startsWith("Bearer ", ignoreCase = true) }?.substring(7)?.trim()
+                ?: queryParams["token"]
+            if (!StormSaveSyncNetworkHelper.constantTimeEquals(authToken, localSessionToken)) {
+                sendResponse(401, "text/plain", "Unauthorized".toByteArray())
+                return
+            }
+
             when {
                 method == "GET" && cleanPath == "/api/status" -> {
-                    val clientIp = queryParams["client_ip"]
-                    if (!clientIp.isNullOrEmpty()) {
-                        val clientPort = queryParams["client_port"]?.toIntOrNull() ?: 28443
+                    val peerIp = socket.inetAddress?.hostAddress?.removePrefix("::ffff:")
+                    val clientToken = queryParams["client_token"]?.trim()?.uppercase(Locale.ROOT)
+                    if (!peerIp.isNullOrEmpty() && StormSaveSyncNetworkHelper.isPrivateLanAddress(peerIp) &&
+                        StormSaveSyncNetworkHelper.isValidTokenFormat(clientToken)) {
+                        val parsedPort = queryParams["client_port"]?.toIntOrNull() ?: 28443
+                        val clientPort = if (parsedPort in 1024..65535) parsedPort else 28443
                         val rawClientName = queryParams["client_name"] ?: getString(R.string.storm_sync_remote_device_default)
                         val clientName = try { java.net.URLDecoder.decode(rawClientName, "UTF-8") } catch (_: Exception) { rawClientName }
-                        remoteIp = clientIp
+                        remoteIp = peerIp
                         remotePort = clientPort
+                        remoteSessionToken = clientToken!!
                         remoteDeviceName = clientName
                         isConnected = true
                         withContext(Dispatchers.Main) {
-                            binding.textConnectionState.text = getString(R.string.storm_sync_state_connected_client_fmt, clientName, clientIp, clientPort)
+                            binding.textConnectionState.text = getString(R.string.storm_sync_state_connected_client_fmt, clientName, peerIp, clientPort)
                             binding.btnConnect.text = getString(R.string.storm_sync_btn_disconnect)
                             scanLocalSaves()
                             fetchRemoteSaves()
@@ -695,7 +711,25 @@ class StormSaveSyncDialogFragment : DialogFragment() {
         }
     }
 
-    private fun connectToRemote(ip: String, port: Int) {
+    private fun promptForSessionPinAndConnect(ip: String, port: Int) {
+        val pinInput = android.widget.EditText(requireContext()).apply {
+            hint = getString(R.string.storm_sync_remote_key_hint)
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS
+        }
+        val dialogTitle = "${getString(R.string.storm_sync_remote_connect_title)} ($ip:$port)"
+        AlertDialog.Builder(requireContext())
+            .setTitle(dialogTitle)
+            .setView(pinInput)
+            .setPositiveButton(android.R.string.ok) { _, _ ->
+                val tok = pinInput.text.toString().trim().uppercase(Locale.ROOT)
+                if (StormSaveSyncNetworkHelper.isValidTokenFormat(tok)) connectToRemote(ip, port, tok)
+                else Toast.makeText(requireContext(), getString(R.string.storm_sync_toast_invalid_key), Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun connectToRemote(ip: String, port: Int, token: String) {
         if ((ip == "127.0.0.1" || ip.equals("localhost", ignoreCase = true) || localIps.contains(ip) || ip == localIp) && port == localPort) {
             binding.textConnectionState.text = getString(R.string.storm_sync_state_self_key)
             Toast.makeText(requireContext(), getString(R.string.storm_sync_toast_self_key), Toast.LENGTH_LONG).show()
@@ -704,22 +738,17 @@ class StormSaveSyncDialogFragment : DialogFragment() {
 
         remoteIp = ip
         remotePort = port
+        remoteSessionToken = token.trim().uppercase(Locale.ROOT)
         binding.textConnectionState.text = getString(R.string.storm_sync_state_connecting_fmt, ip, port)
 
         viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
             try {
                 val myName = "${Build.MANUFACTURER} ${Build.MODEL}"
                 val encodedName = java.net.URLEncoder.encode(myName, "UTF-8")
-                val myIp = localIp ?: "127.0.0.1"
-                val myKey = generateConnectionKey(myIp, localPort)
-                val statusUrl = "http://$ip:$port/api/status?client_ip=$myIp&client_port=$localPort&client_name=$encodedName&client_key=$myKey"
-                val req = Request.Builder()
-                    .url(statusUrl)
-                    .header("User-Agent", org.yuzu.yuzu_emu.utils.StormNetwork.USER_AGENT)
-                    .build()
-                val resp = httpClient.newCall(req).execute()
+                val statusPath = "/api/status?client_port=$localPort&client_name=$encodedName&client_token=$localSessionToken"
+                val resp = StormSaveSyncNetworkHelper.executeLanRequest(ip, port, "GET", statusPath, remoteSessionToken)
                 if (resp.isSuccessful) {
-                    val body = resp.body?.string() ?: "{}"
+                    val body = resp.bodyString().ifBlank { "{}" }
                     val obj = JSONObject(body)
                     remoteDeviceName = obj.optString("device_name", getString(R.string.storm_sync_remote_node_default))
                     val platform = obj.optString("platform", getString(R.string.storm_sync_node_default))
@@ -749,12 +778,9 @@ class StormSaveSyncDialogFragment : DialogFragment() {
 
         viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
             try {
-                val req = Request.Builder()
-                    .url("http://$ip:$port/api/saves")
-                    .build()
-                val resp = httpClient.newCall(req).execute()
+                val resp = StormSaveSyncNetworkHelper.executeLanRequest(ip, port, "GET", "/api/saves", remoteSessionToken)
                 if (resp.isSuccessful) {
-                    val body = resp.body?.string() ?: "[]"
+                    val body = resp.bodyString().ifBlank { "[]" }
                     val arr = JSONArray(body)
 
                     // Clear previous remote markers
@@ -1058,15 +1084,15 @@ class StormSaveSyncDialogFragment : DialogFragment() {
         val ip = remoteIp ?: return@withContext false
         val port = remotePort
         try {
-            val req = Request.Builder().url("http://$ip:$port/api/save/download?title_id=$titleId").build()
-            val resp = httpClient.newCall(req).execute()
-            if (resp.isSuccessful) {
-                val body = resp.body?.byteStream()
-                if (body != null) {
-                    extractZipSafely(body, getTargetSaveDirForTitle(titleId))
-                    return@withContext true
+            var extracted = false
+            val resp = StormSaveSyncNetworkHelper.executeLanRequest(
+                ip, port, "GET", "/api/save/download?title_id=$titleId", remoteSessionToken,
+                streamConsumer = { stream ->
+                    extractZipSafely(stream, getTargetSaveDirForTitle(titleId))
+                    extracted = true
                 }
-            }
+            )
+            if (resp.isSuccessful && extracted) return@withContext true
         } catch (e: Exception) {
             Log.error("[StormSaveSync] Download save error: ${e.message}")
         }
@@ -1103,11 +1129,10 @@ class StormSaveSyncDialogFragment : DialogFragment() {
             }
             val zipData = baos.toByteArray()
 
-            val req = Request.Builder()
-                .url("http://$ip:$port/api/save/upload?title_id=$titleId")
-                .post(zipData.toRequestBody("application/zip".toMediaType()))
-                .build()
-            val resp = httpClient.newCall(req).execute()
+            val resp = StormSaveSyncNetworkHelper.executeLanRequest(
+                ip, port, "POST", "/api/save/upload?title_id=$titleId", remoteSessionToken,
+                contentType = "application/zip", bodyBytes = zipData
+            )
             return@withContext resp.isSuccessful
         } catch (e: Exception) {
             Log.error("[StormSaveSync] Upload save error: ${e.message}")
@@ -1145,11 +1170,9 @@ class StormSaveSyncDialogFragment : DialogFragment() {
         val ip = remoteIp ?: return@withContext false
         val port = remotePort
         try {
-            val req = Request.Builder()
-                .url("http://$ip:$port/api/save/backup?title_id=$titleId")
-                .post("".toRequestBody(null))
-                .build()
-            val resp = httpClient.newCall(req).execute()
+            val resp = StormSaveSyncNetworkHelper.executeLanRequest(
+                ip, port, "POST", "/api/save/backup?title_id=$titleId", remoteSessionToken
+            )
             return@withContext resp.isSuccessful
         } catch (_: Exception) {
             return@withContext false
@@ -1305,47 +1328,8 @@ class StormSaveSyncDialogFragment : DialogFragment() {
         return candidates.firstOrNull()?.first
     }
 
-    private fun generateConnectionKey(ipStr: String, port: Int): String {
-        return try {
-            val parts = ipStr.split(".").map { it.toInt() }
-            val hexIp = String.format("%02X%02X%02X%02X", parts[0], parts[1], parts[2], parts[3])
-            val hexPort = String.format("%04X", port)
-            "STORM-$hexIp-$hexPort"
-        } catch (_: Exception) {
-            "$ipStr:$port"
-        }
-    }
-
-    private fun parseConnectionKey(rawKey: String): Pair<String, Int>? {
-        var key = rawKey.trim()
-        if (key.startsWith("http://", ignoreCase = true)) {
-            key = key.substring(7)
-        } else if (key.startsWith("https://", ignoreCase = true)) {
-            key = key.substring(8)
-        }
-        while (key.endsWith("/")) {
-            key = key.substring(0, key.length - 1).trim()
-        }
-        if (key.isEmpty()) return null
-
-        val stormRegex = Regex("^STORM-([0-9A-Fa-f]{8})-([0-9A-Fa-f]{4})$", RegexOption.IGNORE_CASE)
-        val match = stormRegex.matchEntire(key)
-        if (match != null) {
-            val hexIp = match.groupValues[1]
-            val hexPort = match.groupValues[2]
-            val ip = "${hexIp.substring(0, 2).toInt(16)}.${hexIp.substring(2, 4).toInt(16)}.${hexIp.substring(4, 6).toInt(16)}.${hexIp.substring(6, 8).toInt(16)}"
-            val port = hexPort.toInt(16)
-            return Pair(ip, port)
-        }
-        if (key.contains(":")) {
-            val lastColon = key.lastIndexOf(':')
-            val host = key.substring(0, lastColon).trim()
-            val portStr = key.substring(lastColon + 1).trim()
-            val p = portStr.toIntOrNull() ?: 28443
-            return Pair(host, p)
-        }
-        return Pair(key, 28443)
-    }
+    private fun generateConnectionKey(ipStr: String, port: Int): String =
+        StormSaveSyncNetworkHelper.generateConnectionKey(ipStr, port, localSessionToken)
 
     private fun formatSize(bytes: Long): String = formatSize(context, bytes)
 

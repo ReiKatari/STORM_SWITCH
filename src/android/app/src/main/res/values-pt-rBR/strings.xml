@@ -147,7 +147,7 @@
     <string name="multiplayer_more_options">Mais Opções</string>
     <string name="chat">Bate-papo</string>
     <string name="clear">Limpar</string>
-    <string name="type_message">Digite uma mensagem…</string>
+    <string name="type_message">Digite uma mensagem...</string>
     <string name="send_message">Enviar mensagem</string>
     <string name="multiplayer_moderation">Moderação</string>
     <string name="multiplayer_moderation_title">Lista de usuários banidos</string>
@@ -616,8 +616,8 @@
     <string name="driver_failed_title">Falha na instalação do driver</string>
     <string name="failed_install_driver">Falha ao instalar o driver %1$s, seu sistema é compatível?</string>
     <string name="driver_empty">O driver baixado está vazio, verifique sua conexão com a internet</string>
-    <string name="downloading">Baixando…</string>
-    <string name="installing">Instalando…</string>
+    <string name="downloading">Baixando...</string>
+    <string name="installing">Instalando...</string>
     <string name="latest">Mais recente</string>
     <string name="recommended_driver">Driver recomendado:</string>
     <string name="gpu_model">Modelo de GPU</string>
@@ -945,7 +945,7 @@
     <string name="search_amiibo_hint">Buscar por nome, personagem ou ID...</string>
     <string name="cheats_download_success">Banco de dados baixado com sucesso! %1$d trapaças encontradas.</string>
     <string name="auto_optimization_wizard_description">Analisa CPU, GPU e RAM para aplicar automaticamente as melhores configurações para o seu dispositivo</string>
-    <string name="downloading_cheats">Baixando banco de dados de trapaças…</string>
+    <string name="downloading_cheats">Baixando banco de dados de trapaças...</string>
     <string name="deselect_all">Desmarcar tudo</string>
     <string name="amiibo_database_title">Banco de dados Amiibo online</string>
     <string name="translator_title">TRADUTOR STORM</string>
@@ -1088,7 +1088,7 @@
     <string name="lossless_scaling_locked_description">Lossless.dll não pode ser alterado enquanto um jogo estiver em execução.</string>
     <string name="lossless_scaling_remove_unavailable">Nada para remover</string>
     <string name="lossless_scaling_remove_unavailable_description">Lossless.dll ainda não está instalado.</string>
-    <string name="lossless_scaling_installing">Preparando shaders de geração de quadros…</string>
+    <string name="lossless_scaling_installing">Preparando shaders de geração de quadros...</string>
     <string name="lossless_scaling_install_success">Lossless.dll instalado com sucesso</string>
     <string name="lossless_scaling_install_failed">Não foi possível instalar Lossless.dll</string>
     <string name="error_lossless_copy_failed">Não foi possível copiar o arquivo selecionado.</string>
@@ -1287,22 +1287,14 @@
     <string name="enable_folder_button_description">Mostrar o botão para adicionar pastas de jogos</string>
     <string name="enable_qlaunch_button">QLaunch</string>
     <string name="enable_qlaunch_button_description">Mostrar o botão para iniciar o QLaunch</string>
-    <string name="theme_storm_dark">STORM DARK (Ciber escuro)</string>
-    <string name="theme_storm_night">STORM NIGHT (OLED preto)</string>
-    <string name="theme_storm_day">Roxo</string>
-    <string name="theme_storm_midnight">Azul</string>
-    <string name="theme_storm_matrix">STORM MATRIX (Verde Matrix)</string>
-    <string name="theme_storm_cyberpunk">Ciano</string>
-    <string name="theme_storm_fantasy">STORM FANTASY (Ouro real)</string>
-    <string name="theme_storm_warhammer_40k">STORM WARHAMMER 40K (Gótico imperial)</string>
     <string name="eden_theme">STORM NIGHT (Padrão)</string>
     <string name="green">STORM NEON (Neon)</string>
     <string name="search">Pesquisar</string>
     <string name="gamebanana_mods">Mods de GameBanana</string>
     <string name="gamebanana_mods_description">Navegue e baixe mods da comunidade no GameBanana</string>
-    <string name="gamebanana_search_hint">Buscar mods no GameBanana…</string>
+    <string name="gamebanana_search_hint">Buscar mods no GameBanana...</string>
     <string name="gamebanana_no_mods">Nenhum mod encontrado para este jogo</string>
-    <string name="gamebanana_downloading">Baixando mod…</string>
+    <string name="gamebanana_downloading">Baixando mod...</string>
     <string name="gamebanana_install_success">Mod instalado com sucesso!</string>
     <string name="gamebanana_install_error">Falha ao instalar o mod</string>
     <string name="gamebanana_author">Por %1$s</string>
@@ -1310,7 +1302,7 @@
     <string name="gamebanana_download_button">Baixar e instalar</string>
     <string name="gamebanana_install_manual">Instalar mod manualmente</string>
     <string name="gamebanana_install_manual_description">Selecione um arquivo ZIP contendo o mod para descompactar e estruturar em load</string>
-    <string name="gamebanana_installing_manual">Extraindo e organizando a estrutura do mod…</string>
+    <string name="gamebanana_installing_manual">Extraindo e organizando a estrutura do mod...</string>
     <string name="gamebanana_manual_success">Mod «%1$s» instalado com sucesso e disponível em Complementos!</string>
     <string name="gamebanana_manual_error">Falha ao instalar o mod a partir do arquivo selecionado</string>
     <string name="gamebanana_manual_source_zip">Selecionar arquivo ZIP</string>
@@ -1640,7 +1632,7 @@
     <string name="storm_world_btn_downloaded">Baixado</string>
     <string name="storm_world_btn_download_short">Baixar</string>
     <string name="storm_world_btn_connecting">Conectando...</string>
-    <string name="storm_world_btn_downloading">Baixando…</string>
+    <string name="storm_world_btn_downloading">Baixando...</string>
     <string name="storm_world_empty_games">Nenhum jogo encontrado</string>
     <string name="storm_world_sort_az_short">A-Z</string>
     <string name="storm_world_sort_za_short">Z-A</string>
@@ -2021,8 +2013,6 @@ Motor de cheats Atmosphere DMNT VM: Ativo (60Hz / I-Cache Sync)</string>
     <string name="apply_driver_positive">Aplicar</string>
     <string name="apply_driver_negative">Mais tarde</string>
 
-    <string name="theme_storm_elemental">STORM ELEMENTAL (Fogo elemental)</string>
-    <string name="theme_storm_flagship">STORM (Principal)</string>
     <string name="auto_opt_dialog_title">CONFIGURAÇÃO AUTOMÁTICA</string>
     <string name="auto_opt_dialog_subtitle">Perfilamento Inteligente de Hardware</string>
     <string name="auto_opt_telemetry_title">TELEMETRIA DE HARDWARE</string>
@@ -2056,7 +2046,7 @@ Motor de cheats Atmosphere DMNT VM: Ativo (60Hz / I-Cache Sync)</string>
     <string name="mali_turnip_incompatible_warning">Aviso: Os drivers Adreno Turnip são projetados especificamente para GPUs Qualcomm Adreno. A instalação em uma GPU Mali ou não-Adreno pode causar instabilidade gráfica ou travamentos. Deseja continuar?</string>
     <string name="storm_check_updates_now">Verificar atualizações</string>
     <string name="storm_check_updates_now_desc">Verificar nova versão no GitHub e STORM GAMES WORLD e instalar por cima da atual</string>
-    <string name="storm_checking_updates">Verificando atualizações…</string>
+    <string name="storm_checking_updates">Verificando atualizações...</string>
     <string name="storm_up_to_date_fmt">Você já está com a versão mais recente instalada (%1$s)</string>
 
     <string name="profile_btn_save_current">Salvar perfil atual</string>
@@ -2696,7 +2686,6 @@ Motor de cheats Atmosphere DMNT VM: Ativo (60Hz / I-Cache Sync)</string>
     <string name="frame_skip">Pulo de quadros</string>
     <string name="frame_skip_description">0 renderiza todos os quadros. Valores de 1 a 3 pulam quadros intermediários para acelerar mantendo os desenhos que gravam na memória.</string>
     <string name="fast_forward_toggle">Avanço rápido</string>
-    <string name="theme_storm_gothic">STORM GOTHIC (Gótico escuro)</string>
 
     <!-- STORM SWITCH 20.8.0 -->
     <string name="menu_section_game_saves">Jogo e salvamentos</string>
@@ -2794,4 +2783,19 @@ Motor de cheats Atmosphere DMNT VM: Ativo (60Hz / I-Cache Sync)</string>
     <string name="bcn_patching_auto">Automático</string>
     <string name="bcn_patching_native_driver">Driver nativo</string>
     <string name="bcn_patching_software_decode">Decodificação por software</string>
+    <string name="accent_color_title">Cor de destaque</string>
+    <string name="ui_font_title">Fonte da interface</string>
+    <string name="accent_violet">Violeta</string>
+    <string name="accent_cyan">Ciano</string>
+    <string name="accent_blue">Azul elétrico</string>
+    <string name="accent_indigo">Índigo real</string>
+    <string name="accent_teal">Menta turquesa</string>
+    <string name="accent_emerald">Verde esmeralda</string>
+    <string name="accent_lime">Limão neon</string>
+    <string name="accent_amber">Âmbar dourado</string>
+    <string name="accent_orange">Laranja solar</string>
+    <string name="accent_crimson">Vermelho carmesim</string>
+    <string name="accent_rose">Rosa vivo</string>
+    <string name="accent_pink">Magenta fúcsia</string>
+    <string name="accent_platinum">Prata platina</string>
 </resources>

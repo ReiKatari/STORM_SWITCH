@@ -436,7 +436,7 @@
     <string name="use_global_input_configuration">グローバル入力設定を使用</string>
     <!-- Miscellaneous -->
     <string name="slider_default">デフォルト</string>
-    <string name="loading">読み込み中…</string>
+    <string name="loading">読み込み中...</string>
     <string name="shutting_down">終了中...</string>
     <string name="reset_setting_confirmation">この設定を初期値にリセットしますか?</string>
     <string name="reset_to_default">初期設定に戻す</string>
@@ -463,7 +463,7 @@
     <string name="select_gpu_driver_default">デフォルト</string>
     <string name="system_gpu_driver">システムのGPUドライバ</string>
     <string name="menu_driver_use_global">グローバルドライバを使用</string>
-    <string name="installing_driver">インストール中…</string>
+    <string name="installing_driver">インストール中...</string>
 
     <!-- GPU driver fetcher -->
     <string name="show_releases">リリースを表示</string>
@@ -477,8 +477,8 @@
     <string name="driver_failed_title">ドライバーのインストールに失敗しました</string>
     <string name="failed_install_driver">%1$sドライバーのインストールに失敗しました、システムがサポートしていますか？</string>
     <string name="driver_empty">ダウンロードしたドライバーが空です、インターネット接続を確認してください</string>
-    <string name="downloading">ダウンロード中…</string>
-    <string name="installing">インストール中…</string>
+    <string name="downloading">ダウンロード中...</string>
+    <string name="installing">インストール中...</string>
     <string name="latest">最新</string>
     <string name="recommended_driver">推奨ドライバー:</string>
     <string name="unsupported_gpu">サポートされていないGPU</string>
@@ -697,7 +697,7 @@
     <string name="search_amiibo_hint">名前、キャラクター、ID で検索...</string>
     <string name="cheats_download_success">チートデータベースの取得に成功しました！ %1$d 件のコードが見つかりました。</string>
     <string name="auto_optimization_wizard_description">CPU、GPU、RAM を分析し、お使いの端末に最適な設定を自動構成します</string>
-    <string name="downloading_cheats">チートデータベースをダウンロード中…</string>
+    <string name="downloading_cheats">チートデータベースをダウンロード中...</string>
     <string name="deselect_all">すべての選択を解除</string>
     <string name="amiibo_database_title">オンライン Amiibo データベース</string>
     <string name="translator_title">STORM 翻訳</string>
@@ -832,7 +832,7 @@
     <string name="lossless_scaling_locked_description">ゲーム実行中にLossless.dllを変更することはできません。</string>
     <string name="lossless_scaling_remove_unavailable">削除できるものがありません</string>
     <string name="lossless_scaling_remove_unavailable_description">Lossless.dllはまだインストールされていません。</string>
-    <string name="lossless_scaling_installing">フレーム生成シェーダーを準備中…</string>
+    <string name="lossless_scaling_installing">フレーム生成シェーダーを準備中...</string>
     <string name="lossless_scaling_install_success">Lossless.dll が正常にインストールされました</string>
     <string name="lossless_scaling_install_failed">Lossless.dll のインストールに失敗しました</string>
     <string name="error_lossless_copy_failed">選択したファイルをコピーできませんでした。</string>
@@ -913,16 +913,16 @@
     <string name="amiibo_saved_format">保存完了: %1$s</string>
     <string name="amiibo_injected_success">%1$s がゲームに読み込まれました！</string>
     <string name="amiibo_injected_fail">Amiiboのインジェクトに失敗しました。ゲームがAmiiboを待機しているか確認してください。</string>
-    <string name="amiibo_pick_file">ローカルの .bin ファイルを選択…</string>
+    <string name="amiibo_pick_file">ローカルの .bin ファイルを選択...</string>
     <string name="amiibo_disconnect_button">現在のAmiiboを切断</string>
     <string name="amiibo_currently_attached">使用中のAmiibo: %1$s</string>
     <string name="amiibo_no_attached">現在コントローラーにセットされたAmiiboはありません</string>
     <string name="amiibo_removed_toast">Amiiboをコントローラーから取り外しました</string>
     <string name="gamebanana_mods">GameBanana Mod</string>
     <string name="gamebanana_mods_description">インストール済みゲームのModを検索・インストール</string>
-    <string name="gamebanana_search_hint">Modを検索…</string>
+    <string name="gamebanana_search_hint">Modを検索...</string>
     <string name="gamebanana_no_mods">Modが見つかりません</string>
-    <string name="gamebanana_downloading">Modをダウンロード中…</string>
+    <string name="gamebanana_downloading">Modをダウンロード中...</string>
     <string name="gamebanana_install_success">Modが正常にインストールされました！</string>
     <string name="gamebanana_install_error">Modのインストール中にエラーが発生しました</string>
     <string name="gamebanana_author">作成者: %1$s</string>
@@ -936,7 +936,7 @@
     <string name="sort_name">名前順</string>
     <string name="page_1">ページ 1</string>
     <string name="page_format">ページ %1$d</string>
-    <string name="loading_mod_details">Modの詳細とファイルを読み込み中…</string>
+    <string name="loading_mod_details">Modの詳細とファイルを読み込み中...</string>
     <string name="installing_mod_title">%1$s をインストール中</string>
     <string name="gamebanana_no_files">ダウンロード可能なファイルが見つかりません。</string>
     <string name="gamebanana_installed_success">%1$s のインストールが完了しました！</string>
@@ -1053,14 +1053,6 @@
     <string name="enable_folder_button_description">ゲームフォルダ追加ボタンを表示します</string>
     <string name="enable_qlaunch_button">QLaunchボタン</string>
     <string name="enable_qlaunch_button_description">QLaunch起動ボタンを表示します</string>
-    <string name="theme_storm_dark">STORM DARK (ダークサイバー)</string>
-    <string name="theme_storm_night">STORM NIGHT (ブラックOLED)</string>
-    <string name="theme_storm_day">STORM DAY (ライト)</string>
-    <string name="theme_storm_midnight">STORM MIDNIGHT (アメジストナイト)</string>
-    <string name="theme_storm_matrix">STORM MATRIX (マトリックスグリーン)</string>
-    <string name="theme_storm_cyberpunk">STORM CYBERPUNK (ネオンナイトシティ)</string>
-    <string name="theme_storm_fantasy">STORM FANTASY (ロイヤルゴールド)</string>
-    <string name="theme_storm_warhammer_40k">STORM WARHAMMER 40K (インペリアルゴシック)</string>
     <string name="eden_theme">STORM NIGHT (デフォルト)</string>
     <string name="green">STORM ネオン</string>
     <string name="search">検索</string>
@@ -1154,7 +1146,7 @@
     <string name="quick_settings">クイック設定</string>
     <string name="enable_quick_settings">クイック設定を有効化</string>
     <string name="enable_quick_settings_description">スワイプとメニューボタンでクイック設定メニューにアクセスできます。</string>
-    <string name="verifying">検証中…</string>
+    <string name="verifying">検証中...</string>
     <string name="pipeline_worker_cores_description">Vulkanパイプラインのコンパイルに使用するコア数を管理します。</string>
     <string name="fast_gpu_time_description">GPU処理が実際より早く完了したと認識させ、解像度低下を防ぎます。</string>
     <string name="sample_shading_fraction_description">サンプルごとのフラグメントシェーダー実行を許可し画質を向上させます。</string>
@@ -1464,7 +1456,7 @@
     <string name="addon_notice_description">MODやチートをインストールするには、cheats/、romfs/、または exefs/ ディレクトリを含むフォルダを選択する必要があります。ゲームとの互換性は保証できないためご注意ください！</string>
     <string name="invalid_directory_description">選択したディレクトリに cheats/、romfs/、または exefs/ フォルダが含まれていることを確認して再度お試しください。</string>
     <string name="addon_installed_successfully">アドオンをインストールしました</string>
-    <string name="verifying_content">コンテンツを検証中…</string>
+    <string name="verifying_content">コンテンツを検証中...</string>
     <string name="content_install_notice">コンテンツのインストール確認</string>
     <string name="content_install_notice_description">選択したコンテンツはこのゲームと一致しません。\nこのままインストールしますか？</string>
     <string name="confirm_uninstall">アンインストールの確認</string>
@@ -1493,7 +1485,7 @@
     <string name="accelerate_astc_hybrid">ハイブリッド</string>
     <string name="gamebanana_install_manual">MODを手動でインストール</string>
     <string name="gamebanana_install_manual_description">MODを含むZIPアーカイブを選択し、loadフォルダに展開して整理します</string>
-    <string name="gamebanana_installing_manual">MOD構造を展開して整理中…</string>
+    <string name="gamebanana_installing_manual">MOD構造を展開して整理中...</string>
     <string name="gamebanana_manual_success">MOD「%1$s」をインストールしました。アドオンから利用できます！</string>
     <string name="gamebanana_manual_error">選択したアーカイブからのMODインストールに失敗しました</string>
     <string name="gamebanana_manual_source_zip">ZIPアーカイブを選択</string>
@@ -1557,7 +1549,7 @@
     <string name="storm_sync_saves_count_fmt">セーブデータのあるゲーム (%1$d)</string>
     <string name="storm_sync_saves_filtered_fmt">セーブデータのあるゲーム (%1$d / %2$d)</string>
     <string name="storm_sync_btn_sync_all">すべて同期</string>
-    <string name="storm_sync_search_hint">タイトルまたは Title ID で検索…</string>
+    <string name="storm_sync_search_hint">タイトルまたは Title ID で検索...</string>
     <string name="storm_sync_empty_saves">セーブデータが見つかりません。デバイスに接続するかゲームを開始してください。</string>
     <string name="storm_sync_conflict_desc">現在のデバイスとリモートデバイスで異なるバージョンのセーブデータが検出されました。作成日時を比較して操作を選択してください。</string>
     <string name="storm_sync_current_device_phone">現在のデバイス（スマートフォン）</string>
@@ -1607,7 +1599,7 @@
     <string name="storm_sync_btn_download">ダウンロード</string>
     <string name="storm_sync_badge_unknown">不明</string>
     <string name="storm_world_subtitle">Nintendo Switch・Nintendo Switch 2 カタログ</string>
-    <string name="storm_world_search_hint">タイトルまたは ID で検索…</string>
+    <string name="storm_world_search_hint">タイトルまたは ID で検索...</string>
     <string name="storm_world_filter_all_langs">すべての言語</string>
     <string name="storm_world_filter_russian">ロシア語</string>
     <string name="storm_world_filter_dlc_mods">DLC・Mods</string>
@@ -1619,8 +1611,8 @@
     <string name="storm_world_btn_retry">再試行</string>
     <string name="storm_world_btn_downloaded">ダウンロード済み</string>
     <string name="storm_world_btn_download_short">入手</string>
-    <string name="storm_world_btn_connecting">接続中…</string>
-    <string name="storm_world_btn_downloading">ダウンロード中…</string>
+    <string name="storm_world_btn_connecting">接続中...</string>
+    <string name="storm_world_btn_downloading">ダウンロード中...</string>
     <string name="storm_world_empty_games">ゲームが見つかりません</string>
     <string name="storm_world_sort_az_short">A-Z順</string>
     <string name="storm_world_sort_za_short">Z-A順</string>
@@ -1637,7 +1629,7 @@
     <string name="storm_world_toast_download_folder_fmt">ダウンロードフォルダー: %1$s</string>
     <string name="storm_world_toast_bg_download">ゲームのダウンロードをバックグラウンドで続行します</string>
     <string name="storm_world_status_available_fmt">クラウド内の利用可能なゲーム: %1$d</string>
-    <string name="storm_world_status_syncing">クラウドカタログと同期中…</string>
+    <string name="storm_world_status_syncing">クラウドカタログと同期中...</string>
     <string name="storm_world_empty_cloud">クラウドに利用可能なゲームがありません</string>
     <string name="storm_world_error_network_default">ネットワークエラー</string>
     <string name="storm_world_error_connection_fmt">接続エラー: %1$s</string>
@@ -2075,8 +2067,6 @@ Atmosphere DMNT VM チートエンジン: 有効 (60Hz / I-Cache 同期)</string
     <string name="apply_driver_positive">適用</string>
     <string name="apply_driver_negative">後で</string>
 
-    <string name="theme_storm_elemental">STORM ELEMENTAL (エレメンタルファイア)</string>
-    <string name="theme_storm_flagship">STORM (フラッグシップ)</string>
     <string name="auto_opt_dialog_title">ハードウェア自動最適化</string>
     <string name="auto_opt_dialog_subtitle">インテリジェントハードウェアプロファイリング</string>
     <string name="auto_opt_telemetry_title">ハードウェアテレメトリ</string>
@@ -2110,7 +2100,7 @@ Atmosphere DMNT VM チートエンジン: 有効 (60Hz / I-Cache 同期)</string
     <string name="mali_turnip_incompatible_warning">警告: Adreno Turnip ドライバは Qualcomm Adreno GPU 専用に設計されています。Mali やその他の非 Adreno GPU にこのドライバをインストールすると、画面の乱れやアプリの強制終了が発生する恐れがあります。続行しますか？</string>
     <string name="storm_check_updates_now">アップデートを確認</string>
     <string name="storm_check_updates_now_desc">GitHub と STORM GAMES WORLD から最新バージョンを確認して上書きインストールします</string>
-    <string name="storm_checking_updates">アップデートを確認中…</string>
+    <string name="storm_checking_updates">アップデートを確認中...</string>
     <string name="storm_up_to_date_fmt">最新バージョン (%1$s) がインストールされています</string>
 
     <string name="profile_btn_save_current">現在のプロファイルを保存</string>
@@ -2252,7 +2242,7 @@ Atmosphere DMNT VM チートエンジン: 有効 (60Hz / I-Cache 同期)</string
     <string name="save_state_saved_toast">クイックセーブ（スロット %1$d）を作成しました！</string>
     <string name="save_state_slot_fmt">スロット %1$d</string>
     <string name="storm_driver_10_recommendation">GPU: %1$s • 推奨: %2$s</string>
-    <string name="storm_driver_downloading">STORM DRIVER 13.0.0 をダウンロード中…</string>
+    <string name="storm_driver_downloading">STORM DRIVER 13.0.0 をダウンロード中...</string>
     <string name="storm_folder_picker_add_current">+ 現在のフォルダ</string>
     <string name="storm_folder_picker_added_count">追加されたゲームフォルダ: %1$d</string>
     <string name="storm_folder_picker_deep_scan">サブフォルダを自動スキャン</string>
@@ -2676,7 +2666,6 @@ Atmosphere DMNT VM チートエンジン: 有効 (60Hz / I-Cache 同期)</string
     <string name="frame_skip">フレームスキップ</string>
     <string name="frame_skip_description">0 は全フレームを描画します。1 から 3 はメモリ書き込み描画を保ちつつ中間フレームを省略して高速化します。</string>
     <string name="fast_forward_toggle">早送り</string>
-    <string name="theme_storm_gothic">STORM GOTHIC (ダークゴシック)</string>
 
     <!-- STORM SWITCH 20.8.0 -->
     <string name="menu_section_game_saves">ゲームとセーブ</string>
@@ -2774,4 +2763,19 @@ Atmosphere DMNT VM チートエンジン: 有効 (60Hz / I-Cache 同期)</string
     <string name="bcn_patching_auto">自動</string>
     <string name="bcn_patching_native_driver">ネイティブドライバ</string>
     <string name="bcn_patching_software_decode">ソフトウェアデコード</string>
+    <string name="accent_color_title">アクセントカラー</string>
+    <string name="ui_font_title">インターフェースフォント</string>
+    <string name="accent_violet">バイオレット</string>
+    <string name="accent_cyan">シアン</string>
+    <string name="accent_blue">エレクトリックブルー</string>
+    <string name="accent_indigo">ロイヤルインディゴ</string>
+    <string name="accent_teal">ミントティール</string>
+    <string name="accent_emerald">エメラルドグリーン</string>
+    <string name="accent_lime">ネオンライム</string>
+    <string name="accent_amber">アンバーゴールド</string>
+    <string name="accent_orange">ソーラーオレンジ</string>
+    <string name="accent_crimson">クリムゾンレッド</string>
+    <string name="accent_rose">ローズピンク</string>
+    <string name="accent_pink">マゼンタフューシャ</string>
+    <string name="accent_platinum">プラチナシルバー</string>
 </resources>

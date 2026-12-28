@@ -558,8 +558,8 @@
     <string name="driver_failed_title">Gagal Menginstal Driver</string>
     <string name="failed_install_driver">Gagal menginstal driver %1$s, apakah sistem Anda mendukungnya?</string>
     <string name="driver_empty">Driver yang diunduh kosong, periksa koneksi internet Anda</string>
-    <string name="downloading">Mengunduh…</string>
-    <string name="installing">Menginstal…</string>
+    <string name="downloading">Mengunduh...</string>
+    <string name="installing">Menginstal...</string>
     <string name="latest">Terbaru</string>
     <string name="recommended_driver">Driver yang Direkomendasikan:</string>
     <string name="unsupported_gpu">GPU Tidak Didukung</string>
@@ -952,7 +952,7 @@
     <string name="lossless_scaling_locked_description">Lossless.dll tidak dapat diubah saat game sedang berjalan.</string>
     <string name="lossless_scaling_remove_unavailable">Tidak ada yang perlu dihapus</string>
     <string name="lossless_scaling_remove_unavailable_description">Lossless.dll belum terpasang.</string>
-    <string name="lossless_scaling_installing">Menyiapkan shader pembuatan frame…</string>
+    <string name="lossless_scaling_installing">Menyiapkan shader pembuatan frame...</string>
     <string name="lossless_scaling_install_success">Lossless.dll berhasil dipasang</string>
     <string name="lossless_scaling_install_failed">Tidak dapat memasang Lossless.dll</string>
     <string name="error_lossless_copy_failed">File yang dipilih tidak dapat disalin.</string>
@@ -1207,20 +1207,12 @@
     <string name="app_language">App Language</string>
     <string name="app_language_description">Ubah bahasa antarmuka aplikasi</string>
     <string name="app_language_system">Mengikuti Sistem</string>
-    <string name="theme_storm_dark">STORM DARK</string>
-    <string name="theme_storm_night">STORM NIGHT</string>
-    <string name="theme_storm_day">Ungu (Bawaan)</string>
-    <string name="theme_storm_midnight">Biru</string>
-    <string name="theme_storm_matrix">STORM MATRIX</string>
-    <string name="theme_storm_cyberpunk">Sian</string>
-    <string name="theme_storm_fantasy">STORM FANTASY</string>
-    <string name="theme_storm_warhammer_40k">STORM WARHAMMER 40K</string>
     <string name="eden_theme">STORM NIGHT (Default)</string>
     <string name="green">STORM NEON</string>
     <string name="search">Cari</string>
     <string name="gamebanana_mods">GameBanana Mods</string>
     <string name="gamebanana_mods_description">Jelajahi dan unduh mod komunitas dari GameBanana</string>
-    <string name="gamebanana_search_hint">Cari mod di GameBanana…</string>
+    <string name="gamebanana_search_hint">Cari mod di GameBanana...</string>
     <string name="gamebanana_no_mods">Tidak ada mod yang ditemukan untuk game ini</string>
     <string name="gamebanana_downloading">Mengunduh mod...</string>
     <string name="gamebanana_install_success">Mod berhasil dipasang!</string>
@@ -2086,8 +2078,6 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="emulation_button_slide">Geser tombol</string>
     <string name="renderer_accuracy_normal">Tepi Normal</string>
     <string name="renderer_accuracy_extreme">Ekstrem</string>
-    <string name="theme_storm_elemental">STORM ELEMENTAL</string>
-    <string name="theme_storm_flagship">STORM</string>
     <string name="install_mod_title">Instal Mod atau Cheat</string>
     <string name="install_mod_from_archive">Instal dari arsip (.zip / .7z / .rar)</string>
     <string name="install_mod_from_folder">Instal dari folder</string>
@@ -2208,7 +2198,7 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="auto_opt_mode_accurate_short">KUALITAS ULTRA</string>
     <string name="auto_opt_mode_battery_short">EKO / PORTABEL</string>
     <string name="auto_opt_mode_default_short">BAWAAN</string>
-    <string name="storm_checking_updates">Memeriksa pembaruan…</string>
+    <string name="storm_checking_updates">Memeriksa pembaruan...</string>
     <string name="storm_up_to_date_fmt">Anda telah menginstal versi terbaru (%1$s)</string>
     <string name="profile_empty_state">Belum ada profil pengaturan tersimpan\nKetuk \'Simpan Profil\' untuk membuatnya</string>
     <string name="barrier_feedback_loops_description">Meningkatkan rendering transparansi dan efek umpan balik kedalaman pada game seperti Unravel Two</string>
@@ -2229,7 +2219,7 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="tab_driver_qualcomm">Qualcomm Proprietary</string>
     <string name="install_storm_driver_10">Unduh STORM DRIVER 13.0.0</string>
     <string name="storm_driver_10_recommendation">GPU: %1$s • Direkomendasikan: %2$s</string>
-    <string name="storm_driver_downloading">Mengunduh STORM DRIVER 13.0.0…</string>
+    <string name="storm_driver_downloading">Mengunduh STORM DRIVER 13.0.0...</string>
     <string name="apply_driver_msg">Terapkan driver GPU yang dipilih?</string>
     <string name="apply_driver_positive">Terapkan</string>
     <string name="game_fix_launch_method">Metode peluncuran</string>
@@ -2494,7 +2484,6 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="frame_skip">Lewati bingkai</string>
     <string name="frame_skip_description">0 merender setiap bingkai. Nilai 1 hingga 3 melewati bingkai perantara untuk meningkatkan kecepatan sambil mempertahankan gambar yang menulis ke memori.</string>
     <string name="fast_forward_toggle">Percepat</string>
-    <string name="theme_storm_gothic">STORM GOTHIC (Gotik Gelap)</string>
     <string name="setup_error_fmt">Kesalahan penyiapan: %1$s</string>
     <string name="storm_prof_land_hint">4 preset bawaan yang dioptimalkan untuk berbagai kelas perangkat dan skenario bermain. Buat profil kustom untuk game tertentu dan bagikan.</string>
     <string name="auto_correction_profile_badge">STORM PROFILE</string>

@@ -15,7 +15,7 @@
 ## Cloning Eden with Git
 
 ```sh
-git clone --recursive https://git.eden-emu.dev/eden-emu/eden.git
+git clone --recursive https://github.com/ReiKatari/STORM_SWITCH
 ```
 
 Eden by default will be cloned into:

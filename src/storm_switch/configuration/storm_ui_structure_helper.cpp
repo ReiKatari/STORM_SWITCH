@@ -78,22 +78,22 @@ void StructureEngine::ModernizeForm(QWidget* container, const CardStyleOptions& 
         } else if (auto* sa = qobject_cast<QScrollArea*>(w)) {
             EnforceScrollMargins(sa, 18);
         } else if (auto* le = qobject_cast<QLineEdit*>(w)) {
-            if (le->minimumHeight() < 32) {
-                le->setMinimumHeight(32);
+            if (le->minimumHeight() < 30) {
+                le->setMinimumHeight(30);
             }
             le->setProperty("stormCapsule", true);
             le->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
         } else if (auto* cb = qobject_cast<QComboBox*>(w)) {
-            if (cb->minimumHeight() < 32) {
-                cb->setMinimumHeight(32);
+            if (cb->minimumHeight() < 30) {
+                cb->setMinimumHeight(30);
             }
             cb->setProperty("stormCapsule", true);
             if (auto* inner_le = cb->lineEdit()) {
                 inner_le->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
             }
         } else if (auto* sb = qobject_cast<QSpinBox*>(w)) {
-            if (sb->minimumHeight() < 32) {
-                sb->setMinimumHeight(32);
+            if (sb->minimumHeight() < 30) {
+                sb->setMinimumHeight(30);
             }
             sb->setProperty("stormCapsule", true);
             sb->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
@@ -101,8 +101,8 @@ void StructureEngine::ModernizeForm(QWidget* container, const CardStyleOptions& 
                 inner_le->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
             }
         } else if (auto* dsb = qobject_cast<QDoubleSpinBox*>(w)) {
-            if (dsb->minimumHeight() < 32) {
-                dsb->setMinimumHeight(32);
+            if (dsb->minimumHeight() < 30) {
+                dsb->setMinimumHeight(30);
             }
             dsb->setProperty("stormCapsule", true);
             dsb->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
@@ -110,9 +110,18 @@ void StructureEngine::ModernizeForm(QWidget* container, const CardStyleOptions& 
                 inner_le->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
             }
         } else if (auto* lbl = qobject_cast<QLabel*>(w)) {
-            const QString txt = lbl->text();
+            const QString txt = lbl->text().trimmed();
             if (txt.length() > 36 || txt.contains(QLatin1Char('\n'))) {
                 lbl->setWordWrap(true);
+            }
+            if (txt.endsWith(QLatin1Char(':')) && !txt.contains(QLatin1Char('<')) &&
+                !lbl->property("stormSectionSubtitle").toBool()) {
+                lbl->setProperty("hvFieldLabel", true);
+                QFont lf = lbl->font();
+                if (!lf.bold()) {
+                    lf.setBold(true);
+                    lbl->setFont(lf);
+                }
             }
         } else if (qobject_cast<QTableView*>(w) || qobject_cast<QTreeView*>(w)) {
             ModernizeDataView(w);

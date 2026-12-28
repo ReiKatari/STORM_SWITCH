@@ -726,12 +726,12 @@ void MainWindow::SetFirmwareVersion() {
         ui->menu_Create_Shortcuts->setEnabled(false);
         firmware_label->setIcon(StormIcons::Get(StormIcons::IconId::Firmware, 15));
         firmware_label->setText(StormLang(
-            QStringLiteral("FW: Нет"),
-            QStringLiteral("FW: None"),
-            QStringLiteral("FW: Keine"),
-            QStringLiteral("FW : Aucun"),
+            QStringLiteral("Прошивка: Нет"),
+            QStringLiteral("Firmware: None"),
+            QStringLiteral("Firmware: Keine"),
+            QStringLiteral("Firmware : Aucun"),
             QStringLiteral("固件: 无"),
-            QStringLiteral("FW: なし")
+            QStringLiteral("ファームウェア: なし")
         ));
         StormDesign::ApplyDynamicProperty(firmware_label, "stormStatusState",
                                           QStringLiteral("missing"));
@@ -763,7 +763,13 @@ void MainWindow::SetFirmwareVersion() {
     }
 
     firmware_label->setIcon(StormIcons::Get(StormIcons::IconId::Firmware, 15));
-    firmware_label->setText(QStringLiteral("FW %1").arg(QString::fromStdString(display_version)));
+    firmware_label->setText(StormLang(
+        QStringLiteral("Прошивка %1"),
+        QStringLiteral("Firmware %1"),
+        QStringLiteral("Firmware %1"),
+        QStringLiteral("Firmware %1"),
+        QStringLiteral("固件 %1"),
+        QStringLiteral("ファームウェア %1")).arg(QString::fromStdString(display_version)));
     StormDesign::ApplyDynamicProperty(firmware_label, "stormStatusState", QString{});
     firmware_label->setToolTip(QString::fromStdString(display_title));
     StormDesign::EnsureButtonTextFit(firmware_label);
@@ -869,6 +875,33 @@ bool MainWindow::ConfirmClose() {
 bool MainWindow::nativeEvent(const QByteArray& eventType, void* message, qintptr* result) {
     if (message != nullptr) {
         const auto* msg = static_cast<const MSG*>(message);
+        if (msg->message == WM_COPYDATA && msg->lParam != 0) {
+            const auto* cds = reinterpret_cast<const COPYDATASTRUCT*>(msg->lParam);
+            if (cds->dwData == StormWin::kStormCopyDataBootRom && cds->lpData != nullptr &&
+                cds->cbData >= sizeof(wchar_t) && cds->cbData <= 65536 &&
+                (cds->cbData % sizeof(wchar_t)) == 0) {
+                const int wlen = static_cast<int>(cds->cbData / sizeof(wchar_t));
+                const auto* wptr = static_cast<const wchar_t*>(cds->lpData);
+                int actual_len = 0;
+                while (actual_len < wlen && wptr[actual_len] != L'\0') {
+                    ++actual_len;
+                }
+                const QString rom_path = QString::fromWCharArray(wptr, actual_len).trimmed();
+                if (!rom_path.isEmpty() && QFileInfo::exists(rom_path)) {
+                    QMetaObject::invokeMethod(
+                        this,
+                        [this, rom_path]() {
+                            RestoreAndActivateWindow();
+                            BootGame(rom_path, {});
+                        },
+                        Qt::QueuedConnection);
+                }
+                if (result != nullptr) {
+                    *result = 1;
+                }
+                return true;
+            }
+        }
         if (m_wm_restore != 0 && msg->message == m_wm_restore) {
             QMetaObject::invokeMethod(
                 this, [this]() { RestoreAndActivateWindow(); }, Qt::QueuedConnection);
@@ -1232,11 +1265,14 @@ void MainWindow::UpdateUITheme() {
     if (current_theme.isEmpty())
         current_theme = default_theme;
 
-    // Backward compatibility mappings
+    // Backward compatibility mappings to canonical 9 STORM HYPER VELVET 2.0.0 themes
     if (current_theme == QStringLiteral("storm_aurora")) {
         current_theme = QStringLiteral("storm_flagship");
-    } else if (current_theme == QStringLiteral("storm_warhammer_40k")) {
+    } else if (current_theme == QStringLiteral("storm_warhammer_40k") ||
+               current_theme == QStringLiteral("storm_gothic")) {
         current_theme = QStringLiteral("storm_warhammer40k");
+    } else if (current_theme == QStringLiteral("storm_matrix")) {
+        current_theme = QStringLiteral("storm_midnight");
     }
 
     // Gate QIcon::setThemeName behind a static cache check to prevent CPU SVG cache purging
@@ -1358,14 +1394,14 @@ void MainWindow::UpdateUITheme() {
                 stylesheet.replace(rgba_token, rgb_str, Qt::CaseInsensitive);
             }
 
-            const QString accent_fg = StormTheme::ContrastTextForHex(accent_color);
+            const auto jewel = StormTheme::JewelButtonGradient(accent_color);
             stylesheet += QStringLiteral(
-                "\n/* Dynamic Accent & Focus Rules */\n"
+                "\n/* Dynamic Accent & Focus Rules (STORM HYPER VELVET 2.0.0) */\n"
                 "QLineEdit:focus, QComboBox:focus, QSpinBox:focus, QDoubleSpinBox:focus, QPushButton:focus { border-color: %1 !important; }\n"
-                "QMenu::item:selected { background-color: %1 !important; color: %2 !important; }\n"
+                "QMenu::item:selected { background-color: %2 !important; color: #FFFFFF !important; }\n"
                 "QScrollBar::handle:vertical:hover, QScrollBar::handle:horizontal:hover { background: %1 !important; }\n"
-                "QProgressBar::chunk { background-color: %1 !important; }\n"
-            ).arg(accent_color, accent_fg);
+                "QProgressBar::chunk { background-color: %2 !important; }\n"
+            ).arg(accent_color, jewel.top);
 
             stylesheet.replace(
                 QStringLiteral("font-family: \"Segoe UI\", \"Outfit\", -apple-system, BlinkMacSystemFont, Roboto, sans-serif;"),
@@ -1452,153 +1488,3 @@ void MainWindow::UpdateUITheme() {
     UpdateVolumePopupStyle();
     ScheduleStatusBarResponsiveUpdate();
 }
-
-
-void MainWindow::UpdateVolumePopupStyle() {
-    if (!volume_popup) {
-        return;
-    }
-    const QString ui_font = StormDesign::ResolveActiveUiFontFamily();
-    StormDesign::PropagateFontToWidgetTree(volume_popup, ui_font);
-}
-
-
-void MainWindow::SetDiscordEnabled([[maybe_unused]] bool state) {
-#ifdef USE_DISCORD_PRESENCE
-    if (state)
-        discord_rpc = std::make_unique<DiscordRPC::DiscordImpl>(*QtCommon::system);
-    else
-        discord_rpc = std::make_unique<DiscordRPC::NullImpl>();
-#else
-    discord_rpc = std::make_unique<DiscordRPC::NullImpl>();
-#endif
-    discord_rpc->Update();
-}
-
-void MainWindow::SetGamemodeEnabled(bool state) {
-    if (emulation_running) {
-        if (state)
-            Common::FeralGamemode::Start();
-        else
-            Common::FeralGamemode::Stop();
-    }
-}
-
-void MainWindow::changeEvent(QEvent* event) {
-    if (event->type() == QEvent::WindowDeactivate ||
-        (event->type() == QEvent::ActivationChange && !isActiveWindow())) {
-        SetMouseCaptureState(false, false);
-    }
-    if (event->type() == QEvent::WindowStateChange) {
-        if (isMinimized()) {
-            SetMouseCaptureState(false, false);
-            if (!emulation_running) {
-                update_input_timer.stop();
-            }
-        } else if (isVisible()) {
-            if (!update_input_timer.isActive()) {
-                update_input_timer.start();
-            }
-        }
-        QPointer<MainWindow> safe_this(this);
-        QTimer::singleShot(0, this, [safe_this]() {
-            if (safe_this) {
-                safe_this->UpdateStatusBarResponsiveVisibility();
-            }
-        });
-    } else if (event->type() == QEvent::LanguageChange || event->type() == QEvent::StyleChange ||
-               event->type() == QEvent::FontChange || event->type() == QEvent::LayoutDirectionChange) {
-        ScheduleStatusBarResponsiveUpdate();
-    }
-#ifdef __unix__
-    // PaletteChange event appears to only reach so far into the GUI, explicitly asking to
-    // UpdateUITheme is a decent work around
-    if (event->type() == QEvent::PaletteChange) {
-        const QPalette test_palette(qApp->palette());
-        const QString current_theme = QString::fromStdString(UISettings::values.theme);
-        // Keeping eye on QPalette::Window to avoid looping. QPalette::Text might be useful too
-        static QColor last_window_color;
-        const QColor window_color = test_palette.color(QPalette::Active, QPalette::Window);
-        if (last_window_color != window_color && (current_theme == QStringLiteral("default") ||
-                                                  current_theme == QStringLiteral("colorful"))) {
-            UpdateUITheme();
-        }
-        last_window_color = window_color;
-    }
-#endif // __unix__
-    QWidget::changeEvent(event);
-}
-void MainWindow::showEvent(QShowEvent* event) {
-    QMainWindow::showEvent(event);
-#ifdef _WIN32
-    StormWin::UpdatePrimaryInstanceHwnd(reinterpret_cast<HWND>(winId()));
-#endif
-    if (!update_input_timer.isActive()) {
-        update_input_timer.start();
-    }
-    UpdateStatusBarResponsiveVisibility();
-    QPointer<MainWindow> safe_this(this);
-    QTimer::singleShot(0, this, [safe_this]() {
-        if (safe_this) {
-            safe_this->UpdateStatusBarResponsiveVisibility();
-        }
-    });
-}
-
-void MainWindow::hideEvent(QHideEvent* event) {
-    QMainWindow::hideEvent(event);
-    if (!emulation_running) {
-        update_input_timer.stop();
-    }
-}
-
-Service::AM::FrontendAppletParameters MainWindow::ApplicationAppletParameters() {
-    return Service::AM::FrontendAppletParameters{
-        .applet_id = Service::AM::AppletId::Application,
-        .applet_type = Service::AM::AppletType::Application,
-    };
-}
-
-Service::AM::FrontendAppletParameters MainWindow::LibraryAppletParameters(
-    u64 program_id, Service::AM::AppletId applet_id) {
-    return Service::AM::FrontendAppletParameters{
-        .program_id = program_id,
-        .applet_id = applet_id,
-        .applet_type = Service::AM::AppletType::LibraryApplet,
-    };
-}
-
-void VolumeButton::wheelEvent(QWheelEvent* event) {
-
-    int num_degrees = event->angleDelta().y() / 8;
-    int num_steps = (num_degrees / 15) * scroll_multiplier;
-    // Stated in QT docs: Most mouse types work in steps of 15 degrees, in which case the delta
-    // value is a multiple of 120; i.e., 120 units * 1/8 = 15 degrees.
-
-    if (num_steps > 0) {
-        Settings::values.volume.SetValue(
-            (std::min)(200, Settings::values.volume.GetValue() + num_steps));
-    } else {
-        Settings::values.volume.SetValue(
-            (std::max)(0, Settings::values.volume.GetValue() + num_steps));
-    }
-
-    scroll_multiplier = (std::min)(MaxMultiplier, scroll_multiplier * 2);
-    scroll_timer.start(100); // reset the multiplier if no scroll event occurs within 100 ms
-
-    emit VolumeChanged();
-    event->accept();
-}
-
-void VolumeButton::ResetMultiplier() {
-    scroll_multiplier = 1;
-}
-
-#ifdef main
-#undef main
-#endif
-
-#if !defined(QT_STATICPLUGIN) || defined(__APPLE__)
-#define VMA_IMPLEMENTATION
-#include "video_core/vulkan_common/vma.h"
-#endif

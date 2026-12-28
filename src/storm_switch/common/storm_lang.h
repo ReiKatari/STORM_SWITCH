@@ -99,7 +99,8 @@ inline QString StormCancelText() {
     if (lang.empty()) {
         lang = QLocale::system().name().toStdString();
     }
-    if (lang.rfind("ru", 0) == 0 || lang.rfind("be", 0) == 0) return QStringLiteral("Отмена");
+    if (lang.rfind("ru", 0) == 0) return QStringLiteral("Отмена");
+    if (lang.rfind("be", 0) == 0) return QStringLiteral("Адмена");
     if (lang.rfind("uk", 0) == 0) return QStringLiteral("Скасувати");
     if (lang.rfind("de", 0) == 0) return QStringLiteral("Abbrechen");
     if (lang.rfind("fr", 0) == 0) return QStringLiteral("Annuler");
@@ -112,6 +113,9 @@ inline QString StormCancelText() {
     if (lang.rfind("pl", 0) == 0) return QStringLiteral("Anuluj");
     if (lang.rfind("hi", 0) == 0) return QStringLiteral("रद्द करें");
     if (lang.rfind("ar", 0) == 0) return QStringLiteral("إلغاء");
+    if (lang.rfind("ur", 0) == 0) return QStringLiteral("منسوخ کریں");
+    if (lang.rfind("vi", 0) == 0) return QStringLiteral("Hủy");
+    if (lang.rfind("bn", 0) == 0) return QStringLiteral("বাতিল");
     return QStringLiteral("Cancel");
 }
 

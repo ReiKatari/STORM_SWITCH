@@ -747,8 +747,13 @@ object StormUpdateManager {
                     }.getOrNull()
 
                     val isPackageValid = archiveInfo != null && archiveInfo.packageName == activity.packageName
+                    val isSignerPinned = isPackageValid && verifyApkSigningCertificate(activity, targetApk)
+                    if (success && targetApk.exists() && !isSignerPinned) {
+                        Log.error("[StormUpdateManager] Rejected APK update: signing certificate mismatch!")
+                        runCatching { targetApk.delete() }
+                    }
 
-                    if (success && targetApk.exists() && isPackageValid && APKDownloader.isValidApkFile(targetApk)) {
+                    if (success && targetApk.exists() && isPackageValid && isSignerPinned && APKDownloader.isValidApkFile(targetApk)) {
                         APKInstaller.installApk(
                             context = activity,
                             apkFile = targetApk,
@@ -776,6 +781,54 @@ object StormUpdateManager {
                 }
             }
         )
+    }
+
+    private fun verifyApkSigningCertificate(context: Context, apkFile: File): Boolean {
+        return try {
+            val pm = context.packageManager
+            val pinnedDigest = "6647d69196223e6d2df1ccd73cc9ce1479d895689d81ac8384e76e7a588729a2"
+            fun extractSha256Digests(info: android.content.pm.PackageInfo?): Set<String> {
+                if (info == null) return emptySet()
+                val md = java.security.MessageDigest.getInstance("SHA-256")
+                val sigs = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                    val si = info.signingInfo
+                    if (si == null) emptyArray()
+                    else if (si.hasMultipleSigners()) si.apkContentsSigners
+                    else si.signingCertificateHistory
+                } else {
+                    @Suppress("DEPRECATION")
+                    info.signatures ?: emptyArray()
+                }
+                return sigs.map { sig ->
+                    md.reset()
+                    md.digest(sig.toByteArray()).joinToString("") { "%02x".format(Locale.ROOT, it) }
+                }.toSet()
+            }
+            val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                PackageManager.GET_SIGNING_CERTIFICATES
+            } else {
+                @Suppress("DEPRECATION")
+                PackageManager.GET_SIGNATURES
+            }
+            val apkInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                pm.getPackageArchiveInfo(apkFile.absolutePath, PackageManager.PackageInfoFlags.of(flags.toLong()))
+            } else {
+                @Suppress("DEPRECATION")
+                pm.getPackageArchiveInfo(apkFile.absolutePath, flags)
+            }
+            val selfInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                pm.getPackageInfo(context.packageName, PackageManager.PackageInfoFlags.of(flags.toLong()))
+            } else {
+                @Suppress("DEPRECATION")
+                pm.getPackageInfo(context.packageName, flags)
+            }
+            val apkDigests = extractSha256Digests(apkInfo)
+            val selfDigests = extractSha256Digests(selfInfo)
+            apkDigests.isNotEmpty() && apkDigests.any { it == pinnedDigest } && (selfDigests.isEmpty() || selfDigests.any { it == pinnedDigest } || apkDigests.any { it in selfDigests })
+        } catch (e: Exception) {
+            Log.error("[StormUpdateManager] APK certificate verification error: ${e.message}")
+            false
+        }
     }
 
     private fun openUrlSafe(context: Context, url: String) {

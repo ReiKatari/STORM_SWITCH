@@ -174,15 +174,15 @@
     <string name="multiplayer_address_unbanned">पते से प्रतिबंध हटाया गया</string>
     <string name="multiplayer_kick_member">बाहर निकालें</string>
     <string name="multiplayer_password">पासवर्ड</string>
-    <string name="multiplayer_joining">जुड़ रहा है…</string>
-    <string name="multiplayer_creating">बना रहा है…</string>
+    <string name="multiplayer_joining">जुड़ रहा है...</string>
+    <string name="multiplayer_creating">बना रहा है...</string>
     <string name="multiplayer_room_name">रूम का नाम</string>
     <string name="multiplayer_max_players_value">Max Players: %d</string>
     <string name="multiplayer_chat">चैट</string>
     <string name="multiplayer_more_options">अधिक विकल्प</string>
     <string name="chat">चैट</string>
     <string name="clear">साफ़ करें</string>
-    <string name="type_message">संदेश लिखें…</string>
+    <string name="type_message">संदेश लिखें...</string>
     <string name="send_message">संदेश भेजें</string>
     <string name="multiplayer_moderation">मॉडरेशन</string>
     <string name="multiplayer_moderation_title">प्रतिबंध सूची</string>
@@ -201,7 +201,7 @@
     <string name="multiplayer_hide_full_rooms">भरे हुए रूम छिपाएँ</string>
     <string name="multiplayer_hide_empty_rooms">खाली रूम छिपाएँ</string>
     <string name="multiplayer_tap_refresh_to_check_again">फिर से जाँचने के लिए रीफ़्रेश पर टैप करें</string>
-    <string name="multiplayer_search_public_lobbies">खोजें Lobbies…</string>
+    <string name="multiplayer_search_public_lobbies">खोजें Lobbies...</string>
     <string name="multiplayer_preferred_game_name">पसंदीदा गेम</string>
     <string name="multiplayer_lobby_type">लॉबी प्रकार</string>
     <string name="multiplayer_room_name_error">3 से 20 वर्णों के बीच होना चाहिए</string>
@@ -363,7 +363,7 @@
     <string name="lossless_scaling_locked_description">गेम चलते समय Lossless.dll को बदला नहीं जा सकता।</string>
     <string name="lossless_scaling_remove_unavailable">Nothing to हटाएं</string>
     <string name="lossless_scaling_remove_unavailable_description">Lossless.dll अभी तक इंस्टॉल नहीं है।</string>
-    <string name="lossless_scaling_installing">फ़्रेम जनरेशन शेडर तैयार हो रहे हैं…</string>
+    <string name="lossless_scaling_installing">फ़्रेम जनरेशन शेडर तैयार हो रहे हैं...</string>
     <string name="lossless_scaling_install_success">Lossless.dll installed सफलतापूर्वक</string>
     <string name="lossless_scaling_install_failed">Could not इंस्टॉल करें Lossless.dll</string>
     <string name="error_lossless_copy_failed">चयनित फ़ाइल कॉपी नहीं की जा सकी।</string>
@@ -386,8 +386,8 @@
     <string name="manage_save_data_description">सेव डेटा मिला। कृपया नीचे एक विकल्प चुनें।</string>
     <string name="import_save_warning">आयात करें सहेजें data</string>
     <string name="import_save_warning_description">यह प्रदान की गई फ़ाइल के साथ सभी मौजूदा सेव डेटा को अधिलेखित कर देगा। क्या आप वाकई जारी रखना चाहते हैं?</string>
-    <string name="save_files_importing">सेव फ़ाइलें आयात की जा रही हैं…</string>
-    <string name="save_files_exporting">सेव फ़ाइलें निर्यात की जा रही हैं…</string>
+    <string name="save_files_importing">सेव फ़ाइलें आयात की जा रही हैं...</string>
+    <string name="save_files_exporting">सेव फ़ाइलें निर्यात की जा रही हैं...</string>
     <string name="save_file_imported_success">Imported सफलतापूर्वक</string>
     <string name="save_file_invalid_zip_structure">Invalid सहेजें निर्देशिका structure</string>
     <string name="save_file_invalid_zip_structure_description">पहले सबफ़ोल्डर का नाम गेम की टाइटल ID होना चाहिए।</string>
@@ -409,7 +409,7 @@
     <string name="share_gpu_log_missing">नहीं GPU log file found</string>
     <string name="install_game_content">इंस्टॉल करें game content</string>
     <string name="install_game_content_description">इंस्टॉल करें game updates or DLC</string>
-    <string name="installing_game_content">सामग्री इंस्टॉल हो रही है…</string>
+    <string name="installing_game_content">सामग्री इंस्टॉल हो रही है...</string>
     <string name="install_game_content_failure">त्रुटि installing file(s) to NAND</string>
     <string name="install_game_content_failure_description">कृपया सुनिश्चित करें कि सामग्री मान्य है और prod.keys फ़ाइल इंस्टॉल है।</string>
     <string name="install_game_content_failure_base">संभावित टकरावों से बचने के लिए बेस गेम की स्थापना की अनुमति नहीं है।</string>
@@ -487,8 +487,8 @@
     <string name="build">बिल्ड</string>
     <string name="user_data">उपयोगकर्ता डेटा</string>
     <string name="user_data_description">सभी ऐप डेटा आयात/निर्यात करें।\n\nउपयोगकर्ता डेटा आयात करने पर सभी मौजूदा उपयोगकर्ता डेटा हटा दिए जाएँगे!\n\nCitron से डेटा आयात करने पर समस्याएँ हो सकती हैं। आवश्यक डेटा मैन्युअल रूप से आयात करने की अनुशंसा की जाती है।</string>
-    <string name="exporting_user_data">उपयोगकर्ता डेटा निर्यात हो रहा है…</string>
-    <string name="importing_user_data">उपयोगकर्ता डेटा आयात हो रहा है…</string>
+    <string name="exporting_user_data">उपयोगकर्ता डेटा निर्यात हो रहा है...</string>
+    <string name="importing_user_data">उपयोगकर्ता डेटा आयात हो रहा है...</string>
     <string name="invalid_yuzu_backup">अमान्य STORM SWITCH बैकअप</string>
     <string name="user_data_export_success">User data exported सफलतापूर्वक</string>
     <string name="user_data_import_success">User data imported सफलतापूर्वक</string>
@@ -772,8 +772,8 @@
     <!-- Miscellaneous -->
     <string name="slider_default">डिफ़ॉल्ट</string>
     <string name="default_string">डिफ़ॉल्ट</string>
-    <string name="loading">लोड हो रहा है…</string>
-    <string name="shutting_down">बंद हो रहा है…</string>
+    <string name="loading">लोड हो रहा है...</string>
+    <string name="shutting_down">बंद हो रहा है...</string>
     <string name="reset_setting_confirmation">Do you want to reset this setting वापस to its डिफ़ॉल्ट value?</string>
     <string name="reset_to_default">Reset to डिफ़ॉल्ट</string>
     <string name="reset_to_default_description">Resets सभी उन्नत सेटिंग्स</string>
@@ -817,7 +817,7 @@
     <string name="active_driver">सक्रिय ड्राइवर</string>
     <string name="system_gpu_driver">System GPU ड्राइवर</string>
     <string name="menu_driver_use_global">वैश्विक ड्राइवर का उपयोग करें</string>
-    <string name="installing_driver">ड्राइवर इंस्टॉल हो रहा है…</string>
+    <string name="installing_driver">ड्राइवर इंस्टॉल हो रहा है...</string>
 
     <!-- GPU driver fetcher -->
     <string name="show_releases">रिलीज़ दिखाएं</string>
@@ -831,8 +831,8 @@
     <string name="driver_failed_title">ड्राइवर इंस्टॉल विफल</string>
     <string name="failed_install_driver">करने में विफल: इंस्टॉल करें %1$s driver, does your system support it?</string>
     <string name="driver_empty">डाउनलोड किया गया ड्राइवर खाली है, अपना इंटरनेट जांचें</string>
-    <string name="downloading">डाउनलोड हो रहा है…</string>
-    <string name="installing">इंस्टॉल हो रहा है…</string>
+    <string name="downloading">डाउनलोड हो रहा है...</string>
+    <string name="installing">इंस्टॉल हो रहा है...</string>
     <string name="latest">नवीनतम</string>
     <string name="recommended_driver">अनुशंसित ड्राइवर:</string>
     <string name="gpu_model">GPU मॉडल</string>
@@ -929,7 +929,7 @@
     <!-- \"cheats/" "romfs/" and \"exefs/ should not be translated -->
     <string name="invalid_directory_description">कृपया सुनिश्चित करें कि आपके द्वारा चुनी गई निर्देशिका में cheats/, romfs/, या exefs/ फ़ोल्डर है और पुनः प्रयास करें।</string>
     <string name="addon_installed_successfully">Addon installed सफलतापूर्वक</string>
-    <string name="verifying_content">सामग्री सत्यापित की जा रही है…</string>
+    <string name="verifying_content">सामग्री सत्यापित की जा रही है...</string>
     <string name="content_install_notice">Content इंस्टॉल करें notice</string>
     <string name="content_install_notice_description">आपके द्वारा चुनी गई सामग्री इस गेम से मेल नहीं खाती है।\nफिर भी इंस्टॉल करें?</string>
     <string name="confirm_uninstall">पुष्टि करें uninstall</string>
@@ -1248,16 +1248,6 @@
 
     <!-- Static Themes -->
     <string name="static_theme_color">STORM SWITCH थीम</string>
-    <string name="theme_storm_dark">STORM DARK (डार्क साइबर)</string>
-    <string name="theme_storm_night">STORM NIGHT (ब्लैक OLED)</string>
-    <string name="theme_storm_day">STORM DAY (हल्की थीम)</string>
-    <string name="theme_storm_midnight">STORM MIDNIGHT (एमेथिस्ट रात)</string>
-    <string name="theme_storm_matrix">STORM MATRIX (मैट्रिक्स हरा)</string>
-    <string name="theme_storm_cyberpunk">STORM CYBERPUNK (नियॉन नाइट सिटी)</string>
-    <string name="theme_storm_fantasy">STORM FANTASY (शाही सुनहरा)</string>
-    <string name="theme_storm_warhammer_40k">STORM WARHAMMER 40K (इंपीरियल गोथिक)</string>
-    <string name="theme_storm_elemental">STORM ELEMENTAL (तत्वीय अग्नि)</string>
-    <string name="theme_storm_flagship">STORM (प्रमुख)</string>
 
     <!-- Legacy alias for theme list -->
     <string name="eden_theme">STORM NIGHT (डिफ़ॉल्ट)</string>
@@ -1275,9 +1265,9 @@
     <string name="search">खोजें</string>
     <string name="gamebanana_mods">GameBanana मॉड्स</string>
     <string name="gamebanana_mods_description">GameBanana से समुदाय मॉड्स ब्राउज़ और डाउनलोड करें</string>
-    <string name="gamebanana_search_hint">खोजें mods on GameBanana…</string>
+    <string name="gamebanana_search_hint">खोजें mods on GameBanana...</string>
     <string name="gamebanana_no_mods">इस गेम के लिए कोई मॉड नहीं मिला</string>
-    <string name="gamebanana_downloading">मॉड डाउनलोड हो रहा है…</string>
+    <string name="gamebanana_downloading">मॉड डाउनलोड हो रहा है...</string>
     <string name="gamebanana_install_success">Mod installed सफलतापूर्वक!</string>
     <string name="gamebanana_install_error">करने में विफल: इंस्टॉल करें mod</string>
     <string name="gamebanana_author">निर्माता: %1$s</string>
@@ -1285,7 +1275,7 @@
     <string name="gamebanana_download_button">डाउनलोड और इंस्टॉल करें</string>
     <string name="gamebanana_install_manual">इंस्टॉल करें mod manually</string>
     <string name="gamebanana_install_manual_description">लोड करने के लिए अनपैक और संरचित करने हेतु मॉड वाला ZIP आर्काइव चुनें</string>
-    <string name="gamebanana_installing_manual">मॉड की संरचना निकाली और व्यवस्थित की जा रही है…</string>
+    <string name="gamebanana_installing_manual">मॉड की संरचना निकाली और व्यवस्थित की जा रही है...</string>
     <string name="gamebanana_manual_success">मॉड «%1$s» सफलतापूर्वक इंस्टॉल हो गया और ऐड-ऑन में उपलब्ध है!</string>
     <string name="gamebanana_manual_error">चयनित आर्काइव से मॉड इंस्टॉल करने में विफल</string>
     <string name="gamebanana_manual_source_zip">ZIP आर्काइव चुनें</string>
@@ -1438,7 +1428,7 @@
     <string name="cheats_description">Manage Atmosphere cheat codes, toggle active चीट्स, डाउनलोड करें online database</string>
     <string name="cheats_manager_title">चीट कोड प्रबंधक</string>
     <string name="download_cheats">डाउनलोड करें Online चीट्स</string>
-    <string name="downloading_cheats">Downloading online चीट्स database…</string>
+    <string name="downloading_cheats">Downloading online चीट्स database...</string>
     <string name="cheats_download_success">चीट्स डेटाबेस सफलतापूर्वक डाउनलोड किया गया! %1$d चीट कोड मिले।</string>
     <string name="cheats_not_found">डेटाबेस में इस गेम के लिए कोई चीट नहीं मिला। आप अपना स्वयं का चीट कोड जोड़ सकते हैं।</string>
     <string name="add_cheat">चीट जोड़ें</string>
@@ -2238,7 +2228,7 @@ Atmosphere DMNT VM चीट इंजन: सक्रिय (60Hz / I-Cache Sy
 
     <string name="storm_check_updates_now">अपडेट की जाँच करें</string>
     <string name="storm_check_updates_now_desc">GitHub और STORM GAMES WORLD पर नए संस्करण की जाँच करें और सीधे इंस्टॉल करें</string>
-    <string name="storm_checking_updates">अपडेट की जाँच हो रही है…</string>
+    <string name="storm_checking_updates">अपडेट की जाँच हो रही है...</string>
     <string name="storm_up_to_date_fmt">आपके पास नवीनतम संस्करण इंस्टॉल है (%1$s)</string>
 
     <string name="profile_btn_save_current">वर्तमान प्रोफ़ाइल सहेजें</string>
@@ -2783,7 +2773,6 @@ Atmosphere DMNT VM चीट इंजन: सक्रिय (60Hz / I-Cache Sy
     <string name="frame_skip">फ़्रेम स्किप</string>
     <string name="frame_skip_description">0 हर फ़्रेम रेंडर करता है। 1 से 3 मान मेमोरी में लिखने वाले ड्रॉ सुरक्षित रखते हुए गति बढ़ाने के लिए बीच के फ़्रेम छोड़ते हैं।</string>
     <string name="fast_forward_toggle">तेज़ आगे बढ़ाएँ</string>
-    <string name="theme_storm_gothic">STORM GOTHIC (डार्क गोथिक)</string>
 
     <!-- STORM SWITCH 20.8.0 -->
     <string name="menu_section_game_saves">गेम और सेव</string>
@@ -2881,4 +2870,19 @@ Atmosphere DMNT VM चीट इंजन: सक्रिय (60Hz / I-Cache Sy
     <string name="bcn_patching_auto">स्वचालित</string>
     <string name="bcn_patching_native_driver">मूल ड्राइवर</string>
     <string name="bcn_patching_software_decode">सॉफ़्टवेयर डिकोड</string>
+    <string name="accent_color_title">एक्सेंट रंग</string>
+    <string name="ui_font_title">इंटरफ़ेस फ़ॉन्ट</string>
+    <string name="accent_violet">बैंगनी</string>
+    <string name="accent_cyan">स्यान</string>
+    <string name="accent_blue">इलेक्ट्रिक नीला</string>
+    <string name="accent_indigo">रॉयल इंडिगो</string>
+    <string name="accent_teal">मिंट टील</string>
+    <string name="accent_emerald">पन्ना हरा</string>
+    <string name="accent_lime">नियॉन लाइम</string>
+    <string name="accent_amber">एम्बर गोल्ड</string>
+    <string name="accent_orange">सौर नारंगी</string>
+    <string name="accent_crimson">गहरा लाल</string>
+    <string name="accent_rose">गुलाबी</string>
+    <string name="accent_pink">मैजेंटा फुशिया</string>
+    <string name="accent_platinum">प्लैटिनम सिल्वर</string>
 </resources>

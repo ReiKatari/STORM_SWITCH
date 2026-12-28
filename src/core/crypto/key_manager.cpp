@@ -230,18 +230,33 @@ Ticket Ticket::Read(std::span<const u8> raw_data) {
     switch (sig_type) {
     case SignatureType::RSA_4096_SHA1:
     case SignatureType::RSA_4096_SHA256: {
+        if (raw_data.size() < sizeof(RSA4096Ticket)) {
+            LOG_WARNING(Crypto, "Truncated RSA4096 ticket buffer ({} < {}).", raw_data.size(),
+                        sizeof(RSA4096Ticket));
+            return Ticket{std::monostate()};
+        }
         RSA4096Ticket ticket{};
         std::memcpy(&ticket, raw_data.data(), sizeof(ticket));
         return Ticket{ticket};
     }
     case SignatureType::RSA_2048_SHA1:
     case SignatureType::RSA_2048_SHA256: {
+        if (raw_data.size() < sizeof(RSA2048Ticket)) {
+            LOG_WARNING(Crypto, "Truncated RSA2048 ticket buffer ({} < {}).", raw_data.size(),
+                        sizeof(RSA2048Ticket));
+            return Ticket{std::monostate()};
+        }
         RSA2048Ticket ticket{};
         std::memcpy(&ticket, raw_data.data(), sizeof(ticket));
         return Ticket{ticket};
     }
     case SignatureType::ECDSA_SHA1:
     case SignatureType::ECDSA_SHA256: {
+        if (raw_data.size() < sizeof(ECDSATicket)) {
+            LOG_WARNING(Crypto, "Truncated ECDSA ticket buffer ({} < {}).", raw_data.size(),
+                        sizeof(ECDSATicket));
+            return Ticket{std::monostate()};
+        }
         ECDSATicket ticket{};
         std::memcpy(&ticket, raw_data.data(), sizeof(ticket));
         return Ticket{ticket};
@@ -435,12 +450,12 @@ std::vector<Ticket> GetTicketblob(const Common::FS::IOFile& ticket_save) {
     }
 
     std::vector<Ticket> out;
-    for (std::size_t offset = 0; offset + 0x4 < buffer.size(); ++offset) {
+    for (std::size_t offset = 0; offset + sizeof(RSA2048Ticket) <= buffer.size(); ++offset) {
         if (buffer[offset] == 0x4 && buffer[offset + 1] == 0x0 && buffer[offset + 2] == 0x1 &&
             buffer[offset + 3] == 0x0) {
             // NOTE: Assumes ticket blob will only contain RSA-2048 tickets.
             auto ticket = Ticket::Read(std::span{buffer.data() + offset, sizeof(RSA2048Ticket)});
-            offset += sizeof(RSA2048Ticket);
+            offset += sizeof(RSA2048Ticket) - 1;
             if (ticket.IsValid()) {
                 out.push_back(ticket);
             }
@@ -696,8 +711,13 @@ void KeyManager::LoadFromFile(const std::filesystem::path& file_path, bool is_ti
                 continue;
             }
 
-            out[0].erase(std::remove(out[0].begin(), out[0].end(), ' '), out[0].end());
-            out[1].erase(std::remove(out[1].begin(), out[1].end(), ' '), out[1].end());
+            auto strip_ws = [](std::string& s) {
+                s.erase(std::remove_if(s.begin(), s.end(),
+                                       [](unsigned char c) { return c == ' ' || c == '\t' || c == '\r'; }),
+                        s.end());
+            };
+            strip_ws(out[0]);
+            strip_ws(out[1]);
 
             if (out[0].compare(0, 1, "#") == 0) {
                 continue;
@@ -725,6 +745,9 @@ void KeyManager::LoadFromFile(const std::filesystem::path& file_path, bool is_ti
                     }
 
                     const auto index = std::strtoul(out[0].substr(8, 2).c_str(), nullptr, 16);
+                    if (index >= keyblobs.size()) {
+                        continue;
+                    }
                     keyblobs[index] = Common::HexStringToArray<0x90>(out[1]);
                 } else if (out[0].compare(0, 18, "encrypted_keyblob_") == 0) {
                     if (!ValidCryptoRevisionString(out[0], 18, 2)) {
@@ -732,6 +755,9 @@ void KeyManager::LoadFromFile(const std::filesystem::path& file_path, bool is_ti
                     }
 
                     const auto index = std::strtoul(out[0].substr(18, 2).c_str(), nullptr, 16);
+                    if (index >= encrypted_keyblobs.size()) {
+                        continue;
+                    }
                     encrypted_keyblobs[index] = Common::HexStringToArray<0xB0>(out[1]);
                 } else if (out[0].compare(0, 20, "eticket_extended_kek") == 0) {
                     eticket_extended_kek = Common::HexStringToArray<576>(out[1]);
@@ -762,8 +788,10 @@ void KeyManager::LoadFromFile(const std::filesystem::path& file_path, bool is_ti
                     };
                     for (size_t j = 0; j < kak_names.size(); ++j) {
                         const auto& match = kak_names[j];
-                        if (out[0].compare(0, std::strlen(match), match) == 0) {
-                            const auto index = std::strtoul(out[0].substr(std::strlen(match), 2).c_str(), nullptr, 16);
+                        const size_t match_len = std::strlen(match);
+                        if (out[0].compare(0, match_len, match) == 0 &&
+                            ValidCryptoRevisionString(out[0], match_len, 2)) {
+                            const auto index = std::strtoul(out[0].substr(match_len, 2).c_str(), nullptr, 16);
                             s128_keys[{S128KeyType::KeyArea, index, j}] = Common::HexStringToArray<16>(out[1]);
                         }
                     }

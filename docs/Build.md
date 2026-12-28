@@ -14,7 +14,7 @@ First, you must [install some dependencies](Deps.md).
 Next, you will want to clone Eden via the terminal:
 
 ```sh
-git clone https://git.eden-emu.dev/eden-emu/eden.git
+git clone https://github.com/ReiKatari/STORM_SWITCH
 cd eden
 ```
 

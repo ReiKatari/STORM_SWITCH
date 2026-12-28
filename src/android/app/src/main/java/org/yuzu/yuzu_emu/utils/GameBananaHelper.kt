@@ -16,7 +16,6 @@ import org.json.JSONObject
 import org.yuzu.yuzu_emu.model.Game
 import org.yuzu.yuzu_emu.utils.FileUtil.copyFilesTo
 import org.apache.commons.compress.archivers.sevenz.SevenZFile
-import com.github.junrar.Junrar
 import net.sf.sevenzipjbinding.SevenZip
 import net.sf.sevenzipjbinding.impl.RandomAccessFileInStream
 import java.io.File
@@ -622,19 +621,12 @@ object GameBananaHelper {
         val lowerName = archiveFile.name.lowercase()
         var extracted = false
 
-        if (lowerName.endsWith(".7z")) {
+        if (lowerName.endsWith(".7z") || lowerName.endsWith(".rar")) {
             try {
                 extract7z(archiveFile, destDir)
                 extracted = true
             } catch (e: Exception) {
-                Log.error("[GameBananaHelper] 7z extraction failed: ${e.message}")
-            }
-        } else if (lowerName.endsWith(".rar")) {
-            try {
-                Junrar.extract(archiveFile, destDir)
-                extracted = true
-            } catch (e: Exception) {
-                Log.error("[GameBananaHelper] RAR extraction failed: ${e.message}")
+                Log.error("[GameBananaHelper] 7-Zip/RAR extraction failed: ${e.message}")
             }
         } else {
             try {
@@ -648,12 +640,6 @@ object GameBananaHelper {
         if (!extracted) {
             try {
                 extract7z(archiveFile, destDir)
-                extracted = true
-            } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[GameBananaHelper] ${err.message ?: "error"}") }
-        }
-        if (!extracted) {
-            try {
-                Junrar.extract(archiveFile, destDir)
                 extracted = true
             } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[GameBananaHelper] ${err.message ?: "error"}") }
         }
@@ -683,35 +669,48 @@ object GameBananaHelper {
         }
     }
 
+    private fun resolveSafeArchiveTarget(destDir: File, rawPath: String): File {
+        val canonicalBase = destDir.canonicalPath + File.separator
+        val outFile = File(destDir, rawPath)
+        val canonicalOut = outFile.canonicalPath
+        if (!canonicalOut.startsWith(canonicalBase) && canonicalOut != destDir.canonicalPath) {
+            throw SecurityException("Blocked Zip-Slip archive entry: $rawPath")
+        }
+        return outFile
+    }
+
     private fun extract7z(archiveFile: File, destDir: File) {
+        destDir.mkdirs()
         ensureSevenZipInit()
         if (sevenZipInitialized) {
             try {
-                val raf = RandomAccessFile(archiveFile, "r")
-                val inStream = RandomAccessFileInStream(raf)
-                val inArchive = SevenZip.openInArchive(null, inStream)
-                val simpleArchive = inArchive.simpleInterface
-                for (item in simpleArchive.archiveItems) {
-                    val rawPath = item.path?.replace('\\', '/')?.trimStart('/') ?: continue
-                    if (rawPath.isEmpty()) continue
-                    val outFile = File(destDir, rawPath)
-                    if (item.isFolder) {
-                        outFile.mkdirs()
-                    } else {
-                        outFile.parentFile?.mkdirs()
-                        FileOutputStream(outFile).use { fos ->
-                            item.extractSlow { data ->
-                                fos.write(data)
-                                data.size
+                RandomAccessFile(archiveFile, "r").use { raf ->
+                    RandomAccessFileInStream(raf).use { inStream ->
+                        SevenZip.openInArchive(null, inStream).use { inArchive ->
+                            val simpleArchive = inArchive.simpleInterface
+                            for (item in simpleArchive.archiveItems) {
+                                val rawPath = item.path?.replace('\\', '/')?.trimStart('/') ?: continue
+                                if (rawPath.isEmpty()) continue
+                                val outFile = resolveSafeArchiveTarget(destDir, rawPath)
+                                if (item.isFolder) {
+                                    outFile.mkdirs()
+                                } else {
+                                    outFile.parentFile?.mkdirs()
+                                    FileOutputStream(outFile).use { fos ->
+                                        item.extractSlow { data ->
+                                            fos.write(data)
+                                            data.size
+                                        }
+                                    }
+                                }
                             }
+                            simpleArchive.close()
                         }
                     }
                 }
-                simpleArchive.close()
-                inArchive.close()
-                inStream.close()
-                raf.close()
                 return
+            } catch (e: SecurityException) {
+                throw e
             } catch (e: Exception) {
                 Log.error("[GameBananaHelper] SevenZip-JBinding failed, falling back to SevenZFile: ${e.message}")
             }
@@ -722,7 +721,7 @@ object GameBananaHelper {
             while (entry != null) {
                 val cleanName = entry.name.replace('\\', '/').trimStart('/')
                 if (cleanName.isNotEmpty()) {
-                    val outFile = File(destDir, cleanName)
+                    val outFile = resolveSafeArchiveTarget(destDir, cleanName)
                     if (entry.isDirectory) {
                         outFile.mkdirs()
                     } else {

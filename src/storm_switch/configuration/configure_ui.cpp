@@ -3,7 +3,14 @@
 
 #include "storm_switch/configuration/configure_ui.h"
 #include "storm_switch/common/storm_design_engine.h"
+#include "storm_switch/common/storm_ecosystem_profile.h"
 #include "storm_switch/common/storm_lang.h"
+#include "storm_switch/common/storm_theme.h"
+#include <QFrame>
+#include <QHBoxLayout>
+#include <QLabel>
+#include <QPushButton>
+#include <QVBoxLayout>
 
 #include <array>
 #include <cstdlib>
@@ -174,7 +181,9 @@ ConfigureUi::ConfigureUi(Core::System& system_, QWidget* parent)
 
     PopulateResolutionComboBox(ui->screenshot_height, this);
 
+    BuildAppearancePreview();
     SetConfiguration();
+    UpdateAppearancePreview();
 
     // Force game list reload if any of the relevant settings are changed.
     connect(ui->show_add_ons, &QCheckBox::STATE_CHANGED, this, &ConfigureUi::RequestGameListUpdate);
@@ -241,6 +250,7 @@ void ConfigureUi::ApplyConfiguration() {
     const u32 height = ScreenshotDimensionToInt(ui->screenshot_height->currentText());
     UISettings::values.screenshot_height.SetValue(height);
 
+    StormEcosystemProfile::SaveCurrent();
     RequestGameListUpdate();
     system.ApplySettings();
 }
@@ -252,8 +262,10 @@ void ConfigureUi::RequestGameListUpdate() {
 void ConfigureUi::SetConfiguration() {
     {
         const QSignalBlocker blocker(ui->theme_combobox);
-        ui->theme_combobox->setCurrentIndex(
-            ui->theme_combobox->findData(QString::fromStdString(UISettings::values.theme)));
+        const std::string canon_theme = StormEcosystemProfile::CanonicalizeThemeId(UISettings::values.theme);
+        UISettings::values.theme = canon_theme;
+        const int tidx = ui->theme_combobox->findData(QString::fromStdString(canon_theme));
+        ui->theme_combobox->setCurrentIndex(tidx >= 0 ? tidx : 0);
     }
     {
         const QSignalBlocker blocker(ui->accent_combobox);
@@ -490,6 +502,7 @@ void ConfigureUi::RetranslateUI() {
     }
 
     InitializeRowComboBoxes();
+    UpdateAppearancePreview();
 }
 void ConfigureUi::InitializeLanguageComboBox() {
     ui->language_combobox->addItem(tr("<System>"), QString{});
@@ -498,10 +511,12 @@ void ConfigureUi::InitializeLanguageComboBox() {
     // J-04: Expose only 100%-complete bundled Qt locales (and skip en.qm plural resource
     // so "English" is never duplicated and incomplete legacy translations stay hidden).
     static const QSet<QString> kSupportedCompleteLocales = {
+        QStringLiteral("ar"),    QStringLiteral("be"),    QStringLiteral("bn"),
         QStringLiteral("de"),    QStringLiteral("es"),    QStringLiteral("fr"),
         QStringLiteral("hi_IN"), QStringLiteral("it"),    QStringLiteral("ja_JP"),
         QStringLiteral("ko_KR"), QStringLiteral("pt_BR"), QStringLiteral("pt_PT"),
-        QStringLiteral("ru_RU"), QStringLiteral("zh_CN"),
+        QStringLiteral("ru_RU"), QStringLiteral("uk"),    QStringLiteral("ur"),
+        QStringLiteral("vi"),    QStringLiteral("zh_CN"),
     };
 
     QStringList locales;
@@ -538,6 +553,18 @@ void ConfigureUi::InitializeLanguageComboBox() {
             label = QStringLiteral("Português (Brasil)");
         } else if (locale == QStringLiteral("pt_PT")) {
             label = QStringLiteral("Português (Portugal)");
+        } else if (locale == QStringLiteral("be")) {
+            label = QStringLiteral("Беларуская");
+        } else if (locale == QStringLiteral("uk")) {
+            label = QStringLiteral("Українська");
+        } else if (locale == QStringLiteral("vi")) {
+            label = QStringLiteral("Tiếng Việt");
+        } else if (locale == QStringLiteral("ur")) {
+            label = QStringLiteral("اردو");
+        } else if (locale == QStringLiteral("ar")) {
+            label = QStringLiteral("العربية");
+        } else if (locale == QStringLiteral("bn")) {
+            label = QStringLiteral("বাংলা");
         }
         ui->language_combobox->addItem(label, locale);
     }
@@ -602,7 +629,11 @@ void ConfigureUi::OnLanguageChanged(int index) {
     if (index == -1)
         return;
 
-    emit LanguageChanged(ui->language_combobox->itemData(index).toString());
+    const QString locale = ui->language_combobox->itemData(index).toString();
+    UISettings::values.language = locale.toStdString();
+    StormEcosystemProfile::SaveCurrent();
+    emit LanguageChanged(locale);
+    UpdateAppearancePreview();
 }
 void ConfigureUi::OnDesignChanged(int index) {
     Q_UNUSED(index);
@@ -614,7 +645,9 @@ void ConfigureUi::OnThemeChanged(int index) {
     const auto theme_name = ui->theme_combobox->itemData(index).toString();
     if (!theme_name.isEmpty() && theme_name.toStdString() != UISettings::values.theme) {
         UISettings::values.theme = theme_name.toStdString();
+        StormEcosystemProfile::SaveCurrent();
         emit ThemeChanged(theme_name);
+        UpdateAppearancePreview();
     }
 }
 
@@ -625,8 +658,10 @@ void ConfigureUi::OnAccentChanged(int index) {
     const auto acc_hex = ui->accent_combobox->itemData(index).toString();
     if (!acc_hex.isEmpty()) {
         UISettings::values.accent_color = acc_hex.toStdString();
+        StormEcosystemProfile::SaveCurrent();
         emit AccentChanged(acc_hex);
         emit ThemeChanged(ui->theme_combobox->currentData().toString());
+        UpdateAppearancePreview();
     }
 }
 void ConfigureUi::OnFontChanged(int index) {
@@ -636,7 +671,92 @@ void ConfigureUi::OnFontChanged(int index) {
     const auto fnt_name = ui->font_combobox->itemData(index).toString();
     if (!fnt_name.isEmpty()) {
         UISettings::values.ui_font = fnt_name.toStdString();
+        StormEcosystemProfile::SaveCurrent();
         emit FontChanged(fnt_name);
+        UpdateAppearancePreview();
+    }
+}
+
+void ConfigureUi::BuildAppearancePreview() {
+    if (!ui || !ui->verticalLayout_2 || m_appearance_preview) {
+        return;
+    }
+    m_appearance_preview = new QFrame(this);
+    m_appearance_preview->setObjectName(QStringLiteral("appearancePreview"));
+    auto* lay = new QVBoxLayout(m_appearance_preview);
+    lay->setContentsMargins(12, 10, 12, 10);
+    lay->setSpacing(6);
+
+    m_preview_title = new QLabel(m_appearance_preview);
+    m_preview_title->setProperty("hvFieldLabel", true);
+    lay->addWidget(m_preview_title);
+
+    m_preview_meta = new QLabel(m_appearance_preview);
+    m_preview_meta->setWordWrap(true);
+    lay->addWidget(m_preview_meta);
+
+    auto* btn_row = new QHBoxLayout();
+    btn_row->setContentsMargins(0, 2, 0, 0);
+    btn_row->setSpacing(8);
+    m_preview_primary_btn = new QPushButton(m_appearance_preview);
+    m_preview_primary_btn->setEnabled(false);
+    m_preview_emerald_btn = new QPushButton(m_appearance_preview);
+    m_preview_emerald_btn->setEnabled(false);
+    btn_row->addWidget(m_preview_primary_btn);
+    btn_row->addWidget(m_preview_emerald_btn);
+    btn_row->addStretch(1);
+    lay->addLayout(btn_row);
+
+    ui->verticalLayout_2->addWidget(m_appearance_preview);
+}
+
+void ConfigureUi::UpdateAppearancePreview() {
+    if (!m_appearance_preview) {
+        return;
+    }
+    const auto pal = StormTheme::GetThemePalette();
+    const auto jewel = StormTheme::JewelButtonGradient(pal.accent);
+    const QString theme_label = ui->theme_combobox ? ui->theme_combobox->currentText() : QStringLiteral("MIDNIGHT");
+    const QString font_fam = StormDesign::ResolveActiveUiFontFamily();
+
+    m_appearance_preview->setStyleSheet(QStringLiteral(
+        "QFrame#appearancePreview {"
+        "  background-color: %1; border-top: 1px solid %2; border-left: 1px solid %3;"
+        "  border-right: 1px solid %4; border-bottom: 1px solid %5; border-radius: 9px;"
+        "}")
+        .arg(pal.card, pal.fTop, pal.fLeft, pal.fRight, pal.fBot));
+
+    if (m_preview_title) {
+        m_preview_title->setText(StormLang(
+            QStringLiteral("Предпросмотр оформления - STORM HYPER VELVET 2.0.0"),
+            QStringLiteral("Appearance Preview - STORM HYPER VELVET 2.0.0")));
+        m_preview_title->setStyleSheet(QStringLiteral(
+            "color: %1; font-family: '%2', sans-serif; font-weight: 700; font-size: 9.5pt; border: none; background: transparent;")
+            .arg(pal.textPrimary, font_fam));
+    }
+    if (m_preview_meta) {
+        m_preview_meta->setText(StormLang(
+            QStringLiteral("Тема: %1 | Акцент: %2 | Шрифт: %3").arg(theme_label, pal.accent, font_fam),
+            QStringLiteral("Theme: %1 | Accent: %2 | Font: %3").arg(theme_label, pal.accent, font_fam)));
+        m_preview_meta->setStyleSheet(QStringLiteral(
+            "color: %1; font-family: '%2', sans-serif; font-size: 8.5pt; border: none; background: transparent;")
+            .arg(pal.textSecondary, font_fam));
+    }
+    if (m_preview_primary_btn) {
+        m_preview_primary_btn->setText(StormLang(QStringLiteral("Основное действие"), QStringLiteral("Primary Action")));
+        m_preview_primary_btn->setStyleSheet(QStringLiteral(
+            "QPushButton { background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 %1, stop:1 %2);"
+            " color: #FFFFFF; border: 1px solid rgba(255,255,255,0.22); border-radius: 7px;"
+            " padding: 4px 12px; min-height: 28px; font-weight: 700; font-family: '%3', sans-serif; }")
+            .arg(jewel.top, jewel.bot, font_fam));
+    }
+    if (m_preview_emerald_btn) {
+        m_preview_emerald_btn->setText(StormLang(QStringLiteral("Готово к запуску"), QStringLiteral("Ready to Launch")));
+        m_preview_emerald_btn->setStyleSheet(QStringLiteral(
+            "QPushButton { background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #047857, stop:1 #065f46);"
+            " color: #FFFFFF; border: 1px solid rgba(255,255,255,0.22); border-radius: 7px;"
+            " padding: 4px 12px; min-height: 28px; font-weight: 700; font-family: '%1', sans-serif; }")
+            .arg(font_fam));
     }
 }
 

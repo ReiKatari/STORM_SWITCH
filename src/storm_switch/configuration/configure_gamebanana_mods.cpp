@@ -416,8 +416,10 @@ ConfigureGameBananaMods::ConfigureGameBananaMods(Core::System& system_, u64 titl
                 search_input->setText(path_query);
                 OnSearchClicked();
             }
-        } else if (url_str.startsWith(QStringLiteral("http://")) || url_str.startsWith(QStringLiteral("https://"))) {
+        } else if (url_str.startsWith(QStringLiteral("https://"), Qt::CaseInsensitive)) {
             QDesktopServices::openUrl(url);
+        } else if (url_str.startsWith(QStringLiteral("http://"), Qt::CaseInsensitive)) {
+            QDesktopServices::openUrl(QUrl(QStringLiteral("https://") + url_str.mid(7)));
         }
     });
     details_layout->addWidget(detail_browser, 1);

@@ -109,7 +109,13 @@ android {
                 "zh",
                 "zh-rCN",
                 "zh-rTW",
-                "hi"
+                "hi",
+                "ar",
+                "uk",
+                "vi",
+                "be",
+                "ur",
+                "bn"
             )
         )
     }
@@ -539,11 +545,10 @@ dependencies {
     implementation("androidx.compose.ui:ui-text-android:1.7.8")
     implementation("net.swiftzer.semver:semver:2.0.0")
 
-    // Multi-format archive extraction (7z, rar, zip, tar)
+    // Multi-format archive extraction (7z, rar4/rar5, zip, tar via 7-Zip-JBinding + Commons Compress)
     implementation(files("libs/sevenzipjbinding-4android.aar"))
     implementation("org.apache.commons:commons-compress:1.26.1")
     implementation("org.tukaani:xz:1.9")
-    implementation("com.github.junrar:junrar:7.5.5")
 
     // Google ML Kit Text Recognition (OCR) for Auto-Translator
     implementation("com.google.mlkit:text-recognition:16.0.1")

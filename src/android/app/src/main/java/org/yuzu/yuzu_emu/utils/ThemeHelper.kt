@@ -55,8 +55,97 @@ object ThemeHelper {
         0xFFE2E8F0.toInt()  // 12: Platinum Silver
     )
 
-    fun getAccentColor(index: Int = 0): Int {
+    // Canonical STORM HYPER VELVET 2.0.0 harmonized deep jewel gradients (WCAG AA >= 4.5:1, #FFFFFF fg)
+    val JEWEL_TOP_COLORS = intArrayOf(
+        0xFF7C3AED.toInt(), // 0: Violet
+        0xFF0E7490.toInt(), // 1: Cyan
+        0xFF2563EB.toInt(), // 2: Blue
+        0xFF4F46E5.toInt(), // 3: Indigo
+        0xFF0F766E.toInt(), // 4: Teal
+        0xFF047857.toInt(), // 5: Emerald
+        0xFF4D7C0F.toInt(), // 6: Lime
+        0xFFB45309.toInt(), // 7: Amber
+        0xFFC2410C.toInt(), // 8: Orange
+        0xFFDC2626.toInt(), // 9: Crimson
+        0xFFE11D48.toInt(), // 10: Rose
+        0xFFDB2777.toInt(), // 11: Pink
+        0xFF475569.toInt()  // 12: Platinum
+    )
+
+    val JEWEL_BOT_COLORS = intArrayOf(
+        0xFF6D28D9.toInt(), // 0: Violet
+        0xFF155E75.toInt(), // 1: Cyan
+        0xFF1D4ED8.toInt(), // 2: Blue
+        0xFF4338CA.toInt(), // 3: Indigo
+        0xFF115E59.toInt(), // 4: Teal
+        0xFF065F46.toInt(), // 5: Emerald
+        0xFF3F6212.toInt(), // 6: Lime
+        0xFF92400E.toInt(), // 7: Amber
+        0xFF9A3412.toInt(), // 8: Orange
+        0xFFB91C1C.toInt(), // 9: Crimson
+        0xFFBE123C.toInt(), // 10: Rose
+        0xFFBE185D.toInt(), // 11: Pink
+        0xFF334155.toInt()  // 12: Platinum
+    )
+
+    fun getAccentColor(index: Int = getSelectedAccentIndex()): Int {
         return if (index in ACCENT_COLORS.indices) ACCENT_COLORS[index] else ACCENT_COLORS[0]
+    }
+
+    fun getJewelTopColor(index: Int = getSelectedAccentIndex()): Int {
+        return if (index in JEWEL_TOP_COLORS.indices) JEWEL_TOP_COLORS[index] else JEWEL_TOP_COLORS[0]
+    }
+
+    fun getJewelBotColor(index: Int = getSelectedAccentIndex()): Int {
+        return if (index in JEWEL_BOT_COLORS.indices) JEWEL_BOT_COLORS[index] else JEWEL_BOT_COLORS[0]
+    }
+
+    fun getSelectedAccentIndex(): Int {
+        return runCatching {
+            preferences.getInt(Settings.PREF_ACCENT_COLOR, 0).coerceIn(0, ACCENT_COLORS.lastIndex)
+        }.getOrDefault(0)
+    }
+
+    fun setSelectedAccentIndex(index: Int) {
+        val clamped = index.coerceIn(0, ACCENT_COLORS.lastIndex)
+        runCatching { preferences.edit().putInt(Settings.PREF_ACCENT_COLOR, clamped).apply() }
+    }
+
+    fun getSelectedUiFontIndex(): Int {
+        return runCatching {
+            preferences.getInt(Settings.PREF_UI_FONT, 0).coerceIn(0, 10)
+        }.getOrDefault(0)
+    }
+
+    fun setSelectedUiFontIndex(index: Int) {
+        val clamped = index.coerceIn(0, 10)
+        runCatching { preferences.edit().putInt(Settings.PREF_UI_FONT, clamped).apply() }
+    }
+
+    @Volatile
+    private var cachedFontIndex: Int = -1
+    @Volatile
+    private var cachedTypeface: android.graphics.Typeface? = null
+
+    fun getUiTypeface(context: android.content.Context): android.graphics.Typeface? {
+        val idx = getSelectedUiFontIndex()
+        if (idx == cachedFontIndex && cachedTypeface != null) {
+            return cachedTypeface
+        }
+        val tf = runCatching {
+            when (idx) {
+                1 -> androidx.core.content.res.ResourcesCompat.getFont(context, R.font.storm_inter_regular)
+                3 -> androidx.core.content.res.ResourcesCompat.getFont(context, R.font.storm_geist_regular)
+                4 -> androidx.core.content.res.ResourcesCompat.getFont(context, R.font.storm_manrope_regular)
+                6 -> androidx.core.content.res.ResourcesCompat.getFont(context, R.font.storm_montserrat_regular)
+                7 -> androidx.core.content.res.ResourcesCompat.getFont(context, R.font.storm_rubik_regular)
+                9, 10 -> androidx.core.content.res.ResourcesCompat.getFont(context, R.font.storm_jetbrains_mono_regular)
+                else -> android.graphics.Typeface.SANS_SERIF
+            }
+        }.getOrNull() ?: android.graphics.Typeface.SANS_SERIF
+        cachedFontIndex = idx
+        cachedTypeface = tf
+        return tf
     }
 
     private const val PREF_CACHED_THEME_MODE = "storm_cached_theme_mode"
@@ -88,7 +177,7 @@ object ThemeHelper {
         if (cached != Int.MIN_VALUE) {
             return cached
         }
-        return 0
+        return 3 // MIDNIGHT default
     }
 
     fun getSelectedStaticThemeColor(): Int {
@@ -97,14 +186,12 @@ object ThemeHelper {
             0 -> R.style.Theme_Storm_Dark
             1 -> R.style.Theme_Storm_Night
             2 -> R.style.Theme_Storm_Day
-            3 -> R.style.Theme_Storm_Midnight
-            4 -> R.style.Theme_Storm_Matrix
+            3, 4 -> R.style.Theme_Storm_Midnight
             5 -> R.style.Theme_Storm_Cyberpunk
             6 -> R.style.Theme_Storm_Fantasy
-            7 -> R.style.Theme_Storm_Warhammer40k
+            7, 10 -> R.style.Theme_Storm_Warhammer40k
             8 -> R.style.Theme_Storm_Elemental
             9 -> R.style.Theme_Storm_Flagship
-            10 -> R.style.Theme_Storm_Gothic
             else -> R.style.Theme_Storm_Midnight
         }
     }
@@ -244,7 +331,9 @@ object ThemeHelper {
             Settings.PREF_STATIC_THEME_COLOR,
             Settings.PREF_THEME_MODE,
             Settings.PREF_BLACK_BACKGROUNDS,
-            Settings.PREF_UI_DESIGN_STYLE
+            Settings.PREF_UI_DESIGN_STYLE,
+            Settings.PREF_ACCENT_COLOR,
+            Settings.PREF_UI_FONT
         )
         val newListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
             if (key in relevantKeys) {

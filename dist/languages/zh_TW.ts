@@ -7696,7 +7696,7 @@ Debug Message:</translation>
     <message>
       <location filename="../../src/yuzu/main.ui" line="460" />
       <source>&amp;Configure TAS...</source>
-      <translation>設定 &amp;TAS…</translation>
+      <translation>設定 &amp;TAS...</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main.ui" line="471" />
@@ -11220,7 +11220,7 @@ By selecting "From Eden", previous save data stored in Ryujinx will be deleted, 
     <message>
       <location filename="../../src/yuzu/updater/update_dialog.cpp" line="112" />
       <source>Downloading...</source>
-      <translation>下載中…</translation>
+      <translation>下載中...</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/updater/update_dialog.cpp" line="112" />

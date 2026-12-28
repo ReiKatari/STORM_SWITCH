@@ -1237,7 +1237,7 @@ struct Values {
     Setting<int, true> proxy_port{linkage, 1080, 1, 65535, "proxy_port", Category::Network};
 
     // WebService
-    Setting<std::string> web_api_url{linkage, "api.ynet-fun.xyz", "web_api_url",
+    Setting<std::string> web_api_url{linkage, "https://api.ynet-fun.xyz", "web_api_url",
                                      Category::WebService};
     SwitchableSetting<bool> nx2_online_redirect_enabled{linkage, false, "nx2_online_redirect_enabled",
                                                         Category::WebService, Specialization::Default, true, true};

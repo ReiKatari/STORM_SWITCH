@@ -2,7 +2,7 @@
 <resources>
     <string name="storm_prof_title">Perfiles de configuración</string>
     <string name="storm_prof_subtitle_fmt">Preajustes integrados: %1$d • Personalizados: %2$d</string>
-    <string name="storm_prof_search_hint">Buscar por nombre o descripción…</string>
+    <string name="storm_prof_search_hint">Buscar por nombre o descripción...</string>
     <string name="storm_prof_filter_all">Todos</string>
     <string name="storm_prof_filter_presets">Preajustes</string>
     <string name="storm_prof_filter_custom">Mis perfiles</string>

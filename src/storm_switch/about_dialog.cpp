@@ -7,6 +7,8 @@
 #include <QIcon>
 #include <QTabWidget>
 #include <QTextBrowser>
+#include <QFrame>
+#include <QGridLayout>
 #include <QVBoxLayout>
 #include <QWidget>
 #include <fmt/ranges.h>
@@ -157,6 +159,49 @@ AboutDialog::AboutDialog(QWidget* parent)
     ui->verticalLayout->removeWidget(ui->labelLinks);
     ui->verticalLayout->removeWidget(ui->labelLiability);
 
+    // 3x2 Canonical KPI Grid + 3 Overview Blocks (STORM HYPER VELVET 2.0.0)
+    auto* kpi_frame = new QFrame(overview_page);
+    kpi_frame->setObjectName(QStringLiteral("aboutKpiGrid"));
+    auto* kpi_grid = new QGridLayout(kpi_frame);
+    kpi_grid->setContentsMargins(0, 0, 0, 0);
+    kpi_grid->setHorizontalSpacing(8);
+    kpi_grid->setVerticalSpacing(8);
+
+    auto add_kpi = [&](int row, int col, const QString& label_text, const QString& val_text) {
+        auto* card = new QFrame(kpi_frame);
+        card->setStyleSheet(QStringLiteral(
+            "QFrame { background-color: %1; border-top: 1px solid %2; border-left: 1px solid %3;"
+            " border-right: 1px solid %4; border-bottom: 1px solid %5; border-radius: 7px; padding: 6px 10px; }")
+            .arg(pal.card, pal.fTop, pal.fLeft, pal.fRight, pal.fBot));
+        auto* cl = new QVBoxLayout(card);
+        cl->setContentsMargins(4, 2, 4, 2);
+        cl->setSpacing(2);
+        auto* lbl = new QLabel(label_text, card);
+        lbl->setProperty("hvFieldLabel", true);
+        lbl->setStyleSheet(QStringLiteral("color: %1; font-size: 8pt; font-weight: 700; border: none; background: transparent;")
+                               .arg(pal.textSecondary));
+        auto* val = new QLabel(val_text, card);
+        val->setStyleSheet(QStringLiteral("color: %1; font-size: 9.5pt; font-weight: 700; border: none; background: transparent;")
+                               .arg(pal.textPrimary));
+        cl->addWidget(lbl);
+        cl->addWidget(val);
+        kpi_grid->addWidget(card, row, col);
+    };
+
+    const QString clean_ver = StormFormat::CleanVersion(QString::fromUtf8(Common::g_build_version));
+    add_kpi(0, 0, StormLang(QStringLiteral("Версия"), QStringLiteral("Version")), clean_ver);
+    add_kpi(0, 1, StormLang(QStringLiteral("Ядро эмуляции"), QStringLiteral("Emulation Core")),
+            QStringLiteral("STORM CORE %1").arg(engine_ver));
+    add_kpi(0, 2, StormLang(QStringLiteral("Платформы"), QStringLiteral("Target Platforms")),
+            QStringLiteral("Switch / Switch 2"));
+    add_kpi(1, 0, StormLang(QStringLiteral("Дизайн"), QStringLiteral("Design System")),
+            QStringLiteral("HYPER VELVET 2.0.0"));
+    add_kpi(1, 1, StormLang(QStringLiteral("Темы и акценты"), QStringLiteral("Themes and Accents")),
+            StormLang(QStringLiteral("9 тем / 13 акцентов"), QStringLiteral("9 themes / 13 accents")));
+    add_kpi(1, 2, StormLang(QStringLiteral("Локализация"), QStringLiteral("Localization")),
+            StormLang(QStringLiteral("16 языков + RTL"), QStringLiteral("16 languages + RTL")));
+
+    overview_layout->addWidget(kpi_frame);
     overview_layout->addWidget(ui->labelAbout);
     overview_layout->addStretch(1);
     overview_layout->addWidget(ui->labelLinks);
@@ -208,7 +253,7 @@ AboutDialog::AboutDialog(QWidget* parent)
         "<li><b>Платформа GameBanana и авторы модификаций сообщества</b> - за открытый API и крупнейший каталог пользовательских модов и графических улучшений.</li>"
         "<li><b>blawar и контрибьюторы TitleDB, а также N3evin и проект AmiiboAPI</b> - за открытые базы идентификаторов игр, обложек, обновлений и метаданных фигурок Amiibo.</li>"
         "<li><b>Авторы технических патчей 60 FPS, Dynamic FPS и Ultrawide (ChanseyIsTheBest, StevensND, Fl4sh, KeatonTheBot, boy181 и др.)</b> - за развитие патчей производительности и совместимости.</li>"
-        "<li><b>Команда STORM TEAM и портал STORM GAMES WORLD</b> - за инженерное развитие эмулятора, облако STORM SAVE SYNC, базу автопрофилей GameFix Database, дизайн STORM AURORA FLUID и инфраструктуру экосистемы.</li>"
+        "<li><b>Команда STORM TEAM и портал STORM GAMES WORLD</b> - за инженерное развитие эмулятора, облако STORM SAVE SYNC, базу автопрофилей GameFix Database, дизайн STORM HYPER VELVET 2.0.0 и инфраструктуру экосистемы.</li>"
         "<li><b>Участники сообщества, авторы баг-репортов и тестировщики с 4PDA, GitHub, Discord и профильных форумов</b> - за тестирование сотен игр, подробные отчёты, логи и неоценимую обратную связь.</li></ul>"
         "</div>").arg(pal.textPrimary, pal.accent);
 

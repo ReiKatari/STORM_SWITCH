@@ -1852,7 +1852,8 @@ jstring Java_org_yuzu_yuzu_1emu_utils_GpuDriverHelper_getGpuModel(JNIEnv *env, j
             eglDestroyContext(display, context);
             eglDestroySurface(display, surface);
             return out;
-        } catch (...) {
+        } catch (const std::exception& e) {
+            LOG_WARNING(Frontend, "EGL GPU model probe failed: {}", e.what());
             return {};
         }
     };
@@ -1932,8 +1933,6 @@ jstring Java_org_yuzu_yuzu_1emu_utils_GpuDriverHelper_getGpuModel(JNIEnv *env, j
         }
     } catch (const std::exception& e) {
         LOG_WARNING(Frontend, "Failed to query GPU model: {}", e.what());
-    } catch (...) {
-        LOG_WARNING(Frontend, "Failed to query GPU model with unknown exception");
     }
 
     return cache_and_return(std::move(model_name));
@@ -2237,9 +2236,6 @@ jstring Java_org_yuzu_yuzu_1emu_NativeLibrary_getCpuSummary(JNIEnv* env, jobject
         return Common::Android::ToJString(env, result);
     } catch (const std::exception& e) {
         LOG_WARNING(Frontend, "Failed to collect CPU summary: {}", e.what());
-        return Common::Android::ToJString(env, "Unknown");
-    } catch (...) {
-        LOG_WARNING(Frontend, "Failed to collect CPU summary with unknown exception");
         return Common::Android::ToJString(env, "Unknown");
     }
 }

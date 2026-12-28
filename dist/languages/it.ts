@@ -12275,7 +12275,7 @@ Selezionando "Da STORM SWITCH", i dati di salvataggio pre-esistenti in Ryujinx v
     <message>
       <location filename="../../src/yuzu/updater/update_dialog.cpp" line="112" />
       <source>Downloading...</source>
-      <translation>Download…</translation>
+      <translation>Download...</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/updater/update_dialog.cpp" line="112" />

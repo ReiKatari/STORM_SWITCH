@@ -18,6 +18,8 @@ add_executable(yuzu
     Info.plist
     about_dialog.cpp
     about_dialog.h
+    guide_dialog.cpp
+    guide_dialog.h
     aboutdialog.ui
     amiibo_browser_dialog.cpp
     amiibo_browser_dialog.h
@@ -84,6 +86,8 @@ add_executable(yuzu
     configuration/configure_dialog.h
     common/storm_design_engine.cpp
     common/storm_design_engine.h
+    common/storm_ecosystem_profile.cpp
+    common/storm_ecosystem_profile.h
     common/storm_icons.cpp
     common/storm_icons.h
     common/storm_i18n_dict.cpp
@@ -306,6 +310,7 @@ add_executable(yuzu
     main_window_gamelist_actions.cpp
     main_window_i18n.cpp
     main_window_menus.cpp
+    main_window_storm_dialogs.cpp
     main_window_save_states.cpp
     main_window_save_states_dialog.cpp
     main_window_statusbar.cpp
@@ -412,6 +417,9 @@ if (ENABLE_QT_TRANSLATION)
     # J-04: Bundle only 100%-complete Qt translations (incomplete legacy .ts files stay in
     # dist/languages/ for translators but are hidden from builds and the language selector).
     set(STORM_COMPLETE_QT_LOCALES
+        ar
+        be
+        bn
         de
         es
         fr
@@ -422,6 +430,9 @@ if (ENABLE_QT_TRANSLATION)
         pt_BR
         pt_PT
         ru_RU
+        uk
+        ur
+        vi
         zh_CN
     )
     set(LANGUAGES_TS)

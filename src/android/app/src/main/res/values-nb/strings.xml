@@ -117,7 +117,7 @@
     <string name="multiplayer_chat">Chat</string>
     <string name="multiplayer_more_options">Flere alternativer</string>
     <string name="chat">Chat</string>
-    <string name="type_message">Skriv melding…</string>
+    <string name="type_message">Skriv melding...</string>
     <string name="send_message">Send melding</string>
     <string name="multiplayer_moderation">Moderering</string>
     <string name="multiplayer_moderation_title">Utestengingsliste</string>
@@ -225,7 +225,7 @@
     <string name="share_log_missing">Ingen loggfil funnet</string>
     <string name="install_game_content">Installer spillinnhold</string>
     <string name="install_game_content_description">Installer spilloppdateringer eller DLC</string>
-    <string name="installing_game_content">Installerer innhold…</string>
+    <string name="installing_game_content">Installerer innhold...</string>
     <string name="install_game_content_failure">Feil ved installasjon</string>
     <string name="install_game_content_failure_description">Sørg for at innholdet er gyldig</string>
     <string name="install_game_content_failure_base">Grunnspill kan ikke installeres</string>
@@ -456,8 +456,8 @@
     <string name="driver_failed_title">Driverinstallasjon mislyktes</string>
     <string name="failed_install_driver">Kunne ikke installere %1$s-driveren, støtter systemet ditt den?</string>
     <string name="driver_empty">Den nedlastede driveren er tom, sjekk internettilkoblingen din</string>
-    <string name="downloading">Laster ned…</string>
-    <string name="installing">Installerer…</string>
+    <string name="downloading">Laster ned...</string>
+    <string name="installing">Installerer...</string>
     <string name="latest">Siste</string>
     <string name="recommended_driver">Anbefalt driver:</string>
     <string name="unsupported_gpu">Ustøttet GPU</string>
@@ -806,7 +806,7 @@
     <string name="lossless_scaling_locked_description">Lossless.dll cannot be changed while a game is running.</string>
     <string name="lossless_scaling_remove_unavailable">Nothing to remove</string>
     <string name="lossless_scaling_remove_unavailable_description">Lossless.dll is not installed yet.</string>
-    <string name="lossless_scaling_installing">Preparing frame generation shaders…</string>
+    <string name="lossless_scaling_installing">Preparing frame generation shaders...</string>
     <string name="lossless_scaling_install_success">Lossless.dll installed successfully</string>
     <string name="lossless_scaling_install_failed">Could not install Lossless.dll</string>
     <string name="error_lossless_copy_failed">The selected file could not be copied.</string>
@@ -818,8 +818,8 @@
     <string name="app_settings_description">Modify the behavior and look of the app</string>
     <string name="import_save_warning">Import save data</string>
     <string name="import_save_warning_description">This will overwrite all existing save data with the provided file. Are you sure that you want to continue?</string>
-    <string name="save_files_importing">Importing save files…</string>
-    <string name="save_files_exporting">Exporting save files…</string>
+    <string name="save_files_importing">Importing save files...</string>
+    <string name="save_files_exporting">Exporting save files...</string>
     <string name="online_install_firmware">Online firmware installation</string>
     <string name="online_install_firmware_description">Download and install Nintendo Switch firmware directly without saving archives to storage</string>
     <string name="online_install_keys">Online keys installation</string>
@@ -840,8 +840,8 @@
     <string name="contributors_description">People who make STORM SWITCH and Eden possible</string>
     <string name="user_data">User data</string>
     <string name="user_data_description">Import/export all app data.\n\nWhen importing user data, all existing user data will be deleted!\n\nImporting data from Citron may cause issues. It\'s recommended to manually import all needed data.</string>
-    <string name="exporting_user_data">Exporting user data…</string>
-    <string name="importing_user_data">Importing user data…</string>
+    <string name="exporting_user_data">Exporting user data...</string>
+    <string name="importing_user_data">Importing user data...</string>
     <string name="invalid_yuzu_backup">Invalid STORM SWITCH backup</string>
     <string name="user_data_export_success">User data exported successfully</string>
     <string name="user_data_import_success">User data imported successfully</string>
@@ -981,7 +981,7 @@
     <string name="reset_mapping">Reset mappings</string>
     <string name="reset_mapping_description">Are you sure that you want to reset all mappings for this controller to default? This cannot be undone.</string>
     <string name="default_string">Standard</string>
-    <string name="shutting_down">Shutting down…</string>
+    <string name="shutting_down">Shutting down...</string>
     <string name="reset_to_default_description">Resets all advanced settings</string>
     <string name="export_failed">Export failed</string>
     <string name="import_failed">Import failed</string>
@@ -1077,7 +1077,7 @@
     <string name="invalid_directory">Invalid directory</string>
     <string name="invalid_directory_description">Please make sure that the directory you selected contains a cheats/, romfs/, or exefs/ folder and try again.</string>
     <string name="addon_installed_successfully">Addon installed successfully</string>
-    <string name="verifying_content">Verifying content…</string>
+    <string name="verifying_content">Verifying content...</string>
     <string name="content_install_notice">Content install notice</string>
     <string name="content_install_notice_description">The content that you selected does not match this game.\nInstall anyway?</string>
     <string name="confirm_uninstall">Confirm uninstall</string>
@@ -1195,22 +1195,14 @@
     <string name="app_language">App Language</string>
     <string name="app_language_description">Change the language of the app interface</string>
     <string name="app_language_system">Følg systemet</string>
-    <string name="theme_storm_dark">STORM DARK</string>
-    <string name="theme_storm_night">STORM NIGHT</string>
-    <string name="theme_storm_day">Fiolett (Standard)</string>
-    <string name="theme_storm_midnight">Blå</string>
-    <string name="theme_storm_matrix">STORM MATRIX</string>
-    <string name="theme_storm_cyberpunk">Cyan</string>
-    <string name="theme_storm_fantasy">STORM FANTASY</string>
-    <string name="theme_storm_warhammer_40k">STORM WARHAMMER 40K</string>
     <string name="eden_theme">STORM NIGHT (Default)</string>
     <string name="green">STORM NEON</string>
     <string name="search">Søk</string>
     <string name="gamebanana_mods">GameBanana Mods</string>
     <string name="gamebanana_mods_description">Browse and download community mods from GameBanana</string>
-    <string name="gamebanana_search_hint">Search mods on GameBanana…</string>
+    <string name="gamebanana_search_hint">Search mods on GameBanana...</string>
     <string name="gamebanana_no_mods">No mods found for this game</string>
-    <string name="gamebanana_downloading">Downloading mod…</string>
+    <string name="gamebanana_downloading">Downloading mod...</string>
     <string name="gamebanana_install_success">Mod installed successfully!</string>
     <string name="gamebanana_install_error">Failed to install mod</string>
     <string name="gamebanana_author">By %1$s</string>
@@ -1218,7 +1210,7 @@
     <string name="gamebanana_download_button">Download and install</string>
     <string name="gamebanana_install_manual">Install mod manually</string>
     <string name="gamebanana_install_manual_description">Select a ZIP archive containing the mod to unpack and structure in load</string>
-    <string name="gamebanana_installing_manual">Extracting and organizing mod structure…</string>
+    <string name="gamebanana_installing_manual">Extracting and organizing mod structure...</string>
     <string name="gamebanana_manual_success">Mod «%1$s» installed successfully and available in Addons!</string>
     <string name="gamebanana_manual_error">Failed to install mod from selected archive</string>
     <string name="gamebanana_manual_source_zip">Select ZIP archive</string>
@@ -1328,7 +1320,7 @@
     <string name="cheats_description">Manage Atmosphere cheat codes, toggle active cheats, download online database</string>
     <string name="cheats_manager_title">Cheat Codes Manager</string>
     <string name="download_cheats">Download Online Cheats</string>
-    <string name="downloading_cheats">Downloading online cheats database…</string>
+    <string name="downloading_cheats">Downloading online cheats database...</string>
     <string name="cheats_download_success">Cheats database downloaded successfully! Found %1$d cheat codes.</string>
     <string name="cheats_not_found">No cheats found for this game in the database. You can add your own cheat code.</string>
     <string name="add_cheat">Add Cheat</string>
@@ -2073,8 +2065,6 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="emulation_button_slide">Knappeglidning</string>
     <string name="renderer_accuracy_normal">Normal</string>
     <string name="renderer_accuracy_extreme">Ekstrem</string>
-    <string name="theme_storm_elemental">STORM ELEMENTAL</string>
-    <string name="theme_storm_flagship">STORM</string>
     <string name="install_mod_title">Installer mod eller juksekoder</string>
     <string name="install_mod_from_archive">Installer fra arkiv (.zip / .7z / .rar)</string>
     <string name="install_mod_from_folder">Installer fra mappe</string>
@@ -2196,7 +2186,7 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="auto_opt_mode_accurate_short">ULTRAKVALITET</string>
     <string name="auto_opt_mode_battery_short">ØKO / BÆRBAR</string>
     <string name="auto_opt_mode_default_short">STANDARD</string>
-    <string name="storm_checking_updates">Ser etter oppdateringer…</string>
+    <string name="storm_checking_updates">Ser etter oppdateringer...</string>
     <string name="storm_up_to_date_fmt">Du har den nyeste versjonen installert (%1$s)</string>
     <string name="profile_empty_state">Ingen lagrede innstillingsprofiler\nTrykk på «Lagre profil» for å opprette en</string>
     <string name="barrier_feedback_loops_description">Forbedrer gjengivelsen av gjennomsiktighet og dybdeeffekter i spill som Unravel Two</string>
@@ -2217,7 +2207,7 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="tab_driver_qualcomm">Qualcomm proprietær</string>
     <string name="install_storm_driver_10">Last ned STORM DRIVER 13.0.0</string>
     <string name="storm_driver_10_recommendation">GPU: %1$s • Anbefalt: %2$s</string>
-    <string name="storm_driver_downloading">Laster ned STORM DRIVER 13.0.0…</string>
+    <string name="storm_driver_downloading">Laster ned STORM DRIVER 13.0.0...</string>
     <string name="apply_driver_msg">Vil du bruke den valgte GPU-driveren?</string>
     <string name="apply_driver_positive">Bruk</string>
     <string name="game_fix_launch_method">Oppstartsmetode</string>

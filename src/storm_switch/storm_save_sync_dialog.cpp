@@ -20,6 +20,8 @@
 #include <QHeaderView>
 #include <QHostAddress>
 #include <QHostInfo>
+#include <QInputDialog>
+#include <QInputDialog>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -33,6 +35,7 @@
 #include <QPainterPath>
 #include <QProgressBar>
 #include <QPushButton>
+#include <QRandomGenerator>
 #include <QRegularExpression>
 #include <QTableWidget>
 #include <QSettings>
@@ -493,16 +496,53 @@ QString StormSaveSyncDialog::FormatSize(qint64 bytes) {
     return StormFormat::ReadableByteSize(static_cast<qulonglong>(bytes));
 }
 
-QString StormSaveSyncDialog::GenerateConnectionKey(const QHostAddress& ip, quint16 port) {
-    quint32 ipv4 = ip.toIPv4Address();
-    return QString::asprintf("STORM-%08X-%04X", ipv4, port);
+QString StormSaveSyncDialog::GenerateSessionToken() {
+    const quint32 r1 = QRandomGenerator::system()->generate();
+    const quint32 r2 = QRandomGenerator::system()->generate();
+    return QString::asprintf("%08X%04X", r1, static_cast<unsigned>(r2 & 0xFFFFU));
 }
 
-bool StormSaveSyncDialog::ParseConnectionKey(const QString& raw_key, QString& out_ip, quint16& out_port) {
+bool StormSaveSyncDialog::IsPrivateLanIpv4(const QHostAddress& addr) {
+    bool ok = false;
+    const quint32 ip = addr.toIPv4Address(&ok);
+    if (!ok) return false;
+    const quint8 a = static_cast<quint8>((ip >> 24) & 0xFF);
+    const quint8 b = static_cast<quint8>((ip >> 16) & 0xFF);
+    if (a == 10 || a == 127) return true;
+    if (a == 192 && b == 168) return true;
+    if (a == 172 && b >= 16 && b <= 31) return true;
+    if (a == 100 && b >= 64 && b <= 127) return true; // Tailscale / CGNAT VPN
+    if (a == 169 && b == 254) return true;
+    return false;
+}
+
+static bool ConstantTimeTokenEquals(const QString& a, const QString& b) {
+    const QByteArray ba = a.trimmed().toUpper().toUtf8();
+    const QByteArray bb = b.trimmed().toUpper().toUtf8();
+    if (ba.isEmpty() || ba.size() != bb.size()) return false;
+    unsigned char diff = 0;
+    for (qsizetype i = 0; i < ba.size(); ++i) {
+        diff |= static_cast<unsigned char>(ba[i] ^ bb[i]);
+    }
+    return diff == 0;
+}
+
+QString StormSaveSyncDialog::GenerateConnectionKey(const QHostAddress& ip, quint16 port,
+                                                   const QString& session_token) {
+    quint32 ipv4 = ip.toIPv4Address();
+    const QString base = QString::asprintf("STORM-%08X-%04X", ipv4, port);
+    if (!session_token.trimmed().isEmpty()) {
+        return QStringLiteral("%1-%2").arg(base, session_token.trimmed().toUpper());
+    }
+    return base;
+}
+
+bool StormSaveSyncDialog::ParseConnectionKey(const QString& raw_key, QString& out_ip,
+                                             quint16& out_port, QString* out_token) {
+    if (out_token) out_token->clear();
     QString key = raw_key.trimmed();
     if (key.isEmpty()) return false;
 
-    // Strip http:// or https:// if provided
     if (key.startsWith(QStringLiteral("http://"), Qt::CaseInsensitive)) {
         key = key.mid(7);
     } else if (key.startsWith(QStringLiteral("https://"), Qt::CaseInsensitive)) {
@@ -515,7 +555,7 @@ bool StormSaveSyncDialog::ParseConnectionKey(const QString& raw_key, QString& ou
     if (key.isEmpty()) return false;
 
     static const QRegularExpression storm_pattern(
-        QStringLiteral(R"(^STORM-([0-9A-Fa-f]{8})-([0-9A-Fa-f]{4})$)"),
+        QStringLiteral(R"(^STORM-([0-9A-Fa-f]{8})-([0-9A-Fa-f]{4})(?:-([0-9A-Fa-f]{8,64}))?$)"),
         QRegularExpression::CaseInsensitiveOption);
     auto match = storm_pattern.match(key);
     if (match.hasMatch()) {
@@ -523,11 +563,19 @@ bool StormSaveSyncDialog::ParseConnectionKey(const QString& raw_key, QString& ou
         bool ok_port = false;
         quint32 ipv4 = match.captured(1).toUInt(&ok_ip, 16);
         quint16 p = match.captured(2).toUShort(&ok_port, 16);
-        if (ok_ip && ok_port) {
+        if (ok_ip && ok_port && p > 0) {
             out_ip = QHostAddress(ipv4).toString();
             out_port = p;
+            if (out_token) *out_token = match.captured(3).toUpper();
             return true;
         }
+    }
+
+    QString token_part;
+    const int at_idx = key.indexOf(QLatin1Char('@'));
+    if (at_idx != -1) {
+        token_part = key.mid(at_idx + 1).trimmed().toUpper();
+        key = key.left(at_idx).trimmed();
     }
 
     if (key.contains(QLatin1Char(':'))) {
@@ -538,6 +586,7 @@ bool StormSaveSyncDialog::ParseConnectionKey(const QString& raw_key, QString& ou
             quint16 p = parts[1].trimmed().toUShort(&ok);
             if (ok && p > 0) {
                 out_port = p;
+                if (out_token) *out_token = token_part;
                 return true;
             }
         }
@@ -546,6 +595,7 @@ bool StormSaveSyncDialog::ParseConnectionKey(const QString& raw_key, QString& ou
     if (!key.isEmpty() && !key.contains(QLatin1Char(' '))) {
         out_ip = key;
         out_port = 28443;
+        if (out_token) *out_token = token_part;
         return true;
     }
 
@@ -772,7 +822,8 @@ void StormSaveSyncDialog::OnSwitchIpClicked() {
         const QString chosen_ip = info.ip;
         connect(action, &QAction::triggered, this, [this, chosen_ip]() {
             m_local_ip = chosen_ip;
-            m_local_key = GenerateConnectionKey(QHostAddress(m_local_ip), m_local_port);
+            m_local_public_key = GenerateConnectionKey(QHostAddress(m_local_ip), m_local_port);
+            m_local_key = GenerateConnectionKey(QHostAddress(m_local_ip), m_local_port, m_local_session_token);
             m_local_key_label->setText(tr("Ключ: %1 (%2:%3)").arg(m_local_key, m_local_ip).arg(m_local_port));
             m_status_label->setText(tr("Выбран IP-адрес: %1").arg(m_local_ip));
         });
@@ -968,9 +1019,16 @@ void StormSaveSyncDialog::SetupUI() {
         if (tid.isEmpty() && !m_items.isEmpty()) {
             tid = m_items.first().title_id;
         }
-        const QString portal_host = m_remote_key_edit && m_remote_key_edit->text().startsWith(QStringLiteral("http"))
+        QString portal_host = m_remote_key_edit && m_remote_key_edit->text().startsWith(QStringLiteral("https://"), Qt::CaseInsensitive)
             ? m_remote_key_edit->text().trimmed()
             : (qEnvironmentVariableIsSet("STORM_PORTAL_URL") ? qEnvironmentVariable("STORM_PORTAL_URL").trimmed() : QStringLiteral("https://stormgamesworld.ru"));
+        while (portal_host.endsWith(QLatin1Char('/'))) {
+            portal_host.chop(1);
+        }
+        if (!portal_host.startsWith(QStringLiteral("https://"), Qt::CaseInsensitive)) {
+            m_status_label->setText(tr("Облачная синхронизация разрешена только по HTTPS."));
+            return;
+        }
         const QUrl sync_url(QStringLiteral("%1/api/emulator/save-sync").arg(portal_host));
 
         if (!IsValidTitleId(tid)) return;
@@ -1018,12 +1076,49 @@ void StormSaveSyncDialog::SetupUI() {
         const QUrl pull_url(QStringLiteral("%1/api/emulator/save-sync?gameId=%2&format=raw").arg(portal_host, tid));
         QNetworkRequest pull_req(pull_url);
         auto* pull_reply = m_network_mgr->get(pull_req);
-        connect(pull_reply, &QNetworkReply::finished, this, [this, pull_reply]() {
+        connect(pull_reply, &QNetworkReply::finished, this, [this, pull_reply, tid]() {
             pull_reply->deleteLater();
-            if (pull_reply->error() == QNetworkReply::NoError) {
-                m_status_label->setText(tr("Сохранение получено из Облачного слота портала!"));
+            if (pull_reply->error() != QNetworkReply::NoError) {
+                m_status_label->setText(tr("Ошибка загрузки сохранения из облачного слота портала."));
+                return;
+            }
+            const QByteArray raw = pull_reply->readAll();
+            QByteArray zip_bytes;
+            if (raw.size() >= 4 && raw[0] == 'P' && raw[1] == 'K' && raw[2] == 0x03 && raw[3] == 0x04) {
+                zip_bytes = raw;
+            } else {
+                const auto doc = QJsonDocument::fromJson(raw);
+                if (doc.isObject()) {
+                    const QString b64 = doc.object().value(QStringLiteral("dataBase64")).toString();
+                    if (!b64.isEmpty()) {
+                        zip_bytes = QByteArray::fromBase64(b64.toLatin1());
+                    }
+                }
+            }
+            if (zip_bytes.size() < 4 || zip_bytes[0] != 'P' || zip_bytes[1] != 'K') {
+                m_status_label->setText(tr("В облачном слоте портала нет валидного архива сохранения для %1.").arg(tid));
+                return;
+            }
+            const auto target_dir = GetLocalSaveDirForTitle(tid);
+            std::error_code backup_ec;
+            if (std::filesystem::exists(target_dir, backup_ec)) {
+                BackupLocalSave(tid);
+            }
+            const QString temp_zip = MakeUniqueTempZipPath(QStringLiteral("storm_portal_pull"), tid);
+            QFile out_file(temp_zip);
+            bool extracted = false;
+            if (out_file.open(QIODevice::WriteOnly)) {
+                out_file.write(zip_bytes);
+                out_file.close();
+                extracted = ExtractZipSafely(temp_zip, target_dir);
+            }
+            QFile::remove(temp_zip);
+            if (extracted) {
+                m_status_label->setText(tr("Сохранение %1 успешно загружено и распаковано из облачного слота!").arg(tid));
                 ScanLocalSaves();
                 PopulateTable();
+            } else {
+                m_status_label->setText(tr("Ошибка распаковки сохранения из облачного слота портала."));
             }
         });
     });
@@ -1262,7 +1357,11 @@ void StormSaveSyncDialog::StartHostServer() {
         m_tcp_server->listen(QHostAddress::AnyIPv4, m_local_port);
     }
 
-    m_local_key = GenerateConnectionKey(QHostAddress(m_local_ip), m_local_port);
+    if (m_local_session_token.isEmpty()) {
+        m_local_session_token = GenerateSessionToken();
+    }
+    m_local_public_key = GenerateConnectionKey(QHostAddress(m_local_ip), m_local_port);
+    m_local_key = GenerateConnectionKey(QHostAddress(m_local_ip), m_local_port, m_local_session_token);
     m_local_key_label->setText(tr("Ключ: %1 (%2:%3)").arg(m_local_key, m_local_ip).arg(m_local_port));
 
     // Start UDP broadcast listener
@@ -1359,12 +1458,21 @@ void StormSaveSyncDialog::OnTcpSocketReadyRead() {
 
     qint64 content_length = 0;
     bool bad_content_length = false;
+    QString supplied_token;
     for (int i = 1; i < header_lines.size(); ++i) {
         const int colon = header_lines[i].indexOf(QLatin1Char(':'));
-        if (colon != -1 && header_lines[i].left(colon).trimmed().toLower() == QStringLiteral("content-length")) {
+        if (colon == -1) continue;
+        const QString hkey = header_lines[i].left(colon).trimmed().toLower();
+        const QString hval = header_lines[i].mid(colon + 1).trimmed();
+        if (hkey == QStringLiteral("content-length")) {
             bool ok = false;
-            content_length = header_lines[i].mid(colon + 1).trimmed().toLongLong(&ok);
+            content_length = hval.toLongLong(&ok);
             if (!ok || content_length < 0) bad_content_length = true;
+        } else if (hkey == QStringLiteral("x-storm-sync-token")) {
+            supplied_token = hval;
+        } else if (hkey == QStringLiteral("authorization") &&
+                   hval.startsWith(QStringLiteral("Bearer "), Qt::CaseInsensitive)) {
+            if (supplied_token.isEmpty()) supplied_token = hval.mid(7).trimmed();
         }
     }
     if (bad_content_length) { socket->setProperty("tcp_buf", QByteArray()); send_response(400, QStringLiteral("text/plain"), "Invalid Content-Length"); return; }
@@ -1373,6 +1481,20 @@ void StormSaveSyncDialog::OnTcpSocketReadyRead() {
     const QUrl url(QStringLiteral("http://localhost") + parts[1]);
     const QString path = url.path();
     const QUrlQuery query(url);
+
+    if (supplied_token.isEmpty()) {
+        supplied_token = query.queryItemValue(QStringLiteral("token"));
+    }
+    if (!IsPrivateLanIpv4(socket->peerAddress())) {
+        socket->setProperty("tcp_buf", QByteArray());
+        send_response(403, QStringLiteral("text/plain"), "LAN peers only");
+        return;
+    }
+    if (!ConstantTimeTokenEquals(supplied_token, m_local_session_token)) {
+        socket->setProperty("tcp_buf", QByteArray());
+        send_response(401, QStringLiteral("text/plain"), "Unauthorized: invalid session PIN");
+        return;
+    }
 
     if (method == QStringLiteral("POST") && path == QStringLiteral("/api/save/upload")) {
         const QString title_id = query.queryItemValue(QStringLiteral("title_id"));
@@ -1418,14 +1540,20 @@ void StormSaveSyncDialog::OnTcpSocketReadyRead() {
     socket->setProperty("tcp_buf", QByteArray());
 
     if (method == QStringLiteral("GET") && path == QStringLiteral("/api/status")) {
-        const QString client_ip = query.queryItemValue(QStringLiteral("client_ip"));
-        if (!client_ip.isEmpty()) {
+        const QHostAddress peer_addr = socket->peerAddress();
+        bool peer_ok = false;
+        const quint32 peer_ipv4 = peer_addr.toIPv4Address(&peer_ok);
+        const QString peer_ip = peer_ok ? QHostAddress(peer_ipv4).toString() : QString{};
+        const QString client_token = query.queryItemValue(QStringLiteral("client_token")).trimmed().toUpper();
+        static const QRegularExpression token_re(QStringLiteral(R"(^[0-9A-F]{8,64}$)"));
+        if (!peer_ip.isEmpty() && IsPrivateLanIpv4(peer_addr) && token_re.match(client_token).hasMatch()) {
             quint16 c_port = query.queryItemValue(QStringLiteral("client_port")).toUShort();
-            if (c_port == 0) c_port = 28443;
+            if (c_port < 1024) c_port = 28443;
             const QString raw_name = query.queryItemValue(QStringLiteral("client_name"));
             const QString c_name = raw_name.isEmpty() ? tr("Удалённое устройство") : QUrl::fromPercentEncoding(raw_name.toUtf8());
-            m_connected_remote_ip = client_ip;
+            m_connected_remote_ip = peer_ip;
             m_connected_remote_port = c_port;
+            m_remote_session_token = client_token;
             m_remote_device_name = c_name;
             m_is_connected = true;
             m_connection_status_label->setText(
@@ -1543,16 +1671,16 @@ void StormSaveSyncDialog::OnUdpSocketReadyRead() {
 
         const QString msg = QString::fromUtf8(datagram).trimmed();
         if (msg == QStringLiteral("STORM_SYNC_DISCOVER")) {
-            // Reply with our announcement
+            // Announce public address key only (never broadcast the secret session PIN over UDP)
             const QString reply = QStringLiteral("STORM_SYNC_ANNOUNCE:%1:%2:Windows")
-                                      .arg(m_local_key, QHostInfo::localHostName());
+                                      .arg(m_local_public_key, QHostInfo::localHostName());
             m_udp_socket->writeDatagram(reply.toUtf8(), sender_ip, sender_port);
         } else if (msg.startsWith(QStringLiteral("STORM_SYNC_ANNOUNCE:"))) {
             const QString rest = msg.mid(20);
             const QStringList tokens = rest.split(QLatin1Char(':'));
             if (!tokens.isEmpty()) {
                 const QString remote_key = tokens[0].trimmed();
-                if (!remote_key.isEmpty() && remote_key != m_local_key) {
+                if (!remote_key.isEmpty() && remote_key != m_local_key && remote_key != m_local_public_key) {
                     const QString dev_name = tokens.size() >= 2 ? tokens[1].trimmed() : tr("Устройство");
                     const QString platform = tokens.size() >= 3 ? tokens[2].trimmed() : QStringLiteral("Node");
 
@@ -1627,6 +1755,7 @@ void StormSaveSyncDialog::OnConnectClicked() {
     if (m_is_connected) {
         m_is_connected = false;
         m_connected_remote_ip.clear();
+        m_remote_session_token.clear();
         m_remote_device_name.clear();
         m_connection_status_label->setText(
             tr("Статус: не подключено к удалённому устройству. Введите ключ или выберите устройство из списка."));
@@ -1653,10 +1782,26 @@ void StormSaveSyncDialog::OnConnectClicked() {
 
     QString ip;
     quint16 port = 28443;
-    if (!ParseConnectionKey(input, ip, port)) {
+    QString remote_token;
+    if (!ParseConnectionKey(input, ip, port, &remote_token)) {
         QMessageBox::warning(this, tr("Неверный ключ"),
                              tr("Не удалось распознать ключ подключения. Проверьте формат."));
         return;
+    }
+    if (!IsPrivateLanIpv4(QHostAddress(ip))) {
+        QMessageBox::warning(this, tr("Безопасность сети"),
+                             tr("Подключение LAN Save Sync разрешено только к локальным адресам (Wi-Fi / LAN / VPN)."));
+        return;
+    }
+    if (remote_token.isEmpty()) {
+        bool pin_ok = false;
+        remote_token = QInputDialog::getText(
+            this, tr("PIN-код сопряжения"),
+            tr("Введите PIN-код сессии (последний блок ключа STORM-...-PIN) с удалённого устройства %1:%2:").arg(ip).arg(port),
+            QLineEdit::Normal, QString{}, &pin_ok).trimmed().toUpper();
+        if (!pin_ok || remote_token.size() < 8) {
+            return;
+        }
     }
 
     bool is_self = (ip == m_local_ip || ip == QStringLiteral("127.0.0.1") || ip == QStringLiteral("localhost")) && (port == m_local_port);
@@ -1675,20 +1820,22 @@ void StormSaveSyncDialog::OnConnectClicked() {
 
     m_connected_remote_ip = ip;
     m_connected_remote_port = port;
+    m_remote_session_token = remote_token;
 
     m_connection_status_label->setText(
         tr("Подключение к %1:%2...").arg(m_connected_remote_ip).arg(m_connected_remote_port));
 
     const QString my_name = QHostInfo::localHostName();
-    const QUrl url(QStringLiteral("http://%1:%2/api/status?client_ip=%3&client_port=%4&client_name=%5&client_key=%6")
+    const QUrl url(QStringLiteral("http://%1:%2/api/status?client_port=%3&client_name=%4&client_token=%5")
                        .arg(ip)
                        .arg(port)
-                       .arg(m_local_ip)
                        .arg(m_local_port)
                        .arg(QString::fromUtf8(QUrl::toPercentEncoding(my_name)))
-                       .arg(m_local_key));
+                       .arg(m_local_session_token));
     QNetworkRequest req(url);
     req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("STORM-SWITCH-SYNC/%1").arg(QString::fromUtf8(Common::g_build_version)));
+    req.setRawHeader("Authorization", QStringLiteral("Bearer %1").arg(m_remote_session_token).toUtf8());
+    req.setRawHeader("X-Storm-Sync-Token", m_remote_session_token.toUtf8());
 
     auto* reply = m_network_mgr->get(req);
     connect(reply, &QNetworkReply::finished, this, [this, reply]() {
@@ -1792,6 +1939,8 @@ void StormSaveSyncDialog::FetchRemoteSaves() {
                        .arg(m_connected_remote_ip)
                        .arg(m_connected_remote_port));
     QNetworkRequest req(url);
+    req.setRawHeader("Authorization", QStringLiteral("Bearer %1").arg(m_remote_session_token).toUtf8());
+    req.setRawHeader("X-Storm-Sync-Token", m_remote_session_token.toUtf8());
     auto* reply = m_network_mgr->get(req);
 
     connect(reply, &QNetworkReply::finished, this, [this, reply]() {
@@ -2103,7 +2252,10 @@ void StormSaveSyncDialog::DownloadRemoteSave(const QString& title_id, std::funct
 
     const QUrl url(QStringLiteral("http://%1:%2/api/save/download?title_id=%3")
                        .arg(m_connected_remote_ip).arg(m_connected_remote_port).arg(title_id));
-    auto* reply = m_network_mgr->get(QNetworkRequest(url));
+    QNetworkRequest dl_req(url);
+    dl_req.setRawHeader("Authorization", QStringLiteral("Bearer %1").arg(m_remote_session_token).toUtf8());
+    dl_req.setRawHeader("X-Storm-Sync-Token", m_remote_session_token.toUtf8());
+    auto* reply = m_network_mgr->get(dl_req);
     const QString temp_zip = MakeUniqueTempZipPath(QStringLiteral("storm_dl"), title_id);
     auto* dl_file = new QFile(temp_zip, reply);
     const bool opened = dl_file->open(QIODevice::WriteOnly);
@@ -2169,6 +2321,10 @@ void StormSaveSyncDialog::UploadLocalSave(const QString& title_id, std::function
     QNetworkRequest req(url);
     req.setHeader(QNetworkRequest::ContentTypeHeader, QStringLiteral("application/zip"));
     req.setHeader(QNetworkRequest::ContentLengthHeader, ul_file->size());
+    req.setRawHeader("Authorization", QStringLiteral("Bearer %1").arg(m_remote_session_token).toUtf8());
+    req.setRawHeader("X-Storm-Sync-Token", m_remote_session_token.toUtf8());
+    req.setRawHeader("Authorization", QStringLiteral("Bearer %1").arg(m_remote_session_token).toUtf8());
+    req.setRawHeader("X-Storm-Sync-Token", m_remote_session_token.toUtf8());
     auto* reply = m_network_mgr->post(req, ul_file);
     ul_file->setParent(reply);
 
@@ -2208,6 +2364,8 @@ void StormSaveSyncDialog::BackupRemoteSave(const QString& title_id, std::functio
                        .arg(m_connected_remote_port)
                        .arg(title_id));
     QNetworkRequest req(url);
+    req.setRawHeader("Authorization", QStringLiteral("Bearer %1").arg(m_remote_session_token).toUtf8());
+    req.setRawHeader("X-Storm-Sync-Token", m_remote_session_token.toUtf8());
     auto* reply = m_network_mgr->post(req, QByteArray());
     connect(reply, &QNetworkReply::finished, this, [reply, on_complete]() {
         reply->deleteLater();

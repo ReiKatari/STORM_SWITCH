@@ -12252,7 +12252,7 @@ By selecting "From Eden", previous save data stored in Ryujinx will be deleted, 
     <message>
       <location filename="../../src/yuzu/updater/update_dialog.cpp" line="112" />
       <source>Downloading...</source>
-      <translation>ダウンロード中…</translation>
+      <translation>ダウンロード中...</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/updater/update_dialog.cpp" line="112" />

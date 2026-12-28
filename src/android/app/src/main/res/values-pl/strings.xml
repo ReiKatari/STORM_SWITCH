@@ -292,8 +292,8 @@
     <string name="manage_save_data_description">Znaleziono pliki zapisów gier. Wybierz opcję poniżej.</string>
     <string name="import_save_warning">Importuj dane zapisu</string>
     <string name="import_save_warning_description">To zastąpi wszystkie istniejące dane zapisu podanym plikiem. Na pewno chcesz kontynuować\?</string>
-    <string name="save_files_importing">Importowanie plików zapisu…</string>
-    <string name="save_files_exporting">Eksportowanie plików zapisu…</string>
+    <string name="save_files_importing">Importowanie plików zapisu...</string>
+    <string name="save_files_exporting">Eksportowanie plików zapisu...</string>
     <string name="save_file_imported_success">Zaimportowano pomyślnie</string>
     <string name="save_file_invalid_zip_structure">Niepoprawna struktura folderów</string>
     <string name="save_file_invalid_zip_structure_description">Pierwszy podkatalog musi zawierać w nazwie numer ID tytułu gry.</string>
@@ -308,7 +308,7 @@
     <string name="share_log_missing">Nie znaleziono plików logów</string>
     <string name="install_game_content">Zainstaluj zawartość gry</string>
     <string name="install_game_content_description">Zainstaluj aktualizację gry lub dodatek DLC</string>
-    <string name="installing_game_content">Instalowanie zawartości…</string>
+    <string name="installing_game_content">Instalowanie zawartości...</string>
     <string name="install_game_content_failure">Błąd instalacji</string>
     <string name="install_game_content_failure_description">Upewnij się, że pliki są poprawne i prod.keys jest zainstalowany.</string>
     <string name="install_game_content_failure_base">Instalacja podstawowych gier jest zablokowana.</string>
@@ -382,8 +382,8 @@
     <string name="build">Wersja</string>
     <string name="user_data">Dane użytkownika</string>
     <string name="user_data_description">Importuj/eksportuj wszystkie dane aplikacji.\n\nPodczas importu danych użytkownika wszystkie istniejące dane użytkownika zostaną usunięte!\n\nImport danych z Citron może powodować problemy. Zaleca się ręczny import wszystkich potrzebnych danych.</string>
-    <string name="exporting_user_data">Eksportowanie danych użytkownika…</string>
-    <string name="importing_user_data">Importowanie danych użytkownika…</string>
+    <string name="exporting_user_data">Eksportowanie danych użytkownika...</string>
+    <string name="importing_user_data">Importowanie danych użytkownika...</string>
     <string name="invalid_yuzu_backup">Nieprawidłowa kopia zapasowa STORM SWITCH</string>
     <string name="user_data_export_success">Dane użytkownika wyeksportowano pomyślnie</string>
     <string name="user_data_import_success">Dane użytkownika zaimportowano pomyślnie</string>
@@ -583,7 +583,7 @@
     <string name="slider_default">Domyślne</string>
     <string name="default_string">Domyślne</string>
     <string name="loading">Wczytywanie...</string>
-    <string name="shutting_down">Wyłączanie…</string>
+    <string name="shutting_down">Wyłączanie...</string>
     <string name="reset_setting_confirmation">Przywrócić wartość tego ustawienia do wartości domyślnej?</string>
     <string name="reset_to_default">Przywróć ustawienia domyślne</string>
     <string name="reset_to_default_description">Resetuje wszystkie ustawienia zaawansowane</string>
@@ -636,8 +636,8 @@
     <string name="driver_failed_title">Instalacja sterownika nie powiodła się</string>
     <string name="failed_install_driver">Nie udało się zainstalować sterownika %1$s, czy Twój system go obsługuje?</string>
     <string name="driver_empty">Pobrany sterownik jest pusty, sprawdź połączenie internetowe</string>
-    <string name="downloading">Pobieranie…</string>
-    <string name="installing">Instalowanie…</string>
+    <string name="downloading">Pobieranie...</string>
+    <string name="installing">Instalowanie...</string>
     <string name="latest">Najnowsza</string>
     <string name="recommended_driver">Zalecany sterownik:</string>
     <string name="gpu_model">Model GPU</string>
@@ -730,7 +730,7 @@
     <!-- \"cheats/" "romfs/" and \"exefs/ should not be translated -->
     <string name="invalid_directory_description">Upewnij się, że wybrany katalog zawiera folder cheats/, romfs/ lub exefs/ i spróbuj ponownie.</string>
     <string name="addon_installed_successfully">Dodatek zainstalowano pomyślnie</string>
-    <string name="verifying_content">Weryfikowanie zawartości…</string>
+    <string name="verifying_content">Weryfikowanie zawartości...</string>
     <string name="content_install_notice">Komunikat instalacji zawartości</string>
     <string name="content_install_notice_description">Wybrana zawartość nie pasuje do tej gry.\nZainstalować mimo to\?</string>
     <string name="confirm_uninstall">Potwierdź odinstalowanie</string>
@@ -991,7 +991,7 @@
     <string name="add_cheat">Dodaj cheat</string>
     <string name="auto_optimization_apply">Zastosuj tryb</string>
     <string name="auto_optimization_mode_normal">Normalny (Zalecane)</string>
-    <string name="downloading_cheats">Pobieranie bazy cheatów…</string>
+    <string name="downloading_cheats">Pobieranie bazy cheatów...</string>
     <string name="auto_optimization_mode_normal_desc" formatted="false">Idealna równowaga grafiki, płynności i stabilności. 1X (720p/1080p), FSR 85%, FXAA, zbalansowane bariery.</string>
     <string name="auto_optimization_mode_accurate">Dokładny</string>
     <string name="auto_optimization_mode_accurate_desc">Najwyższa jakość grafiki, rozdzielczość 1.5X/1X, bezpieczny DMA, SMAA, Anizotropia 16x.</string>
@@ -1133,7 +1133,7 @@
     <string name="lossless_scaling_locked_description">Lossless.dll cannot be changed while a game is running.</string>
     <string name="lossless_scaling_remove_unavailable">Nothing to remove</string>
     <string name="lossless_scaling_remove_unavailable_description">Lossless.dll is not installed yet.</string>
-    <string name="lossless_scaling_installing">Preparing frame generation shaders…</string>
+    <string name="lossless_scaling_installing">Preparing frame generation shaders...</string>
     <string name="lossless_scaling_install_success">Lossless.dll installed successfully</string>
     <string name="lossless_scaling_install_failed">Could not install Lossless.dll</string>
     <string name="error_lossless_copy_failed">The selected file could not be copied.</string>
@@ -1298,22 +1298,14 @@
     <string name="enable_folder_button_description">Show the button to add game folders</string>
     <string name="enable_qlaunch_button">QLaunch</string>
     <string name="enable_qlaunch_button_description">Show the button to launch QLaunch</string>
-    <string name="theme_storm_dark">STORM DARK</string>
-    <string name="theme_storm_night">STORM NIGHT</string>
-    <string name="theme_storm_day">Fioletowy (Domyślny)</string>
-    <string name="theme_storm_midnight">Niebieski</string>
-    <string name="theme_storm_matrix">STORM MATRIX</string>
-    <string name="theme_storm_cyberpunk">Cyjan</string>
-    <string name="theme_storm_fantasy">STORM FANTASY</string>
-    <string name="theme_storm_warhammer_40k">STORM WARHAMMER 40K</string>
     <string name="eden_theme">STORM NIGHT (Default)</string>
     <string name="green">STORM NEON</string>
     <string name="search">Szukaj</string>
     <string name="gamebanana_mods">GameBanana Mods</string>
     <string name="gamebanana_mods_description">Browse and download community mods from GameBanana</string>
-    <string name="gamebanana_search_hint">Search mods on GameBanana…</string>
+    <string name="gamebanana_search_hint">Search mods on GameBanana...</string>
     <string name="gamebanana_no_mods">No mods found for this game</string>
-    <string name="gamebanana_downloading">Downloading mod…</string>
+    <string name="gamebanana_downloading">Downloading mod...</string>
     <string name="gamebanana_install_success">Mod installed successfully!</string>
     <string name="gamebanana_install_error">Failed to install mod</string>
     <string name="gamebanana_author">By %1$s</string>
@@ -1321,7 +1313,7 @@
     <string name="gamebanana_download_button">Download and install</string>
     <string name="gamebanana_install_manual">Install mod manually</string>
     <string name="gamebanana_install_manual_description">Select a ZIP archive containing the mod to unpack and structure in load</string>
-    <string name="gamebanana_installing_manual">Extracting and organizing mod structure…</string>
+    <string name="gamebanana_installing_manual">Extracting and organizing mod structure...</string>
     <string name="gamebanana_manual_success">Mod «%1$s» installed successfully and available in Addons!</string>
     <string name="gamebanana_manual_error">Failed to install mod from selected archive</string>
     <string name="gamebanana_manual_source_zip">Select ZIP archive</string>
@@ -1651,7 +1643,7 @@
     <string name="storm_world_btn_downloaded">Pobrano</string>
     <string name="storm_world_btn_download_short">Pobierz</string>
     <string name="storm_world_btn_connecting">Connecting...</string>
-    <string name="storm_world_btn_downloading">Pobieranie…</string>
+    <string name="storm_world_btn_downloading">Pobieranie...</string>
     <string name="storm_world_empty_games">No games found</string>
     <string name="storm_world_sort_az_short">A-Z</string>
     <string name="storm_world_sort_za_short">Z-A</string>
@@ -2123,8 +2115,6 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="log_filter_description">Steruje kategoriami dziennika emulatora. Przykład: *:Info Service.LM:Debug</string>
     <string name="emulation_button_slide">Przesuwanie po przyciskach</string>
     <string name="renderer_accuracy_extreme">Ekstremalna</string>
-    <string name="theme_storm_elemental">STORM ELEMENTAL</string>
-    <string name="theme_storm_flagship">STORM</string>
     <string name="install_mod_title">Zainstaluj mod lub kody</string>
     <string name="install_mod_from_archive">Zainstaluj z archiwum (.zip / .7z / .rar)</string>
     <string name="install_mod_from_folder">Zainstaluj z folderu</string>
@@ -2245,7 +2235,7 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="auto_opt_mode_accurate_short">ULTRA JAKOŚĆ</string>
     <string name="auto_opt_mode_battery_short">EKO / PRZENOŚNY</string>
     <string name="auto_opt_mode_default_short">DOMYŚLNY</string>
-    <string name="storm_checking_updates">Sprawdzanie aktualizacji…</string>
+    <string name="storm_checking_updates">Sprawdzanie aktualizacji...</string>
     <string name="storm_up_to_date_fmt">Masz zainstalowaną najnowszą wersję (%1$s)</string>
     <string name="profile_empty_state">Brak zapisanych profili ustawień\nDotknij «Zapisz profil», aby utworzyć nowy</string>
     <string name="barrier_feedback_loops_description">Poprawia renderowanie przezroczystości i efektów głębi ze sprzężeniem zwrotnym w grach takich jak Unravel Two</string>
@@ -2266,7 +2256,7 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="tab_driver_qualcomm">Własnościowy Qualcomm</string>
     <string name="install_storm_driver_10">Pobierz STORM DRIVER 13.0.0</string>
     <string name="storm_driver_10_recommendation">GPU: %1$s • Zalecany: %2$s</string>
-    <string name="storm_driver_downloading">Pobieranie STORM DRIVER 13.0.0…</string>
+    <string name="storm_driver_downloading">Pobieranie STORM DRIVER 13.0.0...</string>
     <string name="storm_folder_picker_title">Wybierz folder</string>
     <string name="storm_folder_picker_select_current">Wybierz ten folder</string>
     <string name="storm_folder_picker_system_saf">Wybór systemowy</string>

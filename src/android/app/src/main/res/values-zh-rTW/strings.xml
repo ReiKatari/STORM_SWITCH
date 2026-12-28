@@ -153,15 +153,15 @@
     <string name="multiplayer_address_unbanned">位址已解封</string>
     <string name="multiplayer_kick_member">踢出成員</string>
     <string name="multiplayer_password">密碼</string>
-    <string name="multiplayer_joining">正在加入…</string>
-    <string name="multiplayer_creating">正在建立…</string>
+    <string name="multiplayer_joining">正在加入...</string>
+    <string name="multiplayer_creating">正在建立...</string>
     <string name="multiplayer_room_name">房間名稱</string>
     <string name="multiplayer_max_players_value">最大玩家數：%d</string>
     <string name="multiplayer_chat">聊天</string>
     <string name="multiplayer_more_options">更多選項</string>
     <string name="chat">聊天</string>
     <string name="clear">清除</string>
-    <string name="type_message">輸入訊息…</string>
+    <string name="type_message">輸入訊息...</string>
     <string name="send_message">傳送訊息</string>
     <string name="multiplayer_moderation">管理</string>
     <string name="multiplayer_moderation_title">封鎖名單</string>
@@ -180,7 +180,7 @@
     <string name="multiplayer_hide_full_rooms">隱藏滿員房間</string>
     <string name="multiplayer_hide_empty_rooms">隱藏空房間</string>
     <string name="multiplayer_tap_refresh_to_check_again">點擊重新整理以重試</string>
-    <string name="multiplayer_search_public_lobbies">搜尋房間…</string>
+    <string name="multiplayer_search_public_lobbies">搜尋房間...</string>
     <string name="multiplayer_preferred_game_name">首選遊戲</string>
     <string name="multiplayer_lobby_type">大廳類型</string>
     <string name="multiplayer_room_name_error">長度需為3-20個字元</string>
@@ -301,8 +301,8 @@
     <string name="manage_save_data_description">導入/導出遊戲的儲存資料\n\n壓縮檔中首個子資料夾名稱必須為遊戲 ID</string>
     <string name="import_save_warning">導入儲存資料</string>
     <string name="import_save_warning_description">這將會以提供的檔案覆寫現有的該遊戲儲存資料，您確定要繼續嗎？</string>
-    <string name="save_files_importing">正在導入儲存資料…</string>
-    <string name="save_files_exporting">正在導出儲存資料…</string>
+    <string name="save_files_importing">正在導入儲存資料...</string>
+    <string name="save_files_exporting">正在導出儲存資料...</string>
     <string name="save_file_imported_success">已成功導入</string>
     <string name="save_file_invalid_zip_structure">無效的儲存目錄結構</string>
     <string name="save_file_invalid_zip_structure_description">首個子資料夾名稱必須為遊戲 ID</string>
@@ -320,7 +320,7 @@
     <string name="share_gpu_log_missing">找不到 GPU 日誌檔案</string>
     <string name="install_game_content">安裝遊戲內容</string>
     <string name="install_game_content_description">安裝遊戲更新或 DLC</string>
-    <string name="installing_game_content">正在安裝內容…</string>
+    <string name="installing_game_content">正在安裝內容...</string>
     <string name="install_game_content_failure">安裝檔案至 NAND 時發生錯誤</string>
     <string name="install_game_content_failure_description">請確保內容有效並且 prod.keys 檔案已安裝</string>
     <string name="install_game_content_failure_base">為避免產生衝突，無法直接安裝遊戲本體</string>
@@ -391,8 +391,8 @@
     <string name="build">組建版本</string>
     <string name="user_data">使用者資料</string>
     <string name="user_data_description">導入/導出所有應用程式資料。\n\n導入使用者資料時，現有的使用者資料將被取代！\n\n直接從 Citron 導入使用者資料可能會出現問題，建議手動導入所有所需資料。</string>
-    <string name="exporting_user_data">正在導出使用者資料…</string>
-    <string name="importing_user_data">正在導入使用者資料…</string>
+    <string name="exporting_user_data">正在導出使用者資料...</string>
+    <string name="importing_user_data">正在導入使用者資料...</string>
     <string name="invalid_yuzu_backup">無效的 STORM SWITCH 備份</string>
     <string name="user_data_export_success">使用者資料導出成功</string>
     <string name="user_data_import_success">使用者資料導入成功</string>
@@ -591,8 +591,8 @@
 
     <!-- Miscellaneous -->
     <string name="slider_default">預設</string>
-    <string name="loading">正在載入…</string>
-    <string name="shutting_down">正在關閉…</string>
+    <string name="loading">正在載入...</string>
+    <string name="shutting_down">正在關閉...</string>
     <string name="reset_setting_confirmation">要將此設定重設回預設值嗎？</string>
     <string name="reset_to_default">重設為預設值</string>
     <string name="reset_to_default_description">重設所有進階設定</string>
@@ -630,7 +630,7 @@
     <string name="select_gpu_driver_error">選擇的驅動程式無效</string>
     <string name="driver_already_installed">驅動程式已安裝</string>
     <string name="system_gpu_driver">系統 GPU 驅動程式</string>
-    <string name="installing_driver">正在安裝驅動程式…</string>
+    <string name="installing_driver">正在安裝驅動程式...</string>
 
     <!-- GPU driver fetcher -->
     <string name="show_releases">顯示版本</string>
@@ -644,8 +644,8 @@
     <string name="driver_failed_title">驅動程式安裝失敗</string>
     <string name="failed_install_driver">無法安裝 %1$s 驅動程式，您的系統支援此驅動程式嗎？</string>
     <string name="driver_empty">下載驅動程式失敗，請檢查您的網路連線</string>
-    <string name="downloading">下載中…</string>
-    <string name="installing">安裝中…</string>
+    <string name="downloading">下載中...</string>
+    <string name="installing">安裝中...</string>
     <string name="latest">最新</string>
     <string name="recommended_driver">推薦驅動程式：</string>
     <string name="gpu_model">GPU型號</string>
@@ -716,7 +716,7 @@
     <!-- \"cheats/" "romfs/" and \"exefs/ should not be translated -->
     <string name="invalid_directory_description">請確保您選取的目錄包含 cheats/、romfs/ 或 exefs/ 資料夾，然後再試一次。</string>
     <string name="addon_installed_successfully">附加元件已成功安裝</string>
-    <string name="verifying_content">正在驗證內容…</string>
+    <string name="verifying_content">正在驗證內容...</string>
     <string name="content_install_notice">內容安裝通知</string>
     <string name="content_install_notice_description">此附加元件與您選擇的遊戲不相容，確定要繼續安裝嗎？</string>
     <string name="confirm_uninstall">確認刪除</string>
@@ -967,7 +967,7 @@
     <string name="add_cheat">添加金手指</string>
     <string name="auto_optimization_apply">套用此配置</string>
     <string name="auto_optimization_mode_normal">均衡（推薦）</string>
-    <string name="downloading_cheats">正在下載線上金手指資料庫…</string>
+    <string name="downloading_cheats">正在下載線上金手指資料庫...</string>
     <string name="auto_optimization_mode_normal_desc" formatted="false">畫質、流暢度與穩定性的完美平衡。1X（720p/1080p）、FSR 85%、FXAA、均衡柵欄。</string>
     <string name="auto_optimization_mode_accurate">畫質 / 精確</string>
     <string name="auto_optimization_mode_accurate_desc">頂級畫質表現，1.5X/1X 解析度、安全 DMA、嚴格 GPU 柵欄、SMAA、16x 各向異性過濾。</string>
@@ -1102,7 +1102,7 @@
     <string name="lossless_scaling_locked_description">遊戲執行期間無法變更 Lossless.dll。</string>
     <string name="lossless_scaling_remove_unavailable">沒有可移除的項目</string>
     <string name="lossless_scaling_remove_unavailable_description">尚未安裝 Lossless.dll。</string>
-    <string name="lossless_scaling_installing">正在準備畫格生成著色器…</string>
+    <string name="lossless_scaling_installing">正在準備畫格生成著色器...</string>
     <string name="lossless_scaling_install_success">Lossless.dll 安裝成功</string>
     <string name="lossless_scaling_install_failed">無法安裝 Lossless.dll</string>
     <string name="error_lossless_copy_failed">無法複製選取的檔案。</string>
@@ -1283,22 +1283,14 @@
     <string name="enable_folder_button_description">顯示新增遊戲資料夾的按鈕</string>
     <string name="enable_qlaunch_button">QLaunch</string>
     <string name="enable_qlaunch_button_description">顯示啟動 QLaunch 的按鈕</string>
-    <string name="theme_storm_dark">STORM DARK (深色賽博)</string>
-    <string name="theme_storm_night">STORM NIGHT (純黑 OLED)</string>
-    <string name="theme_storm_day">紫色</string>
-    <string name="theme_storm_midnight">藍色</string>
-    <string name="theme_storm_matrix">STORM MATRIX (矩陣綠)</string>
-    <string name="theme_storm_cyberpunk">青色</string>
-    <string name="theme_storm_fantasy">STORM FANTASY (皇家金)</string>
-    <string name="theme_storm_warhammer_40k">STORM WARHAMMER 40K (帝國哥德)</string>
     <string name="eden_theme">STORM NIGHT (預設)</string>
     <string name="green">STORM NEON (霓虹)</string>
     <string name="search">搜尋</string>
     <string name="gamebanana_mods">GameBanana 模組</string>
     <string name="gamebanana_mods_description">從 GameBanana 瀏覽並下載社群模組</string>
-    <string name="gamebanana_search_hint">在 GameBanana 上搜尋模組…</string>
+    <string name="gamebanana_search_hint">在 GameBanana 上搜尋模組...</string>
     <string name="gamebanana_no_mods">找不到此遊戲的模組</string>
-    <string name="gamebanana_downloading">正在下載模組…</string>
+    <string name="gamebanana_downloading">正在下載模組...</string>
     <string name="gamebanana_install_success">模組安裝成功！</string>
     <string name="gamebanana_install_error">模組安裝失敗</string>
     <string name="gamebanana_author">作者：%1$s</string>
@@ -1306,7 +1298,7 @@
     <string name="gamebanana_download_button">下載並安裝</string>
     <string name="gamebanana_install_manual">手動安裝模組</string>
     <string name="gamebanana_install_manual_description">選擇包含模組的 ZIP 壓縮檔，以解壓縮並整理至 load 資料夾</string>
-    <string name="gamebanana_installing_manual">正在解壓縮並整理模組結構…</string>
+    <string name="gamebanana_installing_manual">正在解壓縮並整理模組結構...</string>
     <string name="gamebanana_manual_success">模組「%1$s」已成功安裝，並可於附加內容中使用！</string>
     <string name="gamebanana_manual_error">無法從選取的壓縮檔安裝模組</string>
     <string name="gamebanana_manual_source_zip">選擇 ZIP 壓縮檔</string>
@@ -1638,7 +1630,7 @@
     <string name="storm_world_btn_downloaded">已下載</string>
     <string name="storm_world_btn_download_short">下載</string>
     <string name="storm_world_btn_connecting">連線中...</string>
-    <string name="storm_world_btn_downloading">下載中…</string>
+    <string name="storm_world_btn_downloading">下載中...</string>
     <string name="storm_world_empty_games">找不到遊戲</string>
     <string name="storm_world_sort_az_short">名稱 A-Z</string>
     <string name="storm_world_sort_za_short">名稱 Z-A</string>
@@ -2019,8 +2011,6 @@ Atmosphere DMNT VM 金手指引擎: 啟用中 (60Hz / I-Cache Sync)</string>
     <string name="apply_driver_positive">套用</string>
     <string name="apply_driver_negative">稍後</string>
 
-    <string name="theme_storm_elemental">STORM ELEMENTAL (元素烈焰)</string>
-    <string name="theme_storm_flagship">STORM (旗艦版)</string>
     <string name="auto_opt_dialog_title">硬體自動設定最佳化</string>
     <string name="auto_opt_dialog_subtitle">智慧硬體效能分析與最佳化</string>
     <string name="auto_opt_telemetry_title">硬體運作狀態遙測</string>
@@ -2264,7 +2254,7 @@ Atmosphere DMNT VM 金手指引擎: 啟用中 (60Hz / I-Cache Sync)</string>
     <string name="save_state_load_failed">欄位 %1$d 為空或已損毀</string>
     <string name="save_state_confirm_delete">確定要刪除欄位 %1$d 的即時存檔嗎？</string>
     <string name="update">更新</string>
-    <string name="storm_checking_updates">正在檢查更新…</string>
+    <string name="storm_checking_updates">正在檢查更新...</string>
     <string name="storm_up_to_date_fmt">您已安裝最新版本 (%1$s)</string>
     <string name="profile_empty_state">尚無已儲存的設定檔\n點選「儲存設定檔」以建立</string>
     <string name="barrier_feedback_loops_description">改善《Unravel Two》等遊戲中透明度與深度回饋特效的算繪效果</string>
@@ -2285,7 +2275,7 @@ Atmosphere DMNT VM 金手指引擎: 啟用中 (60Hz / I-Cache Sync)</string>
     <string name="tab_driver_qualcomm">Qualcomm 專有驅動</string>
     <string name="install_storm_driver_10">下載 STORM DRIVER 13.0.0</string>
     <string name="storm_driver_10_recommendation">GPU：%1$s • 建議：%2$s</string>
-    <string name="storm_driver_downloading">正在下載 STORM DRIVER 13.0.0…</string>
+    <string name="storm_driver_downloading">正在下載 STORM DRIVER 13.0.0...</string>
     <string name="storm_folder_picker_title">選擇資料夾</string>
     <string name="storm_folder_picker_select_current">選擇此資料夾</string>
     <string name="storm_folder_picker_system_saf">系統選取器</string>
@@ -2694,7 +2684,6 @@ Atmosphere DMNT VM 金手指引擎: 啟用中 (60Hz / I-Cache Sync)</string>
     <string name="frame_skip">跳幀</string>
     <string name="frame_skip_description">0 會繪製每一幀。設為 1 至 3 可在保留寫入記憶體繪製的前提下跳過中間幀以提升速度。</string>
     <string name="fast_forward_toggle">快轉</string>
-    <string name="theme_storm_gothic">STORM GOTHIC (暗黑哥德)</string>
 
     <!-- STORM SWITCH 20.8.0 -->
     <string name="menu_section_game_saves">遊戲與存檔</string>
@@ -2792,4 +2781,19 @@ Atmosphere DMNT VM 金手指引擎: 啟用中 (60Hz / I-Cache Sync)</string>
     <string name="bcn_patching_auto">自動</string>
     <string name="bcn_patching_native_driver">原生驅動</string>
     <string name="bcn_patching_software_decode">軟體解碼</string>
+    <string name="accent_color_title">主題強調色</string>
+    <string name="ui_font_title">介面字體</string>
+    <string name="accent_violet">紫羅蘭</string>
+    <string name="accent_cyan">青藍</string>
+    <string name="accent_blue">電光藍</string>
+    <string name="accent_indigo">皇家靛藍</string>
+    <string name="accent_teal">薄荷青</string>
+    <string name="accent_emerald">翡翠綠</string>
+    <string name="accent_lime">螢光萊姆</string>
+    <string name="accent_amber">琥珀金</string>
+    <string name="accent_orange">炫陽橘</string>
+    <string name="accent_crimson">緋紅</string>
+    <string name="accent_rose">玫瑰粉</string>
+    <string name="accent_pink">洋紅紫紅</string>
+    <string name="accent_platinum">鉑金銀</string>
 </resources>

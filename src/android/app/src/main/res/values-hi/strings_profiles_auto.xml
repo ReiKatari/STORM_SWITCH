@@ -2,7 +2,7 @@
 <resources>
     <string name="storm_prof_title">सेटिंग्स प्रोफाइल</string>
     <string name="storm_prof_subtitle_fmt">अंतर्निहित प्रीसेट: %1$d • कस्टम: %2$d</string>
-    <string name="storm_prof_search_hint">नाम या विवरण से खोजें…</string>
+    <string name="storm_prof_search_hint">नाम या विवरण से खोजें...</string>
     <string name="storm_prof_filter_all">सभी</string>
     <string name="storm_prof_filter_presets">अंतर्निहित प्रीसेट</string>
     <string name="storm_prof_filter_custom">मेरी प्रोफाइल</string>

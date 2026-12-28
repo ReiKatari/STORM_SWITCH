@@ -72,16 +72,14 @@ const std::array<Shortcut, 37> default_hotkeys{{
 // clang-format on
 
 const Themes themes{{
-    {"STORM MIDNIGHT", "storm_midnight"},
-    {"STORM NIGHT", "storm_night"},
-    {"STORM DARK", "storm_dark"},
-    {"STORM DAY", "storm_day"},
-    {"STORM FANTASY", "storm_fantasy"},
-    {"STORM CYBERPUNK", "storm_cyberpunk"},
-    {"STORM MATRIX", "storm_matrix"},
-    {"STORM GOTHIC", "storm_gothic"},
-    {"STORM WARHAMMER 40K", "storm_warhammer40k"},
-    {"STORM ELEMENTAL", "storm_elemental"},
+    {"MIDNIGHT", "storm_midnight"},
+    {"NIGHT", "storm_night"},
+    {"DARK", "storm_dark"},
+    {"DAY", "storm_day"},
+    {"FANTASY", "storm_fantasy"},
+    {"CYBERPUNK", "storm_cyberpunk"},
+    {"WARHAMMER 40K", "storm_warhammer40k"},
+    {"ELEMENTAL", "storm_elemental"},
     {"STORM", "storm_flagship"},
 }};
 
@@ -102,7 +100,8 @@ const CanonicalAccents canonical_accents{{
 }};
 
 const CanonicalFonts canonical_fonts{{
-    "Inter",
+    "Century Gothic",
+    "Inter Variable",
     "Plus Jakarta Sans",
     "Geist Sans",
     "Manrope",
@@ -111,7 +110,7 @@ const CanonicalFonts canonical_fonts{{
     "Rubik",
     "Orbitron",
     "JetBrains Mono",
-    "Cascadia Code",
+    "Fira Code",
 }};
 
 bool IsDarkTheme() {

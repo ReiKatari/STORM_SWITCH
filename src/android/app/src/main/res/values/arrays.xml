@@ -684,35 +684,47 @@
          preserve exact integer IDs (e.g. 26 for Hindi) for saved settings compatibility. -->
     <string-array name="appLanguageNames">
         <item>@string/app_language_system</item>
+        <item>@string/app_language_german</item>
         <item>@string/app_language_english</item>
         <item>@string/app_language_spanish</item>
         <item>@string/app_language_french</item>
-        <item>@string/app_language_german</item>
         <item>@string/app_language_italian</item>
         <item>@string/app_language_portuguese</item>
         <item>@string/app_language_brazilian_portuguese</item>
+        <item>@string/app_language_vietnamese</item>
+        <item>@string/app_language_belarusian</item>
         <item>@string/app_language_russian</item>
+        <item>@string/app_language_ukrainian</item>
+        <item>@string/app_language_urdu</item>
+        <item>@string/app_language_arabic</item>
+        <item>@string/app_language_hindi</item>
+        <item>@string/app_language_bengali</item>
         <item>@string/app_language_japanese</item>
         <item>@string/app_language_korean</item>
         <item>@string/app_language_simplified_chinese</item>
         <item>@string/app_language_traditional_chinese</item>
-        <item>@string/app_language_hindi</item>
     </string-array>
     <integer-array name="appLanguageValues">
         <item>0</item>
+        <item>4</item>
         <item>1</item>
         <item>2</item>
         <item>3</item>
-        <item>4</item>
         <item>5</item>
         <item>6</item>
         <item>7</item>
+        <item>18</item>
+        <item>27</item>
         <item>8</item>
+        <item>17</item>
+        <item>28</item>
+        <item>20</item>
+        <item>26</item>
+        <item>29</item>
         <item>9</item>
         <item>10</item>
         <item>11</item>
         <item>12</item>
-        <item>26</item>
     </integer-array>
 
     <string-array name="outputEngineEntries">
@@ -729,19 +741,71 @@
     </integer-array>
 
     <string-array name="staticThemeNames">
-        <item>@string/theme_storm_dark</item>
-        <item>@string/theme_storm_night</item>
-        <item>@string/theme_storm_day</item>
         <item>@string/theme_storm_midnight</item>
-        <item>@string/theme_storm_matrix</item>
-        <item>@string/theme_storm_cyberpunk</item>
+        <item>@string/theme_storm_night</item>
+        <item>@string/theme_storm_dark</item>
+        <item>@string/theme_storm_day</item>
         <item>@string/theme_storm_fantasy</item>
+        <item>@string/theme_storm_cyberpunk</item>
         <item>@string/theme_storm_warhammer_40k</item>
         <item>@string/theme_storm_elemental</item>
         <item>@string/theme_storm_flagship</item>
-        <item>@string/theme_storm_gothic</item>
     </string-array>
     <integer-array name="staticThemeValues">
+        <item>3</item>
+        <item>1</item>
+        <item>0</item>
+        <item>2</item>
+        <item>6</item>
+        <item>5</item>
+        <item>7</item>
+        <item>8</item>
+        <item>9</item>
+    </integer-array>
+    <string-array name="accentColorNames">
+        <item>@string/accent_violet</item>
+        <item>@string/accent_cyan</item>
+        <item>@string/accent_blue</item>
+        <item>@string/accent_indigo</item>
+        <item>@string/accent_teal</item>
+        <item>@string/accent_emerald</item>
+        <item>@string/accent_lime</item>
+        <item>@string/accent_amber</item>
+        <item>@string/accent_orange</item>
+        <item>@string/accent_crimson</item>
+        <item>@string/accent_rose</item>
+        <item>@string/accent_pink</item>
+        <item>@string/accent_platinum</item>
+    </string-array>
+    <integer-array name="accentColorValues">
+        <item>0</item>
+        <item>1</item>
+        <item>2</item>
+        <item>3</item>
+        <item>4</item>
+        <item>5</item>
+        <item>6</item>
+        <item>7</item>
+        <item>8</item>
+        <item>9</item>
+        <item>10</item>
+        <item>11</item>
+        <item>12</item>
+    </integer-array>
+    <string-array name="uiFontNames">
+        <item>@string/ui_font_century_gothic</item>
+        <item>@string/ui_font_inter</item>
+        <item>@string/ui_font_plus_jakarta</item>
+        <item>@string/ui_font_geist</item>
+        <item>@string/ui_font_manrope</item>
+        <item>@string/ui_font_outfit</item>
+        <item>@string/ui_font_montserrat</item>
+        <item>@string/ui_font_rubik</item>
+        <item>@string/ui_font_orbitron</item>
+        <item>@string/ui_font_jetbrains_mono</item>
+        <item>@string/ui_font_fira_code</item>
+    </string-array>
+    <integer-array name="uiFontValues">
         <item>0</item>
         <item>1</item>
         <item>2</item>

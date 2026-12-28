@@ -513,7 +513,7 @@
 
     <!-- Miscellaneous -->
     <string name="slider_default">Predefinito</string>
-    <string name="loading">Caricamento…</string>
+    <string name="loading">Caricamento...</string>
     <string name="shutting_down">Spegnimento...</string>
     <string name="reset_setting_confirmation">Vuoi ripristinare queste impostazioni al loro valore originale?</string>
     <string name="reset_to_default">Riportare alle impostazioni originali</string>
@@ -566,8 +566,8 @@
     <string name="driver_failed_title">Installazione driver fallita</string>
     <string name="failed_install_driver">Installazione del driver %1$s fallita, il tuo sistema lo supporta?</string>
     <string name="driver_empty">Il driver scaricato è vuoto, controlla la tua connessione internet</string>
-    <string name="downloading">Download in corso…</string>
-    <string name="installing">Installazione in corso…</string>
+    <string name="downloading">Download in corso...</string>
+    <string name="installing">Installazione in corso...</string>
     <string name="latest">Ultimo</string>
     <string name="recommended_driver">Driver consigliato:</string>
     <string name="unsupported_gpu">GPU non supportata</string>
@@ -872,7 +872,7 @@
     <string name="add_cheat">Aggiungi cheat</string>
     <string name="auto_optimization_apply">Applica modalità</string>
     <string name="auto_optimization_mode_normal">Normale (Consigliato)</string>
-    <string name="downloading_cheats">Download del database cheat in corso…</string>
+    <string name="downloading_cheats">Download del database cheat in corso...</string>
     <string name="auto_optimization_mode_normal_desc" formatted="false">Perfetto equilibrio tra qualità visiva, fluidità e stabilità. 1X (720p/1080p), FSR 85%, FXAA, barriere bilanciate.</string>
     <string name="auto_optimization_mode_accurate">Accurato</string>
     <string name="auto_optimization_mode_accurate_desc">Massima qualità grafica, risoluzione 1.5X/1X, DMA sicuro, barriere GPU rigorose, SMAA, Anisotropo 16x.</string>
@@ -1059,7 +1059,7 @@
     <string name="lossless_scaling_locked_description">Lossless.dll non può essere modificato mentre è in esecuzione un gioco.</string>
     <string name="lossless_scaling_remove_unavailable">Niente da rimuovere</string>
     <string name="lossless_scaling_remove_unavailable_description">Lossless.dll non è ancora installato.</string>
-    <string name="lossless_scaling_installing">Preparazione degli shader di generazione frame…</string>
+    <string name="lossless_scaling_installing">Preparazione degli shader di generazione frame...</string>
     <string name="lossless_scaling_install_success">Lossless.dll installato con successo</string>
     <string name="lossless_scaling_install_failed">Impossibile installare Lossless.dll</string>
     <string name="error_lossless_copy_failed">Impossibile copiare il file selezionato.</string>
@@ -1272,22 +1272,14 @@
     <string name="enable_folder_button_description">Mostra il pulsante per aggiungere cartelle di giochi</string>
     <string name="enable_qlaunch_button">QLaunch</string>
     <string name="enable_qlaunch_button_description">Mostra il pulsante per avviare QLaunch</string>
-    <string name="theme_storm_dark">STORM DARK (Cyber scuro)</string>
-    <string name="theme_storm_night">STORM NIGHT (OLED nero)</string>
-    <string name="theme_storm_day">Viola (Predefinito)</string>
-    <string name="theme_storm_midnight">Blu</string>
-    <string name="theme_storm_matrix">STORM MATRIX (Verde Matrix)</string>
-    <string name="theme_storm_cyberpunk">Ciano</string>
-    <string name="theme_storm_fantasy">STORM FANTASY (Oro reale)</string>
-    <string name="theme_storm_warhammer_40k">STORM WARHAMMER 40K (Gotico imperiale)</string>
     <string name="eden_theme">STORM NIGHT (Predefinita)</string>
     <string name="green">STORM NEON (Neon)</string>
     <string name="search">Cerca</string>
     <string name="gamebanana_mods">Mods de GameBanana</string>
     <string name="gamebanana_mods_description">Sfoglia e scarica le mod della community da GameBanana</string>
-    <string name="gamebanana_search_hint">Cerca mod su GameBanana…</string>
+    <string name="gamebanana_search_hint">Cerca mod su GameBanana...</string>
     <string name="gamebanana_no_mods">Nessuna mod trovata per questo gioco</string>
-    <string name="gamebanana_downloading">Download mod in corso…</string>
+    <string name="gamebanana_downloading">Download mod in corso...</string>
     <string name="gamebanana_install_success">Mod installata con successo!</string>
     <string name="gamebanana_install_error">Impossibile installare la mod</string>
     <string name="gamebanana_author">Di %1$s</string>
@@ -1295,7 +1287,7 @@
     <string name="gamebanana_download_button">Scarica e installa</string>
     <string name="gamebanana_install_manual">Installa mod manualmente</string>
     <string name="gamebanana_install_manual_description">Seleziona un archivio ZIP contenente la mod da estrarre e organizzare in load</string>
-    <string name="gamebanana_installing_manual">Estrazione e organizzazione della struttura della mod…</string>
+    <string name="gamebanana_installing_manual">Estrazione e organizzazione della struttura della mod...</string>
     <string name="gamebanana_manual_success">Mod «%1$s» installata con successo e disponibile in Contenuti aggiuntivi!</string>
     <string name="gamebanana_manual_error">Impossibile installare la mod dall\'archivio selezionato</string>
     <string name="gamebanana_manual_source_zip">Seleziona archivio ZIP</string>
@@ -1628,7 +1620,7 @@
     <string name="storm_world_btn_downloaded">Scaricato</string>
     <string name="storm_world_btn_download_short">Scarica</string>
     <string name="storm_world_btn_connecting">Connessione...</string>
-    <string name="storm_world_btn_downloading">Download…</string>
+    <string name="storm_world_btn_downloading">Download...</string>
     <string name="storm_world_empty_games">Nessun gioco trovato</string>
     <string name="storm_world_sort_az_short">A-Z</string>
     <string name="storm_world_sort_za_short">Z-A</string>
@@ -2009,8 +2001,6 @@ Motore trucchi Atmosphere DMNT VM: Attivo (60Hz / I-Cache Sync)</string>
     <string name="apply_driver_positive">Applica</string>
     <string name="apply_driver_negative">Più tardi</string>
 
-    <string name="theme_storm_elemental">STORM ELEMENTAL (Fuoco elementale)</string>
-    <string name="theme_storm_flagship">STORM (Ammiraglia)</string>
     <string name="auto_opt_dialog_title">CONFIGURAZIONE AUTOMATICA</string>
     <string name="auto_opt_dialog_subtitle">Profilazione intelligente dell\'hardware</string>
     <string name="auto_opt_telemetry_title">TELEMETRIA HARDWARE</string>
@@ -2044,7 +2034,7 @@ Motore trucchi Atmosphere DMNT VM: Attivo (60Hz / I-Cache Sync)</string>
     <string name="mali_turnip_incompatible_warning">Avviso: I driver Adreno Turnip sono progettati specificamente per le GPU Qualcomm Adreno. L\'installazione su una GPU Mali o non-Adreno può causare instabilità grafica o arresti anomali. Continuare?</string>
     <string name="storm_check_updates_now">Controlla aggiornamenti</string>
     <string name="storm_check_updates_now_desc">Verifica la presenza di una nuova versione su GitHub e STORM GAMES WORLD e installala direttamente</string>
-    <string name="storm_checking_updates">Ricerca aggiornamenti in corso…</string>
+    <string name="storm_checking_updates">Ricerca aggiornamenti in corso...</string>
     <string name="storm_up_to_date_fmt">Hai già installato la versione più recente (%1$s)</string>
 
     <string name="profile_btn_save_current">Salva profilo corrente</string>
@@ -2684,7 +2674,6 @@ Motore trucchi Atmosphere DMNT VM: Attivo (60Hz / I-Cache Sync)</string>
     <string name="frame_skip">Salto fotogrammi</string>
     <string name="frame_skip_description">0 disegna ogni fotogramma. I valori da 1 a 3 saltano i fotogrammi intermedi per aumentare la velocità mantenendo i passaggi che scrivono in memoria.</string>
     <string name="fast_forward_toggle">Avanti veloce</string>
-    <string name="theme_storm_gothic">STORM GOTHIC (Gotico scuro)</string>
 
     <!-- STORM SWITCH 20.8.0 -->
     <string name="menu_section_game_saves">Gioco e salvataggi</string>
@@ -2782,4 +2771,19 @@ Motore trucchi Atmosphere DMNT VM: Attivo (60Hz / I-Cache Sync)</string>
     <string name="bcn_patching_auto">Automatico</string>
     <string name="bcn_patching_native_driver">Driver nativo</string>
     <string name="bcn_patching_software_decode">Decodifica software</string>
+    <string name="accent_color_title">Colore di accento</string>
+    <string name="ui_font_title">Carattere dell\'interfaccia</string>
+    <string name="accent_violet">Viola</string>
+    <string name="accent_cyan">Ciano</string>
+    <string name="accent_blue">Blu elettrico</string>
+    <string name="accent_indigo">Indaco reale</string>
+    <string name="accent_teal">Verde acqua menta</string>
+    <string name="accent_emerald">Verde smeraldo</string>
+    <string name="accent_lime">Lime neon</string>
+    <string name="accent_amber">Oro ambra</string>
+    <string name="accent_orange">Arancione solare</string>
+    <string name="accent_crimson">Rosso cremisi</string>
+    <string name="accent_rose">Rosa confetto</string>
+    <string name="accent_pink">Magenta fucsia</string>
+    <string name="accent_platinum">Argento platino</string>
 </resources>

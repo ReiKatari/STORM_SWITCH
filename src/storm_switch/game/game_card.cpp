@@ -10,6 +10,7 @@
 #include "game_card.h"
 #include "qt_common/config/uisettings.h"
 #include "qt_common/game_list/game_list_p.h"
+#include "storm_switch/common/storm_lang.h"
 #include "storm_switch/common/storm_theme.h"
 #include "storm_switch/game/game_cache.h"
 #include "storm_switch/storm_catalog_cache.h"
@@ -70,7 +71,7 @@ void GameCard::paint(QPainter* painter, const QStyleOptionViewItem& option,
     painter->setRenderHint(QPainter::Antialiasing, true);
     painter->setRenderHint(QPainter::SmoothPixmapTransform, true);
 
-    constexpr int cardCornerRadius = 12;
+    constexpr int cardCornerRadius = 9;
     const QRect cardRect = getCardRect(option, index);
 
     const auto pal = StormTheme::GetThemePalette();
@@ -247,62 +248,60 @@ void GameCard::paint(QPainter* painter, const QStyleOptionViewItem& option,
 
     painter->restore();
 
-    // 4. Game Title below cover - two cleanly wrapped & elided lines, zero clipped 3rd line
+    // 4. STORM HYPER VELVET 2.0.0: Up to 3 lines wrapped strictly by full words (zero ellipsis/splits)
     if (UISettings::values.show_game_name.GetValue()) {
         QRect textRect = cardRect;
         textRect.setTop(iconRect.bottom() + 4);
-        textRect.adjust(2, 0, -2, -2);
+        textRect.adjust(4, 0, -4, -3);
 
         QString full_title = index.data(Qt::DisplayRole).toString().split(QLatin1Char('\n')).first().trimmed();
 
         painter->setPen(textColor);
         QFont font = option.font;
         font.setBold(true);
-        font.setPixelSize(std::max(11.0, std::sqrt(static_cast<double>(icon_size))));
+        font.setPixelSize(std::clamp(static_cast<int>(std::round(std::sqrt(static_cast<double>(icon_size)))), 11, 14));
         painter->setFont(font);
 
         QFontMetrics fm(font);
         const int line_h = fm.lineSpacing();
-        const int max_w = std::max(20, textRect.width());
+        const int max_w = std::max(24, textRect.width());
 
-        QString line1, line2;
-        if (fm.horizontalAdvance(full_title) <= max_w) {
-            line1 = full_title;
-        } else {
-            const QStringList words = full_title.split(QLatin1Char(' '), Qt::SkipEmptyParts);
-            int w_idx = 0;
-            while (w_idx < words.size()) {
-                const QString cand = line1.isEmpty() ? words[w_idx] : (line1 + QLatin1Char(' ') + words[w_idx]);
-                if (fm.horizontalAdvance(cand) <= max_w) {
-                    line1 = cand;
-                    w_idx++;
-                } else {
+        QStringList wrapped_lines;
+        const QStringList words = full_title.split(QLatin1Char(' '), Qt::SkipEmptyParts);
+        QString current;
+        for (int i = 0; i < words.size(); ++i) {
+            const QString& w = words[i];
+            const QString cand = current.isEmpty() ? w : (current + QLatin1Char(' ') + w);
+            if (fm.horizontalAdvance(cand) <= max_w || current.isEmpty()) {
+                current = cand;
+            } else {
+                wrapped_lines.append(current);
+                if (wrapped_lines.size() >= 2) {
+                    QString last_line;
+                    for (int j = i; j < words.size(); ++j) {
+                        if (!last_line.isEmpty()) last_line += QLatin1Char(' ');
+                        last_line += words[j];
+                    }
+                    wrapped_lines.append(last_line);
+                    current.clear();
                     break;
                 }
+                current = w;
             }
-            if (line1.isEmpty() && w_idx < words.size()) {
-                line1 = fm.elidedText(words[w_idx], Qt::ElideRight, max_w);
-                w_idx++;
-            }
-            QString remainder;
-            for (int i = w_idx; i < words.size(); ++i) {
-                if (!remainder.isEmpty()) remainder += QLatin1Char(' ');
-                remainder += words[i];
-            }
-            if (!remainder.isEmpty()) {
-                line2 = fm.elidedText(remainder, Qt::ElideRight, max_w);
-            }
+        }
+        if (!current.isEmpty() && wrapped_lines.size() < 3) {
+            wrapped_lines.append(current);
+        }
+        if (wrapped_lines.isEmpty() && !full_title.isEmpty()) {
+            wrapped_lines.append(full_title);
         }
 
-        const int total_text_h = line2.isEmpty() ? line_h : (line_h * 2);
+        const int line_count = std::min(3, static_cast<int>(wrapped_lines.size()));
+        const int total_text_h = line_h * line_count;
         const int start_y = textRect.top() + std::max(0, (textRect.height() - total_text_h) / 2);
-        if (!line1.isEmpty()) {
-            const QRect r1(textRect.left(), start_y, textRect.width(), line_h);
-            painter->drawText(r1, Qt::AlignHCenter | Qt::AlignVCenter, line1);
-        }
-        if (!line2.isEmpty()) {
-            const QRect r2(textRect.left(), start_y + line_h, textRect.width(), line_h);
-            painter->drawText(r2, Qt::AlignHCenter | Qt::AlignVCenter, line2);
+        for (int l = 0; l < line_count; ++l) {
+            const QRect lr(textRect.left(), start_y + l * line_h, textRect.width(), line_h);
+            painter->drawText(lr, Qt::AlignHCenter | Qt::AlignVCenter, wrapped_lines[l]);
         }
     }
 
@@ -387,7 +386,7 @@ void GameCard::DrawGearBadge(QPainter* painter, const QRect& iconRect, int top_y
     painter->save();
     painter->setRenderHint(QPainter::Antialiasing, true);
 
-    const QString text = tr("ПРОФИЛЬ");
+    const QString text = StormLang(QStringLiteral("ПРОФИЛЬ"), QStringLiteral("PROFILE"));
     QFont badge_font = painter->font();
     badge_font.setBold(true);
     badge_font.setPixelSize(8);
@@ -417,7 +416,7 @@ void GameCard::DrawUpdateBadge(QPainter* painter, const QRect& iconRect) const {
     painter->save();
     painter->setRenderHint(QPainter::Antialiasing, true);
 
-    const QString badge_text = tr("Обновление");
+    const QString badge_text = StormLang(QStringLiteral("Обновление"), QStringLiteral("Update"));
     QFont badge_font = painter->font();
     badge_font.setBold(true);
     badge_font.setPixelSize(9);
@@ -432,16 +431,16 @@ void GameCard::DrawUpdateBadge(QPainter* painter, const QRect& iconRect) const {
     const int badge_y = iconRect.top() + 4;
     const QRect badge_rect(badge_x, badge_y, badge_w, badge_h);
 
-    // Glowing cyan-blue gradient pill
+    // Harmonized Cyan jewel gradient pill with WCAG AA #FFFFFF foreground
     QLinearGradient grad(badge_rect.topLeft(), badge_rect.bottomRight());
-    grad.setColorAt(0.0, QColor(0, 210, 255, 240));
-    grad.setColorAt(1.0, QColor(0, 114, 255, 240));
+    grad.setColorAt(0.0, QColor(14, 116, 144, 245));
+    grad.setColorAt(1.0, QColor(21, 94, 117, 245));
 
-    painter->setPen(QPen(QColor(255, 255, 255, 220), 1));
+    painter->setPen(QPen(QColor(255, 255, 255, 190), 1));
     painter->setBrush(grad);
-    painter->drawRoundedRect(badge_rect, 9, 9);
+    painter->drawRoundedRect(badge_rect, 7, 7);
 
-    painter->setPen(QColor(0, 0, 0));
+    painter->setPen(QColor(255, 255, 255));
     painter->drawText(badge_rect, Qt::AlignCenter, badge_text);
     painter->restore();
 }

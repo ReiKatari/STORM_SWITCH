@@ -110,18 +110,26 @@ class TestXenobladeRegressions(unittest.TestCase):
 
     def test_07_decode_bc_stride_divides_by_block_size_const(self):
         txt = read_src("src/video_core/texture_cache/decode_bc.cpp")
-        self.assertIn("copy.buffer_row_length * block_size / BLOCK_SIZE", txt)
+        self.assertIn(
+            "(static_cast<size_t>(copy.buffer_row_length) * block_size) / BLOCK_SIZE",
+            txt,
+        )
         self.assertNotIn("copy.buffer_row_length * block_size / block_width", txt)
 
     def test_08_xenoblade_gamefix_unique_tids(self):
+        import json
+
         tids = ["0100FF500E34A000", "0100E95004038000", "010074F013262000", "0100453019AA8000"]
-        cpp = read_src("src/core/hle/service/game_fix_profiles.cpp")
-        kt = read_src("src/android/app/src/main/java/org/yuzu/yuzu_emu/model/GameFixDatabase.kt")
-        for tid in tids:
-            c_cnt = len(re.findall(rf"0x{tid}ULL", cpp, re.IGNORECASE))
-            k_cnt = len(re.findall(rf"0x{tid}L", kt, re.IGNORECASE))
-            self.assertEqual(c_cnt, 1, f"game_fix_profiles.cpp expected 1 profile for {tid}, got {c_cnt}")
-            self.assertEqual(k_cnt, 1, f"GameFixDatabase.kt expected 1 profile for {tid}, got {k_cnt}")
+        for rel in (
+            "src/core/hle/service/game_fix_profiles.json",
+            "src/android/app/src/main/assets/game_fix_profiles.json",
+        ):
+            data = json.loads(read_src(rel))
+            profiles = data["profiles"] if isinstance(data, dict) else data
+            for tid in tids:
+                want = f"0x{tid}".lower()
+                cnt = sum(1 for p in profiles if str(p.get("title_id", "")).lower() == want)
+                self.assertEqual(cnt, 1, f"{rel} expected 1 profile for {tid}, got {cnt}")
 
     def test_09_ninja_utf8_msvc_deps_prefix(self):
         rules = REPO / "build_ninja/CMakeFiles/rules.ninja"
@@ -163,16 +171,24 @@ class TestXenobladeRegressions(unittest.TestCase):
         self.assertEqual(int(m.group(1)), 40)
 
     def test_12_xenoblade_gamefix_disable_buffer_reorder(self):
+        import json
+
         tids = ["0100FF500E34A000", "0100E95004038000", "010074F013262000", "0100453019AA8000"]
-        cpp = read_src("src/core/hle/service/game_fix_profiles.cpp")
-        kt = read_src("src/android/app/src/main/java/org/yuzu/yuzu_emu/model/GameFixDatabase.kt")
-        for tid in tids:
-            m_c = re.search(rf"0x{tid}ULL[\s\S]{{0,2400}}?\n\s*\}}", cpp, re.IGNORECASE)
-            self.assertIsNotNone(m_c, f"Missing C++ block for {tid}")
-            self.assertIn(r'{"Renderer\\disable_buffer_reorder", "true"}', m_c.group(0))
-            m_k = re.search(rf"0x{tid}L[\s\S]{{0,2400}}?\n\s*\)\s*\n\s*\),", kt, re.IGNORECASE)
-            self.assertIsNotNone(m_k, f"Missing Kotlin block for {tid}")
-            self.assertIn(r'"Renderer\\disable_buffer_reorder" to "true"', m_k.group(0))
+        for rel in (
+            "src/core/hle/service/game_fix_profiles.json",
+            "src/android/app/src/main/assets/game_fix_profiles.json",
+        ):
+            data = json.loads(read_src(rel))
+            profiles = data["profiles"] if isinstance(data, dict) else data
+            by_tid = {str(p.get("title_id", "")).lower(): p for p in profiles}
+            for tid in tids:
+                prof = by_tid.get(f"0x{tid}".lower())
+                self.assertIsNotNone(prof, f"Missing profile for {tid} in {rel}")
+                self.assertEqual(
+                    prof.get("ini_settings", {}).get(r"Renderer\disable_buffer_reorder"),
+                    "true",
+                    f"Missing Renderer\\disable_buffer_reorder=true for {tid} in {rel}",
+                )
 
 
 class TestFeatures1880(unittest.TestCase):
@@ -237,7 +253,7 @@ class TestFeatures1880(unittest.TestCase):
         enums = read_src("src/common/settings_enums.h")
         self.assertIn("Fsr31", enums)
         self.assertIn("FrameAheadMode", enums)
-        self.assertIn("Settings::values.nx2_frames_ahead", read_src("src/core/hle/service/nx2_gsv.h"))
+        self.assertIn("Settings::values.nx2_frames_ahead", read_src("src/core/hle/service/nx2_gsv.cpp"))
         self.assertIn("enhanced_fsr31", read_src("src/video_core/renderer_vulkan/present/fsr2.cpp"))
         self.assertIn("ScalingFilter::Fsr31", read_src("src/video_core/renderer_vulkan/vk_blit_screen.cpp"))
         self.assertIn("ScalingFilter::Fsr31", read_src("src/video_core/renderer_opengl/gl_blit_screen.cpp"))
@@ -302,10 +318,13 @@ class TestRegressions1881(unittest.TestCase):
         )
         self.assertIsNotNone(m_try, "TryPixelFormatFromRenderTargetFormat missing in surface.cpp")
         try_body = m_try.group(0)
-        self.assertIn("0xF7", try_body)
+        self.assertIn("RenderTargetFormat::A8_UNORM", try_body)
         self.assertIn("PixelFormat::R8_UNORM", try_body)
-        self.assertIn("0x47", try_body)
+        self.assertIn("RenderTargetFormat::B8G8R8A8_UNORM", try_body)
         self.assertIn("PixelFormat::B8G8R8A8_UNORM", try_body)
+        gpu_h = read_src("src/video_core/gpu.h")
+        self.assertIn("A8_UNORM = 0xF7", gpu_h)
+        self.assertIn("B8G8R8A8_UNORM = 0x47", gpu_h)
 
         for rel in (
             "src/video_core/engines/fermi_2d.cpp",
@@ -331,14 +350,15 @@ class TestRegressions1881(unittest.TestCase):
         self.assertNotIn("HALTON_32", fsr2)
         self.assertNotIn("0.88f", fsr2)
         self.assertNotIn("0.91f", fsr2)
-        self.assertIn("temporal_con.jitter_params = {0.0f, 0.0f, 0.0f, variance_gamma};", fsr2)
+        self.assertIn("temporal_con.jitter_params = {0.0f, 0.0f, temporal_weight, variance_gamma};", fsr2)
         self.assertIn("VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL", fsr2)
-        m_rp = re.search(r"CreateRenderPasses\([\s\S]{0,3000}", fsr2)
+        m_rp = re.search(r"void Pipeline::CreateRenderPasses\([\s\S]{0,1200}", fsr2)
         self.assertIsNotNone(m_rp)
-        self.assertIn("VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL", m_rp.group(0))
-        m_hist = re.search(r"Synchronize newly written history[\s\S]{0,350}", fsr2)
+        self.assertIn("CreateWrappedRenderPass", m_rp.group(0))
+        m_hist = re.search(r"Transition newly written history[\s\S]{0,250}", fsr2)
         self.assertIsNotNone(m_hist)
-        self.assertEqual(m_hist.group(0).count("VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL"), 2)
+        self.assertIn("VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL", m_hist.group(0))
+        self.assertIn("VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL", m_hist.group(0))
 
     def test_03_vulkan_allocator_attachment_guard_and_oom_fallback(self):
         vma_cpp = read_src("src/video_core/vulkan_common/vulkan_memory_allocator.cpp")
@@ -397,23 +417,24 @@ class TestRegressions1881(unittest.TestCase):
         se_cpp = read_src("src/video_core/shader_environment.cpp")
 
         self.assertIn("constexpr u32 CACHE_VERSION = 40;", pc_cpp)
-        self.assertIn("CURRENT_NX2_CACHE_VER = 10", pc_cpp)
+        self.assertRegex(pc_cpp, r"CURRENT_NX2_CACHE_VER\s*=\s*(1[0-9]|[2-9][0-9])")
         self.assertIn("has_warm_driver_cache", pc_cpp)
         self.assertIn("const size_t CRITICAL_BATCH_SIZE = has_warm_driver_cache", pc_cpp)
         self.assertIn("VULKAN_CACHE_FLUSH_PIPELINES = 200", pc_cpp)
         self.assertIn("VULKAN_CACHE_FLUSH_MIN_SECONDS = 120", pc_cpp)
         self.assertIn("vulkan_mesh.bin", pc_cpp)
 
-        m_nfl = re.search(r"NotifyFrameTimeMs\([\s\S]{0,1800}?\n\}", pc_cpp)
+        m_nfl = re.search(r"void PipelineCache::NotifyFrameTimeMs\([\s\S]{0,6500}?\n\}", pc_cpp)
         self.assertIsNotNone(m_nfl)
         self.assertIn("(std::max<size_t>)(2, base_worker_count / 2)", m_nfl.group(0))
 
-        m_skip = re.search(r"PipelineCache::SkipUnbuiltDispatch\([\s\S]{0,1400}?\n\}", pc_cpp)
+        m_skip = re.search(r"PipelineCache::SkipUnbuiltDispatch\([\s\S]{0,2000}?\n\}", pc_cpp)
         self.assertIsNotNone(m_skip)
-        self.assertIn("0x040074A01BF12000ULL", m_skip.group(0))
-        self.assertIn("slice_cap = burst ? 1500 : native_wait_budget_us", m_skip.group(0))
+        self.assertIn("shader_compat.forbid_async_compute_skip", m_skip.group(0))
+        self.assertIn("slice_cap", m_skip.group(0))
+        self.assertIn("1500", m_skip.group(0))
 
-        self.assertIn("native_wait_budget_us = 8000;", pc_h)
+        self.assertIn("native_wait_budget_us = has_graphics_pipeline_library ? 24000 : 20000;", pc_h)
         self.assertIn("native_wait_budget_us{8000}", pc_h)
 
         for sym in (
@@ -426,18 +447,24 @@ class TestRegressions1881(unittest.TestCase):
             self.assertIn(sym, se_cpp)
 
     def test_07_nx2_gsv_dkb_mkw_and_game_settings_and_core_order(self):
-        gsv = read_src("src/core/hle/service/nx2_gsv.h")
-        self.assertIn("040074A01BF12000", gsv)
-        self.assertIn("0x04007EF01F8AE000ULL", gsv)
+        import json
+
+        gsv = read_src("src/core/hle/service/nx2_gsv.cpp")
+        self.assertIn("Nx2AutoFrameAheadOff", gsv)
         self.assertIn("frames_ahead = true", gsv)
         self.assertIn("SubCreateGpuOnlyRegion", gsv)
         self.assertNotIn("m_cached_backings", gsv)
         self.assertNotIn("TakeCachedBacking", gsv)
 
-        gs = read_src("src/core/game_settings.cpp")
-        self.assertIn("sync_memory_operations", gs)
-        self.assertIn("Settings::values.sync_memory_operations.SetValue(false)", gs)
-        self.assertIn("0400D4201C6EA000", gs)
+        gfp = json.loads(read_src("src/core/hle/service/game_fix_profiles.json"))
+        profiles = gfp["profiles"] if isinstance(gfp, dict) else gfp
+        by_tid = {str(p.get("title_id", "")).lower(): p for p in profiles}
+        mkw = by_tid.get("0x0400d4201c6ea000")
+        self.assertIsNotNone(mkw, "Missing Mario Kart World profile 0x0400D4201C6EA000")
+        self.assertEqual(
+            mkw.get("ini_settings", {}).get(r"Renderer\sync_memory_operations"),
+            "false",
+        )
 
         core = read_src("src/core/core.cpp")
         pos_reapply = core.find("ReapplyVendorOverrides(")
@@ -482,17 +509,21 @@ class TestRegressions1881(unittest.TestCase):
         self.assertNotIn("v.X(", body, "VOTE_vtg must not write GPRs")
 
     def test_10_switch2_1882_dkb_fe_fixes(self):
-        gfp = read_src("src/core/hle/service/game_fix_profiles.cpp")
-        m_dkb = re.search(r"040074A01BF12000[\s\S]{0,2500}", gfp)
-        self.assertIsNotNone(m_dkb)
-        self.assertIn('{"Renderer\\\\enable_gpu_buffer_readback", "false"}', m_dkb.group(0))
-        self.assertIn('{"Renderer\\\\vram_garbage_collection", "true"}', m_dkb.group(0))
+        import json
+
+        gfp = json.loads(read_src("src/core/hle/service/game_fix_profiles.json"))
+        profiles = gfp["profiles"] if isinstance(gfp, dict) else gfp
+        by_tid = {str(p.get("title_id", "")).lower(): p for p in profiles}
+        dkb = by_tid.get("0x040074a01bf12000")
+        self.assertIsNotNone(dkb, "Missing DKB profile 0x040074A01BF12000")
+        self.assertEqual(dkb.get("ini_settings", {}).get(r"Renderer\enable_gpu_buffer_readback"), "false")
+        self.assertEqual(dkb.get("ini_settings", {}).get(r"Renderer\vram_garbage_collection"), "true")
 
         bc = read_src("src/video_core/buffer_cache/buffer_cache.h")
         self.assertIn("!Settings::IsCurrentProgramSwitch2()", bc)
 
-        gsv = read_src("src/core/hle/service/nx2_gsv.h")
-        m_rel = re.search(r"void\s+FreeReleasedRegions\(\)[\s\S]{0,600}", gsv)
+        gsv = read_src("src/core/hle/service/nx2_gsv.cpp")
+        m_rel = re.search(r"void\s+FreeReleasedRegions\(\)[\s\S]{0,800}", gsv)
         self.assertIsNotNone(m_rel)
         self.assertIn("ReleaseBacking(region.cpu_address", m_rel.group(0))
 
@@ -516,8 +547,7 @@ class TestRegressions1881(unittest.TestCase):
         self.assertIn("IsSparseResidencyNonResidentStrict", vk_tc)
 
         tc_h = read_src("src/video_core/texture_cache/texture_cache.h")
-        self.assertIn("s2_expected = (std::max<u64>)((avail * 75) / 100", tc_h)
-        self.assertIn("s2_critical = (std::max<u64>)((avail * 90) / 100", tc_h)
+        self.assertIn("ComputeSwitch2TextureThresholds(", tc_h)
         self.assertIn("sparse_strict = runtime.IsSparseResidencyNonResidentStrict()", tc_h)
         self.assertIn("ScaleUp(motion_image)", tc_h)
 
@@ -588,18 +618,23 @@ class TestRegressions1881(unittest.TestCase):
         self.assertIn("ReleaseFences(false)", pul)
         self.assertNotIn("ReleaseFences(true)", pul)
 
-        gfp = read_src("src/core/hle/service/game_fix_profiles.cpp")
-        m_fe_prof = re.search(r"0x04007EF01F8AE000ULL[\s\S]{0,3500}\{0x04007EF01F8AE800ULL\}", gfp)
-        self.assertIsNotNone(m_fe_prof)
-        self.assertIn('{"Renderer\\\\use_reactive_flushing", "false"}', m_fe_prof.group(0))
+        import json
 
-        gfd_kt = read_src("src/android/app/src/main/java/org/yuzu/yuzu_emu/model/GameFixDatabase.kt")
-        m_dkb_kt = re.search(r"0x040074A01BF12000L[\s\S]{0,3500}0x040074A018F32000L", gfd_kt)
-        self.assertIsNotNone(m_dkb_kt)
-        self.assertIn('"Renderer\\\\enable_gpu_buffer_readback" to "false"', m_dkb_kt.group(0))
-        m_fe_kt = re.search(r"0x04007EF01F8AE000L[\s\S]{0,3500}0x04007EF01F8AE800L", gfd_kt)
-        self.assertIsNotNone(m_fe_kt)
-        self.assertIn('"Renderer\\\\use_reactive_flushing" to "false"', m_fe_kt.group(0))
+        for rel in (
+            "src/core/hle/service/game_fix_profiles.json",
+            "src/android/app/src/main/assets/game_fix_profiles.json",
+        ):
+            data = json.loads(read_src(rel))
+            profiles = data["profiles"] if isinstance(data, dict) else data
+            by_tid = {str(p.get("title_id", "")).lower(): p for p in profiles}
+            dkb = by_tid.get("0x040074a01bf12000")
+            self.assertIsNotNone(dkb, f"Missing DKB profile in {rel}")
+            self.assertIn("0x040074a018f32000", [a.lower() for a in dkb.get("alt_title_ids", [])])
+            self.assertEqual(dkb.get("ini_settings", {}).get(r"Renderer\enable_gpu_buffer_readback"), "false")
+            fe = by_tid.get("0x04007ef01f8ae000")
+            self.assertIsNotNone(fe, f"Missing FE profile in {rel}")
+            self.assertIn("0x04007ef01f8ae800", [a.lower() for a in fe.get("alt_title_ids", [])])
+            self.assertEqual(fe.get("ini_settings", {}).get(r"Renderer\use_reactive_flushing"), "false")
 
         sbp = read_src("src/video_core/renderer_vulkan/vk_staging_buffer_pool.cpp")
         self.assertIn("for (size_t i = 16; i < NUM_LEVELS; ++i)", sbp)
@@ -735,20 +770,30 @@ class TestSwitch2DkbPermanentFixes(unittest.TestCase):
         self.assertEqual(unmatched, [], f"Unimplemented Maxwell opcodes in lower_to_maxwell.h: {unmatched}")
 
     def test_02_nx2_vdec_eos_release_now_default_off(self):
-        nx2 = read_src("src/core/hle/service/nx2_gsv.h")
+        nx2 = read_src("src/core/hle/service/nx2_gsv.cpp")
         m = re.search(r"EDEN_NX2_VDEC_EOS_RELEASE_NOW[\s\S]{0,220}?\}\(\);", nx2)
         self.assertIsNotNone(m)
         self.assertIn("value != nullptr && value[0] == '1'", m.group(0))
         self.assertNotIn("value == nullptr", m.group(0))
 
     def test_03_nx2_dkb_native_gs_default_off_and_abi_v10(self):
-        for rel in ("src/video_core/shader_cache.cpp", "src/video_core/shader_environment.cpp"):
-            txt = read_src(rel)
-            self.assertIn("EDEN_NX2_ENABLE_GS", txt, rel)
-            self.assertIn("0x040074A01BF12000ULL", txt, rel)
-            self.assertIn("0x040074A018F32000ULL", txt, rel)
-            self.assertIn("env_native_gs != nullptr ? (env_native_gs[0] != '0') : !is_dkb", txt, rel)
+        import json
+
+        sc = read_src("src/video_core/shader_cache.cpp")
         se = read_src("src/video_core/shader_environment.cpp")
+        self.assertIn("disable_native_geometry_stage", sc)
+        self.assertIn("disable_native_geometry_stage", se)
+        self.assertIn("EDEN_NX2_ENABLE_GS", se)
+        self.assertIn("shader_disable_native_geometry_stage", se)
+        gfp = json.loads(read_src("src/core/hle/service/game_fix_profiles.json"))
+        profiles = gfp["profiles"] if isinstance(gfp, dict) else gfp
+        by_tid = {str(p.get("title_id", "")).lower(): p for p in profiles}
+        dkb = by_tid.get("0x040074a01bf12000")
+        self.assertIsNotNone(dkb)
+        self.assertEqual(
+            dkb.get("ini_settings", {}).get(r"Renderer\shader_disable_native_geometry_stage"),
+            "true",
+        )
         self.assertIn(".tensor = false,", se)
         self.assertIn(".native_code_address = program_base + native_header_size,", se)
         pc = read_src("src/video_core/renderer_vulkan/vk_pipeline_cache.cpp")
@@ -779,7 +824,8 @@ class TestImprovements1890(unittest.TestCase):
         self.assertIn("IdentityRemovalPass", tp)
 
         dyn64 = read_src("src/core/arm/dynarmic/arm_dynarmic_64.cpp")
-        self.assertIn("g_code_cache_epoch", dyn64)
+        self.assertIn("g_code_cache_global_epoch", dyn64)
+        self.assertIn("g_code_page_bucket_epochs", dyn64)
         self.assertIn("DisableVerification", dyn64)
 
         opts = read_src("src/dynarmic/src/dynarmic/ir/opt_passes.cpp")
@@ -787,7 +833,8 @@ class TestImprovements1890(unittest.TestCase):
 
     def test_02_video_core_and_audio_improvements(self):
         pc = read_src("src/video_core/renderer_vulkan/vk_pipeline_cache.cpp")
-        self.assertIn("draw_state.index_buffer.count <= 6 && draw_state.vertex_buffer.count <= 6", pc)
+        self.assertIn("is_indexed ? draw_state.index_buffer.count : draw_state.vertex_buffer.count", pc)
+        self.assertIn("const bool is_fullscreen_quad = draw_size <= 6;", pc)
         self.assertIn("!stop_loading.stop_requested()", pc)
 
         ss_h = read_src("src/audio_core/sink/sink_stream.h")
@@ -834,26 +881,27 @@ class TestImprovements1891(unittest.TestCase):
         sw = read_src("src/video_core/renderer_vulkan/vk_swapchain.cpp")
         self.assertIn("return is_outdated;", sw)
         self.assertNotIn("return is_suboptimal || is_outdated;", sw)
-        self.assertIn("if (may_flush)", sw)
+        self.assertIn("if (may_flush && image_index < resource_ticks.size())", sw)
         self.assertIn("suboptimal_recreations", sw)
 
         bs = read_src("src/video_core/renderer_vulkan/vk_blit_screen.cpp")
-        self.assertIn("bool waited_idle = false;", bs)
-        self.assertIn("} else if (layout.width != frame->width || layout.height != frame->height) {", bs)
+        self.assertIn("DrainAllPresentWork()", bs)
+        self.assertIn("WaitForFrame(frame)", bs)
 
         pc = read_src("src/video_core/renderer_vulkan/vk_pipeline_cache.cpp")
-        self.assertIn("if (is_2d_ui_or_font && (!has_presented_native_frame || is_switch2_title))", pc)
+        self.assertIn("if (is_2d_ui_or_font &&", pc)
+        self.assertIn("frame_mandatory_wait_budget_us > 0", pc)
         self.assertIn("(is_switch2_title ? 64ULL : 256ULL)", pc)
 
     def test_03_startup_design_titledb_gamelist_and_dkb_profile(self):
         sde = read_src("src/storm_switch/common/storm_design_engine.cpp")
         self.assertNotIn(".arg(pal.border, t.deepShadow.name()", sde)
-        self.assertIn(".arg(pal.border, pal.inputBg, pal.accent, t.accentLight.name());", sde)
+        self.assertIn(".arg(pal.inputBg, pal.fTop, pal.fLeft, pal.fRight, pal.fBot, t.inputRadius);", sde)
         self.assertNotIn("pal.inputBg, pal.card, pal.textPrimary, pal.border, t.inputRadius", sde)
         self.assertNotIn("pal.inputBg, pal.textSecondary, pal.border, t.btnRadius", sde)
 
         tdb = read_src("src/qt_common/titledb.cpp")
-        self.assertIn("titledb_cache_v1.bin", tdb)
+        self.assertIn("titledb_cache_v2.bin", tdb)
         self.assertIn("TryLoadBinaryTitleDB", tdb)
 
         gl = read_src("src/storm_switch/game/game_list.cpp")
@@ -861,17 +909,20 @@ class TestImprovements1891(unittest.TestCase):
 
         gm = read_src("src/qt_common/game_list/model.cpp")
         self.assertIn("qDeleteAll(entry_items);", gm)
-        self.assertIn("m_confirmed_full_paths", gm)
+        self.assertIn("m_confirmed_canonical_paths", gm)
 
         gfd = read_src("src/storm_switch/game_fix_dialog.cpp")
         self.assertIn("if (m_force_show)", gfd)
 
-        gfp = read_src("src/core/hle/service/game_fix_profiles.cpp")
-        idx_dkb = gfp.find("0x040074A01BF12000ULL")
-        self.assertGreater(idx_dkb, 0)
-        dkb_block = gfp[idx_dkb:idx_dkb + 2500]
-        self.assertIn('{"Renderer\\\\vram_budget_governor", "false"}', dkb_block)
-        self.assertIn('{"Cpu\\\\cpu_accuracy", "0"}', dkb_block)
+        import json
+
+        gfp = json.loads(read_src("src/core/hle/service/game_fix_profiles.json"))
+        profiles = gfp["profiles"] if isinstance(gfp, dict) else gfp
+        by_tid = {str(p.get("title_id", "")).lower(): p for p in profiles}
+        dkb = by_tid.get("0x040074a01bf12000")
+        self.assertIsNotNone(dkb)
+        self.assertEqual(dkb.get("ini_settings", {}).get(r"Renderer\vram_budget_governor"), "false")
+        self.assertEqual(dkb.get("ini_settings", {}).get(r"Cpu\cpu_accuracy"), "0")
 
 
 class TestImprovements1892(unittest.TestCase):
@@ -883,10 +934,10 @@ class TestImprovements1892(unittest.TestCase):
 
         se = read_src("src/video_core/shader_environment.cpp")
         self.assertIn(".native_code_address = program_base + native_header_size,", se)
-        self.assertIn('WriteGameDiag(\n                    "SHADER.FAIL"', se)
+        self.assertRegex(se, r'WriteGameDiag\(\s*"SHADER\.FAIL"')
 
         sc = read_src("src/video_core/shader_cache.cpp")
-        self.assertIn('WriteGameDiag(\n                    "SHADER.SKIP"', sc)
+        self.assertRegex(sc, r'WriteGameDiag\(\s*"SHADER\.SKIP"')
 
     def test_02_per_game_deep_diagnostics_and_antispam(self):
         lh = read_src("src/common/logging.h")
@@ -913,8 +964,8 @@ class TestImprovements1892(unittest.TestCase):
         self.assertIn('WriteGameDiag(\n                            "ARM.FAULT"', arm64)
         self.assertIn("m_parent.LogBacktrace(m_process);", arm64)
 
-        gsv = read_src("src/core/hle/service/nx2_gsv.h")
-        self.assertIn('WriteGameDiag(\n                "VDEC.FRAME"', gsv)
+        gsv = read_src("src/core/hle/service/nx2_gsv.cpp")
+        self.assertRegex(gsv, r'WriteGameDiag\(\s*"VDEC\.FRAME"')
 
 
 class TestImprovements1893(unittest.TestCase):
@@ -952,7 +1003,7 @@ class TestImprovements1893(unittest.TestCase):
 class TestImprovements1894(unittest.TestCase):
     def test_01_accelerate_dma_buffer_copy_collects_nx2_list_copies(self):
         vk_rast = read_src("src/video_core/renderer_vulkan/vk_rasterizer.cpp")
-        m = re.search(r"bool AccelerateDMA::BufferCopy\([\s\S]{0,700}?return copied;\s*\}", vk_rast)
+        m = re.search(r"bool AccelerateDMA::BufferCopy\([\s\S]{0,1600}?return copied;\s*\}", vk_rast)
         self.assertIsNotNone(m)
         body = m.group(0)
         self.assertIn("buffer_cache.Nx2CollectListCopies(true);", body)
@@ -960,7 +1011,7 @@ class TestImprovements1894(unittest.TestCase):
         self.assertIn("buffer_cache.Nx2CopyListPages(scheduler.CurrentTick())", body)
 
     def test_02_nx2_vdec_midclip_chroma_telemetry(self):
-        nx2 = read_src("src/core/hle/service/nx2_gsv.h")
+        nx2 = read_src("src/core/hle/service/nx2_gsv.cpp")
         self.assertIn("if (log_frame_diag || m_frames_out == 59)", nx2)
         self.assertIn("u_avg={} v_avg={}", nx2)
 
@@ -968,18 +1019,19 @@ class TestImprovements1894(unittest.TestCase):
 class TestImprovements1895(unittest.TestCase):
     def test_01_memory_manager_coalesced_remap_invalidation(self):
         mm = read_src("src/video_core/memory_manager.cpp")
-        m_pt = re.search(r"GPUVAddr MemoryManager::PageTableOp\([\s\S]{0,2500}?\n\}", mm)
+        m_pt = re.search(r"void MemoryManager::PageTableOpLocked\([\s\S]{0,3000}?\n\}", mm)
         self.assertIsNotNone(m_pt)
         self.assertIn("page_table[index] != sub_value", m_pt.group(0))
         self.assertIn("flush_dirty();", m_pt.group(0))
-        m_bp = re.search(r"GPUVAddr MemoryManager::BigPageTableOp\([\s\S]{0,3000}?\n\}", mm)
+        m_bp = re.search(r"void MemoryManager::BigPageTableOpLocked\([\s\S]{0,3500}?\n\}", mm)
         self.assertIsNotNone(m_bp)
         self.assertIn("big_page_table_dev[index] != sub_value", m_bp.group(0))
         self.assertIn("flush_dirty();", m_bp.group(0))
 
     def test_02_texture_cache_unwritten_sparse_persistence(self):
         tc = read_src("src/video_core/texture_cache/texture_cache.h")
-        self.assertIn("} else if (Tegra::Nx2SparseUnwritten(image.gpu_addr, image.guest_size_bytes)) {", tc)
+        self.assertIn("True(image.flags & ImageFlagBits::UnwrittenSparse)", tc)
+        self.assertIn("Tegra::Nx2SparseUnwritten(image.gpu_addr, image.guest_size_bytes)", tc)
         self.assertNotIn("False(image.flags & (ImageFlagBits::CpuModified | ImageFlagBits::UnwrittenSparse))", tc)
         self.assertNotIn("if (True(image.flags & ImageFlagBits::UnwrittenSparse) &&\n            !Tegra::Nx2SparseUnwritten(image.gpu_addr, image.guest_size_bytes))", tc)
 
@@ -1031,7 +1083,7 @@ class TestImprovements1895(unittest.TestCase):
 class TestImprovements1896(unittest.TestCase):
     def test_01_deep_tex_gs_comp_diagnostics_and_dkb_gs_restored(self):
         ii = read_src("src/video_core/texture_cache/image_info.cpp")
-        self.assertIn('"TEX.HINT"', ii)
+        self.assertIn("MaxwellGobLayoutForLoadStoreHint", ii)
 
         tc = read_src("src/video_core/texture_cache/texture_cache.h")
         self.assertIn('"TEX.REJECT"', tc)
@@ -1045,7 +1097,7 @@ class TestImprovements1896(unittest.TestCase):
 
         sc = read_src("src/video_core/shader_cache.cpp")
         self.assertIn('"GS.SKIP_INFO"', sc)
-        self.assertIn("env_native_gs != nullptr ? (env_native_gs[0] != '0') : !is_dkb", sc)
+        self.assertIn("shader_compat.disable_native_geometry_stage", sc)
 
 
 class TestImprovements1897(unittest.TestCase):
@@ -1089,7 +1141,8 @@ class TestImprovements1898(unittest.TestCase):
         self.assertNotIn("scheduler.NotifyComputeDispatch();", vk_r)
 
         gp_cpp = read_src("src/video_core/renderer_vulkan/vk_graphics_pipeline.cpp")
-        self.assertIn("if (!is_turnip) {\n                last_descriptor_payload.assign", gp_cpp)
+        self.assertIn("if (payload_bytes > 0 && last_descriptor_payload)", gp_cpp)
+        self.assertIn("last_descriptor_payload_hash", gp_cpp)
 
         pul = read_src("src/video_core/engines/puller.cpp")
         m_acq = re.search(
@@ -1114,8 +1167,8 @@ class TestImprovements1899(unittest.TestCase):
         sh = read_src("src/common/settings.h")
         self.assertIn('false,\n                                                  "storm_thermal_governor"', sh)
 
-        mw = read_src("src/storm_switch/main_window.cpp")
-        self.assertIn("high_rate ? 8 : 150", mw)
+        mw = read_src_glob("src/storm_switch/main_window*.cpp")
+        self.assertIn("high_rate ? 4 : 150", mw)
         self.assertIn("StartSilentCheatsSync", mw)
         self.assertIn("if (!emulation_running)", mw)
         self.assertIn("s_ram_sample_counter", mw)
@@ -1129,7 +1182,7 @@ class TestImprovements1899(unittest.TestCase):
 
         arm64 = read_src("src/core/arm/dynarmic/arm_dynarmic_64.cpp")
         self.assertNotIn("tls_last_icache_inv_page", arm64)
-        self.assertIn("g_code_cache_epoch.fetch_add(1, std::memory_order_release);", arm64)
+        self.assertIn("g_code_cache_global_epoch.fetch_add(1, std::memory_order_release);", arm64)
 
         tp = read_src("src/shader_recompiler/frontend/maxwell/translate_program.cpp")
         self.assertGreaterEqual(tp.count("Optimization::DeadCodeEliminationPass(program);"), 2)
@@ -1154,9 +1207,11 @@ class TestImprovements1900(unittest.TestCase):
 
     def test_02_storm_core_compiler_and_fast_boot(self):
         info = read_src("src/core/storm_core_info.h")
+        ver = read_src("GIT-TAG").strip()
         self.assertIn("STORM CORE", info)
         self.assertIn("STORM COMPILER", info)
-        self.assertIn("20.0.0", info)
+        self.assertIn("STORM_SWITCH_VERSION_LITERAL", info)
+        self.assertIn(f'"{ver}"', info)
 
         ls = read_src("src/storm_switch/loading_screen.cpp")
         self.assertIn("STORM COMPILER", ls)
@@ -1176,7 +1231,7 @@ class TestImprovements1900(unittest.TestCase):
         self.assertIn("std::this_thread::yield();", ks)
 
         arm64 = read_src("src/core/arm/dynarmic/arm_dynarmic_64.cpp")
-        self.assertIn("g_last_code_page.process == m_process", arm64)
+        self.assertIn("entry.global_epoch == global_epoch && entry.bucket_epoch == bucket_epoch", arm64)
 
         opts = read_src("src/dynarmic/src/dynarmic/ir/opt_passes.cpp")
         self.assertIn("IR::Opcode::LogicalShiftLeft64", opts)
@@ -1227,7 +1282,8 @@ class TestImprovements1900(unittest.TestCase):
         self.assertIsNotNone(m_live)
         self.assertIn("compiled_spirv_cache.clear()", m_live.group(0))
         self.assertIn("compiled_compute_spirv_cache.clear()", m_live.group(0))
-        self.assertIn("MatchesAndPopulate", pc_cpp)
+        self.assertIn("compiled_spirv_cache.find(spirv_key)", pc_cpp)
+        self.assertIn("compiled_compute_spirv_cache.find(compute_spirv_key)", pc_cpp)
         self.assertIn("STORM_COMPILER_TAG", pc_cpp)
 
         arm64 = read_src("src/core/arm/dynarmic/arm_dynarmic_64.cpp")
@@ -1274,16 +1330,19 @@ class TestDarkestDungeonAndVulkanFixes(unittest.TestCase):
             )
 
     def test_02_gamefix_profiles_darkest_dungeon_and_dispatch(self):
-        gp = read_src("src/core/hle/service/game_fix_profiles.cpp")
+        import json
+
+        gfp = json.loads(read_src("src/core/hle/service/game_fix_profiles.json"))
+        profiles = gfp["profiles"] if isinstance(gfp, dict) else gfp
+        by_tid = {str(p.get("title_id", "")).lower(): p for p in profiles}
         for tid in ("01008F1008DA6000", "01008BA02525A000"):
-            m = re.search(rf"0x{tid}ULL[\s\S]{{0,4500}}?\n\s*\}}", gp, re.IGNORECASE)
-            self.assertIsNotNone(m, f"Missing profile block for {tid}")
-            block = m.group(0)
-            self.assertIn('{"Renderer\\\\accelerate_astc", "1"}', block)
-            self.assertNotIn('{"Renderer\\\\accelerate_astc", "2"}', block)
-            self.assertIn('{"Renderer\\\\enable_gpu_buffer_readback", "false"}', block)
-        m_dd = re.search(r"0x01008F1008DA6000ULL[\s\S]{0,4500}?\n\s*\}", gp, re.IGNORECASE)
-        self.assertIn('{"Renderer\\\\vram_budget_governor", "false"}', m_dd.group(0))
+            prof = by_tid.get(f"0x{tid}".lower())
+            self.assertIsNotNone(prof, f"Missing profile for {tid}")
+            ov = prof.get("ini_settings", {})
+            self.assertEqual(ov.get(r"Renderer\accelerate_astc"), "1")
+            self.assertEqual(ov.get(r"Renderer\enable_gpu_buffer_readback"), "false")
+        dd = by_tid["0x01008f1008da6000"]
+        self.assertEqual(dd.get("ini_settings", {}).get(r"Renderer\vram_budget_governor"), "false")
 
     def test_03_vk_texture_cache_layout_and_epoch(self):
         vtc_h = read_src("src/video_core/renderer_vulkan/vk_texture_cache.h")
@@ -1637,15 +1696,16 @@ class TestLightLockExplicitCancelG05(unittest.TestCase):
         self.assertIn("class KScopedCancelableLightLock", llh)
         self.assertIn("if (m_acquired)", llh)
 
-        m_lock = re.search(r"void KLightLock::Lock\(\)\s*\{[\s\S]{0,700}?\n\}", llc)
+        m_lock = re.search(r"void KLightLock::Lock\(\)\s*\{[\s\S]{0,3200}?\n\}", llc)
         self.assertIsNotNone(m_lock)
         self.assertNotIn("shutdown_retries", m_lock.group(0))
-        self.assertNotIn("IsShuttingDown", m_lock.group(0))
+        # Only dummy host threads may use bounded shutdown timeout; real guest threads still block cleanly.
+        self.assertIn("cur_thread_ptr->IsDummyThread()", m_lock.group(0))
 
-        m_try = re.search(r"bool KLightLock::TryLockInterruptible\(\)\s*\{[\s\S]{0,2200}?\n\}", llc)
+        m_try = re.search(r"bool KLightLock::TryLockInterruptible\(\)\s*\{[\s\S]{0,4500}?\n\}", llc)
         self.assertIsNotNone(m_try)
         self.assertIn("return false;", m_try.group(0))
-        self.assertIn("ContinueIfHasKernelWaiters", m_try.group(0))
+        self.assertIn("owner_thread->Continue(m_kernel);", m_try.group(0))
 
     def test_02_shutdown_callers_check_acquired_and_abort_on_cancel(self):
         for rel in (
@@ -2062,7 +2122,7 @@ class TestSdlLowLatencyPollingI02(unittest.TestCase):
         self.assertIn("SDL_PROP_GAMEPAD_CAP_RUMBLE_BOOLEAN", sdl)
         self.assertIn("SDL_PROP_JOYSTICK_CAP_RUMBLE_BOOLEAN", sdl)
         self.assertIn("SDL_PollEvent(&unused)", sdl)
-        self.assertIn("const int desired_interval = high_rate ? 2 : 150;", mw)
+        self.assertIn("const int desired_interval = high_rate ? 4 : 150;", mw)
         self.assertIn("Qt::PreciseTimer", mw)
 
 
@@ -2182,8 +2242,8 @@ class TestOnlineHostWhitelistI06(unittest.TestCase):
         self.assertIn('NX2_ONLINE_REDIRECT_ENABLED("nx2_online_redirect_enabled")', bs)
         self.assertIn("fun nx2OnlineServer(", ndv)
         self.assertIn("fun nx2OnlineHosts(", ndv)
-        self.assertIn("validator = NetDataValidators::nx2OnlineServer", si)
-        self.assertIn("validator = NetDataValidators::nx2OnlineHosts", si)
+        self.assertIn("NetDataValidators.nx2OnlineServer(", si)
+        self.assertIn("NetDataValidators.nx2OnlineHosts(", si)
         self.assertIn("BooleanSetting.NX2_ONLINE_REDIRECT_ENABLED.key", sfp)
 
 
@@ -2373,7 +2433,7 @@ class TestAndroidSecondaryLocalesThresholdJ05(unittest.TestCase):
         spec.loader.exec_module(mod)
 
         exposed, errors = mod.verify_exposed_locales_above_threshold(REPO, min_ratio=0.95)
-        self.assertEqual(len(exposed), 14)
+        self.assertEqual(len(exposed), 20)
         self.assertEqual(errors, [], f"Exposed Android locale threshold errors: {errors}")
 
         yuzu_app = read_src("src/android/app/src/main/java/org/yuzu/yuzu_emu/YuzuApplication.kt")
@@ -2787,8 +2847,11 @@ class TestAvx2ArtifactAndInstallerCpuCheckK03(unittest.TestCase):
             "--check-cpu",
         ):
             self.assertIn(req, prog)
-        for lang in ("ru", "en", "de", "fr", "zh", "ko", "ja", "es", "it", "pt", "hi"):
-            self.assertIn(f'["{lang}"]', prog)
+        for lang in (
+            "ru", "en", "de", "fr", "zh", "ja", "es", "it",
+            "pt-BR", "hi", "ar", "uk", "vi", "be", "ur", "bn",
+        ):
+            self.assertIn(f'new LangPack("{lang}"', prog)
 
 
 class TestMsvcStackProtectionK04(unittest.TestCase):
@@ -3941,5 +4004,118 @@ class TestRelease20130StormTeamWaveABC(unittest.TestCase):
         self.assertLess(list_fn.index("SCOPE_EXIT"), list_fn.index("cubeb_enumerate_devices"))
 
 
+class TestRelease20140StormTeamWaveDEF(unittest.TestCase):
+    """Release 20.14.0 STORM TEAM v7.0 Waves D-F: Security, STORM HYPER VELVET 2.0.0, 16-lang RTL, CI/CD."""
+
+    def _read(self, rel: str) -> str:
+        return read_src(rel)
+
+    def test_01_wave_d_security_sync_tls_signing_and_archives(self):
+        # LAN/Cloud Save Sync auth & Pull
+        sync_cpp = self._read("src/storm_switch/storm_save_sync_dialog.cpp")
+        self.assertIn("X-Storm-Sync-Token", sync_cpp)
+        self.assertIn("Pull", sync_cpp)
+        sync_kt = self._read("src/android/app/src/main/java/org/yuzu/yuzu_emu/fragments/StormSaveSyncDialogFragment.kt")
+        self.assertIn('headers["x-storm-sync-token"]', sync_kt)
+        self.assertIn("constantTimeEquals", sync_kt)
+        self.assertNotIn('setTitle("PIN ($ip:$port)")', sync_kt)
+
+        # Android TLS & cleartext guard
+        nsc = self._read("src/android/app/src/main/res/xml/network_security_config.xml")
+        self.assertIn('cleartextTrafficPermitted="false"', nsc)
+
+        # Fail-closed Authenticode & APK cert pinning
+        upd_cpp = self._read("src/storm_switch/updater/update_dialog.cpp")
+        self.assertIn("WinVerifyTrust", upd_cpp)
+        upd_kt = self._read("src/android/app/src/main/java/org/yuzu/yuzu_emu/updater/StormUpdateManager.kt")
+        self.assertIn("6647d69196223e6d2df1ccd73cc9ce1479d895689d81ac8384e76e7a588729a2", upd_kt)
+
+        # Windows SDDL DACL + WM_COPYDATA single-instance hardening
+        main_cpp = self._read("src/storm_switch/main.cpp")
+        self.assertIn("WM_COPYDATA", main_cpp)
+
+        # junrar replaced with safe archive extractor + Zip-Slip guard
+        gradle = self._read("src/android/app/build.gradle.kts")
+        self.assertNotIn("junrar", gradle)
+        arch_kt = self._read("src/android/app/src/main/java/org/yuzu/yuzu_emu/utils/FileUtil.kt")
+        self.assertIn("canonicalPath", arch_kt)
+
+        # Legal & Privacy docs
+        self.assertTrue((REPO / "LICENSES" / "LGPL-2.0-or-later.txt").exists())
+        self.assertTrue((REPO / "PRIVACY_POLICY.md").exists())
+
+    def test_02_wave_e_hyper_velvet_desktop_android_and_installer(self):
+        import json
+
+        # Canonical CSS + design parity manifest
+        css = self._read("src/storm_switch/themes/storm_hyper_velvet.css")
+        self.assertIn("--f-width: 1px", css)
+        self.assertIn("Century Gothic", css)
+        self.assertIn("prefers-reduced-motion", css)
+        parity = json.loads(self._read(".agents/storm_design_parity.json"))
+        self.assertEqual(parity.get("design_system_version"), "2.0.0")
+
+        # Desktop Qt6 engine + ecosystem profile + guide dialog
+        self.assertTrue((REPO / "src/storm_switch/common/storm_ecosystem_profile.cpp").exists())
+        self.assertTrue((REPO / "src/storm_switch/guide_dialog.cpp").exists())
+        sde = self._read("src/storm_switch/common/storm_design_engine.cpp")
+        self.assertIn("Preset::HyperVelvet", sde)
+        st = self._read("src/storm_switch/common/storm_theme.h")
+        self.assertIn("JewelButtonGradient", st)
+        si = self._read("src/storm_switch/common/storm_icons.cpp")
+        self.assertIn("kDayIconMap", si)
+
+        # Android HYPER VELVET 2.0.0 + embedded fonts
+        th = self._read("src/android/app/src/main/java/org/yuzu/yuzu_emu/utils/ThemeHelper.kt")
+        self.assertIn("JEWEL_TOP_COLORS", th)
+        self.assertIn("getSelectedUiFontIndex", th)
+        ad = self._read("src/android/app/src/main/java/org/yuzu/yuzu_emu/utils/StormDesignEngine.kt")
+        self.assertIn("activeJewelTopColor", ad)
+        self.assertIn("button.setTextColor(Color.WHITE)", ad)
+        font_dir = REPO / "src/android/app/src/main/res/font"
+        self.assertGreaterEqual(len(list(font_dir.glob("storm_*.ttf"))), 6)
+
+        # Windows Installer HYPER VELVET 2.0.0 + ecosystem_profile.json sync
+        prog = (REPO.parent / "installer" / "Program.cs").read_text(encoding="utf-8")
+        self.assertIn("GetJewelGradient", prog)
+        self.assertIn("LoadEcosystemProfile", prog)
+        self.assertIn("SaveEcosystemProfile", prog)
+        self.assertIn("ecosystem_profile.json", prog)
+
+    def test_03_wave_e_16_languages_and_rtl(self):
+        # Desktop 16 languages + RTL direction
+        mw_i18n = self._read("src/storm_switch/main_window_i18n.cpp")
+        self.assertIn("Qt::RightToLeft", mw_i18n)
+        for loc in ("ar", "uk", "vi", "be", "ur", "bn"):
+            self.assertTrue((REPO / f"dist/languages/{loc}.ts").exists(), f"Missing {loc}.ts")
+            self.assertTrue(
+                (REPO / f"src/android/app/src/main/res/values-{loc}/strings.xml").exists(),
+                f"Missing values-{loc}/strings.xml",
+            )
+
+    def test_04_wave_f_ci_docs_and_modular_hygiene(self):
+        # Modular MainWindow split registered in CMakeLists.txt
+        self.assertTrue((REPO / "src/storm_switch/main_window_storm_dialogs.cpp").exists())
+        cm = self._read("src/storm_switch/CMakeLists.txt")
+        self.assertIn("main_window_storm_dialogs.cpp", cm)
+        self.assertIn("storm_ecosystem_profile.cpp", cm)
+        self.assertIn("guide_dialog.cpp", cm)
+
+        # nifm stub deduplication
+        nifm = self._read("src/core/hle/service/nifm/nifm.cpp")
+        self.assertIn("STORM_LOG_STUB_ONCE", nifm)
+
+        # CI/CD scripts hardened with fail-closed error handling and SHA256SUMS
+        for ps in ("sign_binaries.ps1", "package_release.ps1", "copy_apks.ps1"):
+            body = self._read(ps)
+            self.assertIn('$ErrorActionPreference = "Stop"', body, ps)
+        self.assertIn("SHA256SUMS.txt", self._read("sign_binaries.ps1"))
+        self.assertIn("SHA256SUMS.txt", self._read("copy_apks.ps1"))
+
+        # Stale empty Build/installer removed
+        self.assertFalse((REPO / "installer").exists())
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
+

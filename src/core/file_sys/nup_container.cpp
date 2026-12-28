@@ -306,13 +306,15 @@ bool NupContainer::Parse() {
         status = Loader::ResultStatus::ErrorNUPBadFormat;
         return false;
     }
+    constexpr u64 kMaxTocSize = 256ULL << 20;
     toc_offset = super.toc_offset;
     toc_size = super.toc_size;
     blob_offset = super.blob_offset;
     file_size = super.file_size;
     if (file_size != file->GetSize() || toc_offset < SuperblockSize ||
-        blob_offset < toc_offset + toc_size || blob_offset % 0x10 != 0 ||
-        blob_offset > file_size) {
+        toc_size == 0 || toc_size > kMaxTocSize || toc_offset > file_size ||
+        toc_size > file_size - toc_offset || blob_offset < toc_offset + toc_size ||
+        blob_offset % 0x10 != 0 || blob_offset > file_size) {
         status = Loader::ResultStatus::ErrorNUPBadFormat;
         return false;
     }
@@ -342,12 +344,30 @@ bool NupContainer::Parse() {
         return false;
     }
 
-    const u64 needed = TocHeaderSize + static_cast<u64>(header.package_count) * PackageRecordSize +
-                       header.dir_count * DirRecordSize + header.file_count * FileRecordSize;
+    const u64 toc_sz = static_cast<u64>(toc.size());
+    if (static_cast<u64>(header.package_count) > toc_sz / PackageRecordSize ||
+        header.dir_count > toc_sz / DirRecordSize ||
+        header.file_count > toc_sz / FileRecordSize) {
+        status = Loader::ResultStatus::ErrorNUPBadFormat;
+        return false;
+    }
+    const u64 pkg_bytes = static_cast<u64>(header.package_count) * PackageRecordSize;
+    const u64 dir_bytes = header.dir_count * DirRecordSize;
+    const u64 file_bytes = header.file_count * FileRecordSize;
+    if (pkg_bytes > toc_sz - TocHeaderSize || dir_bytes > toc_sz - TocHeaderSize - pkg_bytes ||
+        file_bytes > toc_sz - TocHeaderSize - pkg_bytes - dir_bytes) {
+        status = Loader::ResultStatus::ErrorNUPBadFormat;
+        return false;
+    }
+    const u64 needed = TocHeaderSize + pkg_bytes + dir_bytes + file_bytes;
+    if (header.pool_offset < needed || header.pool_offset > toc_sz ||
+        header.pool_size > toc_sz - header.pool_offset) {
+        status = Loader::ResultStatus::ErrorNUPBadFormat;
+        return false;
+    }
     const u64 children_offset = needed;
     const u64 children_bytes = header.pool_offset - needed;
-    if (toc.size() < needed || header.pool_offset < needed ||
-        header.pool_offset + header.pool_size > toc.size() || children_bytes % sizeof(u32) != 0) {
+    if (children_bytes % sizeof(u32) != 0) {
         status = Loader::ResultStatus::ErrorNUPBadFormat;
         return false;
     }
@@ -375,8 +395,10 @@ bool NupContainer::Parse() {
         package.root_dir = record.root_dir;
         package.exefs_dir = record.exefs_dir;
         package.romfs_dir = record.romfs_dir;
-        if (record.meta_size > 0 && record.meta_offset != 0 &&
-            record.meta_offset + record.meta_size <= file_size) {
+        constexpr u64 kMaxMetaSize = 64ULL << 20;
+        if (record.meta_size > 0 && record.meta_size <= kMaxMetaSize &&
+            record.meta_offset != 0 && record.meta_offset <= file_size &&
+            record.meta_size <= file_size - record.meta_offset) {
             package.meta_offset = record.meta_offset;
             package.meta_size = record.meta_size;
         }
@@ -388,8 +410,11 @@ bool NupContainer::Parse() {
         DirRecord record{};
         std::memcpy(&record, base + pos, sizeof(record));
         pos += DirRecordSize;
-        if (record.first_child + record.child_count > children_bytes / sizeof(u32) ||
-            record.name_offset + record.name_length > header.pool_size) {
+        const u64 max_children = children_bytes / sizeof(u32);
+        if (static_cast<u64>(record.first_child) > max_children ||
+            static_cast<u64>(record.child_count) > max_children - record.first_child ||
+            static_cast<u64>(record.name_offset) > header.pool_size ||
+            static_cast<u64>(record.name_length) > header.pool_size - record.name_offset) {
             status = Loader::ResultStatus::ErrorNUPBadFormat;
             return false;
         }
@@ -409,9 +434,10 @@ bool NupContainer::Parse() {
             (record.size == 0 && (record.extent_offset != 0 || record.extent_size != 0)) ||
             (record.size != 0 &&
              (record.extent_size == 0 || record.extent_offset < blob_offset ||
-              record.extent_offset % 0x10 != 0 ||
-              record.extent_offset + record.extent_size > file_size)) ||
-            record.name_offset + record.name_length > header.pool_size) {
+              record.extent_offset % 0x10 != 0 || record.extent_offset > file_size ||
+              record.extent_size > file_size - record.extent_offset)) ||
+            static_cast<u64>(record.name_offset) > header.pool_size ||
+            static_cast<u64>(record.name_length) > header.pool_size - record.name_offset) {
             status = Loader::ResultStatus::ErrorNUPBadFormat;
             return false;
         }
@@ -444,8 +470,12 @@ bool NupContainer::Parse() {
 }
 
 bool NupContainer::ParseMeta(PackageInfo& package) {
+    constexpr u64 kMaxMetaSize = 64ULL << 20;
     if (package.meta_offset == 0) {
         return true;
+    }
+    if (package.meta_size > kMaxMetaSize) {
+        return false;
     }
     const auto block = file->ReadBytes(static_cast<std::size_t>(package.meta_size),
                                        static_cast<std::size_t>(package.meta_offset));
@@ -453,11 +483,11 @@ bool NupContainer::ParseMeta(PackageInfo& package) {
         return false;
     }
     std::size_t pos = 0;
-    while (pos + TlvHeaderSize <= block.size()) {
+    while (block.size() - pos >= TlvHeaderSize) {
         TlvHeader header{};
         std::memcpy(&header, block.data() + pos, sizeof(header));
         pos += TlvHeaderSize;
-        if (pos + header.size > block.size()) {
+        if (static_cast<u64>(header.size) > block.size() - pos) {
             return false;
         }
         const u8* payload = block.data() + pos;
@@ -487,7 +517,7 @@ bool NupContainer::ParseMeta(PackageInfo& package) {
             std::size_t record_pos = 0;
             while (record_pos < header.size) {
                 const u8 lang_length = payload[record_pos++];
-                if (record_pos + lang_length + sizeof(u32) > header.size) {
+                if (static_cast<u64>(lang_length) + sizeof(u32) > header.size - record_pos) {
                     return false;
                 }
                 const std::string lang(reinterpret_cast<const char*>(payload) + record_pos,
@@ -496,7 +526,7 @@ bool NupContainer::ParseMeta(PackageInfo& package) {
                 u32 data_length = 0;
                 std::memcpy(&data_length, payload + record_pos, sizeof(data_length));
                 record_pos += sizeof(data_length);
-                if (record_pos + data_length > header.size) {
+                if (static_cast<u64>(data_length) > header.size - record_pos) {
                     return false;
                 }
                 if (is_title) {

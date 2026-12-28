@@ -53,7 +53,7 @@ li.checked::marker { content: "\2612"; }
     <message>
       <location filename="../../src/yuzu/configuration/configure_motion_touch.cpp" line="26" />
       <source>Communicating with the server...</source>
-      <translation>正在连接服务器…</translation>
+      <translation>正在连接服务器...</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_motion_touch.cpp" line="27" />
@@ -10442,7 +10442,7 @@ p, li { white-space: pre-wrap; }
     <message>
       <location filename="../../src/yuzu/user_data_migration.cpp" line="134" />
       <source>Migrating, this may take a while...</source>
-      <translation>迁移中，可能需要一段时间，请稍候……</translation>
+      <translation>迁移中，可能需要一段时间，请稍候......</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/configuration/configure_touch_from_button.cpp" line="21" />
@@ -10939,7 +10939,7 @@ p, li { white-space: pre-wrap; }
     <message>
       <location filename="../../src/qt_common/util/content.cpp" line="45" />
       <source>Installing Firmware...</source>
-      <translation>正在安装固件……</translation>
+      <translation>正在安装固件......</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/content.cpp" line="45" />

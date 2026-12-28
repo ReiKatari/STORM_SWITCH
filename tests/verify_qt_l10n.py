@@ -9,6 +9,9 @@ import sys
 import xml.etree.ElementTree as ET
 
 COMPLETE_QT_LOCALES = (
+    "ar",
+    "be",
+    "bn",
     "de",
     "es",
     "fr",
@@ -19,6 +22,9 @@ COMPLETE_QT_LOCALES = (
     "pt_BR",
     "pt_PT",
     "ru_RU",
+    "uk",
+    "ur",
+    "vi",
     "zh_CN",
 )
 

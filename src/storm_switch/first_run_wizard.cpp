@@ -25,6 +25,7 @@
 #include "qt_common/config/uisettings.h"
 #include "qt_common/util/content.h"
 #include "storm_switch/common/storm_lang.h"
+#include "storm_switch/common/storm_ecosystem_profile.h"
 #include "storm_switch/common/storm_theme.h"
 #include "storm_switch/configuration/storm_ui_structure_helper.h"
 #include "storm_switch/libqt_common.h"
@@ -89,18 +90,23 @@ void FirstRunWizard::SetupPages() {
 
     m_lang_combo = new QComboBox(m_page_lang);
     m_lang_combo->setObjectName(QStringLiteral("WizardLangCombo"));
-    m_lang_combo->addItem(QStringLiteral("Русский"), QStringLiteral("ru_RU"));
-    m_lang_combo->addItem(QStringLiteral("English"), QStringLiteral("en"));
+    m_lang_combo->addItem(StormLang(QStringLiteral("Язык системы"), QStringLiteral("System Default")), QString{});
     m_lang_combo->addItem(QStringLiteral("Deutsch"), QStringLiteral("de"));
-    m_lang_combo->addItem(QStringLiteral("Français"), QStringLiteral("fr"));
+    m_lang_combo->addItem(QStringLiteral("English"), QStringLiteral("en"));
     m_lang_combo->addItem(QStringLiteral("Español"), QStringLiteral("es"));
-    m_lang_combo->addItem(QStringLiteral("简体中文"), QStringLiteral("zh_CN"));
-    m_lang_combo->addItem(QStringLiteral("日本語"), QStringLiteral("ja_JP"));
-    m_lang_combo->addItem(QStringLiteral("한국어"), QStringLiteral("ko_KR"));
+    m_lang_combo->addItem(QStringLiteral("Français"), QStringLiteral("fr"));
     m_lang_combo->addItem(QStringLiteral("Italiano"), QStringLiteral("it"));
     m_lang_combo->addItem(QStringLiteral("Português (Brasil)"), QStringLiteral("pt_BR"));
-    m_lang_combo->addItem(QStringLiteral("Português (Portugal)"), QStringLiteral("pt_PT"));
+    m_lang_combo->addItem(QStringLiteral("Tiếng Việt"), QStringLiteral("vi"));
+    m_lang_combo->addItem(QStringLiteral("Беларуская"), QStringLiteral("be"));
+    m_lang_combo->addItem(QStringLiteral("Русский"), QStringLiteral("ru_RU"));
+    m_lang_combo->addItem(QStringLiteral("Українська"), QStringLiteral("uk"));
+    m_lang_combo->addItem(QStringLiteral("اردو"), QStringLiteral("ur"));
+    m_lang_combo->addItem(QStringLiteral("العربية"), QStringLiteral("ar"));
     m_lang_combo->addItem(QStringLiteral("हिन्दी"), QStringLiteral("hi_IN"));
+    m_lang_combo->addItem(QStringLiteral("বাংলা"), QStringLiteral("bn"));
+    m_lang_combo->addItem(QStringLiteral("日本語"), QStringLiteral("ja_JP"));
+    m_lang_combo->addItem(QStringLiteral("简体中文"), QStringLiteral("zh_CN"));
 
     const QString cur_lang_q = QString::fromStdString(UISettings::values.language.GetValue());
     int lang_idx = m_lang_combo->findData(cur_lang_q);
@@ -128,52 +134,11 @@ void FirstRunWizard::SetupPages() {
 
     m_theme_combo = new QComboBox(m_page_lang);
     m_theme_combo->setObjectName(QStringLiteral("WizardThemeCombo"));
-    m_theme_combo->addItem(
-        StormLang(QStringLiteral("STORM Dark (Кибер-сланец / Неон)"),
-                  QStringLiteral("STORM Dark (Cyber slate and neon)")),
-        QStringLiteral("storm_dark"));
-    m_theme_combo->addItem(
-        StormLang(QStringLiteral("STORM Night (Глубокая ночная)"),
-                  QStringLiteral("STORM Night (Deep night)")),
-        QStringLiteral("storm_night"));
-    m_theme_combo->addItem(
-        StormLang(QStringLiteral("STORM Midnight (Глубокая полуночная)"),
-                  QStringLiteral("STORM Midnight (Deep midnight)")),
-        QStringLiteral("storm_midnight"));
-    m_theme_combo->addItem(
-        StormLang(QStringLiteral("STORM Day (Светлая высококонтрастная)"),
-                  QStringLiteral("STORM Day (High-contrast light)")),
-        QStringLiteral("storm_day"));
-    m_theme_combo->addItem(
-        StormLang(QStringLiteral("STORM Cyberpunk (Неоновый киберпанк)"),
-                  QStringLiteral("STORM Cyberpunk (Neon cyberpunk)")),
-        QStringLiteral("storm_cyberpunk"));
-    m_theme_combo->addItem(
-        StormLang(QStringLiteral("STORM Matrix (Цифровая матрица)"),
-                  QStringLiteral("STORM Matrix (Digital matrix)")),
-        QStringLiteral("storm_matrix"));
-    m_theme_combo->addItem(
-        StormLang(QStringLiteral("STORM Fantasy (Фэнтези золото)"),
-                  QStringLiteral("STORM Fantasy (Royal gold)")),
-        QStringLiteral("storm_fantasy"));
-    m_theme_combo->addItem(
-        StormLang(QStringLiteral("STORM Gothic (Тёмная готика)"),
-                  QStringLiteral("STORM Gothic (Dark gothic)")),
-        QStringLiteral("storm_gothic"));
-    m_theme_combo->addItem(
-        StormLang(QStringLiteral("STORM Warhammer 40K (Имперская готика)"),
-                  QStringLiteral("STORM Warhammer 40K (Imperial gothic)")),
-        QStringLiteral("storm_warhammer40k"));
-    m_theme_combo->addItem(
-        StormLang(QStringLiteral("STORM Elemental (Стихийная)"),
-                  QStringLiteral("STORM Elemental (Elemental)")),
-        QStringLiteral("storm_elemental"));
-    m_theme_combo->addItem(
-        StormLang(QStringLiteral("STORM Flagship (Флагманская)"),
-                  QStringLiteral("STORM Flagship (Flagship)")),
-        QStringLiteral("storm_flagship"));
+    for (const auto& theme : UISettings::themes) {
+        m_theme_combo->addItem(QString::fromUtf8(theme.first), QString::fromUtf8(theme.second));
+    }
 
-    const std::string cur_theme = UISettings::values.theme;
+    const std::string cur_theme = StormEcosystemProfile::CanonicalizeThemeId(UISettings::values.theme);
     int theme_idx = m_theme_combo->findData(QString::fromStdString(cur_theme));
     if (theme_idx >= 0) {
         m_theme_combo->setCurrentIndex(theme_idx);
@@ -397,15 +362,7 @@ void FirstRunWizard::RetranslateUI() {
     }
     if (m_lang_label) m_lang_label->setText(StormLang(QStringLiteral("Язык интерфейса:"), QStringLiteral("Interface Language:")));
     if (m_theme_label) m_theme_label->setText(StormLang(QStringLiteral("Тема оформления STORM:"), QStringLiteral("Visual Theme:")));
-    if (m_theme_combo && m_theme_combo->count() >= 7) {
-        m_theme_combo->setItemText(0, StormLang(QStringLiteral("STORM Dark (Кибер-сланец / Неон)"), QStringLiteral("STORM Dark (Cyber slate and neon)")));
-        m_theme_combo->setItemText(1, StormLang(QStringLiteral("STORM Midnight (Глубокая полуночная)"), QStringLiteral("STORM Midnight (Deep midnight)")));
-        m_theme_combo->setItemText(2, StormLang(QStringLiteral("STORM Day (Светлая высококонтрастная)"), QStringLiteral("STORM Day (High-contrast light)")));
-        m_theme_combo->setItemText(3, StormLang(QStringLiteral("STORM Cyberpunk (Неоновый киберпанк)"), QStringLiteral("STORM Cyberpunk (Neon cyberpunk)")));
-        m_theme_combo->setItemText(4, StormLang(QStringLiteral("STORM Matrix (Цифровая матрица)"), QStringLiteral("STORM Matrix (Digital matrix)")));
-        m_theme_combo->setItemText(5, StormLang(QStringLiteral("STORM Elemental (Стихийная)"), QStringLiteral("STORM Elemental (Elemental)")));
-        m_theme_combo->setItemText(6, StormLang(QStringLiteral("STORM Flagship (Флагманская)"), QStringLiteral("STORM Flagship (Flagship)")));
-    }
+    // Theme display names are canonical ALL CAPS across all 16 languages
     if (m_page_keys) {
         m_page_keys->setTitle(StormLang(QStringLiteral("Ключи дешифрования (prod.keys / title.keys)"), QStringLiteral("Decryption Keys (prod.keys / title.keys)")));
         m_page_keys->setSubTitle(StormLang(
@@ -491,6 +448,7 @@ void FirstRunWizard::RefreshGameDirsList() {
 void FirstRunWizard::CompleteWizard() {
     UISettings::values.first_start.SetValue(false);
     UISettings::values.first_start = false;
+    StormEcosystemProfile::SaveCurrent();
 }
 
 void FirstRunWizard::accept() {

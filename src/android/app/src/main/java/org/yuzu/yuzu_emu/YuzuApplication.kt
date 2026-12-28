@@ -200,7 +200,13 @@ class YuzuApplication : Application() {
             10 to "ko",
             11 to "zh-CN",
             12 to "zh-TW",
-            26 to "hi"
+            17 to "uk",
+            18 to "vi",
+            20 to "ar",
+            26 to "hi",
+            27 to "be",
+            28 to "ur",
+            29 to "bn"
         )
 
         fun getLocalizedContext(): Context {

@@ -12247,7 +12247,7 @@ Ao selecionar "Do Eden", os dados salvos anteriores armazenados no Ryujinx serã
     <message>
       <location filename="../../src/yuzu/updater/update_dialog.cpp" line="112" />
       <source>Downloading...</source>
-      <translation>A transferir…</translation>
+      <translation>A transferir...</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/updater/update_dialog.cpp" line="112" />

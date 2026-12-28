@@ -308,6 +308,18 @@ void MainWindow::LoadTranslation() {
                 loaded = translator.load(QStringLiteral("hi_IN"), QStringLiteral(":/languages/"));
             } else if (lang_val == "tr") {
                 loaded = translator.load(QStringLiteral("tr_TR"), QStringLiteral(":/languages/"));
+            } else if (lang_val.rfind("ar", 0) == 0) {
+                loaded = translator.load(QStringLiteral("ar"), QStringLiteral(":/languages/"));
+            } else if (lang_val.rfind("be", 0) == 0) {
+                loaded = translator.load(QStringLiteral("be"), QStringLiteral(":/languages/"));
+            } else if (lang_val.rfind("bn", 0) == 0) {
+                loaded = translator.load(QStringLiteral("bn"), QStringLiteral(":/languages/"));
+            } else if (lang_val.rfind("uk", 0) == 0) {
+                loaded = translator.load(QStringLiteral("uk"), QStringLiteral(":/languages/"));
+            } else if (lang_val.rfind("ur", 0) == 0) {
+                loaded = translator.load(QStringLiteral("ur"), QStringLiteral(":/languages/"));
+            } else if (lang_val.rfind("vi", 0) == 0) {
+                loaded = translator.load(QStringLiteral("vi"), QStringLiteral(":/languages/"));
             }
         }
         if (!loaded) {
@@ -320,6 +332,11 @@ void MainWindow::LoadTranslation() {
     }
     // Install fallback translator first/topmost so Russian source strings are translated in non-RU locales
     qApp->installTranslator(g_fallback_translator);
+
+    // Apply RTL layout direction automatically for Arabic (ar) and Urdu (ur)
+    const std::string eff_lang = StormEffectiveLanguage(lang_val);
+    const bool is_rtl = (eff_lang.rfind("ar", 0) == 0 || eff_lang.rfind("ur", 0) == 0);
+    qApp->setLayoutDirection(is_rtl ? Qt::RightToLeft : Qt::LeftToRight);
 }
 
 void MainWindow::OnLanguageChanged(const QString& locale) {

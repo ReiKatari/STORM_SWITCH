@@ -181,15 +181,15 @@
     <string name="multiplayer_address_unbanned">Address unbanned</string>
     <string name="multiplayer_kick_member">Kick out</string>
     <string name="multiplayer_password">Password</string>
-    <string name="multiplayer_joining">Joining…</string>
-    <string name="multiplayer_creating">Creating…</string>
+    <string name="multiplayer_joining">Joining...</string>
+    <string name="multiplayer_creating">Creating...</string>
     <string name="multiplayer_room_name">Room name</string>
     <string name="multiplayer_max_players_value">Maximum players: %d</string>
     <string name="multiplayer_chat">Chat</string>
     <string name="multiplayer_more_options">More options</string>
     <string name="chat">Chat</string>
     <string name="clear">Clear</string>
-    <string name="type_message">Type message…</string>
+    <string name="type_message">Type message...</string>
     <string name="send_message">Send message</string>
     <string name="multiplayer_moderation">Moderation</string>
     <string name="multiplayer_moderation_title">Ban list</string>
@@ -208,7 +208,7 @@
     <string name="multiplayer_hide_full_rooms">Hide full rooms</string>
     <string name="multiplayer_hide_empty_rooms">Hide empty rooms</string>
     <string name="multiplayer_tap_refresh_to_check_again">Tap refresh to check again</string>
-    <string name="multiplayer_search_public_lobbies">Search Lobbies…</string>
+    <string name="multiplayer_search_public_lobbies">Search Lobbies...</string>
     <string name="multiplayer_preferred_game_name">Preferred game</string>
     <string name="multiplayer_lobby_type">Lobby type</string>
     <string name="multiplayer_room_name_error">Must be between 3 and 20 characters</string>
@@ -373,7 +373,7 @@
     <string name="lossless_scaling_locked_description">Lossless.dll cannot be changed while a game is running.</string>
     <string name="lossless_scaling_remove_unavailable">Nothing to remove</string>
     <string name="lossless_scaling_remove_unavailable_description">Lossless.dll is not installed yet.</string>
-    <string name="lossless_scaling_installing">Preparing frame generation shaders…</string>
+    <string name="lossless_scaling_installing">Preparing frame generation shaders...</string>
     <string name="lossless_scaling_install_success">Lossless.dll installed successfully</string>
     <string name="lossless_scaling_install_failed">Could not install Lossless.dll</string>
     <string name="error_lossless_copy_failed">The selected file could not be copied.</string>
@@ -396,8 +396,8 @@
     <string name="manage_save_data_description">Save data found. Please select an option below.</string>
     <string name="import_save_warning">Import save data</string>
     <string name="import_save_warning_description">This will overwrite all existing save data with the provided file. Are you sure that you want to continue?</string>
-    <string name="save_files_importing">Importing save files…</string>
-    <string name="save_files_exporting">Exporting save files…</string>
+    <string name="save_files_importing">Importing save files...</string>
+    <string name="save_files_exporting">Exporting save files...</string>
     <string name="save_file_imported_success">Imported successfully</string>
     <string name="save_file_invalid_zip_structure">Invalid save directory structure</string>
     <string name="save_file_invalid_zip_structure_description">The first subfolder name must be the title ID of the game.</string>
@@ -419,7 +419,7 @@
     <string name="share_gpu_log_missing">No GPU log file found</string>
     <string name="install_game_content">Install game content</string>
     <string name="install_game_content_description">Install game updates or DLC</string>
-    <string name="installing_game_content">Installing content…</string>
+    <string name="installing_game_content">Installing content...</string>
     <string name="install_game_content_failure">Error installing file(s) to NAND</string>
     <string name="install_game_content_failure_description">Please ensure content(s) are valid and that the prod.keys file is installed.</string>
     <string name="install_game_content_failure_base">Installation of base games isn\'t permitted in order to avoid possible conflicts.</string>
@@ -501,8 +501,8 @@
     <string name="build">Build</string>
     <string name="user_data">User data</string>
     <string name="user_data_description">Import/export all app data.\n\nWhen importing user data, all existing user data will be deleted!\n\nImporting data from Citron may cause issues. It\'s recommended to manually import all needed data.</string>
-    <string name="exporting_user_data">Exporting user data…</string>
-    <string name="importing_user_data">Importing user data…</string>
+    <string name="exporting_user_data">Exporting user data...</string>
+    <string name="importing_user_data">Importing user data...</string>
     <string name="invalid_yuzu_backup">Invalid STORM SWITCH backup</string>
     <string name="user_data_export_success">User data exported successfully</string>
     <string name="user_data_import_success">User data imported successfully</string>
@@ -815,8 +815,8 @@
 
     <string name="slider_default">Default</string>
     <string name="default_string">Default</string>
-    <string name="loading">Loading…</string>
-    <string name="shutting_down">Shutting down…</string>
+    <string name="loading">Loading...</string>
+    <string name="shutting_down">Shutting down...</string>
     <string name="reset_setting_confirmation">Do you want to reset this setting back to its default value?</string>
     <string name="reset_to_default">Reset to default</string>
     <string name="reset_to_default_description">Resets all advanced settings</string>
@@ -860,7 +860,7 @@
     <string name="active_driver">Active driver</string>
     <string name="system_gpu_driver">System GPU driver</string>
     <string name="menu_driver_use_global">Use global driver</string>
-    <string name="installing_driver">Installing driver…</string>
+    <string name="installing_driver">Installing driver...</string>
 
 
     <string name="show_releases">Show releases</string>
@@ -874,8 +874,8 @@
     <string name="driver_failed_title">Driver installation failed</string>
     <string name="failed_install_driver">Failed to install %1$s driver, does your system support it?</string>
     <string name="driver_empty">Downloaded driver is empty, check your internet</string>
-    <string name="downloading">Downloading…</string>
-    <string name="installing">Installing…</string>
+    <string name="downloading">Downloading...</string>
+    <string name="installing">Installing...</string>
     <string name="latest">Latest</string>
     <string name="recommended_driver">Recommended driver:</string>
     <string name="gpu_model">GPU model</string>
@@ -972,7 +972,7 @@
 
     <string name="invalid_directory_description">Please make sure that the directory you selected contains a cheats/, romfs/, or exefs/ folder and try again.</string>
     <string name="addon_installed_successfully">Addon installed successfully</string>
-    <string name="verifying_content">Verifying content…</string>
+    <string name="verifying_content">Verifying content...</string>
     <string name="content_install_notice">Content install notice</string>
     <string name="content_install_notice_description">The content that you selected does not match this game.\nInstall anyway?</string>
     <string name="confirm_uninstall">Confirm uninstall</string>
@@ -1413,19 +1413,22 @@
     <string name="app_language_serbian" translatable="false">Српски</string>
     <string name="app_language_thai" translatable="false">แบบไทย</string>
     <string name="app_language_hindi" translatable="false">हिन्दी</string>
+    <string name="app_language_belarusian" translatable="false">Беларуская</string>
+    <string name="app_language_urdu" translatable="false">اردو</string>
+    <string name="app_language_bengali" translatable="false">বাংলা</string>
 
 
     <string name="static_theme_color">STORM SWITCH theme</string>
-    <string name="theme_storm_dark">STORM DARK</string>
-    <string name="theme_storm_night">STORM NIGHT</string>
-    <string name="theme_storm_day">STORM DAY</string>
-    <string name="theme_storm_midnight">STORM MIDNIGHT</string>
-    <string name="theme_storm_matrix">STORM MATRIX</string>
-    <string name="theme_storm_cyberpunk">STORM CYBERPUNK</string>
-    <string name="theme_storm_fantasy">STORM FANTASY</string>
-    <string name="theme_storm_warhammer_40k">STORM WARHAMMER 40K</string>
-    <string name="theme_storm_elemental">STORM ELEMENTAL</string>
-    <string name="theme_storm_flagship">STORM</string>
+    <string name="theme_storm_dark" translatable="false">DARK</string>
+    <string name="theme_storm_night" translatable="false">NIGHT</string>
+    <string name="theme_storm_day" translatable="false">DAY</string>
+    <string name="theme_storm_midnight" translatable="false">MIDNIGHT</string>
+    <string name="theme_storm_matrix" translatable="false">MIDNIGHT</string>
+    <string name="theme_storm_cyberpunk" translatable="false">CYBERPUNK</string>
+    <string name="theme_storm_fantasy" translatable="false">FANTASY</string>
+    <string name="theme_storm_warhammer_40k" translatable="false">WARHAMMER 40K</string>
+    <string name="theme_storm_elemental" translatable="false">ELEMENTAL</string>
+    <string name="theme_storm_flagship" translatable="false">STORM</string>
 
 
     <string name="eden_theme">STORM NIGHT (default)</string>
@@ -1443,9 +1446,9 @@
     <string name="search">Search</string>
     <string name="gamebanana_mods">GameBanana mods</string>
     <string name="gamebanana_mods_description">Browse and download community mods from GameBanana</string>
-    <string name="gamebanana_search_hint">Search mods on GameBanana…</string>
+    <string name="gamebanana_search_hint">Search mods on GameBanana...</string>
     <string name="gamebanana_no_mods">No mods found for this game</string>
-    <string name="gamebanana_downloading">Downloading mod…</string>
+    <string name="gamebanana_downloading">Downloading mod...</string>
     <string name="gamebanana_install_success">Mod installed successfully!</string>
     <string name="gamebanana_install_error">Failed to install mod</string>
     <string name="gamebanana_author">By %1$s</string>
@@ -1456,7 +1459,7 @@
     <string name="install_mod_from_folder">Install from folder</string>
     <string name="gamebanana_install_manual">Install mod manually</string>
     <string name="gamebanana_install_manual_description">Select a ZIP archive containing the mod to unpack and structure in load</string>
-    <string name="gamebanana_installing_manual">Extracting and organizing mod structure…</string>
+    <string name="gamebanana_installing_manual">Extracting and organizing mod structure...</string>
     <string name="gamebanana_manual_success">Mod «%1$s» installed successfully and available in Addons!</string>
     <string name="gamebanana_manual_error">Failed to install mod from selected archive</string>
     <string name="gamebanana_manual_source_zip">Select ZIP archive</string>
@@ -2112,7 +2115,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     <string name="cheats_description">Manage Atmosphere cheat codes, toggle active cheats, download online database</string>
     <string name="cheats_manager_title">Cheat codes manager</string>
     <string name="download_cheats">Download online cheats</string>
-    <string name="downloading_cheats">Downloading online cheats database…</string>
+    <string name="downloading_cheats">Downloading online cheats database...</string>
     <string name="cheats_download_success">Cheats database downloaded successfully! Found %1$d cheat codes.</string>
     <string name="cheats_not_found">No cheats found for this game in the database. You can add your own cheat code.</string>
     <string name="add_cheat">Add cheat</string>
@@ -2913,7 +2916,7 @@ Atmosphere DMNT VM cheat engine: active (60Hz / I-cache sync)</string>
 
     <string name="storm_check_updates_now">Check for updates now</string>
     <string name="storm_check_updates_now_desc">Check GitHub and STORM GAMES WORLD for a newer release and install it in place</string>
-    <string name="storm_checking_updates">Checking for updates…</string>
+    <string name="storm_checking_updates">Checking for updates...</string>
     <string name="storm_up_to_date_fmt">You have the latest version installed (%1$s)</string>
 
     <string name="profile_btn_save_current">Save current profile</string>
@@ -2979,7 +2982,7 @@ Atmosphere DMNT VM cheat engine: active (60Hz / I-cache sync)</string>
     <string name="tab_driver_qualcomm">Qualcomm proprietary</string>
     <string name="install_storm_driver_10">Download STORM DRIVER 13.0.0</string>
     <string name="storm_driver_10_recommendation">GPU: %1$s • Recommended: %2$s</string>
-    <string name="storm_driver_downloading">Downloading STORM DRIVER 13.0.0…</string>
+    <string name="storm_driver_downloading">Downloading STORM DRIVER 13.0.0...</string>
     <string name="apply_driver_msg">Apply selected GPU driver?</string>
     <string name="apply_driver_negative">Cancel</string>
     <string name="apply_driver_positive">Apply</string>
@@ -3464,7 +3467,7 @@ Atmosphere DMNT VM cheat engine: active (60Hz / I-cache sync)</string>
     <string name="frame_skip">Frame skip</string>
     <string name="frame_skip_description">0 renders every frame. Values 1 to 3 skip intermediate frames to improve speed while keeping memory-writing draws intact.</string>
     <string name="fast_forward_toggle">Fast forward</string>
-    <string name="theme_storm_gothic">STORM GOTHIC</string>
+    <string name="theme_storm_gothic" translatable="false">WARHAMMER 40K</string>
 
     <!-- STORM SWITCH 20.8.0 -->
     <string name="frame_pacing_30" translatable="false">30 FPS</string>
@@ -3570,4 +3573,30 @@ Atmosphere DMNT VM cheat engine: active (60Hz / I-cache sync)</string>
     <string name="bcn_patching_auto">Auto</string>
     <string name="bcn_patching_native_driver">Native driver</string>
     <string name="bcn_patching_software_decode">Software decode</string>
+    <string name="accent_color_title">Accent color</string>
+    <string name="ui_font_title">Interface font</string>
+    <string name="accent_violet">Violet</string>
+    <string name="accent_cyan">Cyan</string>
+    <string name="accent_blue">Electric Blue</string>
+    <string name="accent_indigo">Royal Indigo</string>
+    <string name="accent_teal">Teal Mint</string>
+    <string name="accent_emerald">Emerald Green</string>
+    <string name="accent_lime">Neon Lime</string>
+    <string name="accent_amber">Amber Gold</string>
+    <string name="accent_orange">Solar Orange</string>
+    <string name="accent_crimson">Crimson Red</string>
+    <string name="accent_rose">Rose Pink</string>
+    <string name="accent_pink">Magenta Fuchsia</string>
+    <string name="accent_platinum">Platinum Silver</string>
+    <string name="ui_font_century_gothic" translatable="false">Century Gothic</string>
+    <string name="ui_font_inter" translatable="false">Inter Variable</string>
+    <string name="ui_font_plus_jakarta" translatable="false">Plus Jakarta Sans</string>
+    <string name="ui_font_geist" translatable="false">Geist Sans</string>
+    <string name="ui_font_manrope" translatable="false">Manrope</string>
+    <string name="ui_font_outfit" translatable="false">Outfit</string>
+    <string name="ui_font_montserrat" translatable="false">Montserrat</string>
+    <string name="ui_font_rubik" translatable="false">Rubik</string>
+    <string name="ui_font_orbitron" translatable="false">Orbitron</string>
+    <string name="ui_font_jetbrains_mono" translatable="false">JetBrains Mono</string>
+    <string name="ui_font_fira_code" translatable="false">Fira Code</string>
 </resources>

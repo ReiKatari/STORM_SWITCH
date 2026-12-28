@@ -51,7 +51,7 @@
       "tag": "TODO",
       "subsystem": "audio_core",
       "file": "src/audio_core/sink/sink_stream.cpp",
-      "line": 95,
+      "line": 115,
       "owner": "",
       "summary": "Up-mix to 6 channels if the game expects it.",
       "status": "open"
@@ -2251,7 +2251,7 @@
       "tag": "TODO",
       "subsystem": "hid_core",
       "file": "src/hid_core/frontend/emulated_controller.cpp",
-      "line": 156,
+      "line": 158,
       "owner": "german77",
       "summary": "Use more buttons to detect the correct device",
       "status": "open"
@@ -2262,7 +2262,7 @@
       "tag": "TODO",
       "subsystem": "hid_core",
       "file": "src/hid_core/frontend/emulated_controller.cpp",
-      "line": 281,
+      "line": 292,
       "owner": "german77",
       "summary": "Replace this with an input profile or something better",
       "status": "open"
@@ -2669,7 +2669,7 @@
       "tag": "TODO",
       "subsystem": "hid_core",
       "file": "src/hid_core/resources/npad/npad.cpp",
-      "line": 1179,
+      "line": 1180,
       "owner": "",
       "summary": "Remove this once abstract pad is emulated properly",
       "status": "open"
@@ -2680,7 +2680,7 @@
       "tag": "TODO",
       "subsystem": "hid_core",
       "file": "src/hid_core/resources/npad/npad.cpp",
-      "line": 1330,
+      "line": 1331,
       "owner": "",
       "summary": "abstracted_pad->EnableAppletToGetInput(aruid);",
       "status": "open"
@@ -3252,7 +3252,7 @@
       "tag": "TODO",
       "subsystem": "video_core",
       "file": "src/video_core/buffer_cache/buffer_cache.h",
-      "line": 1795,
+      "line": 1798,
       "owner": "",
       "summary": "Analyze stride and number of vertices",
       "status": "open"
@@ -3626,7 +3626,7 @@
       "tag": "TODO",
       "subsystem": "video_core",
       "file": "src/video_core/renderer_vulkan/present/layer.cpp",
-      "line": 516,
+      "line": 528,
       "owner": "Rodrigo",
       "summary": "Read this from HLE",
       "status": "open"
@@ -3659,7 +3659,7 @@
       "tag": "TODO",
       "subsystem": "video_core",
       "file": "src/video_core/renderer_vulkan/vk_rasterizer.cpp",
-      "line": 1566,
+      "line": 1579,
       "owner": "",
       "summary": "Implementing tiled barriers requires rewriting a good chunk of the Vulkan backend",
       "status": "open"
@@ -3725,7 +3725,7 @@
       "tag": "TODO",
       "subsystem": "video_core",
       "file": "src/video_core/texture_cache/texture_cache.h",
-      "line": 3803,
+      "line": 3810,
       "owner": "",
       "summary": "Only upload what we need",
       "status": "open"
@@ -3901,7 +3901,7 @@
       "tag": "TODO",
       "subsystem": "android",
       "file": "src/android/app/src/main/jni/native.cpp",
-      "line": 2776,
+      "line": 2772,
       "owner": "",
       "summary": "Pass in a selected user once we get the relevant UI working",
       "status": "open"
@@ -3912,7 +3912,7 @@
       "tag": "TODO",
       "subsystem": "android",
       "file": "src/android/app/src/main/jni/native.cpp",
-      "line": 2794,
+      "line": 2790,
       "owner": "",
       "summary": "Pass in a selected user once we get the relevant UI working",
       "status": "open"
@@ -4099,7 +4099,7 @@
       "tag": "TODO",
       "subsystem": "common",
       "file": "src/common/thread.cpp",
-      "line": 639,
+      "line": 648,
       "owner": "",
       "summary": "We have priorities for 3D rendering applications - may help lavapipe?",
       "status": "open"
@@ -4352,7 +4352,7 @@
       "tag": "TODO",
       "subsystem": "input_common",
       "file": "src/input_common/drivers/sdl_driver.cpp",
-      "line": 1239,
+      "line": 1242,
       "owner": "German77",
       "summary": "Map SDL button indices to controller-specific display names",
       "status": "open"
@@ -4616,7 +4616,7 @@
       "tag": "TODO",
       "subsystem": "storm_switch",
       "file": "src/storm_switch/bootmanager.cpp",
-      "line": 425,
+      "line": 428,
       "owner": "",
       "summary": "These keys can't be obtained with Qt::KeyboardModifier",
       "status": "open"
@@ -4627,7 +4627,7 @@
       "tag": "TODO",
       "subsystem": "storm_switch",
       "file": "src/storm_switch/bootmanager.cpp",
-      "line": 788,
+      "line": 789,
       "owner": "",
       "summary": "Capture directly in the format and resolution needed",
       "status": "open"
@@ -4638,7 +4638,7 @@
       "tag": "TODO",
       "subsystem": "storm_switch",
       "file": "src/storm_switch/bootmanager.cpp",
-      "line": 1106,
+      "line": 1108,
       "owner": "",
       "summary": "One of these flags might be interesting: WA_OpaquePaintEvent, WA_NoBackground,",
       "status": "open"
@@ -4759,7 +4759,7 @@
       "tag": "TODO",
       "subsystem": "storm_switch",
       "file": "src/storm_switch/main.cpp",
-      "line": 348,
+      "line": 326,
       "owner": "",
       "summary": "This should be common to all frontends.",
       "status": "open"
@@ -4770,7 +4770,7 @@
       "tag": "TODO",
       "subsystem": "storm_switch",
       "file": "src/storm_switch/main.cpp",
-      "line": 387,
+      "line": 365,
       "owner": "",
       "summary": "(lat9nq): Find a better solution for AppImages to start external applications",
       "status": "open"
@@ -4781,7 +4781,7 @@
       "tag": "TODO",
       "subsystem": "storm_switch",
       "file": "src/storm_switch/main_window.cpp",
-      "line": 388,
+      "line": 389,
       "owner": "crueter",
       "summary": "carboxyl does this, is it needed in qml?",
       "status": "open"
@@ -4803,7 +4803,7 @@
       "tag": "TODO",
       "subsystem": "storm_switch",
       "file": "src/storm_switch/main_window_boot.cpp",
-      "line": 1318,
+      "line": 1322,
       "owner": "crueter",
       "summary": "make this common as well (frontend_common?)",
       "status": "open"
@@ -4814,7 +4814,7 @@
       "tag": "TODO",
       "subsystem": "storm_switch",
       "file": "src/storm_switch/main_window_boot.cpp",
-      "line": 1369,
+      "line": 1373,
       "owner": "crueter",
       "summary": "Common profile selector",
       "status": "open"
@@ -4825,7 +4825,7 @@
       "tag": "TODO",
       "subsystem": "storm_switch",
       "file": "src/storm_switch/main_window_dialogs.cpp",
-      "line": 1264,
+      "line": 1287,
       "owner": "crueter",
       "summary": "does this need to be ported to QML?",
       "status": "open"
@@ -4836,7 +4836,7 @@
       "tag": "TODO",
       "subsystem": "storm_switch",
       "file": "src/storm_switch/main_window_dialogs.cpp",
-      "line": 1373,
+      "line": 1396,
       "owner": "crueter",
       "summary": "QtCommon this: game list populate can be a signal?",
       "status": "open"
@@ -4847,7 +4847,7 @@
       "tag": "TODO",
       "subsystem": "storm_switch",
       "file": "src/storm_switch/main_window_gamelist_actions.cpp",
-      "line": 162,
+      "line": 163,
       "owner": "crueter",
       "summary": "All this can be transfered to qt_common",
       "status": "open"
@@ -4858,7 +4858,7 @@
       "tag": "TODO",
       "subsystem": "storm_switch",
       "file": "src/storm_switch/main_window_gamelist_actions.cpp",
-      "line": 185,
+      "line": 186,
       "owner": "crueter",
       "summary": "Move removal dispatch to QtCommon (game list refreshes in background below)",
       "status": "open"
@@ -4869,7 +4869,7 @@
       "tag": "TODO",
       "subsystem": "storm_switch",
       "file": "src/storm_switch/main_window_gamelist_actions.cpp",
-      "line": 421,
+      "line": 422,
       "owner": "crueter",
       "summary": "QtCommon",
       "status": "open"
@@ -4880,7 +4880,7 @@
       "tag": "TODO",
       "subsystem": "storm_switch",
       "file": "src/storm_switch/main_window_theme_tray.cpp",
-      "line": 189,
+      "line": 190,
       "owner": "crueter",
       "summary": "Use this for game list stuff",
       "status": "open"

@@ -487,8 +487,8 @@
     <string name="driver_failed_title">드라이버 설치 실패</string>
     <string name="failed_install_driver">%1$s 드라이버 설치 실패, 시스템이 지원합니까?</string>
     <string name="driver_empty">다운로드한 드라이버가 비어 있습니다, 인터넷 연결을 확인하세요</string>
-    <string name="downloading">다운로드 중…</string>
-    <string name="installing">설치 중…</string>
+    <string name="downloading">다운로드 중...</string>
+    <string name="installing">설치 중...</string>
     <string name="latest">최신</string>
     <string name="recommended_driver">추천 드라이버:</string>
     <string name="unsupported_gpu">지원되지 않는 GPU</string>
@@ -749,7 +749,7 @@
     <string name="add_cheat">치트 추가</string>
     <string name="auto_optimization_apply">모드 적용</string>
     <string name="auto_optimization_mode_normal">보통 (권장)</string>
-    <string name="downloading_cheats">치트 데이터베이스 다운로드 중…</string>
+    <string name="downloading_cheats">치트 데이터베이스 다운로드 중...</string>
     <string name="auto_optimization_mode_normal_desc" formatted="false">그래픽 품질, 부드러움 및 안정성의 완벽한 균형. 1X (720p/1080p), FSR 85%, FXAA, 균형 배리어.</string>
     <string name="auto_optimization_mode_accurate">최고 화질 / 정확</string>
     <string name="auto_optimization_mode_accurate_desc">최고 그래픽 품질, 1.5X/1X 해상도, 안전한 DMA, 엄격한 GPU 배리어, SMAA, 16x 비등방성.</string>
@@ -959,7 +959,7 @@
     <string name="lossless_scaling_locked_description">게임이 실행 중일 때는 Lossless.dll을 변경할 수 없습니다.</string>
     <string name="lossless_scaling_remove_unavailable">제거할 항목 없음</string>
     <string name="lossless_scaling_remove_unavailable_description">Lossless.dll이 아직 설치되지 않았습니다.</string>
-    <string name="lossless_scaling_installing">프레임 생성 셰이더 준비 중…</string>
+    <string name="lossless_scaling_installing">프레임 생성 셰이더 준비 중...</string>
     <string name="lossless_scaling_install_success">Lossless.dll이 성공적으로 설치되었습니다</string>
     <string name="lossless_scaling_install_failed">Lossless.dll을 설치할 수 없습니다</string>
     <string name="error_lossless_copy_failed">선택한 파일을 복사할 수 없습니다.</string>
@@ -1256,22 +1256,14 @@
     <string name="enable_folder_button_description">게임 폴더 추가 버튼 표시</string>
     <string name="enable_qlaunch_button">QLaunch</string>
     <string name="enable_qlaunch_button_description">QLaunch 실행 버튼 표시</string>
-    <string name="theme_storm_dark">STORM DARK (다크 사이버)</string>
-    <string name="theme_storm_night">STORM NIGHT (블랙 OLED)</string>
-    <string name="theme_storm_day">보라색 (기본값)</string>
-    <string name="theme_storm_midnight">파란색</string>
-    <string name="theme_storm_matrix">STORM MATRIX (매트릭스 그린)</string>
-    <string name="theme_storm_cyberpunk">시안</string>
-    <string name="theme_storm_fantasy">STORM FANTASY (로열 골드)</string>
-    <string name="theme_storm_warhammer_40k">STORM WARHAMMER 40K (임페리얼 고딕)</string>
     <string name="eden_theme">STORM NIGHT (기본값)</string>
     <string name="green">STORM NEON (네온)</string>
     <string name="search">검색</string>
     <string name="gamebanana_mods">GameBanana Mod</string>
     <string name="gamebanana_mods_description">GameBanana에서 커뮤니티 모드를 탐색하고 다운로드합니다</string>
-    <string name="gamebanana_search_hint">GameBanana에서 모드 검색…</string>
+    <string name="gamebanana_search_hint">GameBanana에서 모드 검색...</string>
     <string name="gamebanana_no_mods">이 게임에 대한 모드를 찾을 수 없습니다</string>
-    <string name="gamebanana_downloading">모드 다운로드 중…</string>
+    <string name="gamebanana_downloading">모드 다운로드 중...</string>
     <string name="gamebanana_install_success">모드가 성공적으로 설치되었습니다!</string>
     <string name="gamebanana_install_error">모드 설치에 실패했습니다</string>
     <string name="gamebanana_author">제작자: %1$s</string>
@@ -1279,7 +1271,7 @@
     <string name="gamebanana_download_button">다운로드 및 설치</string>
     <string name="gamebanana_install_manual">모드 수동 설치</string>
     <string name="gamebanana_install_manual_description">load 폴더에 압축을 풀고 구조를 구성할 모드의 ZIP 아카이브를 선택하세요</string>
-    <string name="gamebanana_installing_manual">모드 압축 해제 및 구조 정리 중…</string>
+    <string name="gamebanana_installing_manual">모드 압축 해제 및 구조 정리 중...</string>
     <string name="gamebanana_manual_success">모드 «%1$s»이(가) 성공적으로 설치되었으며 추가 콘텐츠에서 사용할 수 있습니다!</string>
     <string name="gamebanana_manual_error">선택한 아카이브에서 모드를 설치하지 못했습니다</string>
     <string name="gamebanana_manual_source_zip">ZIP 아카이브 선택</string>
@@ -1612,7 +1604,7 @@
     <string name="storm_world_btn_downloaded">다운로드됨</string>
     <string name="storm_world_btn_download_short">다운로드</string>
     <string name="storm_world_btn_connecting">연결 중...</string>
-    <string name="storm_world_btn_downloading">다운로드 중…</string>
+    <string name="storm_world_btn_downloading">다운로드 중...</string>
     <string name="storm_world_empty_games">게임을 찾을 수 없습니다</string>
     <string name="storm_world_sort_az_short">가-하</string>
     <string name="storm_world_sort_za_short">하-가</string>
@@ -1993,8 +1985,6 @@ Atmosphere DMNT VM 치트 엔진: 활성화됨 (60Hz / I-Cache 동기화)</strin
     <string name="apply_driver_positive">적용</string>
     <string name="apply_driver_negative">나중에</string>
 
-    <string name="theme_storm_elemental">STORM ELEMENTAL (원소의 불꽃)</string>
-    <string name="theme_storm_flagship">STORM (플래그십)</string>
     <string name="auto_opt_dialog_title">하드웨어 자동 최적화</string>
     <string name="auto_opt_dialog_subtitle">지능형 하드웨어 프로파일링</string>
     <string name="auto_opt_telemetry_title">하드웨어 원격 측정</string>
@@ -2028,7 +2018,7 @@ Atmosphere DMNT VM 치트 엔진: 활성화됨 (60Hz / I-Cache 동기화)</strin
     <string name="mali_turnip_incompatible_warning">경고: Adreno Turnip 드라이버는 Qualcomm Adreno GPU 전용으로 설계되었습니다. Mali 또는 비-Adreno GPU에 이 드라이버를 설치하면 그래픽 깨짐이나 앱 충돌이 발생할 수 있습니다. 계속하시겠습니까?</string>
     <string name="storm_check_updates_now">지금 업데이트 확인</string>
     <string name="storm_check_updates_now_desc">GitHub 및 STORM GAMES WORLD에서 최신 버전을 확인하고 덮어쓰기 설치합니다</string>
-    <string name="storm_checking_updates">업데이트 확인 중…</string>
+    <string name="storm_checking_updates">업데이트 확인 중...</string>
     <string name="storm_up_to_date_fmt">최신 버전이 설치되어 있습니다 (%1$s)</string>
 
     <string name="profile_btn_save_current">현재 프로필 저장</string>
@@ -2166,7 +2156,7 @@ Atmosphere DMNT VM 치트 엔진: 활성화됨 (60Hz / I-Cache 동기화)</strin
     <string name="save_state_saved_toast">빠른 저장 (슬롯 %1$d) 성공!</string>
     <string name="save_state_slot_fmt">슬롯 %1$d</string>
     <string name="storm_driver_10_recommendation">GPU: %1$s • 권장: %2$s</string>
-    <string name="storm_driver_downloading">STORM DRIVER 13.0.0 다운로드 중…</string>
+    <string name="storm_driver_downloading">STORM DRIVER 13.0.0 다운로드 중...</string>
     <string name="storm_folder_picker_add_current">+ 현재 폴더</string>
     <string name="storm_folder_picker_added_count">추가된 게임 폴더: %1$d</string>
     <string name="storm_folder_picker_deep_scan">하위 폴더 자동 스캔</string>
@@ -2668,7 +2658,6 @@ Atmosphere DMNT VM 치트 엔진: 활성화됨 (60Hz / I-Cache 동기화)</strin
     <string name="frame_skip">프레임 건너뛰기</string>
     <string name="frame_skip_description">0은 모든 프레임을 렌더링합니다. 1~3은 메모리에 쓰는 그리기를 유지하면서 중간 프레임을 건너뛰어 속도를 높입니다.</string>
     <string name="fast_forward_toggle">빨리 감기</string>
-    <string name="theme_storm_gothic">STORM GOTHIC (다크 고딕)</string>
 
     <!-- STORM SWITCH 20.8.0 -->
     <string name="menu_section_game_saves">게임 및 저장</string>
@@ -2766,4 +2755,19 @@ Atmosphere DMNT VM 치트 엔진: 활성화됨 (60Hz / I-Cache 동기화)</strin
     <string name="bcn_patching_auto">자동</string>
     <string name="bcn_patching_native_driver">네이티브 드라이버</string>
     <string name="bcn_patching_software_decode">소프트웨어 디코딩</string>
+    <string name="accent_color_title">강조 색상</string>
+    <string name="ui_font_title">인터페이스 글꼴</string>
+    <string name="accent_violet">바이올렛</string>
+    <string name="accent_cyan">시안</string>
+    <string name="accent_blue">일렉트릭 블루</string>
+    <string name="accent_indigo">로열 인디고</string>
+    <string name="accent_teal">민트 틸</string>
+    <string name="accent_emerald">에메랄드 그린</string>
+    <string name="accent_lime">네온 라임</string>
+    <string name="accent_amber">앰버 골드</string>
+    <string name="accent_orange">솔라 오렌지</string>
+    <string name="accent_crimson">크림슨 레드</string>
+    <string name="accent_rose">로즈 핑크</string>
+    <string name="accent_pink">마젠타 푹샤</string>
+    <string name="accent_platinum">플래티넘 실버</string>
 </resources>

@@ -59,7 +59,7 @@ Here are a few examples of unacceptable use:
 
 ## Addendum: Commit Messages
 
-The patchset for pull request [#3422](https://git.eden-emu.dev/eden-emu/eden/pulls/3422) was fed into several LLMs to generate a commit message. One LLM produced the following:
+The patchset for pull request [#3422](https://github.com/ReiKatari/STORM_SWITCH) was fed into several LLMs to generate a commit message. One LLM produced the following:
 
 ```txt
 profile_manager: Refactor user deletion to use index instead of UUID

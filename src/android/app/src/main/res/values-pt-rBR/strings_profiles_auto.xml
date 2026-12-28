@@ -2,7 +2,7 @@
 <resources>
     <string name="storm_prof_title">Perfis de configurações</string>
     <string name="storm_prof_subtitle_fmt">Predefinições integradas: %1$d • Personalizados: %2$d</string>
-    <string name="storm_prof_search_hint">Pesquisar por nome ou descrição…</string>
+    <string name="storm_prof_search_hint">Pesquisar por nome ou descrição...</string>
     <string name="storm_prof_filter_all">Todos</string>
     <string name="storm_prof_filter_presets">Predefinições integradas</string>
     <string name="storm_prof_filter_custom">Meus perfis</string>

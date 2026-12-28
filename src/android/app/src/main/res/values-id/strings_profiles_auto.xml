@@ -11,7 +11,7 @@
     <string name="storm_auto_param_cpu_backend">Backend CPU</string>
     <string name="storm_prof_title">Settings Profiles</string>
     <string name="storm_prof_subtitle_fmt">Preset bawaan: %1$d • Kustom: %2$d</string>
-    <string name="storm_prof_search_hint">Cari berdasarkan nama atau deskripsi…</string>
+    <string name="storm_prof_search_hint">Cari berdasarkan nama atau deskripsi...</string>
     <string name="storm_prof_filter_all">Semua</string>
     <string name="storm_prof_filter_presets">Preset bawaan</string>
     <string name="storm_prof_filter_custom">Profil saya</string>

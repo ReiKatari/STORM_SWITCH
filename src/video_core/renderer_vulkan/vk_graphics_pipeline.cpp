@@ -1965,7 +1965,6 @@ void GraphicsPipeline::MakePipeline(VkRenderPass render_pass, Common::ThreadWork
                                             } catch (const std::exception& e) {
                                                 LOG_DEBUG(Render_Vulkan,
                                                           "GPL background LTO skipped: {}", e.what());
-                                            } catch (...) {
                                             }
                                         };
                                         if (compile_gate) {
@@ -1975,7 +1974,9 @@ void GraphicsPipeline::MakePipeline(VkRenderPass render_pass, Common::ThreadWork
                                         }
                                     },
                                     Common::ThreadWorker::Priority::Background);
-                            } catch (...) {
+                            } catch (const std::exception& e) {
+                                LOG_WARNING(Render_Vulkan,
+                                            "GPL background LTO enqueue failed: {}", e.what());
                                 {
                                     std::scoped_lock lock{build_mutex};
                                     active_tasks.fetch_sub(1U, std::memory_order_acq_rel);

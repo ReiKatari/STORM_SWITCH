@@ -9,9 +9,9 @@ While most of the links mentioned in this guide are relatively "safe"; we urge u
 
 ## Mirrors
 
-The main origin repository is always at <https://git.eden-emu.dev/eden-emu/eden>.
+The main origin repository is always at <https://github.com/ReiKatari/STORM_SWITCH>.
 
-- <https://github.com/eden-emulator/mirror>
+- <https://github.com/ReiKatari/STORM_SWITCH>
 - <https://git.crueter.xyz/mirror/eden>
 - <https://codeberg.org/eden-emu/eden>
 - <https://collective.taymaerz.de/eden/eden>
@@ -24,7 +24,7 @@ If you're someone wanting to make a mirror, simply setup forgejo and automatical
 
 Very nice handy app, here's a quick rundown how to configure:
 
-1. Copy the URL: <https://git.eden-emu.dev/eden-emu/eden/> (or one of your favourite mirrors)
+1. Copy the URL: <https://github.com/ReiKatari/STORM_SWITCH> (or one of your favourite mirrors)
 2. Open Obtainium and tap `Add App`.
 3. Paste the URL into the `App Source URL` field.
 4. Override Source: Look for the `Override Source` dropdown menu and select `Forgejo (Codeberg)`.

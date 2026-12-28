@@ -131,7 +131,7 @@ build_android.bat
 ### 4. Форматы данных, мультимедиа, архивы и системные библиотеки
 - **nicoboss и контрибьюторы проекта NSZ** - за спецификацию и алгоритмы потоково-совместимого сжатия игровых контейнеров `NSZ / NCZ / XCZ`.
 - **Yann Collet и команды Zstandard (Meta) и LZ4** - за сверхбыстрые алгоритмы сжатия и декомпрессии данных в реальном времени.
-- **Igor Pavlov (`7-Zip`), разработчики `sevenzipjbinding-4android`, `Apache Commons Compress`, Lasse Collin (`XZ for Java` / Tukaani), `junrar` и `QuaZip` (stachenov)** - за универсальную поддержку архивов и распаковку на ПК и Android.
+- **Igor Pavlov (`7-Zip`), разработчики `sevenzipjbinding-4android`, `Apache Commons Compress`, Lasse Collin (`XZ for Java` / Tukaani), `QuaZip` (stachenov) и архитектура `STORM ARCHIVATOR`** - за универсальную поддержку архивов (`ZIP / 7Z / RAR4 / RAR5 / TAR`) и безопасную распаковку на ПК и Android.
 - **Команда Khronos Group** - за спецификации Vulkan, байткод SPIR-V, `Vulkan-Headers`, `glslang` и `SPIRV-Cross`.
 - **Команда AMD GPUOpen (FidelityFX и Vulkan Memory Allocator)** - за технологии `FidelityFX Super Resolution (FSR)` / `CAS` и библиотеку управления видеопамятью `VMA`.
 - **Команда Sirit (Rodrigo и контрибьюторы), MoltenVK, RenderDoc, Feral Interactive GameMode, `glad`, `stb` и `LLVM Demangle`** - за генерацию SPIR-V, совместимость с macOS, профилирование, интеграцию игрового режима и графическую инфраструктуру.

@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#include <cmath>
+#include <QFontMetrics>
 #include <QKeyEvent>
 #include <QResizeEvent>
 #include <QScroller>
@@ -111,7 +113,11 @@ void GameGrid::UpdateIconSize() {
     // Keep GridView covers crisp & readable (152..256px) even when ListView uses 32/64px icons
     const u32 icon_size = std::clamp<u32>(std::max<u32>(raw_icon_size, 152u), 152u, 256u);
 
-    const int heightMargin = UISettings::values.show_game_name ? 64 : 24;
+    QFont title_font = font();
+    title_font.setBold(true);
+    title_font.setPixelSize(std::clamp(static_cast<int>(std::round(std::sqrt(static_cast<double>(icon_size)))), 11, 14));
+    const int three_line_h = QFontMetrics(title_font).lineSpacing() * 3 + 22;
+    const int heightMargin = UISettings::values.show_game_name ? std::max(74, three_line_h) : 24;
     const int widthMargin = 28;
 
     const int sb_width = style() ? style()->pixelMetric(QStyle::PM_ScrollBarExtent, nullptr, this) : 14;

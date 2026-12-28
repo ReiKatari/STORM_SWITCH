@@ -132,11 +132,12 @@ DerivedTokens ComputeTokens(const StormTheme::Palette& pal, Preset preset) {
     t.windowBackdrop = pal.bg;
     switch (preset) {
     case Preset::CyberDeck: t.cardRadius = QStringLiteral("6px"); t.btnRadius = t.inputRadius = t.tabRadius = QStringLiteral("5px"); break;
-    case Preset::AuroraQuantum: t.cardRadius = QStringLiteral("14px"); t.btnRadius = t.inputRadius = t.tabRadius = QStringLiteral("10px"); break;
-    case Preset::OrbitalSpatial: t.cardRadius = QStringLiteral("14px"); t.btnRadius = t.inputRadius = t.tabRadius = QStringLiteral("9px"); break;
+    case Preset::AuroraQuantum: t.cardRadius = QStringLiteral("12px"); t.btnRadius = t.inputRadius = t.tabRadius = QStringLiteral("8px"); break;
+    case Preset::OrbitalSpatial: t.cardRadius = QStringLiteral("12px"); t.btnRadius = t.inputRadius = t.tabRadius = QStringLiteral("8px"); break;
     case Preset::ChronoNexus: t.cardRadius = QStringLiteral("8px"); t.btnRadius = t.inputRadius = t.tabRadius = QStringLiteral("6px"); break;
-    case Preset::HyperionGlass:
-    default: t.cardRadius = QStringLiteral("12px"); t.btnRadius = t.inputRadius = t.tabRadius = QStringLiteral("8px"); break;
+    case Preset::HyperionGlass: t.cardRadius = QStringLiteral("9px"); t.btnRadius = t.inputRadius = t.tabRadius = QStringLiteral("7px"); break;
+    case Preset::HyperVelvet:
+    default: t.cardRadius = QStringLiteral("9px"); t.btnRadius = t.inputRadius = t.tabRadius = QStringLiteral("7px"); break;
     }
 
     // 3D Volumetric tactile buttons with top specular highlight, subtle bottom bevel, hover glow, pressed state
@@ -145,11 +146,13 @@ DerivedTokens ComputeTokens(const StormTheme::Palette& pal, Preset preset) {
 
     t.btnNormal = QStringLiteral(
         "background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 %1, stop:1 %2);"
-        "border: 1px solid %3;"
+        "border-top: 1px solid %5; border-left: 1px solid %6; border-right: 1px solid %7; border-bottom: 1px solid %8;"
         "border-radius: %4;"
-        "padding: 6px 16px;"
+        "padding: 4px 12px;"
+        "min-height: 26px;"
         "outline: none;")
-        .arg(btnTop.name(), btnBotRich.name(), btnBorderCol.name(), t.btnRadius);
+        .arg(btnTop.name(), btnBotRich.name(), btnBorderCol.name(), t.btnRadius,
+             pal.fTop, pal.fLeft, pal.fRight, pal.fBot);
 
     t.btnHover = QStringLiteral(
         "background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 %1, stop:1 %2);"
@@ -162,15 +165,13 @@ DerivedTokens ComputeTokens(const StormTheme::Palette& pal, Preset preset) {
         "padding: 7px 16px 5px 16px;")
         .arg(btnBotRich.darker(110).name(), t.accent.name());
 
-    // 3D Recessed input fields with top inner shadow and focus accent border
-    const QColor inputTopBorder = pal.is_light ? t.border.darker(112) : t.bg.darker(150);
+    // STORM HYPER VELVET 2.0.0: Thin 1px visible faceted field bevel (zero glare overlays)
     t.inputNormal = QStringLiteral(
         "background-color: %1;"
-        "border: 1px solid %2;"
-        "border-top: 1px solid %3;"
-        "border-radius: %4;"
+        "border-top: 1px solid %2; border-left: 1px solid %3; border-right: 1px solid %4; border-bottom: 1px solid %5;"
+        "border-radius: %6;"
         "outline: none;")
-        .arg(pal.inputBg, pal.border, inputTopBorder.name(), t.inputRadius);
+        .arg(pal.inputBg, pal.fTop, pal.fLeft, pal.fRight, pal.fBot, t.inputRadius);
 
     t.inputHover = QStringLiteral(
         "border: 1px solid %1;"
@@ -186,11 +187,11 @@ DerivedTokens ComputeTokens(const StormTheme::Palette& pal, Preset preset) {
 
     t.groupBoxRule = QStringLiteral(
         "background-color: %1;"
-        "border: 1px solid %2;"
+        "border-top: 1px solid %4; border-left: 1px solid %5; border-right: 1px solid %6; border-bottom: 1px solid %7;"
         "border-radius: %3;"
         "margin-top: 14px;"
-        "padding: 18px 14px 13px 14px;")
-        .arg(pal.card, pal.border, t.cardRadius);
+        "padding: 16px 12px 11px 12px;")
+        .arg(pal.card, pal.border, t.cardRadius, pal.fTop, pal.fLeft, pal.fRight, pal.fBot);
 
     t.groupTitleRule = QStringLiteral(
         "subcontrol-origin: margin; subcontrol-position: top left; top: 1px; left: 12px;"
@@ -198,29 +199,31 @@ DerivedTokens ComputeTokens(const StormTheme::Palette& pal, Preset preset) {
         "color: %1; background-color: %2; border: 1px solid %3;")
         .arg(pal.is_light ? pal.accent : t.accentLight.name(), pal.surface, pal.border);
 
-    const QString accFg = StormTheme::ContrastTextForHex(t.accent.name());
+    const auto jewel = StormTheme::JewelButtonGradient(t.accent.name());
+    const QString accFg = jewel.fg;
     t.btnPrimaryNormal = QStringLiteral(
         "background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 %1, stop:1 %2);"
         "color: %5;"
         "border: 1px solid %3;"
         "border-radius: %4;"
-        "padding: 6px 16px;"
+        "padding: 4px 14px;"
+        "min-height: 26px;"
         "font-weight: 700;"
         "outline: none;")
-        .arg(t.accentLight.name(), t.accent.name(), t.accentLight.name(), t.btnRadius, accFg);
+        .arg(jewel.top, jewel.bot, t.accentLight.name(), t.btnRadius, accFg);
 
     t.btnPrimaryHover = QStringLiteral(
         "background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 %1, stop:1 %2);"
-        "color: %3;"
+        "color: #FFFFFF;"
         "border: 1px solid %3;")
-        .arg(t.accentLight.lighter(112).name(), t.accent.name(), accFg);
+        .arg(QColor(jewel.top).lighter(110).name(), jewel.top, t.accentLight.name());
 
     t.btnPrimaryPressed = QStringLiteral(
         "background: %1;"
-        "color: %3;"
+        "color: #FFFFFF;"
         "border: 1px solid %2;"
-        "padding: 7px 16px 5px 16px;")
-        .arg(t.accentDark.name(), t.accentLight.name(), accFg);
+        "padding: 5px 14px 3px 14px;")
+        .arg(jewel.bot, t.accentLight.name());
 
     t.tabPaneRule = QStringLiteral(
         "border: none; border-radius: %1; background-color: %2; top: 0px;")
@@ -238,15 +241,15 @@ DerivedTokens ComputeTokens(const StormTheme::Palette& pal, Preset preset) {
         "  background-color: %6; color: %7; border: none; font-weight: 700;"
         "}")
         .arg(pal.card, pal.textSecondary, t.tabRadius,
-             accentTintSoft, pal.textPrimary, pal.accent, accFg);
+             accentTintSoft, pal.textPrimary, jewel.top, accFg);
 
     t.selectorListRule = QStringLiteral(
         "QListWidget#selectorList, QListWidget#perGameSelectorList {"
-        "  background-color: %1; border: none; border-radius: %2; padding: 6px; outline: none;"
+        "  background-color: %1; border: none; border-radius: %2; padding: 5px; outline: none;"
         "}"
         "QListWidget#selectorList::item, QListWidget#perGameSelectorList::item {"
         "  color: %3; background: transparent; border: none; border-radius: %4;"
-        "  padding: 10px 14px; font-size: 13px; font-weight: 600; margin-bottom: 3px;"
+        "  padding: 8px 12px; font-size: 12.5px; font-weight: 600; margin-bottom: 2px;"
         "}"
         "QListWidget#selectorList::item:hover, QListWidget#perGameSelectorList::item:hover {"
         "  color: %3; background-color: %5; border: none;"
@@ -254,7 +257,7 @@ DerivedTokens ComputeTokens(const StormTheme::Palette& pal, Preset preset) {
         "QListWidget#selectorList::item:selected, QListWidget#perGameSelectorList::item:selected {"
         "  color: %7; background-color: %6; border: none; font-weight: 700;"
         "}")
-        .arg(surfGlass, t.cardRadius, pal.textPrimary, t.btnRadius, accentTintSoft, pal.accent, accFg);
+        .arg(surfGlass, t.cardRadius, pal.textPrimary, t.btnRadius, accentTintSoft, jewel.top, accFg);
 
     return t;
 }
@@ -307,10 +310,10 @@ QString BuildInputSubcontrolsQss(const StormTheme::Palette& pal, const DerivedTo
     const QString spin_press = RgbaCss(acc_col, pal.is_light ? 70 : 100);
 
     return QStringLiteral(
-        "QLineEdit { padding: 4px 11px; min-height: 32px; }"
+        "QLineEdit { padding: 3px 10px; min-height: 30px; }"
         "QPlainTextEdit, QTextEdit { padding: 5px 10px; }"
         "QSpinBox, QDoubleSpinBox, QComboBox, QDateTimeEdit {"
-        "  padding: 0px 28px 0px 11px; min-height: 32px;"
+        "  padding: 0px 26px 0px 10px; min-height: 30px;"
         "}"
         "QSpinBox QLineEdit, QDoubleSpinBox QLineEdit {"
         "  padding: 0px; margin: 0px; border: none; background: transparent; min-height: 0px;"
@@ -1118,11 +1121,12 @@ QString BuildSharedStructureQss(const StormTheme::Palette& pal) {
 
 Preset GetActivePreset(const std::string& explicit_id) {
     const std::string id = explicit_id.empty() ? GetActiveDesignId() : explicit_id;
+    if (id == "hyperion_glass") { return Preset::HyperionGlass; }
     if (id == "cyber_deck") { return Preset::CyberDeck; }
     if (id == "aurora_quantum") { return Preset::AuroraQuantum; }
     if (id == "orbital_spatial") { return Preset::OrbitalSpatial; }
     if (id == "chrono_nexus") { return Preset::ChronoNexus; }
-    return Preset::HyperionGlass;
+    return Preset::HyperVelvet;
 }
 
 std::string GetActiveDesignId() {
@@ -1132,7 +1136,7 @@ std::string GetActiveDesignId() {
             return val;
         }
     }
-    return "hyperion_glass";
+    return "hyper_velvet";
 }
 
 QString GetDesignSelectorLabel() {
@@ -1288,12 +1292,12 @@ QString BuildConfigDialogStylesheet(const StormTheme::Palette& pal, bool is_per_
         "  border: none; background: transparent; color: %7; font-weight: 600; font-size: 9pt; padding: 0px;"
         "}"
         "QPushButton#ConflictBannerFixBtn {"
-        "  background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #fbbf24, stop:1 #d97706);"
-        "  color: #1e1e2e; font-weight: bold; padding: 5px 14px; min-height: 24px; border-radius: 5px;"
-        "  border: 1px solid #b45309; border-top: 1px solid rgba(255,255,255,0.4); font-size: 8.5pt;"
+        "  background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #b45309, stop:1 #92400e);"
+        "  color: #FFFFFF; font-weight: 700; padding: 4px 12px; min-height: 26px; border-radius: 7px;"
+        "  border: 1px solid rgba(255,255,255,0.22); font-size: 8.5pt;"
         "}"
-        "QPushButton#ConflictBannerFixBtn:hover { background: #f59e0b; }"
-        "QPushButton#ConflictBannerFixBtn:pressed { background: #d97706; }"
+        "QPushButton#ConflictBannerFixBtn:hover { background: #b45309; color: #FFFFFF; }"
+        "QPushButton#ConflictBannerFixBtn:pressed { background: #92400e; color: #FFFFFF; }"
     ).arg(pal.border, pal.textPrimary, accentHex, pal.surface, pal.card, pal.cardAlt,
           pal.is_light ? QStringLiteral("#92400E") : QStringLiteral("#FBBF24"));
 
@@ -1363,8 +1367,9 @@ QString BuildMainWindowDesignOverlay(const StormTheme::Palette& pal, const std::
         "QToolBar QToolButton { %9 color: %3; }"
         "QToolBar QToolButton:hover { %10 color: %3; }"
         "QToolBar QToolButton:pressed { %11 color: %3; }"
-        "QStatusBar { background-color: %4; color: %3; border-top: 1.5px solid %5; }"
+        "QStatusBar { background-color: %4; color: %3; border-top: 1px solid %5; min-height: 28px; }"
         "QStatusBar::item { border: none; }"
+        "QLabel[hvFieldLabel=\"true\"], QLabel[ovRole=\"fieldLabel\"] { font-weight: 700; }"
         "QHeaderView::section {"
         "  background-color: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 %12, stop:1 %4);"
         "  color: %3; border: none; border-right: 1px solid %5; border-bottom: 1px solid %5;"
@@ -1429,7 +1434,7 @@ QString BuildMainWindowDesignOverlay(const StormTheme::Palette& pal, const std::
         "  background-color: %15; color: %2; border: 1px solid %16;"
         "}"
         "QWidget#StatusBarGroup QLabel {"
-        "  color: %2; background: transparent; border: none; font-size: 8pt; font-weight: 600; padding: 0px 6px;"
+        "  color: %2; background: transparent; border: none; font-size: 8pt; font-weight: 700; padding: 0px 6px;"
         "}"
         "QWidget#StatusBarGroup QLabel:hover { background-color: %17; border-radius: 4px; }\n")
         .arg(pal.card, pal.textPrimary, pal.border, acc, acc_fg, grp_bg, grp_hover_bg,
@@ -1599,21 +1604,27 @@ QString ResolveActiveUiFontFamily() {
     const QStringList& installed = s_installed;
 
     QString resolved;
-    if (!desired.isEmpty()) {
-        if (installed.contains(desired, Qt::CaseSensitive)) {
-            resolved = desired;
-        } else {
-            for (const QString& fam : installed) {
-                if (fam.compare(desired, Qt::CaseInsensitive) == 0) { resolved = fam; break; }
-            }
+    auto try_match = [&](const QString& cand) -> bool {
+        if (cand.isEmpty()) return false;
+        if (installed.contains(cand, Qt::CaseSensitive)) { resolved = cand; return true; }
+        for (const QString& fam : installed) {
+            if (fam.compare(cand, Qt::CaseInsensitive) == 0) { resolved = fam; return true; }
+        }
+        return false;
+    };
+    if (!try_match(desired)) {
+        if (desired.compare(QStringLiteral("Inter Variable"), Qt::CaseInsensitive) == 0) {
+            try_match(QStringLiteral("Inter"));
+        } else if (desired.compare(QStringLiteral("Geist Sans"), Qt::CaseInsensitive) == 0) {
+            try_match(QStringLiteral("Geist"));
         }
     }
 
     if (resolved.isEmpty()) {
-        for (const QString& fb : {QStringLiteral("Segoe UI"), QStringLiteral("Segoe UI Variable"),
-                                  QStringLiteral("Roboto"), QStringLiteral("Noto Sans"),
-                                  QStringLiteral("Arial"), QStringLiteral("Tahoma")}) {
-            if (installed.contains(fb, Qt::CaseInsensitive)) { resolved = fb; break; }
+        for (const QString& fb : {QStringLiteral("Century Gothic"), QStringLiteral("Segoe UI"),
+                                  QStringLiteral("Segoe UI Variable"), QStringLiteral("Roboto"),
+                                  QStringLiteral("Noto Sans"), QStringLiteral("Arial"), QStringLiteral("Tahoma")}) {
+            if (try_match(fb)) { break; }
         }
     }
     if (resolved.isEmpty() && qApp) { resolved = qApp->font().family(); }
@@ -1636,7 +1647,7 @@ QString BuildUniversalFontQss(const QString& family) {
         "QLabel, QPushButton, QToolButton, QComboBox, QLineEdit, QSpinBox, QDoubleSpinBox, "
         "QCheckBox, QRadioButton, QTabWidget, QTabBar, QTreeView, QListView, QTableView, "
         "QHeaderView, QGroupBox, QToolTip, QScrollArea, QPlainTextEdit, QTextEdit, QTextBrowser {"
-        "  font-family: \"%1\", \"Segoe UI\", sans-serif;"
+        "  font-family: \"%1\", \"Century Gothic\", \"Segoe UI\", \"Noto Sans\", \"Noto Sans Arabic\", \"Noto Sans Devanagari\", \"Noto Sans Bengali\", \"Yu Gothic UI\", \"Microsoft YaHei UI\", sans-serif;"
         "}"
     ).arg(fam);
 }

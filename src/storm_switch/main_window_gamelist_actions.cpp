@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Copyright 2026 STORM SOFT
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#include "storm_switch/guide_dialog.h"
 #include "storm_switch/main_window_internal.h"
 
 // These are wrappers to avoid the calls to CreateDirectory and CreateFile because of the Windows
@@ -1091,7 +1092,8 @@ void MainWindow::OnOpenModsPage() {
 }
 
 void MainWindow::OnOpenQuickstartGuide() {
-    OpenURL(QUrl(QStringLiteral("https://github.com/ReiKatari/STORM_SWITCH#readme")));
+    GuideDialog dlg(this);
+    dlg.exec();
 }
 
 void MainWindow::OnOpenFAQ() {

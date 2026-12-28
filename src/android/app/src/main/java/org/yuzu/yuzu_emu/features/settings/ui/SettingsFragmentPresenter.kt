@@ -1394,6 +1394,60 @@ class SettingsFragmentPresenter(
                 )
             )
 
+            val accentColorSetting: AbstractIntSetting = object : AbstractIntSetting {
+                override fun getInt(needsGlobal: Boolean): Int =
+                    org.yuzu.yuzu_emu.utils.ThemeHelper.getSelectedAccentIndex()
+
+                override fun setInt(value: Int) {
+                    org.yuzu.yuzu_emu.utils.ThemeHelper.setSelectedAccentIndex(value)
+                    settingsViewModel.setShouldRecreate(true)
+                }
+
+                override val key: String = Settings.PREF_ACCENT_COLOR
+                override val isRuntimeModifiable: Boolean = true
+                override val defaultValue: Int = 0
+                override fun getValueAsString(needsGlobal: Boolean): String = getInt(needsGlobal).toString()
+                override fun reset() {
+                    org.yuzu.yuzu_emu.utils.ThemeHelper.setSelectedAccentIndex(defaultValue)
+                    settingsViewModel.setShouldRecreate(true)
+                }
+            }
+            add(
+                SingleChoiceSetting(
+                    accentColorSetting,
+                    titleId = R.string.accent_color_title,
+                    choicesId = R.array.accentColorNames,
+                    valuesId = R.array.accentColorValues
+                )
+            )
+
+            val uiFontSetting: AbstractIntSetting = object : AbstractIntSetting {
+                override fun getInt(needsGlobal: Boolean): Int =
+                    org.yuzu.yuzu_emu.utils.ThemeHelper.getSelectedUiFontIndex()
+
+                override fun setInt(value: Int) {
+                    org.yuzu.yuzu_emu.utils.ThemeHelper.setSelectedUiFontIndex(value)
+                    settingsViewModel.setShouldRecreate(true)
+                }
+
+                override val key: String = Settings.PREF_UI_FONT
+                override val isRuntimeModifiable: Boolean = true
+                override val defaultValue: Int = 0
+                override fun getValueAsString(needsGlobal: Boolean): String = getInt(needsGlobal).toString()
+                override fun reset() {
+                    org.yuzu.yuzu_emu.utils.ThemeHelper.setSelectedUiFontIndex(defaultValue)
+                    settingsViewModel.setShouldRecreate(true)
+                }
+            }
+            add(
+                SingleChoiceSetting(
+                    uiFontSetting,
+                    titleId = R.string.ui_font_title,
+                    choicesId = R.array.uiFontNames,
+                    valuesId = R.array.uiFontValues
+                )
+            )
+
             val fullscreenSetting: AbstractBooleanSetting = object : AbstractBooleanSetting {
                 override fun getBoolean(needsGlobal: Boolean): Boolean =
                     FullscreenHelper.isFullscreenEnabled(context)

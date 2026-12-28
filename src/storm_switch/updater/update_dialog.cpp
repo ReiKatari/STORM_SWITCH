@@ -1276,12 +1276,13 @@ void UpdateDialog::ApplyThemeAndFont() {
         "}"
         "QPushButton#stormPrimaryBtn {"
         "  background-color: %9;"
-        "  color: %13;"
-        "  border: 1px solid %9;"
-        "  border-radius: 12px;"
-        "  font-size: 13px;"
+        "  color: #FFFFFF;"
+        "  border: 1px solid rgba(255,255,255,0.22);"
+        "  border-radius: 7px;"
+        "  font-size: 12px;"
         "  font-weight: 700;"
-        "  padding: 8px 16px;"
+        "  min-height: 30px;"
+        "  padding: 5px 14px;"
         "}"
         "QPushButton#stormPrimaryBtn:hover {"
         "  background-color: %14;"
@@ -1306,10 +1307,11 @@ void UpdateDialog::ApplyThemeAndFont() {
         "  background-color: %15;"
         "  color: %2;"
         "  border: 1px solid %16;"
-        "  border-radius: 11px;"
+        "  border-radius: 7px;"
         "  font-size: 12px;"
         "  font-weight: 600;"
-        "  padding: 6px 14px;"
+        "  min-height: 30px;"
+        "  padding: 5px 12px;"
         "}"
         "QPushButton#stormSecondaryBtn:hover {"
         "  background-color: %17;"
@@ -2142,17 +2144,12 @@ bool VerifyStormAuthenticodeSignature(const QString& exe_path) {
     trust_data.dwStateAction = WTD_STATEACTION_CLOSE;
     WinVerifyTrust(nullptr, &action_guid, &trust_data);
 
-    if (status == ERROR_SUCCESS) {
-        return true;
-    }
-
-    // If the PE cryptographic hash and Authenticode signature itself are intact, but the local
-    // machine does not yet trust STORM SERTIFICATE in LocalMachine\Root, verify that the
-    // embedded signer certificate subject matches STORM TEAM. Tampered binaries fail earlier
-    // with TRUST_E_BAD_DIGEST and are always hard-rejected.
-    if (status == static_cast<LONG>(CERT_E_UNTRUSTEDROOT) ||
-        status == static_cast<LONG>(CERT_E_CHAINING) ||
-        status == static_cast<LONG>(TRUST_E_CERT_SIGNATURE)) {
+    // Always pin the exact DER SHA-256 fingerprint of STORM SERTIFICATE even when
+    // WinVerifyTrust returns ERROR_SUCCESS (prevents rogue CA-signed binaries). Never accept
+    // TRUST_E_CERT_SIGNATURE or tampered digests.
+    if (status == ERROR_SUCCESS ||
+        status == static_cast<LONG>(CERT_E_UNTRUSTEDROOT) ||
+        status == static_cast<LONG>(CERT_E_CHAINING)) {
         HCERTSTORE hStore = nullptr;
         HCRYPTMSG hMsg = nullptr;
         DWORD encoding = 0;
@@ -2177,12 +2174,17 @@ bool VerifyStormAuthenticodeSignature(const QString& exe_path) {
                         hStore, X509_ASN_ENCODING | PKCS_7_ASN_ENCODING, 0, CERT_FIND_SUBJECT_CERT,
                         &cert_info, nullptr);
                     if (cert_ctx != nullptr) {
-                        wchar_t name_buf[256]{};
-                        if (CertGetNameStringW(cert_ctx, CERT_NAME_SIMPLE_DISPLAY_TYPE, 0, nullptr,
-                                               name_buf, 256) > 1) {
-                            const QString subject = QString::fromWCharArray(name_buf);
-                            signer_matches =
-                                subject.contains(QStringLiteral("STORM TEAM"), Qt::CaseInsensitive);
+                        static const QByteArray kPinnedStormCertSha256 = QByteArrayLiteral(
+                            "CF877B0A92FAAFCD8D64ADFF53F620FECB9AB5B296986920AAA5D5C37BBF9423");
+                        if (cert_ctx->pbCertEncoded != nullptr && cert_ctx->cbCertEncoded > 0) {
+                            const QByteArray cert_der(
+                                reinterpret_cast<const char*>(cert_ctx->pbCertEncoded),
+                                static_cast<qsizetype>(cert_ctx->cbCertEncoded));
+                            const QByteArray cert_sha256 =
+                                QCryptographicHash::hash(cert_der, QCryptographicHash::Sha256)
+                                    .toHex()
+                                    .toUpper();
+                            signer_matches = (cert_sha256 == kPinnedStormCertSha256);
                         }
                         CertFreeCertificateContext(cert_ctx);
                     }

@@ -286,8 +286,8 @@
     <string name="manage_save_data_description">ذخیره داده یافت شد. لطفاً یکی از گزینه‌های زیر را انتخاب کنید.</string>
     <string name="import_save_warning">وارد کردن ذخیره داده‌ها</string>
     <string name="import_save_warning_description">این کار تمام داده‌های ذخیره موجود را با فایل ارائه شده بازنویسی می کند. آیا مطمئن هستید که می‌خواهید ادامه دهید؟</string>
-    <string name="save_files_importing">در حال وارد کردن فایل‌های ذخیره…</string>
-    <string name="save_files_exporting">در حال صادر کردن فایل‌های ذخیره…</string>
+    <string name="save_files_importing">در حال وارد کردن فایل‌های ذخیره...</string>
+    <string name="save_files_exporting">در حال صادر کردن فایل‌های ذخیره...</string>
     <string name="save_file_imported_success">با موفقیت وارد شد</string>
     <string name="save_file_invalid_zip_structure">ساختار پوشه ذخیره نامعتبر است</string>
     <string name="save_file_invalid_zip_structure_description">اولین نام زیرپوشه باید شناسه عنوان بازی باشد.</string>
@@ -483,7 +483,7 @@
     <!-- Miscellaneous -->
     <string name="slider_default">پیش‌فرض</string>
     <string name="loading">بارگذاری...</string>
-    <string name="shutting_down">خاموش شدن…</string>
+    <string name="shutting_down">خاموش شدن...</string>
     <string name="reset_setting_confirmation">آیا می‌خواهید این تنظیم را به مقدار پیش‌فرض خود بازنشانی کنید؟</string>
     <string name="reset_to_default">بازنشانی به پیش‌فرض</string>
     <string name="reset_to_default_description">بازنشانی کل تنظیمات پیشرفته</string>
@@ -532,8 +532,8 @@
     <string name="driver_failed_title">خطا در نصب درایور</string>
     <string name="failed_install_driver">خطا در نصب درایور %1$s، آیا سیستم شما از آن پشتیبانی می‌کند؟</string>
     <string name="driver_empty">درایور دانلود شده خالی است، اتصال اینترنت خود را بررسی کنید</string>
-    <string name="downloading">در حال دانلود…</string>
-    <string name="installing">در حال نصب…</string>
+    <string name="downloading">در حال دانلود...</string>
+    <string name="installing">در حال نصب...</string>
     <string name="latest">آخرین</string>
     <string name="recommended_driver">درایور توصیه شده:</string>
     <string name="gpu_model">مدل GPU:</string>
@@ -585,7 +585,7 @@
     <!-- \"cheats/" "romfs/" and \"exefs/ should not be translated -->
     <string name="invalid_directory_description">لطفاً مطمئن شوید که مسیر انتخابی شما حاوی یک پوشه cheats/ یا romfs/ یا exefs/ می‌باشد و دوباره امتحان کنید.</string>
     <string name="addon_installed_successfully">افزونه با موفقیت نصب شد</string>
-    <string name="verifying_content">در حال تأیید محتوا…</string>
+    <string name="verifying_content">در حال تأیید محتوا...</string>
     <string name="content_install_notice">اطلاعیه نصب محتوا</string>
     <string name="content_install_notice_description">محتوایی که انتخاب کردید با این بازی مطابقت ندارد.\nبه هر حال نصب شود؟</string>
     <string name="confirm_uninstall">حذف را تایید کنید</string>
@@ -939,7 +939,7 @@
     <string name="lossless_scaling_locked_description">Lossless.dll cannot be changed while a game is running.</string>
     <string name="lossless_scaling_remove_unavailable">Nothing to remove</string>
     <string name="lossless_scaling_remove_unavailable_description">Lossless.dll is not installed yet.</string>
-    <string name="lossless_scaling_installing">Preparing frame generation shaders…</string>
+    <string name="lossless_scaling_installing">Preparing frame generation shaders...</string>
     <string name="lossless_scaling_install_success">Lossless.dll installed successfully</string>
     <string name="lossless_scaling_install_failed">Could not install Lossless.dll</string>
     <string name="error_lossless_copy_failed">The selected file could not be copied.</string>
@@ -1217,21 +1217,13 @@
     <string name="app_language">App Language</string>
     <string name="app_language_description">Change the language of the app interface</string>
     <string name="app_language_system">پیروی از سیستم</string>
-    <string name="theme_storm_dark">STORM DARK</string>
-    <string name="theme_storm_night">STORM NIGHT</string>
-    <string name="theme_storm_day">بنفش (پیش‌فرض)</string>
-    <string name="theme_storm_midnight">آبی</string>
-    <string name="theme_storm_matrix">STORM MATRIX</string>
-    <string name="theme_storm_cyberpunk">فیروزه‌ای</string>
-    <string name="theme_storm_fantasy">STORM FANTASY</string>
-    <string name="theme_storm_warhammer_40k">STORM WARHAMMER 40K</string>
     <string name="eden_theme">STORM NIGHT (Default)</string>
     <string name="search">جستجو</string>
     <string name="gamebanana_mods">GameBanana Mods</string>
     <string name="gamebanana_mods_description">Browse and download community mods from GameBanana</string>
-    <string name="gamebanana_search_hint">Search mods on GameBanana…</string>
+    <string name="gamebanana_search_hint">Search mods on GameBanana...</string>
     <string name="gamebanana_no_mods">No mods found for this game</string>
-    <string name="gamebanana_downloading">Downloading mod…</string>
+    <string name="gamebanana_downloading">Downloading mod...</string>
     <string name="gamebanana_install_success">Mod installed successfully!</string>
     <string name="gamebanana_install_error">Failed to install mod</string>
     <string name="gamebanana_author">By %1$s</string>
@@ -1239,7 +1231,7 @@
     <string name="gamebanana_download_button">Download and install</string>
     <string name="gamebanana_install_manual">Install mod manually</string>
     <string name="gamebanana_install_manual_description">Select a ZIP archive containing the mod to unpack and structure in load</string>
-    <string name="gamebanana_installing_manual">Extracting and organizing mod structure…</string>
+    <string name="gamebanana_installing_manual">Extracting and organizing mod structure...</string>
     <string name="gamebanana_manual_success">Mod «%1$s» installed successfully and available in Addons!</string>
     <string name="gamebanana_manual_error">Failed to install mod from selected archive</string>
     <string name="gamebanana_manual_source_zip">Select ZIP archive</string>
@@ -1348,7 +1340,7 @@
     <string name="cheats_description">Manage Atmosphere cheat codes, toggle active cheats, download online database</string>
     <string name="cheats_manager_title">Cheat Codes Manager</string>
     <string name="download_cheats">Download Online Cheats</string>
-    <string name="downloading_cheats">Downloading online cheats database…</string>
+    <string name="downloading_cheats">Downloading online cheats database...</string>
     <string name="cheats_download_success">Cheats database downloaded successfully! Found %1$d cheat codes.</string>
     <string name="cheats_not_found">No cheats found for this game in the database. You can add your own cheat code.</string>
     <string name="add_cheat">Add Cheat</string>
@@ -2091,8 +2083,6 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="emulation_button_slide">لغزش بین دکمه‌ها</string>
     <string name="renderer_accuracy_normal">عادی</string>
     <string name="renderer_accuracy_extreme">بسیار بالا</string>
-    <string name="theme_storm_elemental">STORM ELEMENTAL</string>
-    <string name="theme_storm_flagship">STORM</string>
     <string name="install_mod_title">نصب ماد یا کد تقلب</string>
     <string name="install_mod_from_archive">نصب از فایل فشرده (.zip / .7z / .rar)</string>
     <string name="install_mod_from_folder">نصب از پوشه</string>
@@ -2215,7 +2205,7 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="auto_opt_mode_accurate_short">کیفیت اولترا</string>
     <string name="auto_opt_mode_battery_short">اکو / قابل‌حمل</string>
     <string name="auto_opt_mode_default_short">پیش‌فرض</string>
-    <string name="storm_checking_updates">در حال بررسی به‌روزرسانی‌ها…</string>
+    <string name="storm_checking_updates">در حال بررسی به‌روزرسانی‌ها...</string>
     <string name="storm_up_to_date_fmt">شما آخرین نسخه را نصب کرده‌اید (%1$s)</string>
     <string name="profile_empty_state">هیچ پروفایل تنظیمی ذخیره نشده است\nبرای ایجاد پروفایل جدید روی «ذخیره پروفایل» ضربه بزنید</string>
     <string name="barrier_feedback_loops">حلقه‌های بازخورد مانع</string>
@@ -2237,7 +2227,7 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="tab_driver_qualcomm">اختصاصی Qualcomm</string>
     <string name="install_storm_driver_10">دانلود STORM DRIVER 13.0.0</string>
     <string name="storm_driver_10_recommendation">GPU: %1$s • پیشنهادی: %2$s</string>
-    <string name="storm_driver_downloading">در حال دانلود STORM DRIVER 13.0.0…</string>
+    <string name="storm_driver_downloading">در حال دانلود STORM DRIVER 13.0.0...</string>
     <string name="apply_driver_msg">درایور GPU انتخاب‌شده اعمال شود؟</string>
     <string name="apply_driver_positive">اعمال</string>
     <string name="game_fix_launch_method">روش اجرا</string>

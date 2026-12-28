@@ -153,15 +153,15 @@
     <string name="multiplayer_address_unbanned">地址已解封</string>
     <string name="multiplayer_kick_member">踢出成员</string>
     <string name="multiplayer_password">密码</string>
-    <string name="multiplayer_joining">正在加入…</string>
-    <string name="multiplayer_creating">正在创建…</string>
+    <string name="multiplayer_joining">正在加入...</string>
+    <string name="multiplayer_creating">正在创建...</string>
     <string name="multiplayer_room_name">房间名称</string>
     <string name="multiplayer_max_players_value">最大玩家数：%d</string>
     <string name="multiplayer_chat">聊天</string>
     <string name="multiplayer_more_options">更多选项</string>
     <string name="chat">聊天</string>
     <string name="clear">清除</string>
-    <string name="type_message">输入消息…</string>
+    <string name="type_message">输入消息...</string>
     <string name="send_message">发送消息</string>
     <string name="multiplayer_moderation">管理</string>
     <string name="multiplayer_moderation_title">封禁列表</string>
@@ -180,7 +180,7 @@
     <string name="multiplayer_hide_full_rooms">隐藏满员房间</string>
     <string name="multiplayer_hide_empty_rooms">隐藏空房间</string>
     <string name="multiplayer_tap_refresh_to_check_again">点击刷新重试</string>
-    <string name="multiplayer_search_public_lobbies">搜索游戏大厅…</string>
+    <string name="multiplayer_search_public_lobbies">搜索游戏大厅...</string>
     <string name="multiplayer_preferred_game_name">首选游戏</string>
     <string name="multiplayer_lobby_type">游戏大厅类型</string>
     <string name="multiplayer_room_name_error">长度需为3-20个字符</string>
@@ -662,8 +662,8 @@
     <!-- Miscellaneous -->
     <string name="slider_default">系统默认</string>
     <string name="default_string">默认</string>
-    <string name="loading">加载中…</string>
-    <string name="shutting_down">正在关闭…</string>
+    <string name="loading">加载中...</string>
+    <string name="shutting_down">正在关闭...</string>
     <string name="reset_setting_confirmation">您要将此设定重置为默认值吗？</string>
     <string name="reset_to_default">恢复默认</string>
     <string name="reset_to_default_description">重置所有高级设置</string>
@@ -703,7 +703,7 @@
     <string name="installed_label">%1$s (安装成功)</string>
     <string name="system_gpu_driver">系统 GPU 驱动程序</string>
     <string name="menu_driver_use_global">使用全局驱动程序</string>
-    <string name="installing_driver">正在安装驱动程序…</string>
+    <string name="installing_driver">正在安装驱动程序...</string>
 
     <!-- GPU driver fetcher -->
     <string name="show_releases">显示版本</string>
@@ -717,8 +717,8 @@
     <string name="driver_failed_title">驱动安装失败</string>
     <string name="failed_install_driver">无法安装%1$s驱动，您的系统支持吗?</string>
     <string name="driver_empty">下载的驱动为空，请检查网络连接</string>
-    <string name="downloading">下载中……</string>
-    <string name="installing">安装中……</string>
+    <string name="downloading">下载中......</string>
+    <string name="installing">安装中......</string>
     <string name="latest">最新</string>
     <string name="recommended_driver">推荐驱动:</string>
     <string name="gpu_model">GPU 型号</string>
@@ -1173,7 +1173,7 @@
     <string name="search_amiibo_hint">按名称、角色或 ID 搜索...</string>
     <string name="cheats_download_success">金手指数据库下载成功！共找到 %1$d 个作弊码。</string>
     <string name="auto_optimization_wizard_description">智能分析 CPU、GPU 及内存，自动为您配置最适合本机的设置</string>
-    <string name="downloading_cheats">正在下载在线金手指数据库…</string>
+    <string name="downloading_cheats">正在下载在线金手指数据库...</string>
     <string name="deselect_all">取消全选</string>
     <string name="amiibo_database_title">在线 Amiibo 数据库</string>
     <string name="translator_title">STORM 翻译器</string>
@@ -1303,7 +1303,7 @@
     <string name="lossless_scaling_locked_description">游戏运行时无法更改 Lossless.dll。</string>
     <string name="lossless_scaling_remove_unavailable">无可移除项</string>
     <string name="lossless_scaling_remove_unavailable_description">尚未安装 Lossless.dll。</string>
-    <string name="lossless_scaling_installing">正在准备帧生成着色器…</string>
+    <string name="lossless_scaling_installing">正在准备帧生成着色器...</string>
     <string name="lossless_scaling_install_success">Lossless.dll 安装成功</string>
     <string name="lossless_scaling_install_failed">无法安装 Lossless.dll</string>
     <string name="error_lossless_copy_failed">无法复制所选文件。</string>
@@ -1332,16 +1332,16 @@
     <string name="amiibo_saved_format">已保存: %1$s</string>
     <string name="amiibo_injected_success">%1$s 已成功加载至游戏！</string>
     <string name="amiibo_injected_fail">注入 Amiibo 失败。请确保游戏正在等待刷入 Amiibo。</string>
-    <string name="amiibo_pick_file">选择本地 .bin 文件…</string>
+    <string name="amiibo_pick_file">选择本地 .bin 文件...</string>
     <string name="amiibo_disconnect_button">断开当前 Amiibo</string>
     <string name="amiibo_currently_attached">当前活动 Amiibo: %1$s</string>
     <string name="amiibo_no_attached">手柄当前无活动的 Amiibo</string>
     <string name="amiibo_removed_toast">Amiibo 已从手柄移除</string>
     <string name="gamebanana_mods">GameBanana 模组</string>
     <string name="gamebanana_mods_description">为已安装的游戏浏览并安装模组</string>
-    <string name="gamebanana_search_hint">搜索模组…</string>
+    <string name="gamebanana_search_hint">搜索模组...</string>
     <string name="gamebanana_no_mods">未找到模组</string>
-    <string name="gamebanana_downloading">正在下载模组…</string>
+    <string name="gamebanana_downloading">正在下载模组...</string>
     <string name="gamebanana_install_success">模组安装成功！</string>
     <string name="gamebanana_install_error">安装模组时出错</string>
     <string name="gamebanana_author">作者: %1$s</string>
@@ -1355,7 +1355,7 @@
     <string name="sort_name">按名称</string>
     <string name="page_1">第 1 页</string>
     <string name="page_format">第 %1$d 页</string>
-    <string name="loading_mod_details">正在加载模组详情与文件…</string>
+    <string name="loading_mod_details">正在加载模组详情与文件...</string>
     <string name="installing_mod_title">正在安装 %1$s</string>
     <string name="gamebanana_no_files">此模组没有可下载的文件。</string>
     <string name="gamebanana_installed_success">%1$s 安装成功！</string>
@@ -1429,14 +1429,6 @@
     <string name="vram_usage_normal">标准</string>
     <string name="cpu_backend_nce">STORM COMPILER (NCE)</string>
     <string name="cpu_backend_dynarmic">STORM COMPILER (JIT)</string>
-    <string name="theme_storm_dark">STORM DARK (暗黑赛博)</string>
-    <string name="theme_storm_night">STORM NIGHT (极黑OLED)</string>
-    <string name="theme_storm_day">STORM DAY (浅色)</string>
-    <string name="theme_storm_midnight">STORM MIDNIGHT (紫晶之夜)</string>
-    <string name="theme_storm_matrix">STORM MATRIX (黑客帝国绿)</string>
-    <string name="theme_storm_cyberpunk">STORM CYBERPUNK (夜之城霓虹)</string>
-    <string name="theme_storm_fantasy">STORM FANTASY (皇家荣耀金)</string>
-    <string name="theme_storm_warhammer_40k">STORM WARHAMMER 40K (帝国哥特金)</string>
     <string name="search">搜索</string>
     <string name="addons_overview">附加组件与模组</string>
     <string name="addons_overview_description">管理已安装的更新补丁、DLC 与自定义模组</string>
@@ -1538,7 +1530,7 @@
     <string name="accelerate_astc_hybrid">混合</string>
     <string name="gamebanana_install_manual">手动安装模组</string>
     <string name="gamebanana_install_manual_description">选择包含模组的 ZIP 压缩包，将其自动解压并整理到 load 目录中</string>
-    <string name="gamebanana_installing_manual">正在解压并整理模组结构…</string>
+    <string name="gamebanana_installing_manual">正在解压并整理模组结构...</string>
     <string name="gamebanana_manual_success">模组“%1$s”已成功安装，现可在附加内容中使用!</string>
     <string name="gamebanana_manual_error">无法从所选压缩包安装模组</string>
     <string name="gamebanana_manual_source_zip">选择 ZIP 压缩包</string>
@@ -1609,7 +1601,7 @@
     <string name="storm_sync_saves_count_fmt">含存档的游戏 (%1$d)</string>
     <string name="storm_sync_saves_filtered_fmt">含存档的游戏 (%1$d / %2$d)</string>
     <string name="storm_sync_btn_sync_all">全部同步</string>
-    <string name="storm_sync_search_hint">按游戏名称或 Title ID 搜索…</string>
+    <string name="storm_sync_search_hint">按游戏名称或 Title ID 搜索...</string>
     <string name="storm_sync_empty_saves">暂无可显示的存档。
 请先运行游戏或连接到其他设备。</string>
     <string name="storm_sync_conflict_desc">在两台设备上均检测到存档，请选择同步操作：</string>
@@ -1660,7 +1652,7 @@
     <string name="storm_sync_btn_download">下载</string>
     <string name="storm_sync_badge_unknown">未知</string>
     <string name="storm_world_subtitle">Nintendo Switch 与 Nintendo Switch 2 游戏目录</string>
-    <string name="storm_world_search_hint">按名称或 ID 搜索游戏…</string>
+    <string name="storm_world_search_hint">按名称或 ID 搜索游戏...</string>
     <string name="storm_world_filter_all_langs">所有语言</string>
     <string name="storm_world_filter_russian">俄语</string>
     <string name="storm_world_filter_dlc_mods">DLC与Mods</string>
@@ -1672,8 +1664,8 @@
     <string name="storm_world_btn_retry">重试</string>
     <string name="storm_world_btn_downloaded">已下载</string>
     <string name="storm_world_btn_download_short">下载</string>
-    <string name="storm_world_btn_connecting">连接中…</string>
-    <string name="storm_world_btn_downloading">下载中…</string>
+    <string name="storm_world_btn_connecting">连接中...</string>
+    <string name="storm_world_btn_downloading">下载中...</string>
     <string name="storm_world_empty_games">未找到游戏</string>
     <string name="storm_world_sort_az_short">字母升序</string>
     <string name="storm_world_sort_za_short">字母降序</string>
@@ -1690,7 +1682,7 @@
     <string name="storm_world_toast_download_folder_fmt">下载目录: %1$s</string>
     <string name="storm_world_toast_bg_download">游戏正在后台继续下载</string>
     <string name="storm_world_status_available_fmt">云端可用游戏：%1$d</string>
-    <string name="storm_world_status_syncing">正在与云端目录同步…</string>
+    <string name="storm_world_status_syncing">正在与云端目录同步...</string>
     <string name="storm_world_empty_cloud">云端暂无可用游戏</string>
     <string name="storm_world_error_network_default">网络错误</string>
     <string name="storm_world_error_connection_fmt">连接错误: %1$s</string>
@@ -2128,8 +2120,6 @@ Atmosphere DMNT VM 金手指引擎: 已激活 (60Hz / I-Cache Sync)</string>
     <string name="apply_driver_positive">应用</string>
     <string name="apply_driver_negative">稍后</string>
 
-    <string name="theme_storm_elemental">STORM ELEMENTAL (元素烈焰)</string>
-    <string name="theme_storm_flagship">STORM (旗舰版)</string>
     <string name="auto_opt_dialog_title">硬件自动配置优化</string>
     <string name="auto_opt_dialog_subtitle">智能硬件性能分析与配置</string>
     <string name="auto_opt_telemetry_title">硬件运行状态遥测</string>
@@ -2163,7 +2153,7 @@ Atmosphere DMNT VM 金手指引擎: 已激活 (60Hz / I-Cache Sync)</string>
     <string name="mali_turnip_incompatible_warning">警告：Adreno Turnip 驱动专为高通骁龙 Adreno GPU 深度定制。在 Mali、Immortalis 或非 Adreno GPU 上强行安装此驱动可能导致严重图形花屏或应用闪退崩溃。是否仍要继续安装？</string>
     <string name="storm_check_updates_now">立即检查更新</string>
     <string name="storm_check_updates_now_desc">在 GitHub 与 STORM GAMES WORLD 上检查新版本并直接覆盖安装</string>
-    <string name="storm_checking_updates">正在检查更新…</string>
+    <string name="storm_checking_updates">正在检查更新...</string>
     <string name="storm_up_to_date_fmt">当前已是最新版本 (%1$s)</string>
 
     <string name="profile_btn_save_current">保存当前配置</string>
@@ -2305,7 +2295,7 @@ Atmosphere DMNT VM 金手指引擎: 已激活 (60Hz / I-Cache Sync)</string>
     <string name="save_state_saved_toast">快速保存（槽位 %1$d）创建成功！</string>
     <string name="save_state_slot_fmt">槽位 %1$d</string>
     <string name="storm_driver_10_recommendation">GPU: %1$s • 推荐: %2$s</string>
-    <string name="storm_driver_downloading">正在下载 STORM DRIVER 13.0.0…</string>
+    <string name="storm_driver_downloading">正在下载 STORM DRIVER 13.0.0...</string>
     <string name="storm_folder_picker_add_current">+ 当前文件夹</string>
     <string name="storm_folder_picker_added_count">已添加游戏文件夹: %1$d</string>
     <string name="storm_folder_picker_deep_scan">自动扫描子文件夹</string>
@@ -2729,7 +2719,6 @@ Atmosphere DMNT VM 金手指引擎: 已激活 (60Hz / I-Cache Sync)</string>
     <string name="frame_skip">跳帧</string>
     <string name="frame_skip_description">0 会渲染每一帧。设为 1 至 3 可在保留写入内存绘制的前提下跳过中间帧以提升速度。</string>
     <string name="fast_forward_toggle">快进</string>
-    <string name="theme_storm_gothic">STORM GOTHIC (暗黑哥特)</string>
 
     <!-- STORM SWITCH 20.8.0 -->
     <string name="menu_section_game_saves">游戏与存档</string>
@@ -2827,4 +2816,19 @@ Atmosphere DMNT VM 金手指引擎: 已激活 (60Hz / I-Cache Sync)</string>
     <string name="bcn_patching_auto">自动</string>
     <string name="bcn_patching_native_driver">原生驱动</string>
     <string name="bcn_patching_software_decode">软件解码</string>
+    <string name="accent_color_title">主题强调色</string>
+    <string name="ui_font_title">界面字体</string>
+    <string name="accent_violet">紫罗兰</string>
+    <string name="accent_cyan">青蓝</string>
+    <string name="accent_blue">电光蓝</string>
+    <string name="accent_indigo">皇家靛蓝</string>
+    <string name="accent_teal">薄荷青</string>
+    <string name="accent_emerald">翡翠绿</string>
+    <string name="accent_lime">荧光酸橙</string>
+    <string name="accent_amber">琥珀金</string>
+    <string name="accent_orange">炫阳橙</string>
+    <string name="accent_crimson">绯红</string>
+    <string name="accent_rose">玫瑰粉</string>
+    <string name="accent_pink">洋红紫红</string>
+    <string name="accent_platinum">铂金银</string>
 </resources>

@@ -12,6 +12,7 @@
 #include "common/common_types.h"
 #include "common/fs/fs_paths.h"
 #include "common/fs/path_util.h"
+#include "common/logging.h"
 #include "fmt/format.h"
 
 namespace VideoCommon {
@@ -51,7 +52,8 @@ public:
                         if (parsed == 16) {
                             scanned[hash] = entry.path();
                         }
-                    } catch (...) {
+                    } catch (const std::exception& e) {
+                        LOG_DEBUG(Render_Vulkan, "Skipping non-hex custom texture '{}': {}", stem, e.what());
                     }
                 }
             }

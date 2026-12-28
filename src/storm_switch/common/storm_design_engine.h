@@ -25,14 +25,16 @@ struct Palette;
 namespace StormDesign {
 
 enum class Preset {
-    HyperionGlass = 0,
-    CyberDeck = 1,
-    AuroraQuantum = 2,
-    OrbitalSpatial = 3,
-    ChronoNexus = 4,
+    HyperVelvet = 0,
+    HyperionGlass = 1,
+    CyberDeck = 2,
+    AuroraQuantum = 3,
+    OrbitalSpatial = 4,
+    ChronoNexus = 5,
 };
 
-inline constexpr std::array<std::pair<const char*, const char*>, 5> kDesigns{{
+inline constexpr std::array<std::pair<const char*, const char*>, 6> kDesigns{{
+    {"hyper_velvet", "STORM HYPER VELVET 2.0"},
     {"hyperion_glass", "STORM HYPERION GLASS 3D"},
     {"cyber_deck", "STORM CYBER-DECK TACTILE"},
     {"aurora_quantum", "STORM AURORA QUANTUM"},

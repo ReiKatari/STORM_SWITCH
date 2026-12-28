@@ -181,7 +181,7 @@
     <string name="multiplayer_more_options">Дополнительные настройки</string>
     <string name="chat">Окно чата комнаты</string>
     <string name="clear">Очистить</string>
-    <string name="type_message">Введите сообщение…</string>
+    <string name="type_message">Введите сообщение...</string>
     <string name="send_message">Отправить сообщение</string>
     <string name="multiplayer_moderation">Модерация</string>
     <string name="multiplayer_moderation_title">Черный список</string>
@@ -324,8 +324,8 @@
     <string name="manage_save_data_description">Найдены данные сохранений. Пожалуйста, выберите вариант ниже.</string>
     <string name="import_save_warning">Импортировать сохранения</string>
     <string name="import_save_warning_description">Это перезапишет все существующие данные сохранения выбранным файлом. Вы уверены, что хотите продолжить?</string>
-    <string name="save_files_importing">Импорт файлов сохранения…</string>
-    <string name="save_files_exporting">Экспорт файлов сохранения…</string>
+    <string name="save_files_importing">Импорт файлов сохранения...</string>
+    <string name="save_files_exporting">Экспорт файлов сохранения...</string>
     <string name="save_file_imported_success">Успешно импортировано</string>
     <string name="save_file_invalid_zip_structure">Недопустимая структура папки сохранения</string>
     <string name="save_file_invalid_zip_structure_description">Название первой вложенной папки должно быть идентификатором игры.</string>
@@ -429,8 +429,8 @@
     <string name="build">Сборка</string>
     <string name="user_data">Данные пользователя</string>
     <string name="user_data_description">Импорт/экспорт всех данных\n\nПри импорте все текущие данные будут удалены!\n\nИмпорт из Citron может вызвать ошибки. Рекомендуется ручной перенос.</string>
-    <string name="exporting_user_data">Экспорт пользовательских данных…</string>
-    <string name="importing_user_data">Импорт пользовательских данных…</string>
+    <string name="exporting_user_data">Экспорт пользовательских данных...</string>
+    <string name="importing_user_data">Импорт пользовательских данных...</string>
     <string name="invalid_yuzu_backup">Неверная резервная копия STORM SWITCH</string>
     <string name="user_data_export_success">Пользовательские данные успешно экспортированы</string>
     <string name="user_data_import_success">Пользовательские данные успешно импортированы</string>
@@ -719,7 +719,7 @@
     <string name="slider_default">По умолчанию</string>
     <string name="default_string">По умолчанию</string>
     <string name="loading">Загрузка...</string>
-    <string name="shutting_down">Выключение…</string>
+    <string name="shutting_down">Выключение...</string>
     <string name="reset_setting_confirmation">Хотите ли вы вернуть этот параметр к значению по умолчанию?</string>
     <string name="reset_to_default">Сброс к настройкам по умолчанию</string>
     <string name="reset_to_default_description">Сбросить все расширенные настройки</string>
@@ -777,8 +777,8 @@
     <string name="driver_failed_title">Ошибка установки драйвера</string>
     <string name="failed_install_driver">Не удалось установить драйвер %1$s, поддерживает ли его ваша система?</string>
     <string name="driver_empty">Загруженный драйвер пуст, проверьте подключение к интернету</string>
-    <string name="downloading">Загрузка…</string>
-    <string name="installing">Установка…</string>
+    <string name="downloading">Загрузка...</string>
+    <string name="installing">Установка...</string>
     <string name="latest">Последний</string>
     <string name="recommended_driver">Рекомендуемый драйвер:</string>
     <string name="gpu_model">Модель ГПУ</string>
@@ -1170,14 +1170,6 @@
     <string name="app_language_system">Следовать системе</string>
     <!-- Static Themes -->
     <string name="static_theme_color">Тема оформления STORM SWITCH</string>
-    <string name="theme_storm_dark">STORM DARK (Тёмный кибер)</string>
-    <string name="theme_storm_night">STORM NIGHT (Чёрный OLED)</string>
-    <string name="theme_storm_day">STORM DAY (Светлая)</string>
-    <string name="theme_storm_midnight">STORM MIDNIGHT (Аметистовая ночь)</string>
-    <string name="theme_storm_matrix">STORM MATRIX (Матричный зелёный)</string>
-    <string name="theme_storm_cyberpunk">STORM CYBERPUNK (Неон Найт-Сити)</string>
-    <string name="theme_storm_fantasy">STORM FANTASY (Королевское золото)</string>
-    <string name="theme_storm_warhammer_40k">STORM WARHAMMER 40K (Имперская готика)</string>
 
     <!-- Legacy alias for theme list -->
     <string name="eden_theme">STORM NIGHT (По умолчанию)</string>
@@ -1195,9 +1187,9 @@
     <string name="search">Поиск</string>
     <string name="gamebanana_mods">Моды GameBanana</string>
     <string name="gamebanana_mods_description">Поиск, просмотр и загрузка модов с GameBanana</string>
-    <string name="gamebanana_search_hint">Поиск модов на GameBanana…</string>
+    <string name="gamebanana_search_hint">Поиск модов на GameBanana...</string>
     <string name="gamebanana_no_mods">Моды для этой игры не найдены</string>
-    <string name="gamebanana_downloading">Загрузка и установка мода…</string>
+    <string name="gamebanana_downloading">Загрузка и установка мода...</string>
     <string name="gamebanana_install_success">Мод успешно установлен!</string>
     <string name="gamebanana_install_error">Ошибка установки мода</string>
     <string name="gamebanana_author">Автор: %1$s</string>
@@ -1208,7 +1200,7 @@
     <string name="install_mod_from_folder">Установить из папки</string>
     <string name="gamebanana_install_manual">Установить мод вручную</string>
     <string name="gamebanana_install_manual_description">Выбрать ZIP-архив с модом для автоматической распаковки и структурирования в load</string>
-    <string name="gamebanana_installing_manual">Распаковка и структурирование мода…</string>
+    <string name="gamebanana_installing_manual">Распаковка и структурирование мода...</string>
     <string name="gamebanana_manual_success">Мод «%1$s» успешно установлен и доступен в Дополнениях!</string>
     <string name="gamebanana_manual_error">Не удалось установить мод из выбранного архива</string>
     <string name="gamebanana_manual_source_zip">Выбрать ZIP-архив</string>
@@ -1358,7 +1350,7 @@
     <string name="cheats_description">Управление чит-кодами Atmosphere, включение/отключение читов, скачивание онлайн-базы</string>
     <string name="cheats_manager_title">Менеджер чит-кодов</string>
     <string name="download_cheats">Скачать базу читов</string>
-    <string name="downloading_cheats">Загрузка онлайн-базы чит-кодов…</string>
+    <string name="downloading_cheats">Загрузка онлайн-базы чит-кодов...</string>
     <string name="cheats_download_success">База читов успешно загружена! Найдено читов: %1$d</string>
     <string name="cheats_not_found">Для данной игры в онлайн-базе пока нет чит-кодов. Вы можете добавить чит вручную.</string>
     <string name="add_cheat">Добавить чит</string>
@@ -1447,7 +1439,7 @@
     <string name="lossless_scaling_locked_description">Файл Lossless.dll нельзя изменять или заменять во время работы игры.</string>
     <string name="lossless_scaling_remove_unavailable">Нечего удалять</string>
     <string name="lossless_scaling_remove_unavailable_description">Библиотека Lossless.dll ещё не установлена.</string>
-    <string name="lossless_scaling_installing">Компиляция и адаптация шейдеров генерации кадров…</string>
+    <string name="lossless_scaling_installing">Компиляция и адаптация шейдеров генерации кадров...</string>
     <string name="lossless_scaling_install_success">Библиотека Lossless.dll успешно установлена и готова к работе!</string>
     <string name="lossless_scaling_install_failed">Не удалось установить Lossless.dll</string>
     <string name="error_lossless_copy_failed">Не удалось скопировать выбранный файл.</string>
@@ -2210,8 +2202,6 @@
     <string name="mali_driver_info">Для ГПУ Arm Mali / Immortalis (v7-v12: G31/G52/G57/G78/G610/G710/G615/G715/G620/G720, Android 10+) доступен открытый драйвер Vulkan 1.3 malisx2 наряду с системным драйвером Vulkan. Пакеты Adreno Turnip на Mali/Xclipse предупреждаются во избежание сбоев.</string>
     <string name="mali_turnip_incompatible_warning">Предупреждение: драйверы Adreno Turnip разработаны исключительно для Qualcomm Adreno. Установка на видеочип Mali/Immortalis приведёт к сбою Vulkan. Продолжить установку?</string>
 
-    <string name="theme_storm_elemental">STORM ELEMENTAL (Стихийный огонь)</string>
-    <string name="theme_storm_flagship">STORM (Флагманский)</string>
     <string name="auto_opt_dialog_title">Авто-настройка</string>
     <string name="auto_opt_dialog_subtitle">Интеллектуальное профилирование оборудования</string>
     <string name="auto_opt_telemetry_title">ТЕЛЕМЕТРИЯ ОБОРУДОВАНИЯ</string>
@@ -2235,7 +2225,7 @@
     <string name="auto_opt_mode_default_short">ПО УМОЛЧАНИЮ</string>
     <string name="storm_check_updates_now">Проверить обновления</string>
     <string name="storm_check_updates_now_desc">Проверить наличие новой версии на GitHub и STORM GAMES WORLD и установить поверх текущей</string>
-    <string name="storm_checking_updates">Проверка наличия обновлений…</string>
+    <string name="storm_checking_updates">Проверка наличия обновлений...</string>
     <string name="storm_up_to_date_fmt">У вас установлена актуальная версия (%1$s)</string>
 
     <string name="profile_btn_save_current">Сохранить текущий профиль</string>
@@ -2301,7 +2291,7 @@
     <string name="tab_driver_qualcomm">Проприетарный Qualcomm</string>
     <string name="install_storm_driver_10">Скачать STORM DRIVER 13.0.0</string>
     <string name="storm_driver_10_recommendation">ГПУ: %1$s • Рекомендуется: %2$s</string>
-    <string name="storm_driver_downloading">Загрузка STORM DRIVER 13.0.0…</string>
+    <string name="storm_driver_downloading">Загрузка STORM DRIVER 13.0.0...</string>
 
     <!-- UI Design Styles -->
     <string name="ui_design_style">Дизайн интерфейса</string>
@@ -2765,7 +2755,6 @@
     <string name="frame_skip">Пропуск кадров</string>
     <string name="frame_skip_description">0 отображает каждый кадр. Значения от 1 до 3 пропускают промежуточные кадры для ускорения, сохраняя проходы с записью в память.</string>
     <string name="fast_forward_toggle">Ускорение</string>
-    <string name="theme_storm_gothic">STORM GOTHIC (Тёмная готика)</string>
 
     <!-- STORM SWITCH 20.8.0 -->
     <string name="menu_section_game_saves">Игра и сохранения</string>
@@ -2863,4 +2852,19 @@
     <string name="bcn_patching_auto">Авто</string>
     <string name="bcn_patching_native_driver">Нативный драйвер</string>
     <string name="bcn_patching_software_decode">Программное декодирование</string>
+    <string name="accent_color_title">Цвет акцента</string>
+    <string name="ui_font_title">Шрифт интерфейса</string>
+    <string name="accent_violet">Фиолетовый</string>
+    <string name="accent_cyan">Голубой (Циан)</string>
+    <string name="accent_blue">Синий (Электрик)</string>
+    <string name="accent_indigo">Королевский индиго</string>
+    <string name="accent_teal">Мятный бирюзовый</string>
+    <string name="accent_emerald">Изумрудный</string>
+    <string name="accent_lime">Неоновый лайм</string>
+    <string name="accent_amber">Янтарный</string>
+    <string name="accent_orange">Солнечный оранжевый</string>
+    <string name="accent_crimson">Алый</string>
+    <string name="accent_rose">Розовый</string>
+    <string name="accent_pink">Пурпурный (Фуксия)</string>
+    <string name="accent_platinum">Платиновый серебряный</string>
 </resources>

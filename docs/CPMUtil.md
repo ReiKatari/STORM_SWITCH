@@ -255,9 +255,9 @@ CPMUtil will create three lists of dependencies where `AddPackage` or similar wa
 
 For an example of how this might be implemented in an application, see Eden's implementation:
 
-- [`dep_hashes.h.in`](https://git.eden-emu.dev/eden-emu/eden/src/branch/master/src/dep_hashes.h.in)
-- [`GenerateDepHashes.cmake`](https://git.eden-emu.dev/eden-emu/eden/src/branch/master/CMakeModules/GenerateDepHashes.cmake)
-- [`deps_dialog.cpp`](https://git.eden-emu.dev/eden-emu/eden/src/branch/master/src/yuzu/deps_dialog.cpp)
+- [`dep_hashes.h.in`](https://github.com/ReiKatari/STORM_SWITCH)
+- [`GenerateDepHashes.cmake`](https://github.com/ReiKatari/STORM_SWITCH)
+- [`deps_dialog.cpp`](https://github.com/ReiKatari/STORM_SWITCH)
 
 ## Addendum: Notes for Packagers
 

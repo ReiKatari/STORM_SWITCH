@@ -7261,7 +7261,7 @@ Faites glisser les points pour modifier la position ou double-cliquez sur les ce
     <message>
       <location filename="../../src/yuzu/data_dialog.cpp" line="95" />
       <source>Calculating...</source>
-      <translation>Calcul en cours…</translation>
+      <translation>Calcul en cours...</translation>
     </message>
   </context>
   <context>
@@ -8586,7 +8586,7 @@ Message de débogage:</translation>
     <message>
       <location filename="../../src/yuzu/main.ui" line="402" />
       <source>Load/Remove &amp;Amiibo...</source>
-      <translation>Charger/Retirer un &amp;Amiibo…</translation>
+      <translation>Charger/Retirer un &amp;Amiibo...</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main.ui" line="407" />
@@ -11071,7 +11071,7 @@ Ne faites cela que si vous êtes sûr à 100 % de vouloir supprimer ces donné
     <message>
       <location filename="../../src/qt_common/util/content.cpp" line="361" />
       <source>Clearing...</source>
-      <translation>Suppression en cours…</translation>
+      <translation>Suppression en cours...</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/content.cpp" line="375" />
@@ -11091,12 +11091,12 @@ Ne faites cela que si vous êtes sûr à 100 % de vouloir supprimer ces donné
     <message>
       <location filename="../../src/qt_common/util/content.cpp" line="381" />
       <source>Exporting data. This may take a while...</source>
-      <translation>Exportation des données en cours. Cela peut prendre un certain temps…</translation>
+      <translation>Exportation des données en cours. Cela peut prendre un certain temps...</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/content.cpp" line="383" />
       <source>Exporting</source>
-      <translation>Exportation en cours…</translation>
+      <translation>Exportation en cours...</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/content.cpp" line="404" />
@@ -11146,12 +11146,12 @@ Ne faites cela que si vous êtes sûr à 100 % de vouloir supprimer ces donné
     <message>
       <location filename="../../src/qt_common/util/content.cpp" line="444" />
       <source>Importing data. This may take a while...</source>
-      <translation>Importation des données en cours. Cela peut prendre un certain temps…</translation>
+      <translation>Importation des données en cours. Cela peut prendre un certain temps...</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/content.cpp" line="446" />
       <source>Importing</source>
-      <translation>Importation en cours…</translation>
+      <translation>Importation en cours...</translation>
     </message>
     <message>
       <location filename="../../src/qt_common/util/content.cpp" line="479" />
@@ -12267,7 +12267,7 @@ En sélectionnant « Depuis Eden », les données de sauvegarde précédemment s
     <message>
       <location filename="../../src/yuzu/updater/update_dialog.cpp" line="112" />
       <source>Downloading...</source>
-      <translation>Téléchargement…</translation>
+      <translation>Téléchargement...</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/updater/update_dialog.cpp" line="112" />

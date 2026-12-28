@@ -61,8 +61,6 @@ enum class Theme {
     StormDay,
     StormFantasy,
     StormCyberpunk,
-    StormMatrix,
-    StormGothic,
     StormWarhammer40k,
     StormElemental,
     StormFlagship,
@@ -72,7 +70,7 @@ static constexpr Theme default_theme{
     Theme::StormMidnight
 };
 
-using Themes = std::array<std::pair<const char*, const char*>, 11>;
+using Themes = std::array<std::pair<const char*, const char*>, 9>;
 extern const Themes themes;
 
 struct AccentColor {
@@ -83,7 +81,7 @@ struct AccentColor {
 using CanonicalAccents = std::array<AccentColor, 13>;
 extern const CanonicalAccents canonical_accents;
 
-using CanonicalFonts = std::array<const char*, 10>;
+using CanonicalFonts = std::array<const char*, 11>;
 extern const CanonicalFonts canonical_fonts;
 
 struct GameDir {
@@ -189,9 +187,9 @@ struct Values {
     Setting<std::string> language{linkage, {}, "language", Category::Paths};
 
     std::string theme;
-    Setting<std::string> ui_design{linkage, "hyperion_glass", "ui_design", Category::Ui};
+    Setting<std::string> ui_design{linkage, "hyper_velvet", "ui_design", Category::Ui};
     Setting<std::string> accent_color{linkage, "#8B5CF6", "accent_color", Category::Ui};
-    Setting<std::string> ui_font{linkage, "Inter", "ui_font", Category::Ui};
+    Setting<std::string> ui_font{linkage, "Century Gothic", "ui_font", Category::Ui};
 
     // Shortcut name <Shortcut, context>
     std::vector<Shortcut> shortcuts;

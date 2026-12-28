@@ -32,7 +32,6 @@ void MainWindow::InitializeRecentFileMenuActions() {
 }
 
 namespace MainWindowInternal {
-
 QIcon CreateVectorMenuIcon(const QString& icon_type, const QColor& accent_color) {
     // Delegate shared vector glyphs to crisp HiDPI StormIcons
     if (icon_type == QStringLiteral("play")) return StormIcons::Get(StormIcons::IconId::Play, 18);
@@ -984,7 +983,6 @@ QIcon CreateVectorMenuIcon(const QString& icon_type, const QColor& accent_color)
 
     return QIcon(pixmap);
 }
-
 } // namespace MainWindowInternal
 
 void MainWindow::SetupMenuIcons() {
@@ -1492,28 +1490,3 @@ void MainWindow::SetupMenuIcons() {
     apply_action(ui->action_Eden_Dependencies, QStringLiteral("dependencies_cubes"), col_teal);
     apply_action(ui->action_About, QStringLiteral("about_info"), col_cyan);
 }
-
-void MainWindow::OnOpenPostProcessingDialog() {
-    if (m_post_processing_dialog) {
-        m_post_processing_dialog->show();
-        m_post_processing_dialog->raise();
-        m_post_processing_dialog->activateWindow();
-        return;
-    }
-    m_post_processing_dialog = new PostProcessingDialog(this, false);
-    m_post_processing_dialog->setAttribute(Qt::WA_DeleteOnClose, true);
-    connect(m_post_processing_dialog, &QObject::destroyed, this,
-            [this]() { m_post_processing_dialog = nullptr; });
-    m_post_processing_dialog->show();
-}
-
-void MainWindow::OnFlushMemoryCaches() {
-    if (!emulation_running || !QtCommon::system || !QtCommon::system->IsPoweredOn()) {
-        return;
-    }
-    QtCommon::system->GPU().Renderer().RequestMemoryFlush();
-    if (statusBar()) {
-        statusBar()->showMessage(tr("Memory flush requested."), 3000);
-    }
-}
-
