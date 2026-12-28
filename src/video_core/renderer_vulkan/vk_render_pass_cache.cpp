@@ -8,6 +8,7 @@
 
 #include <boost/container/static_vector.hpp>
 
+#include "common/settings.h"
 #include "video_core/renderer_vulkan/maxwell_to_vk.h"
 #include "video_core/renderer_vulkan/vk_render_pass_cache.h"
 #include "video_core/surface.h"
@@ -75,6 +76,8 @@ VkRenderPass RenderPassCache::Get(const RenderPassKey& key) {
     if (!is_new) {
         return *pair->second;
     }
+    const bool preserve_gbuffer =
+        Settings::values.enable_panvk_gbuffer_fix.GetValue() || device->IsPanvk();
     boost::container::static_vector<VkAttachmentDescription, 9> descriptions;
     std::array<VkAttachmentReference, 8> references{};
     u32 num_attachments{};
@@ -90,9 +93,10 @@ VkRenderPass RenderPassCache::Get(const RenderPassKey& key) {
             const VkAttachmentLoadOp load_op = (key.color_clear_mask & (1u << index)) != 0
                                                    ? VK_ATTACHMENT_LOAD_OP_CLEAR
                                                    : VK_ATTACHMENT_LOAD_OP_LOAD;
-            const VkAttachmentStoreOp store_op = (key.color_discard_mask & (1u << index)) != 0
-                                                     ? VK_ATTACHMENT_STORE_OP_DONT_CARE
-                                                     : VK_ATTACHMENT_STORE_OP_STORE;
+            const VkAttachmentStoreOp store_op =
+                (!preserve_gbuffer && (key.color_discard_mask & (1u << index)) != 0)
+                    ? VK_ATTACHMENT_STORE_OP_DONT_CARE
+                    : VK_ATTACHMENT_STORE_OP_STORE;
             descriptions.push_back(
                 AttachmentDescription(*device, format, key.samples, load_op, store_op));
             num_attachments = static_cast<u32>(index + 1);
@@ -109,9 +113,10 @@ VkRenderPass RenderPassCache::Get(const RenderPassKey& key) {
         const VkAttachmentLoadOp depth_load_op = key.depth_stencil_clear
                                                      ? VK_ATTACHMENT_LOAD_OP_CLEAR
                                                      : VK_ATTACHMENT_LOAD_OP_LOAD;
-        const VkAttachmentStoreOp depth_store_op = key.depth_stencil_discard
-                                                       ? VK_ATTACHMENT_STORE_OP_DONT_CARE
-                                                       : VK_ATTACHMENT_STORE_OP_STORE;
+        const VkAttachmentStoreOp depth_store_op =
+            (!preserve_gbuffer && key.depth_stencil_discard)
+                ? VK_ATTACHMENT_STORE_OP_DONT_CARE
+                : VK_ATTACHMENT_STORE_OP_STORE;
         descriptions.push_back(AttachmentDescription(*device, key.depth_format, key.samples,
                                                      depth_load_op, depth_store_op));
     }
@@ -129,9 +134,11 @@ VkRenderPass RenderPassCache::Get(const RenderPassKey& key) {
             if (is_valid) {
                 VkAttachmentDescription resolve_desc =
                     AttachmentDescription(*device, format, VK_SAMPLE_COUNT_1_BIT,
-                                          VK_ATTACHMENT_LOAD_OP_DONT_CARE,
+                                          preserve_gbuffer ? VK_ATTACHMENT_LOAD_OP_LOAD
+                                                           : VK_ATTACHMENT_LOAD_OP_DONT_CARE,
                                           VK_ATTACHMENT_STORE_OP_STORE);
-                resolve_desc.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
+                resolve_desc.initialLayout =
+                    preserve_gbuffer ? VK_IMAGE_LAYOUT_GENERAL : VK_IMAGE_LAYOUT_UNDEFINED;
                 descriptions.push_back(resolve_desc);
             }
         }

@@ -12,6 +12,7 @@
 #include "video_core/host_shaders/sgsr1_shader_mobile_frag_spv.h"
 #include "video_core/host_shaders/sgsr1_shader_mobile_edge_direction_frag_spv.h"
 #include "video_core/host_shaders/sgsr1_shader_vert_spv.h"
+#include "video_core/renderer_vulkan/present/fsr2.h"
 #include "video_core/renderer_vulkan/present/sgsr.h"
 #include "video_core/renderer_vulkan/present/util.h"
 #include "video_core/renderer_vulkan/vk_scheduler.h"
@@ -162,12 +163,16 @@ VkImageView SGSR::Draw(const Device& device, Scheduler& scheduler, size_t image_
                                         : (crop_rect.bottom - crop_rect.top) * input_image_height;
     const f32 viewport_width = (std::max)(std::abs(raw_viewport_width), 1.0f);
     const f32 viewport_height = (std::max)(std::abs(raw_viewport_height), 1.0f);
+    const auto fsr2_cfg = FSR2::GetQualityConfig(Settings::values.fsr2_quality_mode.GetValue());
     // expected [0, 2]; Desktop ReverseSlider maps UI 0% -> 200, UI 100% -> 0.
 #ifdef ANDROID
-    const f32 sharpening = std::clamp(f32(Settings::values.fsr_sharpening_slider.GetValue()) / 100.0f, 0.0f, 2.0f);
+    const f32 sharpening = std::clamp(
+        (f32(Settings::values.fsr_sharpening_slider.GetValue()) / 100.0f) + fsr2_cfg.sharpness_bias,
+        0.0f, 2.0f);
 #else
     const int raw_slider = std::clamp(Settings::values.fsr_sharpening_slider.GetValue(), 0, 200);
-    const f32 sharpening = std::clamp(f32(200 - raw_slider) / 100.0f, 0.0f, 2.0f);
+    const f32 sharpening =
+        std::clamp((f32(200 - raw_slider) / 100.0f) + fsr2_cfg.sharpness_bias, 0.0f, 2.0f);
 #endif
 
     // p = (tex * viewport) / input = [0,n] (normalized texcoords)

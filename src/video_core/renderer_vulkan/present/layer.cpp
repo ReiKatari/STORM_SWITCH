@@ -124,6 +124,21 @@ void Layer::ConfigureDraw(const Device& device, PresentPushConstants* out_push_c
         .height = (std::max)(1u, layout.screen.GetHeight()),
     };
     VkExtent2D scaler_output_size = raw_window_size;
+    // GH-139: Apply independent quality scaling factor when user selects Balanced/Performance/UltraPerformance
+    // across any window adapting filter (preserving native resolution on default UltraQuality/NativeAA).
+    const auto quality_mode = Settings::values.fsr2_quality_mode.GetValue();
+    if (quality_mode == Settings::Fsr2QualityMode::Balanced ||
+        quality_mode == Settings::Fsr2QualityMode::Performance ||
+        quality_mode == Settings::Fsr2QualityMode::UltraPerformance) {
+        const f32 scale_div = FSR2::GetScaleFactor(quality_mode);
+        const f32 ratio = std::clamp(1.0f / (std::max)(1.0f, scale_div), 0.33f, 0.88f);
+        const u32 scaled_w = (std::max)(320u, (static_cast<u32>(raw_window_size.width * ratio) + 1u) & ~1u);
+        const u32 scaled_h = (std::max)(180u, (static_cast<u32>(raw_window_size.height * ratio) + 1u) & ~1u);
+        scaler_output_size = {
+            .width = (std::min)(raw_window_size.width, scaled_w),
+            .height = (std::min)(raw_window_size.height, scaled_h),
+        };
+    }
     if (Settings::values.dynamic_performance_scaler.GetValue()) {
         const auto& ri = Settings::values.resolution_info;
         const float user_scale =
@@ -131,11 +146,11 @@ void Layer::ConfigureDraw(const Device& device, PresentPushConstants* out_push_c
         const float effective_scale = Core::DynamicPerformanceScaler::GetEffectiveScaleFactor();
         if (effective_scale < user_scale - 0.01f) {
             const float ratio = std::clamp(effective_scale / user_scale, 0.5f, 1.0f);
-            const u32 scaled_w = (std::max)(320u, (static_cast<u32>(raw_window_size.width * ratio) + 1u) & ~1u);
-            const u32 scaled_h = (std::max)(180u, (static_cast<u32>(raw_window_size.height * ratio) + 1u) & ~1u);
+            const u32 scaled_w = (std::max)(320u, (static_cast<u32>(scaler_output_size.width * ratio) + 1u) & ~1u);
+            const u32 scaled_h = (std::max)(180u, (static_cast<u32>(scaler_output_size.height * ratio) + 1u) & ~1u);
             scaler_output_size = {
-                .width = (std::min)(raw_window_size.width, scaled_w),
-                .height = (std::min)(raw_window_size.height, scaled_h),
+                .width = (std::min)(scaler_output_size.width, scaled_w),
+                .height = (std::min)(scaler_output_size.height, scaled_h),
             };
         }
     }

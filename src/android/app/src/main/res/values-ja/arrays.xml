@@ -350,17 +350,19 @@
         <item>@string/string_null</item>
     </string-array>
     <string-array name="staticThemeNames">
-        <item>@string/theme_storm_dark</item>
-        <item>@string/theme_storm_night</item>
         <item>@string/theme_storm_day</item>
+        <item>@string/theme_storm_night</item>
         <item>@string/theme_storm_midnight</item>
-        <item>@string/theme_storm_matrix</item>
-        <item>@string/theme_storm_cyberpunk</item>
-        <item>@string/theme_storm_fantasy</item>
-        <item>@string/theme_storm_warhammer_40k</item>
-        <item>@string/theme_storm_elemental</item>
-        <item>@string/theme_storm_flagship</item>
+        <item>@string/theme_storm_dream</item>
+        <item>@string/theme_storm_elements</item>
         <item>@string/theme_storm_gothic</item>
+        <item>@string/theme_storm_energy</item>
+        <item>@string/theme_storm_blade</item>
+        <item>@string/theme_storm_electro</item>
+        <item>@string/theme_storm_fantasy</item>
+        <item>@string/theme_storm_cyberpunk</item>
+        <item>@string/theme_storm_warhammer_40k</item>
+        <item>@string/theme_storm_city</item>
     </string-array>
     <string-array name="uiDesignStyleNames">
         <item>@string/ui_design_style_hyperion</item>

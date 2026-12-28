@@ -25,20 +25,20 @@ struct Switch2ButtonWidgets {
 };
 
 // S2-UI-29: Places bindable Nintendo Switch 2 GL, C (GameChat), and GR buttons inside
-// bottomMiddleLayout directly under miscButtons using the exact same compact titled-cell
-// pattern as ZL/L/Minus/Plus/ZR/R, Motion 1/2, and Home (zero full-width sprawl or clipping).
+// bottomRightLayout directly under mousePanningWidget using compact titled cells
+// so GL, C, and GR sit cleanly side-by-side with zero clipping or width blow-up.
 inline Switch2ButtonWidgets AttachSwitch2ExtraButtons(
-    QWidget* parent, QVBoxLayout* bottom_middle_layout,
+    QWidget* parent, QVBoxLayout* bottom_right_layout,
     std::array<QPushButton*, Settings::NativeButton::NumButtons>& button_map) {
     Switch2ButtonWidgets result{};
-    if (!parent || !bottom_middle_layout) {
+    if (!parent || !bottom_right_layout) {
         return result;
     }
 
     auto* row_container = new QWidget(parent);
     row_container->setObjectName(QStringLiteral("switch2ExtraRow"));
     auto* center_row = new QHBoxLayout(row_container);
-    center_row->setContentsMargins(0, 2, 0, 0);
+    center_row->setContentsMargins(0, 4, 0, 0);
     center_row->setSpacing(0);
     center_row->addStretch(1);
 
@@ -49,8 +49,8 @@ inline Switch2ButtonWidgets AttachSwitch2ExtraButtons(
     outer_box->setSizePolicy(QSizePolicy::Maximum, QSizePolicy::Fixed);
 
     auto* cells_row = new QHBoxLayout(outer_box);
-    cells_row->setContentsMargins(6, 10, 6, 4);
-    cells_row->setSpacing(6);
+    cells_row->setContentsMargins(5, 9, 5, 4);
+    cells_row->setSpacing(4);
 
     auto make_cell = [&](const QString& title, const QString& obj_name,
                          const QString& tooltip, int button_idx) -> QGroupBox* {
@@ -59,18 +59,18 @@ inline Switch2ButtonWidgets AttachSwitch2ExtraButtons(
         cell->setProperty("stormCompactGroup", true);
         cell->setAlignment(Qt::AlignHCenter);
         cell->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
-        cell->setMinimumWidth(98);
-        cell->setMaximumWidth(156);
+        cell->setMinimumWidth(62);
+        cell->setMaximumWidth(86);
 
         auto* vlay = new QVBoxLayout(cell);
-        vlay->setContentsMargins(5, 10, 5, 4);
+        vlay->setContentsMargins(3, 9, 3, 3);
         vlay->setSpacing(0);
 
         auto* btn = new QPushButton(cell);
         btn->setProperty("stormButtonRole", QStringLiteral("mapping"));
-        btn->setProperty("stormInputBtn", true);
-        btn->setMinimumSize(82, 22);
-        btn->setMaximumSize(140, 26);
+        btn->setProperty("stormS2Btn", true);
+        btn->setMinimumSize(54, 22);
+        btn->setMaximumSize(78, 26);
         btn->setCursor(Qt::PointingHandCursor);
         btn->setToolTip(tooltip);
         vlay->addWidget(btn);
@@ -105,7 +105,8 @@ inline Switch2ButtonWidgets AttachSwitch2ExtraButtons(
 
     center_row->addWidget(outer_box);
     center_row->addStretch(1);
-    bottom_middle_layout->addWidget(row_container);
+    const int insert_idx = (std::max)(0, bottom_right_layout->count() - 1);
+    bottom_right_layout->insertWidget(insert_idx, row_container);
 
     result.row_container = row_container;
     result.outer_box = outer_box;
@@ -127,6 +128,7 @@ inline void ApplyCompactInputLayout(
         "ConfigureInputPlayer QGroupBox QGroupBox { margin-top: 6px; padding: 10px 4px 4px 4px; border-radius: 5px; border: 1px solid rgba(255, 255, 255, 0.08); }"
         "ConfigureInputPlayer QGroupBox QGroupBox::title { font-size: 7.4pt; padding: 0px 4px; left: 5px; }"
         "ConfigureInputPlayer QPushButton[stormInputBtn=\"true\"] { text-align: center; padding: 1px 6px; min-height: 22px; max-height: 26px; min-width: 82px; max-width: 140px; font-weight: 600; font-size: 8pt; border-radius: 5px; }"
+        "ConfigureInputPlayer QPushButton[stormS2Btn=\"true\"] { text-align: center; padding: 1px 4px; min-height: 22px; max-height: 26px; min-width: 54px; max-width: 78px; font-weight: 600; font-size: 7.8pt; border-radius: 5px; }"
         "ConfigureInputPlayer QPushButton[stormShoulderBtn=\"true\"] { text-align: center; padding: 1px 5px; min-height: 22px; max-height: 26px; min-width: 74px; max-width: 132px; font-weight: 600; font-size: 7.8pt; border-radius: 5px; }"
         "ConfigureInputPlayer QSpinBox[stormInputSpin=\"true\"] { padding: 2px 18px 2px 6px; font-weight: 600; font-size: 9pt; }"));
 
@@ -149,7 +151,14 @@ inline void ApplyCompactInputLayout(
         b->setMaximumSize(max_w, 26);
         b->setCursor(Qt::PointingHandCursor);
     };
-    for (auto* btn : button_map) style_btn(btn, "stormInputBtn", 82, 140);
+    for (std::size_t i = 0; i < button_map.size(); ++i) {
+        if (i == Settings::NativeButton::GL || i == Settings::NativeButton::C ||
+            i == Settings::NativeButton::GR) {
+            style_btn(button_map[i], "stormS2Btn", 54, 78);
+        } else {
+            style_btn(button_map[i], "stormInputBtn", 82, 140);
+        }
+    }
     for (const auto& sg : analog_btns) {
         for (auto* btn : sg) style_btn(btn, "stormInputBtn", 82, 140);
     }
@@ -164,22 +173,23 @@ inline void ApplyCompactInputLayout(
     }
     for (auto* btn : shoulder_btns) style_btn(btn, "stormShoulderBtn", 74, 132);
     if (controller_frame) {
-        controller_frame->setMinimumSize(380, 260);
-        controller_frame->setMaximumHeight(360);
+        controller_frame->setMinimumSize(460, 380);
+        controller_frame->setMaximumSize(16777215, 16777215);
+        controller_frame->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     }
     for (auto* grp : misc_groups) {
         if (grp) {
             grp->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
-            grp->setMinimumWidth(104);
-            grp->setMaximumWidth(168);
+            grp->setMinimumWidth(98);
+            grp->setMaximumWidth(120);
             grp->setAlignment(Qt::AlignHCenter);
         }
     }
-    for (auto* btn : misc_btns) style_btn(btn, "stormInputBtn", 82, 140);
+    for (auto* btn : misc_btns) style_btn(btn, "stormInputBtn", 80, 110);
     if (misc_layout) {
         misc_layout->setAlignment(Qt::AlignHCenter);
-        misc_layout->setSpacing(8);
-        misc_layout->setContentsMargins(0, 2, 0, 2);
+        misc_layout->setSpacing(4);
+        misc_layout->setContentsMargins(0, 0, 0, 0);
     }
 }
 

@@ -2,7 +2,7 @@
 <resources>
     <!-- Settings Profiles Strings -->
     <string name="storm_prof_title">Settings profiles</string>
-    <string name="storm_prof_subtitle_fmt">Built-in presets: %1$d • Custom: %2$d</string>
+    <string name="storm_prof_subtitle_fmt">Built-in presets: %1$d - Custom: %2$d</string>
     <string name="storm_prof_search_hint">Search by name or description...</string>
     <string name="storm_prof_filter_all">All</string>
     <string name="storm_prof_filter_presets">Built-in presets</string>
@@ -12,7 +12,7 @@
     <string name="storm_prof_btn_save">Save</string>
     <string name="storm_prof_btn_import">Import</string>
     <string name="storm_prof_badge_preset">Built-in</string>
-    <string name="storm_prof_badge_custom_fmt">Custom • %s</string>
+    <string name="storm_prof_badge_custom_fmt">Custom - %s</string>
     <string name="storm_prof_btn_apply">Apply</string>
     <string name="storm_prof_btn_duplicate">Duplicate</string>
     <string name="storm_prof_btn_share">Share</string>
@@ -55,20 +55,20 @@
     <string name="storm_auto_hw_soc_title">Processor / SoC</string>
     <string name="storm_auto_hw_gpu_title">Graphics core</string>
     <string name="storm_auto_hw_ram_title">System RAM</string>
-    <string name="storm_auto_hw_ram_fmt">%1$s total • %2$s available</string>
+    <string name="storm_auto_hw_ram_fmt">%1$s total - %2$s available</string>
     <string name="storm_auto_hw_tier_title">Device tier and class</string>
     <string name="storm_auto_hw_summary">Hardware scanned. Optimal profile pre-selected for your device.</string>
     <string name="storm_auto_mode_fast_title">Fast - maximum FPS</string>
-    <string name="storm_auto_mode_fast_badge">Up to 60 FPS • Low overhead</string>
+    <string name="storm_auto_mode_fast_badge">Up to 60 FPS - Low overhead</string>
     <string name="storm_auto_mode_fast_desc">Maximum frame rate priority, dynamic scaling, and aggressive buffer history.</string>
     <string name="storm_auto_mode_normal_title">Balanced - recommended</string>
-    <string name="storm_auto_mode_normal_badge">30-60 FPS • Optimal choice</string>
+    <string name="storm_auto_mode_normal_badge">30-60 FPS - Optimal choice</string>
     <string name="storm_auto_mode_normal_desc">Ideal balance of 1.0X clarity, fluid frame rate, and stable thermal behavior.</string>
     <string name="storm_auto_mode_accurate_title">Accurate - visual quality</string>
-    <string name="storm_auto_mode_accurate_badge">Max visuals • Safe render</string>
+    <string name="storm_auto_mode_accurate_badge">Max visuals - Safe render</string>
     <string name="storm_auto_mode_accurate_desc">High resolution up to 1.5X, safe DMA accuracy, and high-grade texture filtering.</string>
     <string name="storm_auto_mode_battery_title">Battery saver - cool and efficient</string>
-    <string name="storm_auto_mode_battery_badge">Low heat • Battery saver</string>
+    <string name="storm_auto_mode_battery_badge">Low heat - Battery saver</string>
     <string name="storm_auto_mode_battery_desc">Eco thermal pacing, gentle FPS limit, lower GPU stress, and throttling shield.</string>
     <string name="storm_auto_cat_graphics">Graphics and rendering</string>
     <string name="storm_auto_cat_cpu_mem">CPU and memory subsystem</string>

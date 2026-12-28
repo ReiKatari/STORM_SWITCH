@@ -507,8 +507,12 @@ ComputePipeline::ConfigureResult ComputePipeline::Configure(
     VkDeviceSize descriptor_buffer_offset{};
     u32 descriptor_buffer_chunk{};
     if (uses_descriptor_buffer) {
-        const DescriptorBufferRing::Allocation alloc{
+        DescriptorBufferRing::Allocation alloc{
             descriptor_buffer_ring.Allocate(scheduler, descriptor_buffer_layout.size)};
+        if (!alloc.host && !scheduler.IsLost()) {
+            scheduler.Finish();
+            alloc = descriptor_buffer_ring.Allocate(scheduler, descriptor_buffer_layout.size);
+        }
         if (!alloc.host) {
             static std::atomic<u64> compute_desc_alloc_warn_count{0};
             const u64 n = compute_desc_alloc_warn_count.fetch_add(1, std::memory_order_relaxed) + 1;

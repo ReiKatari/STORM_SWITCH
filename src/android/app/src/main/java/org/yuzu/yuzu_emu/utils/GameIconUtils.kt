@@ -101,23 +101,77 @@ class GameIconKeyer : Keyer<Game> {
 }
 
 object GameIconUtils {
-    private val imageLoader = ImageLoader.Builder(YuzuApplication.appContext)
-        .components {
-            add(GameIconKeyer())
-            add(GameIconFetcher.Factory())
+    private val isLowRamDevice: Boolean by lazy {
+        try {
+            val am = YuzuApplication.appContext.getSystemService(android.content.Context.ACTIVITY_SERVICE) as android.app.ActivityManager
+            val memInfo = android.app.ActivityManager.MemoryInfo()
+            am.getMemoryInfo(memInfo)
+            memInfo.totalMem <= 4L * 1024L * 1024L * 1024L
+        } catch (_: Exception) {
+            true
         }
-        .memoryCache {
-            MemoryCache.Builder(YuzuApplication.appContext)
-                .maxSizePercent(0.25)
-                .build()
-        }
-        .build()
+    }
+
+    val imageLoader: ImageLoader by lazy {
+        val ctx = YuzuApplication.appContext
+        val memCachePercent = if (isLowRamDevice) 0.08 else 0.15
+        ImageLoader.Builder(ctx)
+            .components {
+                add(GameIconKeyer())
+                add(GameIconFetcher.Factory())
+            }
+            .memoryCache {
+                MemoryCache.Builder(ctx)
+                    .maxSizePercent(memCachePercent)
+                    .build()
+            }
+            .allowRgb565(isLowRamDevice)
+            .crossfade(true)
+            .build()
+    }
+
+    fun clearMemoryCache() {
+        runCatching { imageLoader.memoryCache?.clear() }
+    }
 
     fun loadGameIcon(game: Game, imageView: ImageView) {
         val request = ImageRequest.Builder(YuzuApplication.appContext)
             .data(game)
             .target(imageView)
             .error(R.drawable.default_icon)
+            .build()
+        imageLoader.enqueue(request)
+    }
+
+    fun loadRemoteCoverChain(
+        urls: List<String>,
+        imageView: ImageView,
+        index: Int = 0,
+        expectedTag: Any? = null,
+        onExhausted: (() -> Unit)? = null
+    ) {
+        if (expectedTag != null && imageView.tag != expectedTag) {
+            return
+        }
+        if (index >= urls.size) {
+            onExhausted?.invoke()
+            return
+        }
+        val url = urls[index]
+        val request = ImageRequest.Builder(YuzuApplication.appContext)
+            .data(url)
+            .allowRgb565(true)
+            .crossfade(true)
+            .placeholder(R.drawable.default_icon)
+            .error(R.drawable.default_icon)
+            .target(imageView)
+            .listener(
+                onError = { _, _ ->
+                    if (expectedTag == null || imageView.tag == expectedTag) {
+                        loadRemoteCoverChain(urls, imageView, index + 1, expectedTag, onExhausted)
+                    }
+                }
+            )
             .build()
         imageLoader.enqueue(request)
     }

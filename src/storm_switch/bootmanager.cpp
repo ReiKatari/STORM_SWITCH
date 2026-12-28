@@ -6,27 +6,20 @@
 #include <cmath>
 #include <cstring>
 #include <string>
-
 #ifdef HAS_OPENGL
 #include <glad/glad.h>
 #endif
-
 #include <QtCore/qglobal.h>
 #include "common/settings_enums.h"
-
 #include "qt_common/config/uisettings.h"
 #include "qt_common/abstract/frontend.h"
-
 #if YUZU_USE_QT_MULTIMEDIA
 #include <QCamera>
 #include <QImageCapture>
 #include <QMediaCaptureSession>
 #include <QMediaDevices>
-
 #include "input_common/drivers/camera.h"
-
 #endif
-
 #include <QApplication>
 #include <QCursor>
 #include <QEvent>
@@ -43,12 +36,10 @@
 #include <QSurfaceFormat>
 #include <QWindow>
 #include <QtCore/qobjectdefs.h>
-
 #ifdef HAS_OPENGL
 #include <QOffscreenSurface>
 #include <QOpenGLContext>
 #endif
-
 #include "common/scm_rev.h"
 #include "common/settings.h"
 #include "common/settings_input.h"
@@ -65,18 +56,16 @@
 #include "video_core/gpu.h"
 #include "video_core/renderer_base.h"
 #include "storm_switch/bootmanager.h"
+#include "storm_switch/common/storm_physical_key.h"
 #include "storm_switch/main_window.h"
-
 #include "qt_common/render/context.h"
 #include "qt_common/render/emu_thread.h"
-
 #ifdef _WIN32
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
 #include <windows.h>
 #endif
-
 namespace {
 bool IsPanningModeActive() {
     const auto mode = Settings::values.mouse_mode.GetValue();
@@ -124,11 +113,9 @@ struct OpenGLRenderWidget : public RenderWidget {
     explicit OpenGLRenderWidget(GRenderWindow* parent) : RenderWidget(parent) {
         windowHandle()->setSurfaceType(QWindow::OpenGLSurface);
     }
-
     void SetContext(std::unique_ptr<Core::Frontend::GraphicsContext>&& context_) {
         context = std::move(context_);
     }
-
 private:
     std::unique_ptr<Core::Frontend::GraphicsContext> context;
 };
@@ -195,7 +182,6 @@ void GRenderWindow::OnFrameDisplayed() {
         first_frame = true;
         emit FirstFrameDisplayed();
     }
-
     if (new_tas_state != last_tas_state) {
         last_tas_state = new_tas_state;
         emit TasPlaybackStateChanged();
@@ -244,7 +230,6 @@ QByteArray GRenderWindow::saveGeometry() {
     if (parent() == nullptr) {
         return QWidget::saveGeometry();
     }
-
     return geometry;
 }
 
@@ -286,8 +271,65 @@ void GRenderWindow::leaveEvent(QEvent* event) {
 }
 
 int GRenderWindow::QtKeyToSwitchKey(Qt::Key qt_key) {
-    static constexpr std::array<std::pair<Qt::Key, Settings::NativeKeyboard::Keys>, 106> key_map = {
-        std::pair<Qt::Key, Settings::NativeKeyboard::Keys>{Qt::Key_A, Settings::NativeKeyboard::A},
+    return QtKeyToSwitchKey(qt_key, Qt::NoModifier);
+}
+
+int GRenderWindow::QtKeyToSwitchKey(Qt::Key qt_key, Qt::KeyboardModifiers qt_modifiers) {
+    if ((qt_modifiers & Qt::KeypadModifier) != 0) {
+        switch (qt_key) {
+        case Qt::Key_0:
+        case Qt::Key_Insert:
+            return Settings::NativeKeyboard::KP0;
+        case Qt::Key_1:
+        case Qt::Key_End:
+            return Settings::NativeKeyboard::KP1;
+        case Qt::Key_2:
+        case Qt::Key_Down:
+            return Settings::NativeKeyboard::KP2;
+        case Qt::Key_3:
+        case Qt::Key_PageDown:
+            return Settings::NativeKeyboard::KP3;
+        case Qt::Key_4:
+        case Qt::Key_Left:
+            return Settings::NativeKeyboard::KP4;
+        case Qt::Key_5:
+        case Qt::Key_Clear:
+            return Settings::NativeKeyboard::KP5;
+        case Qt::Key_6:
+        case Qt::Key_Right:
+            return Settings::NativeKeyboard::KP6;
+        case Qt::Key_7:
+        case Qt::Key_Home:
+            return Settings::NativeKeyboard::KP7;
+        case Qt::Key_8:
+        case Qt::Key_Up:
+            return Settings::NativeKeyboard::KP8;
+        case Qt::Key_9:
+        case Qt::Key_PageUp:
+            return Settings::NativeKeyboard::KP9;
+        case Qt::Key_Slash:
+            return Settings::NativeKeyboard::KPSlash;
+        case Qt::Key_Asterisk:
+            return Settings::NativeKeyboard::KPAsterisk;
+        case Qt::Key_Minus:
+            return Settings::NativeKeyboard::KPMinus;
+        case Qt::Key_Plus:
+            return Settings::NativeKeyboard::KPPlus;
+        case Qt::Key_Enter:
+        case Qt::Key_Return:
+            return Settings::NativeKeyboard::KPEnter;
+        case Qt::Key_Period:
+        case Qt::Key_Delete:
+            return Settings::NativeKeyboard::KPDot;
+        case Qt::Key_Comma:
+            return Settings::NativeKeyboard::KPComma;
+        case Qt::Key_Equal:
+            return Settings::NativeKeyboard::KPEqual;
+        default:
+            break;
+        }
+    }
+    static constexpr auto key_map = std::to_array<std::pair<Qt::Key, Settings::NativeKeyboard::Keys>>({
         {Qt::Key_A, Settings::NativeKeyboard::A},
         {Qt::Key_B, Settings::NativeKeyboard::B},
         {Qt::Key_C, Settings::NativeKeyboard::C},
@@ -325,18 +367,23 @@ int GRenderWindow::QtKeyToSwitchKey(Qt::Key qt_key) {
         {Qt::Key_9, Settings::NativeKeyboard::N9},
         {Qt::Key_0, Settings::NativeKeyboard::N0},
         {Qt::Key_Return, Settings::NativeKeyboard::Return},
+        {Qt::Key_Enter, Settings::NativeKeyboard::KPEnter},
         {Qt::Key_Escape, Settings::NativeKeyboard::Escape},
         {Qt::Key_Backspace, Settings::NativeKeyboard::Backspace},
         {Qt::Key_Tab, Settings::NativeKeyboard::Tab},
         {Qt::Key_Space, Settings::NativeKeyboard::Space},
         {Qt::Key_Minus, Settings::NativeKeyboard::Minus},
+        {Qt::Key_Equal, Settings::NativeKeyboard::Plus},
         {Qt::Key_Plus, Settings::NativeKeyboard::Plus},
         {Qt::Key_questiondown, Settings::NativeKeyboard::Plus},
         {Qt::Key_BracketLeft, Settings::NativeKeyboard::OpenBracket},
         {Qt::Key_BraceLeft, Settings::NativeKeyboard::OpenBracket},
         {Qt::Key_BracketRight, Settings::NativeKeyboard::CloseBracket},
         {Qt::Key_BraceRight, Settings::NativeKeyboard::CloseBracket},
+        {Qt::Key_Backslash, Settings::NativeKeyboard::Pipe},
         {Qt::Key_Bar, Settings::NativeKeyboard::Pipe},
+        {Qt::Key_QuoteLeft, Settings::NativeKeyboard::Backquote},
+        {Qt::Key_AsciiTilde, Settings::NativeKeyboard::Tilde},
         {Qt::Key_Dead_Tilde, Settings::NativeKeyboard::Tilde},
         {Qt::Key_Ntilde, Settings::NativeKeyboard::Semicolon},
         {Qt::Key_Semicolon, Settings::NativeKeyboard::Semicolon},
@@ -345,6 +392,7 @@ int GRenderWindow::QtKeyToSwitchKey(Qt::Key qt_key) {
         {Qt::Key_Comma, Settings::NativeKeyboard::Comma},
         {Qt::Key_Period, Settings::NativeKeyboard::Period},
         {Qt::Key_Slash, Settings::NativeKeyboard::Slash},
+        {Qt::Key_Less, Settings::NativeKeyboard::Key102},
         {Qt::Key_CapsLock, Settings::NativeKeyboard::CapsLockKey},
         {Qt::Key_F1, Settings::NativeKeyboard::F1},
         {Qt::Key_F2, Settings::NativeKeyboard::F2},
@@ -398,8 +446,7 @@ int GRenderWindow::QtKeyToSwitchKey(Qt::Key qt_key) {
         {Qt::Key_Hiragana, Settings::NativeKeyboard::HiraganaKey},
         {Qt::Key_Zenkaku_Hankaku, Settings::NativeKeyboard::ZenkakuHankaku},
         // Modifier keys are handled by the modifier property
-    };
-
+    });
     for (const auto& [qkey, nkey] : key_map) {
         if (qt_key == qkey) {
             return nkey;
@@ -451,12 +498,17 @@ void GRenderWindow::keyPressEvent(QKeyEvent* event) {
         return;
     }
     if (!event->isAutoRepeat()) {
+        const int canonical_key = StormInput::ResolveCanonicalPhysicalQtKey(event);
+        const quint32 scancode = event->nativeScanCode();
+        if (scancode != 0) {
+            active_physical_keys[scancode] = canonical_key;
+        }
         const auto modifier = QtModifierToSwitchModifier(event->modifiers());
-        const auto key = QtKeyToSwitchKey(Qt::Key(event->key()));
+        const auto key = QtKeyToSwitchKey(static_cast<Qt::Key>(canonical_key), event->modifiers());
         input_subsystem->GetKeyboard()->SetKeyboardModifiers(modifier);
         input_subsystem->GetKeyboard()->PressKeyboardKey(key);
         // This is used for gamepads that can have any key mapped
-        input_subsystem->GetKeyboard()->PressKey(event->key());
+        input_subsystem->GetKeyboard()->PressKey(canonical_key);
     }
 }
 
@@ -470,12 +522,24 @@ void GRenderWindow::keyReleaseEvent(QKeyEvent* event) {
      * capslock, scroll lock.
      */
     if (!event->isAutoRepeat()) {
+        int canonical_key = Qt::Key_unknown;
+        const quint32 scancode = event->nativeScanCode();
+        if (scancode != 0) {
+            if (const auto it = active_physical_keys.find(scancode);
+                it != active_physical_keys.end()) {
+                canonical_key = it->second;
+                active_physical_keys.erase(it);
+            }
+        }
+        if (canonical_key == Qt::Key_unknown) {
+            canonical_key = StormInput::ResolveCanonicalPhysicalQtKey(event);
+        }
         const auto modifier = QtModifierToSwitchModifier(event->modifiers());
-        const auto key = QtKeyToSwitchKey(Qt::Key(event->key()));
+        const auto key = QtKeyToSwitchKey(static_cast<Qt::Key>(canonical_key), event->modifiers());
         input_subsystem->GetKeyboard()->SetKeyboardModifiers(modifier);
         input_subsystem->GetKeyboard()->ReleaseKeyboardKey(key);
         // This is used for gamepads that can have any key mapped
-        input_subsystem->GetKeyboard()->ReleaseKey(event->key());
+        input_subsystem->GetKeyboard()->ReleaseKey(canonical_key);
     }
 }
 
@@ -503,7 +567,6 @@ void GRenderWindow::mousePressEvent(QMouseEvent* event) {
     if (event->source() == Qt::MouseEventSynthesizedBySystem) {
         return;
     }
-
     if (!mouse_captured && Settings::IsAnyMouseModeActive() && main_window && isActiveWindow() &&
         !QApplication::activePopupWidget() && !QApplication::activeModalWidget() &&
         QtCommon::emu_thread != nullptr && QtCommon::emu_thread->IsRunning()) {
@@ -630,7 +693,6 @@ void GRenderWindow::mouseReleaseEvent(QMouseEvent* event) {
     if (event->source() == Qt::MouseEventSynthesizedBySystem) {
         return;
     }
-
     const auto button = QtButtonToMouseButton(event->button());
     if (IsTouchVirtualCursorActive()) {
         input_subsystem->GetMouse()->ReleaseTouchButton(button);
@@ -849,6 +911,7 @@ void GRenderWindow::focusOutEvent(QFocusEvent* event) {
         SetRawInputEnabled(false);
         SetCursorHidden(false);
     }
+    active_physical_keys.clear();
     input_subsystem->GetKeyboard()->ReleaseAllKeys();
     input_subsystem->GetTouchScreen()->ReleaseAllTouch();
     input_subsystem->GetMouse()->ReleaseAllButtons();

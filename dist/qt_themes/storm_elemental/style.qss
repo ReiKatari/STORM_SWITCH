@@ -355,8 +355,7 @@ QStatusBar {
     background-color: #152033;
     border-top: 1px solid #1E293B;
     color: #FFFFFF;
-    padding: 2px 4px;
-}
+    padding: 0px; min-height: 36px; }
 
 QStatusBar::item {
     border: none;
@@ -475,7 +474,7 @@ ClickableLabel:hover {
 /* Scrollbars */
 QScrollBar:vertical {
     border: none;
-    background-color: transparent;
+    background-color: #e4e1d5;
     width: 8px;
     margin: 0px;
 }
@@ -493,7 +492,7 @@ QScrollBar::handle:vertical:hover {
 
 QScrollBar:horizontal {
     border: none;
-    background-color: transparent;
+    background-color: #e4e1d5;
     height: 7px;
     margin: 0px;
 }
@@ -876,3 +875,12 @@ QLabel[hvFieldLabel="true"], QHeaderView::section {
 QWidget:disabled {
     color: #8fc1cf;
 }
+
+/* STORM HYPERION 2026 (3.0.0) StatusBar, Scrollbar & Law 72 Parity */
+QStatusBar { min-height: 36px; padding: 0px; }
+QWidget#StatusBarGroup { margin: 0px 2px; padding: 0px; border-radius: 8px; }
+QPushButton#TogglableStatusBarButton, QPushButton#RendererStatusBarButton, QPushButton#GPUStatusBarButton, QPushButton#DockingStatusBarButton, QPushButton#RefreshButton, QPushButton#VolumeButton, QPushButton#FirmwareButton, QPushButton#NetworkStatusButton, QStatusBar QPushButton { padding: 1px 8px; min-height: 22px; max-height: 24px; }
+QPushButton#FooterCustomizeButton { padding: 0px; min-width: 26px; max-width: 26px; min-height: 26px; max-height: 26px; }
+QScrollBar:vertical { background-color: #e4e1d5; width: 9px; margin: 0px; border: none; }
+QScrollBar:horizontal { background-color: #e4e1d5; height: 9px; margin: 0px; border: none; }
+QAbstractScrollArea::corner { background-color: #e4e1d5; border: none; }

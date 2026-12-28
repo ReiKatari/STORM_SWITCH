@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="storm_prof_title">Perfiles de configuración</string>
-    <string name="storm_prof_subtitle_fmt">Preajustes integrados: %1$d • Personalizados: %2$d</string>
+    <string name="storm_prof_subtitle_fmt">Preajustes integrados: %1$d - Personalizados: %2$d</string>
     <string name="storm_prof_search_hint">Buscar por nombre o descripción...</string>
     <string name="storm_prof_filter_all">Todos</string>
     <string name="storm_prof_filter_presets">Preajustes</string>
@@ -11,7 +11,7 @@
     <string name="storm_prof_btn_save">Guardar</string>
     <string name="storm_prof_btn_import">Importar</string>
     <string name="storm_prof_badge_preset">Integrado</string>
-    <string name="storm_prof_badge_custom_fmt">Personalizado • %s</string>
+    <string name="storm_prof_badge_custom_fmt">Personalizado - %s</string>
     <string name="storm_prof_btn_apply">Aplicar</string>
     <string name="storm_prof_btn_duplicate">Duplicar</string>
     <string name="storm_prof_btn_share">Compartir</string>
@@ -52,20 +52,20 @@
     <string name="storm_auto_hw_soc_title">Procesador / SoC</string>
     <string name="storm_auto_hw_gpu_title">Núcleo gráfico</string>
     <string name="storm_auto_hw_ram_title">RAM del sistema</string>
-    <string name="storm_auto_hw_ram_fmt">%1$s en total • %2$s disponibles</string>
+    <string name="storm_auto_hw_ram_fmt">%1$s en total - %2$s disponibles</string>
     <string name="storm_auto_hw_tier_title">Nivel y clase del dispositivo</string>
     <string name="storm_auto_hw_summary">Hardware analizado. Perfil óptimo preseleccionado para tu dispositivo.</string>
     <string name="storm_auto_mode_fast_title">Rápido - FPS máximos</string>
-    <string name="storm_auto_mode_fast_badge">Hasta 60 FPS • Baja sobrecarga</string>
+    <string name="storm_auto_mode_fast_badge">Hasta 60 FPS - Baja sobrecarga</string>
     <string name="storm_auto_mode_fast_desc">Prioridad a la tasa máxima de fotogramas, escalado dinámico e historial de búfer agresivo.</string>
     <string name="storm_auto_mode_normal_title">Equilibrado - Recomendado</string>
-    <string name="storm_auto_mode_normal_badge">30-60 FPS • Elección óptima</string>
+    <string name="storm_auto_mode_normal_badge">30-60 FPS - Elección óptima</string>
     <string name="storm_auto_mode_normal_desc">Equilibrio ideal entre nitidez 1.0X, tasa de fotogramas fluida y comportamiento térmico estable.</string>
     <string name="storm_auto_mode_accurate_title">Preciso - Calidad visual</string>
-    <string name="storm_auto_mode_accurate_badge">Gráficos máx. • Renderizado seguro</string>
+    <string name="storm_auto_mode_accurate_badge">Gráficos máx. - Renderizado seguro</string>
     <string name="storm_auto_mode_accurate_desc">Alta resolución hasta 1.5X, precisión DMA segura y filtrado de texturas de alta calidad.</string>
     <string name="storm_auto_mode_battery_title">Ahorro de batería - Frío y eficiente</string>
-    <string name="storm_auto_mode_battery_badge">Bajo calor • Ahorro de batería</string>
+    <string name="storm_auto_mode_battery_badge">Bajo calor - Ahorro de batería</string>
     <string name="storm_auto_mode_battery_desc">Control térmico ecológico, límite suave de FPS, menor carga en GPU y protección contra estrangulamiento.</string>
     <string name="storm_auto_cat_graphics">Gráficos y renderizado</string>
     <string name="storm_auto_cat_cpu_mem">CPU y subsistema de memoria</string>

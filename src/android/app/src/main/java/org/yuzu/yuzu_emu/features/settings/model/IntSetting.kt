@@ -78,6 +78,18 @@ enum class IntSetting(override val key: String) : AbstractIntSetting {
     RENDERER_SCALING_FILTER("scaling_filter"),
     RENDERER_FSR2_QUALITY_MODE("fsr2_quality_mode"),
     RENDERER_ANTI_ALIASING("anti_aliasing"),
+    OOT_ANTI_ALIASING("oot_anti_aliasing") {
+        override fun getInt(needsGlobal: Boolean): Int {
+            val v = super.getInt(needsGlobal)
+            return if (v < 0) defaultValue else v
+        }
+    },
+    LIMIT_SCENE_UPLOAD_MEMORY("limit_scene_upload_memory") {
+        override fun getInt(needsGlobal: Boolean): Int {
+            val v = super.getInt(needsGlobal)
+            return if (v < 0) defaultValue else v
+        }
+    },
     RENDERER_POST_PROCESSING_SHADER("post_processing_shader"),
     RENDERER_DEPTH_3D_MODE("depth_3d_mode"),
     RENDERER_DEPTH_3D_STRENGTH("depth_3d_strength"),
@@ -224,7 +236,9 @@ enum class IntSetting(override val key: String) : AbstractIntSetting {
             OVERLAY_SKIN_THEME -> 15
             RENDERER_SCALING_FILTER -> 1
             RENDERER_FRAME_SKIP -> 0
-            else -> NativeConfig.getDefaultToString(key).toInt()
+            OOT_ANTI_ALIASING -> NativeConfig.getDefaultToString(key).toIntOrNull() ?: 0
+            LIMIT_SCENE_UPLOAD_MEMORY -> NativeConfig.getDefaultToString(key).toIntOrNull() ?: 0
+            else -> NativeConfig.getDefaultToString(key).toIntOrNull() ?: 0
         }
     }
 

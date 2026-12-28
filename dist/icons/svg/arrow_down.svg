@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
-
+  <path d="M8.5 8.5L12 12l3.5-3.5" stroke="#38BDF8" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.55"/>
   <path d="M6.5 9.5L12 15l5.5-5.5" stroke="{{ACCENT}}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

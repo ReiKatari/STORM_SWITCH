@@ -42,12 +42,19 @@ struct BypassState {
 };
 
 inline bool IsProfileActive() noexcept {
-    return Settings::values.enable_oot_network_bypass;
+    return Settings::values.enable_oot_network_bypass ||
+           Settings::values.oot_anti_aliasing.GetValue() == Settings::OotAntiAliasing::NoSharpening;
 }
 
 inline bool BypassEnabled() noexcept {
-    return IsProfileActive() &&
-           Settings::values.oot_anti_aliasing.GetValue() == Settings::OotAntiAliasing::NoSharpening;
+    const auto mode = Settings::values.oot_anti_aliasing.GetValue();
+    if (mode == Settings::OotAntiAliasing::NoSharpening) {
+        return true;
+    }
+    if (mode == Settings::OotAntiAliasing::Auto) {
+        return Settings::values.enable_oot_network_bypass;
+    }
+    return false;
 }
 
 inline bool IsTargetProgram(u64 program_id) noexcept {

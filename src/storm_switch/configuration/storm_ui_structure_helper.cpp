@@ -217,9 +217,12 @@ void StructureEngine::ModernizeDataView(QWidget* table_or_tree) {
     } else if (auto* trv = qobject_cast<QTreeView*>(table_or_tree)) {
         trv->setAlternatingRowColors(true);
         if (auto* h = trv->header()) {
-            h->setDefaultAlignment(Qt::AlignLeft | Qt::AlignVCenter);
+            h->setDefaultAlignment(Qt::AlignCenter);
             h->setHighlightSections(false);
             h->setMinimumSectionSize(32);
+            QFont hf = h->font();
+            hf.setBold(true);
+            h->setFont(hf);
         }
     }
 }

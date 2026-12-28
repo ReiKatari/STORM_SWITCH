@@ -73,11 +73,35 @@ class PostProcessingDialogFragment : DialogFragment() {
     )
 
     private var updatingUi = false
+    private var isExpandedWidth = false
     private lateinit var masterSwitch: MaterialSwitch
     private lateinit var summaryBadge: TextView
     private val presetButtons = mutableListOf<Pair<PresetSpec, MaterialButton>>()
     private val effectRows = mutableListOf<EffectRow>()
     var onSettingsChanged: (() -> Unit)? = null
+
+    private fun applyDialogWindowSize(ctx: Context, win: Window) {
+        val dm = ctx.resources.displayMetrics
+        val isLandscape = ctx.resources.configuration.orientation ==
+            android.content.res.Configuration.ORIENTATION_LANDSCAPE
+        if (isLandscape) {
+            win.setGravity(Gravity.START or Gravity.CENTER_VERTICAL)
+            win.setDimAmount(0.08f)
+            val targetW = if (isExpandedWidth) {
+                440.dp(ctx).coerceAtMost((dm.widthPixels * 0.56f).toInt())
+            } else {
+                310.dp(ctx).coerceAtMost((dm.widthPixels * 0.42f).toInt())
+            }
+            val targetH = (dm.heightPixels * 0.94f).toInt()
+            win.setLayout(targetW, targetH)
+        } else {
+            win.setGravity(Gravity.CENTER)
+            win.setDimAmount(0.15f)
+            val targetW = (dm.widthPixels * 0.92f).toInt().coerceAtMost(460.dp(ctx))
+            val targetH = (dm.heightPixels * 0.78f).toInt()
+            win.setLayout(targetW, targetH)
+        }
+    }
 
     private fun Int.dp(ctx: Context): Int =
         TypedValue.applyDimension(
@@ -162,8 +186,40 @@ class PostProcessingDialogFragment : DialogFragment() {
             paint.isFakeBoldText = true
             setPadding(8.dp(ctx), 3.dp(ctx), 8.dp(ctx), 3.dp(ctx))
         }
+        val isLandscapeNow = ctx.resources.configuration.orientation ==
+            android.content.res.Configuration.ORIENTATION_LANDSCAPE
+        val widthToggleBtn = MaterialButton(
+            ctx,
+            null,
+            com.google.android.material.R.attr.materialButtonOutlinedStyle
+        ).apply {
+            text = getString(R.string.post_proc_width_expand)
+            isAllCaps = false
+            isFocusable = true
+            minWidth = 0
+            minimumWidth = 0
+            minHeight = 32.dp(ctx)
+            insetTop = 0
+            insetBottom = 0
+            setPadding(8.dp(ctx), 2.dp(ctx), 8.dp(ctx), 2.dp(ctx))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
+            cornerRadius = 8.dp(ctx)
+            strokeColor = ColorStateList.valueOf(outline)
+            strokeWidth = 1.dp(ctx)
+            setTextColor(onSurface)
+            visibility = if (isLandscapeNow) View.VISIBLE else View.GONE
+            setOnClickListener {
+                isExpandedWidth = !isExpandedWidth
+                text = getString(
+                    if (isExpandedWidth) R.string.post_proc_width_compact
+                    else R.string.post_proc_width_expand
+                )
+                dialog?.window?.let { win -> applyDialogWindowSize(ctx, win) }
+            }
+        }
         titleRow.addView(titleView)
         titleRow.addView(summaryBadge)
+        titleRow.addView(widthToggleBtn)
         headerCard.addView(titleRow)
 
         val subtitleView = TextView(ctx).apply {
@@ -263,7 +319,7 @@ class PostProcessingDialogFragment : DialogFragment() {
         for (spec in EFFECTS) {
             val card = LinearLayout(ctx).apply {
                 orientation = LinearLayout.VERTICAL
-                setPadding(12.dp(ctx), 10.dp(ctx), 12.dp(ctx), 8.dp(ctx))
+                setPadding(10.dp(ctx), 8.dp(ctx), 10.dp(ctx), 6.dp(ctx))
                 background = makeCardDrawable(ctx, surfaceCard, outline, primary)
                 isFocusable = false
             }
@@ -276,7 +332,7 @@ class PostProcessingDialogFragment : DialogFragment() {
             val toggle = MaterialSwitch(ctx).apply {
                 text = getString(spec.titleRes)
                 setTextColor(onSurface)
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f)
                 paint.isFakeBoldText = true
                 isFocusable = true
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
@@ -299,7 +355,18 @@ class PostProcessingDialogFragment : DialogFragment() {
                 text = getString(spec.descRes)
                 setTextColor(onSurfaceVariant)
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
-                setPadding(0, 2.dp(ctx), 0, 4.dp(ctx))
+                setPadding(0, 2.dp(ctx), 0, 2.dp(ctx))
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                setOnClickListener {
+                    if (maxLines == 1) {
+                        maxLines = 4
+                        ellipsize = null
+                    } else {
+                        maxLines = 1
+                        ellipsize = android.text.TextUtils.TruncateAt.END
+                    }
+                }
             }
             card.addView(descView)
 
@@ -308,6 +375,10 @@ class PostProcessingDialogFragment : DialogFragment() {
                 valueTo = spec.maxVal.toFloat()
                 stepSize = 1f
                 isFocusable = true
+                minimumHeight = 44.dp(ctx)
+                trackHeight = 6.dp(ctx)
+                thumbRadius = 11.dp(ctx)
+                haloRadius = 18.dp(ctx)
                 trackActiveTintList = ColorStateList.valueOf(primary)
                 trackInactiveTintList = ColorStateList.valueOf(outline)
                 thumbTintList = ColorStateList.valueOf(primary)
@@ -362,7 +433,7 @@ class PostProcessingDialogFragment : DialogFragment() {
             effectsList.addView(
                 card,
                 LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                    bottomMargin = 8.dp(ctx)
+                    bottomMargin = 6.dp(ctx)
                 }
             )
         }
@@ -422,22 +493,7 @@ class PostProcessingDialogFragment : DialogFragment() {
             setContentView(root)
             window?.let { win ->
                 win.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Color.TRANSPARENT))
-                val dm = ctx.resources.displayMetrics
-                val isLandscape = ctx.resources.configuration.orientation ==
-                    android.content.res.Configuration.ORIENTATION_LANDSCAPE
-                if (isLandscape) {
-                    win.setGravity(Gravity.START or Gravity.CENTER_VERTICAL)
-                    win.setDimAmount(0.08f)
-                    val targetW = 310.dp(ctx).coerceAtMost((dm.widthPixels * 0.42f).toInt())
-                    val targetH = (dm.heightPixels * 0.94f).toInt()
-                    win.setLayout(targetW, targetH)
-                } else {
-                    win.setGravity(Gravity.CENTER)
-                    win.setDimAmount(0.15f)
-                    val targetW = (dm.widthPixels * 0.92f).toInt().coerceAtMost(460.dp(ctx))
-                    val targetH = (dm.heightPixels * 0.78f).toInt()
-                    win.setLayout(targetW, targetH)
-                }
+                applyDialogWindowSize(ctx, win)
             }
             setOnKeyListener { _, keyCode, event ->
                 if (keyCode == KeyEvent.KEYCODE_ESCAPE && event.action == KeyEvent.ACTION_UP) {

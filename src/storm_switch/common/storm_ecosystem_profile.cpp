@@ -29,49 +29,66 @@ std::string ToLowerAscii(std::string s) {
 
 std::string CanonicalizeThemeId(const std::string& raw_theme) {
     const std::string t = ToLowerAscii(raw_theme);
-    if (t.empty() || t == "midnight" || t == "storm_midnight" || t == "matrix" ||
-        t == "storm_matrix") {
-        return "storm_midnight";
+    if (t.empty() || t == "day" || t == "light" || t == "storm_day") {
+        return "storm_day";
     }
     if (t == "night" || t == "storm_night") {
         return "storm_night";
     }
-    if (t == "dark" || t == "storm_dark") {
-        return "storm_dark";
+    if (t == "midnight" || t == "storm_midnight" || t == "matrix" || t == "storm_matrix" ||
+        t == "storm" || t == "flagship" || t == "storm_flagship" || t == "storm_aurora") {
+        return "storm_midnight";
     }
-    if (t == "day" || t == "light" || t == "storm_day") {
-        return "storm_day";
+    if (t == "dream" || t == "storm_dream") {
+        return "storm_dream";
+    }
+    if (t == "elements" || t == "storm_elements" || t == "elemental" || t == "storm_elemental") {
+        return "storm_elements";
+    }
+    if (t == "gothic" || t == "storm_gothic") {
+        return "storm_gothic";
+    }
+    if (t == "energy" || t == "storm_energy") {
+        return "storm_energy";
+    }
+    if (t == "blade" || t == "storm_blade" || t == "dark" || t == "storm_dark") {
+        return "storm_blade";
+    }
+    if (t == "electro" || t == "storm_electro") {
+        return "storm_electro";
     }
     if (t == "fantasy" || t == "storm_fantasy") {
         return "storm_fantasy";
     }
-    if (t == "cyberpunk" || t == "storm_cyberpunk") {
-        return "storm_cyberpunk";
+    if (t == "cyberpunk_2077" || t == "storm_cyberpunk_2077" || t == "cyberpunk" ||
+        t == "storm_cyberpunk") {
+        return "storm_cyberpunk_2077";
     }
-    if (t == "warhammer" || t == "warhammer40k" || t == "storm_warhammer40k" ||
-        t == "storm_warhammer_40k" || t == "gothic" || t == "storm_gothic") {
-        return "storm_warhammer40k";
+    if (t == "warhammer_40k" || t == "storm_warhammer_40k" || t == "warhammer" ||
+        t == "warhammer40k" || t == "storm_warhammer40k") {
+        return "storm_warhammer_40k";
     }
-    if (t == "elemental" || t == "storm_elemental") {
-        return "storm_elemental";
+    if (t == "city" || t == "storm_city") {
+        return "storm_city";
     }
-    if (t == "storm" || t == "flagship" || t == "storm_flagship" || t == "storm_aurora") {
-        return "storm_flagship";
-    }
-    return "storm_midnight";
+    return "storm_day";
 }
 
 std::string ToEcosystemThemeKey(const std::string& switch_theme) {
     const std::string c = CanonicalizeThemeId(switch_theme);
     if (c == "storm_night") return "night";
-    if (c == "storm_dark") return "dark";
-    if (c == "storm_day") return "day";
+    if (c == "storm_midnight") return "midnight";
+    if (c == "storm_dream") return "dream";
+    if (c == "storm_elements") return "elements";
+    if (c == "storm_gothic") return "gothic";
+    if (c == "storm_energy") return "energy";
+    if (c == "storm_blade") return "blade";
+    if (c == "storm_electro") return "electro";
     if (c == "storm_fantasy") return "fantasy";
-    if (c == "storm_cyberpunk") return "cyberpunk";
-    if (c == "storm_warhammer40k") return "warhammer";
-    if (c == "storm_elemental") return "elemental";
-    if (c == "storm_flagship") return "storm";
-    return "midnight";
+    if (c == "storm_cyberpunk_2077") return "cyberpunk_2077";
+    if (c == "storm_warhammer_40k") return "warhammer_40k";
+    if (c == "storm_city") return "city";
+    return "day";
 }
 
 std::string EcosystemLangToQt(const std::string& eco_lang) {
@@ -192,8 +209,8 @@ bool SaveCurrent() {
         existing.close();
     }
 
-    obj.insert(QStringLiteral("design_system"), QStringLiteral("STORM HYPER VELVET"));
-    obj.insert(QStringLiteral("design_system_version"), QStringLiteral("2.0.0"));
+    obj.insert(QStringLiteral("design_system"), QStringLiteral("STORM HYPERION 2026"));
+    obj.insert(QStringLiteral("design_system_version"), QStringLiteral("3.0.0"));
     obj.insert(QStringLiteral("theme"),
                QString::fromStdString(ToEcosystemThemeKey(UISettings::values.theme)));
     obj.insert(QStringLiteral("accent"),

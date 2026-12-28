@@ -123,7 +123,7 @@ internal class EmulationStatsOverlayController(
             cachedAppRamMb = try {
                 File("/proc/self/statm").bufferedReader().use { it.readLine() }
                     ?.split(' ')?.getOrNull(1)?.toLongOrNull()
-                    ?.let { it * pageSizeBytes / 1000000L } ?: 0L
+                    ?.let { it * pageSizeBytes / 1048576L } ?: 0L
             } catch (e: Exception) {
                 Log.warning("[EmulationStatsOverlay] Failed to read /proc/self/statm: ${e.message}")
                 0L
@@ -597,8 +597,22 @@ internal class EmulationStatsOverlayController(
         perfStatsUpdateHandler.post(perfStatsRunnable!!)
     }
 
+    private var statsLayoutListenerRegistered = false
+
     fun updateStatsPosition(position: Int) {
         updateOverlayPosition(binding.showStatsOverlayText, position)
+        if (!statsLayoutListenerRegistered) {
+            statsLayoutListenerRegistered = true
+            binding.showStatsOverlayText.addOnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom ->
+                if ((bottom - top) != (oldBottom - oldTop)) {
+                    binding.showStatsOverlayText.post {
+                        if (_binding != null) {
+                            updateSocPosition(IntSetting.SOC_OVERLAY_POSITION.getInt())
+                        }
+                    }
+                }
+            }
+        }
         updateSocPosition(IntSetting.SOC_OVERLAY_POSITION.getInt())
     }
 
@@ -606,8 +620,16 @@ internal class EmulationStatsOverlayController(
         val params = binding.showSocOverlayText.layoutParams as FrameLayout.LayoutParams
         val statsPos = IntSetting.PERF_OVERLAY_POSITION.getInt()
         val isSamePos = position == statsPos
+        val clearancePx = (8f * resources.displayMetrics.density).toInt().coerceAtLeast(1)
         val offset = if (isSamePos && BooleanSetting.SHOW_PERFORMANCE_OVERLAY.getBoolean()) {
-            resources.getDimensionPixelSize(R.dimen.spacing_xtralarge) + 16
+            val measuredStatsH = binding.showStatsOverlayText.height
+            if (measuredStatsH > 0) {
+                measuredStatsH + clearancePx
+            } else {
+                val fallbackH = binding.showStatsOverlayText.lineHeight.takeIf { it > 0 }
+                    ?: resources.getDimensionPixelSize(R.dimen.spacing_xtralarge)
+                fallbackH + clearancePx
+            }
         } else {
             0
         }
@@ -637,6 +659,44 @@ internal class EmulationStatsOverlayController(
                 params.gravity = (Gravity.BOTTOM or Gravity.END)
                 params.setMargins(0, 0, resources.getDimensionPixelSize(R.dimen.spacing_large), offset)
             }
+        }
+        binding.showSocOverlayText.layoutParams = params
+        if (BooleanSetting.SHOW_DEVICE_LOAD_OVERLAY.getBoolean()) {
+            updateLoadOverlayPosition()
+        }
+    }
+
+    private fun updateLoadOverlayPosition() {
+        val b = _binding ?: return
+        val clearancePx = (8f * resources.displayMetrics.density).toInt().coerceAtLeast(1)
+        val showSoc = BooleanSetting.SHOW_SOC_OVERLAY.getBoolean()
+        val showPerf = BooleanSetting.SHOW_PERFORMANCE_OVERLAY.getBoolean()
+        val perfAtTopRight = showPerf && IntSetting.PERF_OVERLAY_POSITION.getInt() == 2
+        val socAtTopRight = showSoc && IntSetting.SOC_OVERLAY_POSITION.getInt() == 2
+
+        val topMargin = when {
+            socAtTopRight -> {
+                val socLp = b.showSocOverlayText.layoutParams as? FrameLayout.LayoutParams
+                val socTopMargin = socLp?.topMargin ?: 0
+                val socHeight = b.showSocOverlayText.height.takeIf { it > 0 }
+                    ?: (b.showSocOverlayText.lineHeight.takeIf { it > 0 } ?: 24)
+                socTopMargin + socHeight + clearancePx
+            }
+            perfAtTopRight -> {
+                val statsHeight = b.showStatsOverlayText.height.takeIf { it > 0 }
+                    ?: (b.showStatsOverlayText.lineHeight.takeIf { it > 0 } ?: 24)
+                statsHeight + clearancePx
+            }
+            else -> 2
+        }
+        if (lastLoadTopMargin != topMargin) {
+            lastLoadTopMargin = topMargin
+            val params = b.showLoadOverlayText.layoutParams as FrameLayout.LayoutParams
+            params.gravity = Gravity.TOP or Gravity.END
+            params.setMargins(0, topMargin, resources.getDimensionPixelSize(R.dimen.spacing_large), 0)
+            b.showLoadOverlayText.layoutParams = params
+            b.showLoadOverlayText.setShadowLayer(2.5f, 1.0f, 1.0f, android.graphics.Color.BLACK)
+            b.showSocOverlayText.setShadowLayer(2.5f, 1.0f, 1.0f, android.graphics.Color.BLACK)
         }
     }
 
@@ -880,24 +940,8 @@ internal class EmulationStatsOverlayController(
                     } catch (_: Throwable) {
                     }
 
-                    // Tight non-overlapping top-right stacking right beneath SoC line (preserving SoC topMargin if FPS shares top-right)
-                    val showSoc = BooleanSetting.SHOW_SOC_OVERLAY.getBoolean()
-                    val socLp = binding.showSocOverlayText.layoutParams as? FrameLayout.LayoutParams
-                    val socTopMargin = if (showSoc && socLp != null && (socLp.gravity and Gravity.TOP) == Gravity.TOP &&
-                        (socLp.gravity and Gravity.END) == Gravity.END
-                    ) socLp.topMargin else 0
-                    val socHeight = binding.showSocOverlayText.height.takeIf { it > 0 }
-                        ?: (binding.showSocOverlayText.lineHeight.takeIf { it > 0 } ?: 24)
-                    val topMargin = if (showSoc) (socTopMargin + socHeight + 2) else 2
-                    if (lastLoadTopMargin != topMargin) {
-                        lastLoadTopMargin = topMargin
-                        val params = binding.showLoadOverlayText.layoutParams as FrameLayout.LayoutParams
-                        params.gravity = Gravity.TOP or Gravity.END
-                        params.setMargins(0, topMargin, resources.getDimensionPixelSize(R.dimen.spacing_large), 0)
-                        binding.showLoadOverlayText.layoutParams = params
-                        binding.showLoadOverlayText.setShadowLayer(2.5f, 1.0f, 1.0f, android.graphics.Color.BLACK)
-                        binding.showSocOverlayText.setShadowLayer(2.5f, 1.0f, 1.0f, android.graphics.Color.BLACK)
-                    }
+                    // Non-overlapping top-right stacking beneath SoC / perf stats with >= 8dp clearance
+                    updateLoadOverlayPosition()
 
                     val targetLoadBg = if (BooleanSetting.SOC_OVERLAY_BACKGROUND.getBoolean()) {
                         R.color.yuzu_transparent_black

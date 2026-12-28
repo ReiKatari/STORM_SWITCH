@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding='utf-8'?>
 <resources>
     <string name="storm_prof_title">Профілі налаштувань</string>
-    <string name="storm_prof_subtitle_fmt">Вбудовані пресети: %1$d • Користувацькі: %2$d</string>
+    <string name="storm_prof_subtitle_fmt">Вбудовані пресети: %1$d - Користувацькі: %2$d</string>
     <string name="storm_prof_search_hint">Пошук за назвою або описом...</string>
     <string name="storm_prof_filter_all">Усі</string>
     <string name="storm_prof_filter_presets">Вбудовані пресети</string>
@@ -11,7 +11,7 @@
     <string name="storm_prof_btn_save">Зберегти</string>
     <string name="storm_prof_btn_import">Імпорт</string>
     <string name="storm_prof_badge_preset">Вбудований</string>
-    <string name="storm_prof_badge_custom_fmt">Користувацький • %s</string>
+    <string name="storm_prof_badge_custom_fmt">Користувацький - %s</string>
     <string name="storm_prof_btn_apply">Застосувати</string>
     <string name="storm_prof_btn_duplicate">Дублювати</string>
     <string name="storm_prof_btn_share">Створити</string>
@@ -56,16 +56,16 @@
     <string name="storm_auto_hw_tier_title">Клас та рівень пристрою</string>
     <string name="storm_auto_hw_summary">Обладнання проскановано. Оптимальний профіль попередньо вибрано для вашого пристрою.</string>
     <string name="storm_auto_mode_fast_title">Швидкий - максимальний FPS</string>
-    <string name="storm_auto_mode_fast_badge">До 60 кадр/с • Низькі накладні витрати</string>
+    <string name="storm_auto_mode_fast_badge">До 60 кадр/с - Низькі накладні витрати</string>
     <string name="storm_auto_mode_fast_desc">Пріоритет максимальної частоти кадрів, динамічне масштабування та агресивна історія буферів.</string>
     <string name="storm_auto_mode_normal_title">Збалансований - рекомендовано</string>
     <string name="storm_auto_mode_normal_badge">30-60 FPS - Оптимальний вибір</string>
     <string name="storm_auto_mode_normal_desc">Ідеальний баланс чіткості 1.0X, плавної частоти кадрів та стабільної теплової поведінки.</string>
     <string name="storm_auto_mode_accurate_title">Точно - візуальна якість</string>
-    <string name="storm_auto_mode_accurate_badge">Максимальна візуалізація • Безпечний рендеринг</string>
+    <string name="storm_auto_mode_accurate_badge">Максимальна візуалізація - Безпечний рендеринг</string>
     <string name="storm_auto_mode_accurate_desc">Висока роздільна здатність до 1.5X, безпечна точність DMA та високоякісна фільтрація текстур.</string>
     <string name="storm_auto_mode_battery_title">Зберігання заряду акумулятора - прохолодно та ефективно</string>
-    <string name="storm_auto_mode_battery_badge">Низьке нагрівання • Заощадження батареї</string>
+    <string name="storm_auto_mode_battery_badge">Низьке нагрівання - Заощадження батареї</string>
     <string name="storm_auto_mode_battery_desc">Екологічне теплове регулювання, м\'яке обмеження FPS, менше навантаження на GPU та захист від троттлінгу.</string>
     <string name="storm_auto_cat_graphics">Графіка та рендеринг</string>
     <string name="storm_auto_cat_cpu_mem">Підсистема CPU та пам\'яті</string>

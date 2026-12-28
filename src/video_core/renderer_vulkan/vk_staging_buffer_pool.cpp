@@ -16,6 +16,7 @@
 #include "common/common_types.h"
 #include "common/literals.h"
 #include "common/logging.h"
+#include "common/memory_detect.h"
 #include "common/settings.h"
 #include "video_core/renderer_vulkan/vk_scheduler.h"
 #include "video_core/renderer_vulkan/vk_staging_buffer_pool.h"
@@ -37,16 +38,55 @@ constexpr VkDeviceSize MAX_ALIGNMENT = 256;
 // - GTX 960 on Windows will not OOM with 256mib
 // - GT 1030 on ^NIX will OOM with 256mib
 #if defined(__ANDROID__)
-constexpr VkDeviceSize MAX_STREAM_BUFFER_SIZE = 32_MiB;
-#elif defined(_WIN32)
-constexpr VkDeviceSize MAX_STREAM_BUFFER_SIZE = 64_MiB;
+constexpr VkDeviceSize DEFAULT_STREAM_BUFFER_SIZE = 32_MiB;
 #else
-constexpr VkDeviceSize MAX_STREAM_BUFFER_SIZE = 64_MiB;
+constexpr VkDeviceSize DEFAULT_STREAM_BUFFER_SIZE = 64_MiB;
 #endif
+constexpr VkDeviceSize SCENE_UPLOAD_WATERMARK_BYTES = 256_MiB;
+
+bool ShouldLimitSceneUploadMemory(const Device& device) {
+    switch (Settings::values.limit_scene_upload_memory.GetValue()) {
+    case Settings::SceneUploadMemoryLimit::Off:
+        return false;
+    case Settings::SceneUploadMemoryLimit::On:
+        return true;
+    case Settings::SceneUploadMemoryLimit::Auto:
+    default:
+        if (Settings::GetCurrentProgramID() == 0x0400486024DEC000ULL) {
+            return true;
+        }
+        if (!Settings::IsCurrentProgramSwitch2()) {
+            return false;
+        }
+        const u64 host_ram = Common::GetMemInfo().TotalPhysicalMemory;
+        const u64 vram = device.GetDeviceLocalMemory();
+        return (host_ram > 0 && host_ram < 12_GiB) || (vram > 0 && vram <= 8_GiB);
+    }
+}
 
 size_t GetStreamBufferSize(const Device& device) {
+    const u64 device_vram = device.GetDeviceLocalMemory();
+    const u64 host_ram = Common::GetMemInfo().TotalPhysicalMemory;
+    VkDeviceSize target_size = DEFAULT_STREAM_BUFFER_SIZE;
+#if defined(__ANDROID__)
+    if (host_ram > 0 && host_ram <= (4608ULL * 1024ULL * 1024ULL)) {
+        target_size = 16_MiB;
+    } else if (device_vram >= 12_GiB) {
+        target_size = 64_MiB;
+    } else {
+        target_size = 32_MiB;
+    }
+#else
+    if (device_vram >= 12_GiB && (host_ram == 0 || host_ram >= 16_GiB)) {
+        target_size = 128_MiB;
+    } else if (device_vram > 0 && device_vram <= 4_GiB) {
+        target_size = 32_MiB;
+    } else {
+        target_size = 64_MiB;
+    }
+#endif
     if (!device.HasDebuggingToolAttached()) {
-        return MAX_STREAM_BUFFER_SIZE;
+        return target_size;
     }
 
     VkDeviceSize size{0};
@@ -60,13 +100,13 @@ size_t GetStreamBufferSize(const Device& device) {
         // If rebar is not supported, cut the max heap size to 40%. This will allow 2 captures to be
         // loaded at the same time in RenderDoc. If rebar is supported, this shouldn't be an issue
         // as the heap will be much larger.
-        if (size <= MAX_STREAM_BUFFER_SIZE) {
+        if (size <= target_size) {
             size = size * 40 / 100;
         }
     } else {
-        size = MAX_STREAM_BUFFER_SIZE;
+        size = target_size;
     }
-    return (std::min)(Common::AlignUp(size, MAX_ALIGNMENT), MAX_STREAM_BUFFER_SIZE);
+    return (std::min)(Common::AlignUp(size, MAX_ALIGNMENT), target_size);
 }
 } // Anonymous namespace
 
@@ -135,19 +175,38 @@ void StagingBufferPool::TickFrame() {
     ReleaseCache(MemoryUsage::Upload);
     ReleaseCache(MemoryUsage::Download);
 
-    // Reclaim large completed host staging buffers on Switch 2 bursts so Switch 1 keeps
-    // 4-32 MiB upload buffers warm across frames without per-frame VMA alloc/free thrashing.
-    if (Settings::IsCurrentProgramSwitch2()) {
+    // Reclaim large completed host staging buffers on Switch 2 bursts or when
+    // limit_scene_upload_memory is active so Switch 1 keeps 4-32 MiB upload buffers warm
+    // across frames without per-frame VMA alloc/free thrashing.
+    const bool limit_uploads = ShouldLimitSceneUploadMemory(device);
+    if (Settings::IsCurrentProgramSwitch2() || limit_uploads) {
 #ifdef __ANDROID__
-        constexpr size_t reclaim_start_level = 23;
+        const size_t reclaim_start_level = limit_uploads ? 22 : 23;
 #else
-        constexpr size_t reclaim_start_level = 25;
+        const size_t reclaim_start_level = limit_uploads ? 22 : 25;
 #endif
         for (size_t i = reclaim_start_level; i < NUM_LEVELS; ++i) {
-            ReleaseLevel(upload_cache, i, true, true);
+            ReleaseLevel(upload_cache, i, true, !limit_uploads);
         }
         for (size_t i = 16; i < NUM_LEVELS; ++i) {
             ReleaseLevel(download_cache, i, true, i < reclaim_start_level);
+        }
+    }
+    if (limit_uploads) {
+        u64 total_upload_bytes = 0;
+        for (size_t i = 0; i < NUM_LEVELS; ++i) {
+            total_upload_bytes += static_cast<u64>(upload_cache[i].entries.size()) * (1ULL << i);
+        }
+        for (size_t i = NUM_LEVELS; i > 0 && total_upload_bytes > SCENE_UPLOAD_WATERMARK_BYTES; --i) {
+            const size_t level = i - 1;
+            const size_t before_count = upload_cache[level].entries.size();
+            ReleaseLevel(upload_cache, level, true, false);
+            const size_t after_count = upload_cache[level].entries.size();
+            if (before_count > after_count) {
+                const u64 freed = static_cast<u64>(before_count - after_count) * (1ULL << level);
+                total_upload_bytes =
+                    total_upload_bytes > freed ? (total_upload_bytes - freed) : 0ULL;
+            }
         }
     }
 
@@ -233,6 +292,28 @@ StagingBufferRef StagingBufferPool::CreateStagingBuffer(size_t size, MemoryUsage
         return StagingBufferRef{};
     }
     auto const log2_size = static_cast<u32>(log2_size_64);
+    if (usage == MemoryUsage::Upload && ShouldLimitSceneUploadMemory(device)) {
+        u64 total_upload_bytes = 0;
+        for (size_t i = 0; i < NUM_LEVELS; ++i) {
+            total_upload_bytes += static_cast<u64>(upload_cache[i].entries.size()) * (1ULL << i);
+        }
+        const u64 needed = 1ULL << log2_size;
+        if (total_upload_bytes + needed > SCENE_UPLOAD_WATERMARK_BYTES) {
+            for (size_t i = NUM_LEVELS;
+                 i > 0 && total_upload_bytes + needed > SCENE_UPLOAD_WATERMARK_BYTES; --i) {
+                const size_t level = i - 1;
+                const size_t before_count = upload_cache[level].entries.size();
+                ReleaseLevel(upload_cache, level, true, false);
+                const size_t after_count = upload_cache[level].entries.size();
+                if (before_count > after_count) {
+                    const u64 freed =
+                        static_cast<u64>(before_count - after_count) * (1ULL << level);
+                    total_upload_bytes =
+                        total_upload_bytes > freed ? (total_upload_bytes - freed) : 0ULL;
+                }
+            }
+        }
+    }
     VkBufferCreateInfo buffer_ci = {
         .sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO,
         .pNext = nullptr,

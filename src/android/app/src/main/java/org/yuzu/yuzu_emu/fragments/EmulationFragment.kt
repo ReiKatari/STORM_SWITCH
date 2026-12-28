@@ -653,11 +653,40 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
         }
     }
 
+    private var isFastForwardActive = false
+    private var savedUseSpeedLimitBeforeFf: Boolean? = null
+    private var savedSpeedLimitPctBeforeFf: Short? = null
+
     fun toggleFastForward() {
-        val isTurbo = NativeLibrary.isTurboMode()
-        NativeLibrary.setTurboSpeedLimit(!isTurbo)
-        val ffMsg = getString(if (!isTurbo) R.string.turbo_mode_on else R.string.turbo_mode_off)
-        showEdenSnackbar(ffMsg, true)
+        val nextFastForward = !isFastForwardActive
+        val needsGlobal = !NativeConfig.isPerGameConfigLoaded()
+        if (nextFastForward) {
+            if (savedUseSpeedLimitBeforeFf == null) {
+                savedUseSpeedLimitBeforeFf = BooleanSetting.RENDERER_USE_SPEED_LIMIT.getBoolean(needsGlobal)
+                savedSpeedLimitPctBeforeFf = ShortSetting.RENDERER_SPEED_LIMIT.getShort(needsGlobal)
+            }
+            isFastForwardActive = true
+            BooleanSetting.RENDERER_USE_SPEED_LIMIT.setBoolean(true)
+            ShortSetting.RENDERER_SPEED_LIMIT.setShort(200)
+            if (!NativeLibrary.isTurboMode()) {
+                NativeLibrary.setStandardSpeedLimit(true)
+            }
+            runCatching { NativeLibrary.applySettings() }
+            showEdenSnackbar(getString(R.string.fast_forward_on), true)
+        } else {
+            isFastForwardActive = false
+            val restoreUseLimit = savedUseSpeedLimitBeforeFf ?: true
+            val restoreLimitPct = savedSpeedLimitPctBeforeFf ?: 100.toShort()
+            savedUseSpeedLimitBeforeFf = null
+            savedSpeedLimitPctBeforeFf = null
+            ShortSetting.RENDERER_SPEED_LIMIT.setShort(restoreLimitPct)
+            BooleanSetting.RENDERER_USE_SPEED_LIMIT.setBoolean(restoreUseLimit)
+            if (!NativeLibrary.isTurboMode()) {
+                NativeLibrary.setStandardSpeedLimit(restoreUseLimit)
+            }
+            runCatching { NativeLibrary.applySettings() }
+            showEdenSnackbar(getString(R.string.fast_forward_off), true)
+        }
     }
 
     private fun captureAppletBitmap(): Bitmap? {
@@ -1107,6 +1136,9 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
     // xbzk: called from EmulationActivity when a new game is loaded while this
     // fragment is still active, to stop the current emulation before swapping the ROM
     fun stopForRomSwap() {
+        if (isFastForwardActive) {
+            toggleFastForward()
+        }
         if (isStoppingForRomSwap) {
             return
         }

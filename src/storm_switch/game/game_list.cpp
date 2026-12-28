@@ -735,6 +735,7 @@ void GameList::UpdateIconSizes() {
         if (tree_view) {
             tree_view->SyncIconSize();
             tree_view->doItemsLayout();
+            tree_view->ScheduleAdjustColumnsToViewport();
             if (tree_view->viewport()) {
                 tree_view->viewport()->update();
             }

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="storm_prof_title">設定設定檔</string>
-    <string name="storm_prof_subtitle_fmt">內建預設: %1$d • 自訂: %2$d</string>
+    <string name="storm_prof_subtitle_fmt">內建預設: %1$d - 自訂: %2$d</string>
     <string name="storm_prof_search_hint">依名稱或描述搜尋...</string>
     <string name="storm_prof_filter_all">全部</string>
     <string name="storm_prof_filter_presets">內建預設</string>
@@ -11,7 +11,7 @@
     <string name="storm_prof_btn_save">儲存</string>
     <string name="storm_prof_btn_import">匯入</string>
     <string name="storm_prof_badge_preset">內建</string>
-    <string name="storm_prof_badge_custom_fmt">自訂 • %s</string>
+    <string name="storm_prof_badge_custom_fmt">自訂 - %s</string>
     <string name="storm_prof_btn_apply">套用</string>
     <string name="storm_prof_btn_duplicate">複製</string>
     <string name="storm_prof_btn_share">分享</string>
@@ -52,20 +52,20 @@
     <string name="storm_auto_hw_soc_title">處理器 / SoC</string>
     <string name="storm_auto_hw_gpu_title">圖形核心</string>
     <string name="storm_auto_hw_ram_title">系統 RAM</string>
-    <string name="storm_auto_hw_ram_fmt">總計 %1$s • 可用 %2$s</string>
+    <string name="storm_auto_hw_ram_fmt">總計 %1$s - 可用 %2$s</string>
     <string name="storm_auto_hw_tier_title">裝置等級與分類</string>
     <string name="storm_auto_hw_summary">已完成硬體掃描。已為您的裝置預選最佳設定檔。</string>
     <string name="storm_auto_mode_fast_title">極速 - 最高 FPS</string>
-    <string name="storm_auto_mode_fast_badge">最高 60 FPS • 低負荷</string>
+    <string name="storm_auto_mode_fast_badge">最高 60 FPS - 低負荷</string>
     <string name="storm_auto_mode_fast_desc">優先保障最高影格率、動態縮放以及積極的緩衝歷史策略。</string>
     <string name="storm_auto_mode_normal_title">均衡 - 建議</string>
-    <string name="storm_auto_mode_normal_badge">30-60 FPS • 最佳選擇</string>
+    <string name="storm_auto_mode_normal_badge">30-60 FPS - 最佳選擇</string>
     <string name="storm_auto_mode_normal_desc">兼顧 1.0X 清晰度、流暢影格率與穩定溫控的理想平衡。</string>
     <string name="storm_auto_mode_accurate_title">精準 - 視覺畫質</string>
-    <string name="storm_auto_mode_accurate_badge">最高畫質 • 安全渲染</string>
+    <string name="storm_auto_mode_accurate_badge">最高畫質 - 安全渲染</string>
     <string name="storm_auto_mode_accurate_desc">高達 1.5X 的高解析度、安全 DMA 精度以及高品質紋理過濾。</string>
     <string name="storm_auto_mode_battery_title">省電 - 低溫與高效</string>
-    <string name="storm_auto_mode_battery_badge">低發熱 • 省電模式</string>
+    <string name="storm_auto_mode_battery_badge">低發熱 - 省電模式</string>
     <string name="storm_auto_mode_battery_desc">節能溫控步調、溫和 FPS 限制、降低 GPU 負載與防降頻保護。</string>
     <string name="storm_auto_cat_graphics">圖形與渲染</string>
     <string name="storm_auto_cat_cpu_mem">CPU 與記憶體子系統</string>

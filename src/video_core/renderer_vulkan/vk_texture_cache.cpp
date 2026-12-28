@@ -17,6 +17,7 @@
 #include <numeric>
 #include "common/bit_util.h"
 #include "common/logging.h"
+#include "common/scope_exit.h"
 #include "common/settings.h"
 #include "core/perf_bottleneck.h"
 
@@ -493,46 +494,54 @@ TransformBufferCopies(std::span<const VideoCommon::BufferCopy> copies, size_t bu
 
 [[nodiscard]] boost::container::small_vector<VkBufferImageCopy, 16> TransformBufferImageCopies(
     std::span<const BufferImageCopy> copies, size_t buffer_offset, VkImageAspectFlags aspect_mask) {
+    const bool panvk_magenta_fix = Settings::values.enable_panvk_magenta_fix.GetValue();
     struct Maker {
         VkBufferImageCopy operator()(const BufferImageCopy& copy) const {
-            return VkBufferImageCopy{
-                .bufferOffset = copy.buffer_offset + buffer_offset,
-                .bufferRowLength = copy.buffer_row_length,
-                .bufferImageHeight = copy.buffer_image_height,
-                .imageSubresource =
-                    {
-                        .aspectMask = aspect_mask,
-                        .mipLevel = static_cast<u32>(copy.image_subresource.base_level),
-                        .baseArrayLayer = static_cast<u32>(copy.image_subresource.base_layer),
-                        .layerCount = static_cast<u32>(copy.image_subresource.num_layers),
-                    },
-                .imageOffset =
-                    {
-                        .x = copy.image_offset.x,
-                        .y = copy.image_offset.y,
-                        .z = copy.image_offset.z,
-                    },
-                .imageExtent =
-                    {
-                        .width = copy.image_extent.width,
-                        .height = copy.image_extent.height,
-                        .depth = copy.image_extent.depth,
-                    },
+            VkBufferImageCopy region{};
+            region.bufferOffset = copy.buffer_offset + buffer_offset;
+            region.bufferRowLength = copy.buffer_row_length;
+            region.bufferImageHeight = copy.buffer_image_height;
+            region.imageSubresource = VkImageSubresourceLayers{
+                .aspectMask = aspect_mask,
+                .mipLevel = static_cast<u32>(copy.image_subresource.base_level),
+                .baseArrayLayer = static_cast<u32>(copy.image_subresource.base_layer),
+                .layerCount = static_cast<u32>(copy.image_subresource.num_layers),
             };
+            region.imageOffset = VkOffset3D{
+                .x = copy.image_offset.x,
+                .y = copy.image_offset.y,
+                .z = copy.image_offset.z,
+            };
+            region.imageExtent = VkExtent3D{
+                .width = copy.image_extent.width,
+                .height = copy.image_extent.height,
+                .depth = copy.image_extent.depth,
+            };
+            if (panvk_magenta_fix) {
+                if (region.bufferRowLength == region.imageExtent.width) {
+                    region.bufferRowLength = 0;
+                }
+                if (region.bufferImageHeight == region.imageExtent.height) {
+                    region.bufferImageHeight = 0;
+                }
+            }
+            return region;
         }
         size_t buffer_offset;
         VkImageAspectFlags aspect_mask;
+        bool panvk_magenta_fix;
     };
     if (aspect_mask == (VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT)) {
         boost::container::small_vector<VkBufferImageCopy, 16> result(copies.size() * 2);
         std::ranges::transform(copies, result.begin(),
-                               Maker{buffer_offset, VK_IMAGE_ASPECT_DEPTH_BIT});
+                               Maker{buffer_offset, VK_IMAGE_ASPECT_DEPTH_BIT, panvk_magenta_fix});
         std::ranges::transform(copies, result.begin() + copies.size(),
-                               Maker{buffer_offset, VK_IMAGE_ASPECT_STENCIL_BIT});
+                               Maker{buffer_offset, VK_IMAGE_ASPECT_STENCIL_BIT, panvk_magenta_fix});
         return result;
     } else {
         boost::container::small_vector<VkBufferImageCopy, 16> result(copies.size());
-        std::ranges::transform(copies, result.begin(), Maker{buffer_offset, aspect_mask});
+        std::ranges::transform(copies, result.begin(),
+                               Maker{buffer_offset, aspect_mask, panvk_magenta_fix});
         return result;
     }
 }
@@ -972,13 +981,28 @@ struct SparseImageBindingState {
 
 std::mutex g_sparse_image_mutex;
 std::unordered_map<VkImage, SparseImageBindingState> g_sparse_image_states;
+std::atomic<u64> g_sparse_committed_bytes{0};
+
+void SubSatSparseCommittedBytes(u64 bytes) noexcept {
+    if (bytes == 0) {
+        return;
+    }
+    u64 cur = g_sparse_committed_bytes.load(std::memory_order_relaxed);
+    while (cur > 0 &&
+           !g_sparse_committed_bytes.compare_exchange_weak(
+               cur, cur > bytes ? cur - bytes : 0ULL, std::memory_order_relaxed)) {
+    }
+}
 
 void ReleaseSparseImageBindings(VkImage vk_image) {
     if (vk_image == VK_NULL_HANDLE) {
         return;
     }
     std::scoped_lock lock{g_sparse_image_mutex};
-    g_sparse_image_states.erase(vk_image);
+    if (const auto it = g_sparse_image_states.find(vk_image); it != g_sparse_image_states.end()) {
+        SubSatSparseCommittedBytes(it->second.committed_bytes);
+        g_sparse_image_states.erase(it);
+    }
 }
 
 bool TestAndSetSparseTile(SparseSubresourceMask& mask, u32 tx, u32 ty, u32 tz) {
@@ -996,7 +1020,11 @@ bool TestAndSetSparseTile(SparseSubresourceMask& mask, u32 tx, u32 ty, u32 tz) {
 
 bool BindSparseSubresources(TextureCacheRuntime& runtime, VkImage vk_image, const ImageInfo& info,
                             VkImageAspectFlags aspect_mask,
-                            std::span<const BufferImageCopy> copies) {
+                            std::span<const BufferImageCopy> copies,
+                            u64* out_added_bytes = nullptr) {
+    if (out_added_bytes) {
+        *out_added_bytes = 0;
+    }
     if (vk_image == VK_NULL_HANDLE || copies.empty()) {
         return true;
     }
@@ -1311,9 +1339,34 @@ bool BindSparseSubresources(TextureCacheRuntime& runtime, VkImage vk_image, cons
             state.commits.push_back(std::move(c));
         }
     }
+    if (added_bytes > 0) {
+        g_sparse_committed_bytes.fetch_add(added_bytes, std::memory_order_relaxed);
+    }
+    if (out_added_bytes) {
+        *out_added_bytes = added_bytes;
+    }
     return true;
 }
 } // Anonymous namespace
+
+u64 TextureCacheRuntime::SparseCommittedMemoryBytes() const noexcept {
+    return g_sparse_committed_bytes.load(std::memory_order_relaxed);
+}
+
+void TextureCacheRuntime::RecoverFromSparseOom() {
+    scheduler.Finish();
+    staging_buffer_pool.PurgeAllUnusedBuffers();
+    for (auto& entry : deferred_scaled_images) {
+        entry.fb.reset();
+        entry.view.reset();
+        entry.image.reset();
+    }
+    deferred_scaled_images.clear();
+    ClearResolveShadows();
+    if (sparse_oom_gc_callback) {
+        sparse_oom_gc_callback();
+    }
+}
 
 TextureCacheRuntime::TextureCacheRuntime(const Device& device_, Scheduler& scheduler_,
                                          MemoryAllocator& memory_allocator_,
@@ -3143,9 +3196,33 @@ void Image::UploadMemory(VkBuffer buffer, VkDeviceSize offset,
     }
 
     if (original_image.IsUnbacked()) {
-        if (!BindSparseSubresources(*runtime, *original_image, info, aspect_mask, copies)) {
-            return;
+        u64 added_sparse_bytes = 0;
+        if (!BindSparseSubresources(*runtime, *original_image, info, aspect_mask, copies,
+                                    &added_sparse_bytes)) {
+            static std::atomic<u32> sparse_bind_warn_count{0};
+            const u32 warn_n = sparse_bind_warn_count.fetch_add(1, std::memory_order_relaxed) + 1;
+            if (warn_n <= 8 || (warn_n & (warn_n - 1)) == 0) {
+                LOG_WARNING(Render_Vulkan,
+                            "Sparse tile bind failed for {}x{}x{} (count={}); triggering emergency GC recovery and retrying",
+                            info.size.width, info.size.height, info.resources.layers, warn_n);
+            }
+            const bool was_decoding = True(flags & ImageFlagBits::IsDecoding);
+            flags |= ImageFlagBits::IsDecoding;
+            SCOPE_EXIT {
+                if (!was_decoding) {
+                    flags &= ~ImageFlagBits::IsDecoding;
+                }
+            };
+            runtime->RecoverFromSparseOom();
+            if (!BindSparseSubresources(*runtime, *original_image, info, aspect_mask, copies,
+                                        &added_sparse_bytes)) {
+                LOG_ERROR(Render_Vulkan,
+                          "Sparse tile bind retry failed for {}x{}x{}; aborting upload",
+                          info.size.width, info.size.height, info.resources.layers);
+                return;
+            }
         }
+        sparse_committed_bytes += added_sparse_bytes;
         if (!initialized) {
             runtime->TransitionImageLayout(*this);
         }
@@ -3501,9 +3578,14 @@ bool TextureCacheRuntime::CanScaleExtent(u32 width, u32 height, bool is_2d) cons
 }
 
 void Image::ReleaseScaledImage() {
+    bool switched = false;
     if (True(flags & ImageFlagBits::Rescaled)) {
         flags &= ~ImageFlagBits::Rescaled;
         current_image = &Image::original_image;
+        switched = true;
+    }
+    if (scaled_image) {
+        switched = true;
     }
     for (auto& view : storage_image_views) {
         view.reset();
@@ -3519,6 +3601,11 @@ void Image::ReleaseScaledImage() {
     }
     scaled_extent = {};
     has_scaled = false;
+    if (switched) {
+        ++image_generation;
+        descriptor_generation = NextDescriptorResourceGeneration();
+        BumpDescriptorResourceEpoch();
+    }
 }
 
 bool Image::ScaleUp(bool ignore) {
@@ -3570,6 +3657,7 @@ bool Image::ScaleUp(bool ignore) {
     flags |= ImageFlagBits::Rescaled;
     has_scaled = true;
     current_image = &Image::scaled_image;
+    ++image_generation;
     storage_image_views.clear();
     storage_image_views.resize(info.resources.levels);
     descriptor_generation = NextDescriptorResourceGeneration();
@@ -3585,6 +3673,7 @@ bool Image::ScaleUp(bool ignore) {
         if (!success) {
             flags &= ~ImageFlagBits::Rescaled;
             current_image = &Image::original_image;
+            ++image_generation;
             ReleaseScaledImage();
             descriptor_generation = NextDescriptorResourceGeneration();
             BumpDescriptorResourceEpoch();
@@ -3607,6 +3696,7 @@ bool Image::ScaleDown(bool ignore) {
     ASSERT(info.type != ImageType::Linear);
     flags &= ~ImageFlagBits::Rescaled;
     current_image = &Image::original_image;
+    ++image_generation;
     storage_image_views.clear();
     storage_image_views.resize(info.resources.levels);
     descriptor_generation = NextDescriptorResourceGeneration();
@@ -3727,10 +3817,42 @@ bool Image::NeedsScaleHelper() const {
 ImageView::ImageView(TextureCacheRuntime& runtime, const VideoCommon::ImageViewInfo& info,
                      ImageId image_id_, Image& image)
     : VideoCommon::ImageViewBase{info, image.info, image_id_, image.gpu_addr},
-      device{&runtime.device}, image_handle{image.Handle()},
+      device{&runtime.device}, runtime_ptr{&runtime}, cached_view_info{info},
       samples(runtime.device.ClampSampleCount(ConvertSampleCount(image.info.num_samples))) {
+    RebuildViews(image);
+}
+
+void ImageView::SyncWithImage(Image& image) {
+    if (runtime_ptr == nullptr || IsBuffer() || !image_id) {
+        return;
+    }
+    const u32 gen = image.CurrentImageGeneration();
+    if (cached_image_generation != gen || image_handle != image.Handle()) [[unlikely]] {
+        RebuildViews(image);
+    }
+}
+
+void ImageView::RebuildViews(Image& image) {
     using Shader::TextureType;
 
+    for (auto& view : image_views) {
+        view.reset();
+    }
+    storage_views.reset();
+    typeless_storage_view.reset();
+    depth_view.reset();
+    depth_2d_view.reset();
+    stencil_view.reset();
+    color_view.reset();
+    render_target = VK_NULL_HANDLE;
+
+    image_handle = image.Handle();
+    cached_image_generation = image.CurrentImageGeneration();
+    descriptor_generation = NextDescriptorResourceGeneration();
+    BumpDescriptorResourceEpoch();
+
+    auto& runtime = *runtime_ptr;
+    const auto& info = cached_view_info;
     const VkImageAspectFlags aspect_mask = ImageViewAspectMask(info);
     std::array<SwizzleSource, 4> swizzle{
         SwizzleSource::R,
@@ -4310,8 +4432,11 @@ void Framebuffer::CreateFramebuffer(TextureCacheRuntime& runtime,
         samples != VK_SAMPLE_COUNT_1_BIT && num_colors > 0 && runtime.device.IsTiler();
     renderpass_key.resolve_color = do_resolve_color;
 
+    const bool preserve_gbuffer =
+        Settings::values.enable_panvk_gbuffer_fix.GetValue() || runtime.device.IsPanvk();
     discard_msaa_color =
-        ENABLE_MSAA_RESOLVE_CONSUME && ENABLE_MSAA_COLOR_DISCARD && do_resolve_color;
+        !preserve_gbuffer && ENABLE_MSAA_RESOLVE_CONSUME && ENABLE_MSAA_COLOR_DISCARD &&
+        do_resolve_color;
 
     renderpass = runtime.render_pass_cache.Get(renderpass_key);
     render_pass_key = renderpass_key;
@@ -4379,6 +4504,11 @@ void Framebuffer::CreateFramebuffer(TextureCacheRuntime& runtime,
 
 VkRenderPass Framebuffer::RenderPassVariant(u32 color_clear_mask, bool depth_stencil_clear,
                                             u32 color_discard_mask, bool depth_stencil_discard) const {
+    if (render_pass_cache != nullptr &&
+        Settings::values.enable_panvk_gbuffer_fix.GetValue()) {
+        color_discard_mask = 0;
+        depth_stencil_discard = false;
+    }
     if (color_clear_mask == 0 && !depth_stencil_clear && color_discard_mask == 0 && !depth_stencil_discard)
         return renderpass;
     RenderPassKey key = render_pass_key;

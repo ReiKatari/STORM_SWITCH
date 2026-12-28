@@ -279,7 +279,7 @@ object PerGameDrircGenerator {
             cleanId.startsWith("0100000011D90") || // BD
             cleanId.startsWith("010018E011D92") || // SP
             cleanId.startsWith("010003F003A34") || // Let's Go Pikachu
-            cleanId.startsWith("0100152000022") || // Let's Go Eevee
+            cleanId.startsWith("0100151003A36") || // Let's Go Eevee
             cleanId.startsWith("01008F2012014") || // Snap
             cleanId.startsWith("010025D00E266") || // Mystery Dungeon
             cleanTitle.contains("pokemon")

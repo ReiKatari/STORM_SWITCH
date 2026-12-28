@@ -1923,6 +1923,145 @@
 
 
 
+    <style name="Theme.Storm.Dream" parent="Theme.Yuzu.Main">
+        <item name="android:breakStrategy">simple</item>
+        <item name="android:hyphenationFrequency">none</item>
+        <item name="colorPrimary">@color/storm_dream_primary</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorPrimaryContainer">@color/storm_dream_primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/storm_dream_primary</item>
+        <item name="colorSecondary">@color/storm_dream_secondary</item>
+        <item name="colorOnSecondary">#FFFFFF</item>
+        <item name="colorSecondaryContainer">@color/storm_dream_surface_variant</item>
+        <item name="colorOnSecondaryContainer">@color/storm_dream_on_surface</item>
+        <item name="android:windowBackground">@color/storm_dream_background</item>
+        <item name="android:colorBackground">@color/storm_dream_background</item>
+        <item name="colorOnBackground">@color/storm_dream_on_surface</item>
+        <item name="colorSurface">@color/storm_dream_surface</item>
+        <item name="colorOnSurface">@color/storm_dream_on_surface</item>
+        <item name="colorSurfaceVariant">@color/storm_dream_surface_variant</item>
+        <item name="colorOnSurfaceVariant">@color/storm_dream_on_surface</item>
+        <item name="colorOutline">@color/storm_dream_outline</item>
+        <item name="android:textColorPrimary">@color/storm_dream_on_surface</item>
+        <item name="android:textColorSecondary">@color/storm_dream_on_surface</item>
+        <item name="android:textColorTertiary">@color/storm_dream_on_surface</item>
+        <item name="android:textColorHint">@color/storm_dream_on_surface</item>
+        <item name="checkboxStyle">@style/Widget.Storm.CheckBox</item>
+        <item name="android:checkboxStyle">@style/Widget.Storm.CheckBox</item>
+        <item name="materialAlertDialogTheme">@style/EdenMaterialDialog</item>
+        <item name="elevationOverlayEnabled">false</item>
+    </style>
+
+    <style name="Theme.Storm.Energy" parent="Theme.Yuzu.Main">
+        <item name="android:breakStrategy">simple</item>
+        <item name="android:hyphenationFrequency">none</item>
+        <item name="colorPrimary">@color/storm_energy_primary</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorPrimaryContainer">@color/storm_energy_primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/storm_energy_primary</item>
+        <item name="colorSecondary">@color/storm_energy_secondary</item>
+        <item name="colorOnSecondary">#FFFFFF</item>
+        <item name="colorSecondaryContainer">@color/storm_energy_surface_variant</item>
+        <item name="colorOnSecondaryContainer">@color/storm_energy_on_surface</item>
+        <item name="android:colorBackground">@color/storm_energy_background</item>
+        <item name="colorOnBackground">@color/storm_energy_on_surface</item>
+        <item name="colorSurface">@color/storm_energy_surface</item>
+        <item name="colorOnSurface">@color/storm_energy_on_surface</item>
+        <item name="colorSurfaceVariant">@color/storm_energy_surface_variant</item>
+        <item name="colorOnSurfaceVariant">@color/storm_energy_on_surface</item>
+        <item name="colorOutline">@color/storm_energy_outline</item>
+        <item name="android:textColorPrimary">@color/storm_energy_on_surface</item>
+        <item name="android:textColorSecondary">@color/storm_energy_on_surface</item>
+        <item name="android:textColorTertiary">@color/storm_energy_on_surface</item>
+        <item name="android:textColorHint">@color/storm_energy_on_surface</item>
+        <item name="checkboxStyle">@style/Widget.Storm.CheckBox</item>
+        <item name="android:checkboxStyle">@style/Widget.Storm.CheckBox</item>
+        <item name="materialAlertDialogTheme">@style/EdenMaterialDialog</item>
+    </style>
+
+    <style name="Theme.Storm.Blade" parent="Theme.Yuzu.Main">
+        <item name="android:breakStrategy">simple</item>
+        <item name="android:hyphenationFrequency">none</item>
+        <item name="colorPrimary">@color/storm_blade_primary</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorPrimaryContainer">@color/storm_blade_primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/storm_blade_primary</item>
+        <item name="colorSecondary">@color/storm_blade_secondary</item>
+        <item name="colorOnSecondary">#FFFFFF</item>
+        <item name="colorSecondaryContainer">@color/storm_blade_surface_variant</item>
+        <item name="colorOnSecondaryContainer">@color/storm_blade_on_surface</item>
+        <item name="android:colorBackground">@color/storm_blade_background</item>
+        <item name="colorOnBackground">@color/storm_blade_on_surface</item>
+        <item name="colorSurface">@color/storm_blade_surface</item>
+        <item name="colorOnSurface">@color/storm_blade_on_surface</item>
+        <item name="colorSurfaceVariant">@color/storm_blade_surface_variant</item>
+        <item name="colorOnSurfaceVariant">@color/storm_blade_on_surface</item>
+        <item name="colorOutline">@color/storm_blade_outline</item>
+        <item name="android:textColorPrimary">@color/storm_blade_on_surface</item>
+        <item name="android:textColorSecondary">@color/storm_blade_on_surface</item>
+        <item name="android:textColorTertiary">@color/storm_blade_on_surface</item>
+        <item name="android:textColorHint">@color/storm_blade_on_surface</item>
+        <item name="checkboxStyle">@style/Widget.Storm.CheckBox</item>
+        <item name="android:checkboxStyle">@style/Widget.Storm.CheckBox</item>
+        <item name="materialAlertDialogTheme">@style/EdenMaterialDialog</item>
+    </style>
+
+    <style name="Theme.Storm.Electro" parent="Theme.Yuzu.Main">
+        <item name="android:breakStrategy">simple</item>
+        <item name="android:hyphenationFrequency">none</item>
+        <item name="colorPrimary">@color/storm_electro_primary</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorPrimaryContainer">@color/storm_electro_primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/storm_electro_primary</item>
+        <item name="colorSecondary">@color/storm_electro_secondary</item>
+        <item name="colorOnSecondary">#FFFFFF</item>
+        <item name="colorSecondaryContainer">@color/storm_electro_surface_variant</item>
+        <item name="colorOnSecondaryContainer">@color/storm_electro_on_surface</item>
+        <item name="android:colorBackground">@color/storm_electro_background</item>
+        <item name="colorOnBackground">@color/storm_electro_on_surface</item>
+        <item name="colorSurface">@color/storm_electro_surface</item>
+        <item name="colorOnSurface">@color/storm_electro_on_surface</item>
+        <item name="colorSurfaceVariant">@color/storm_electro_surface_variant</item>
+        <item name="colorOnSurfaceVariant">@color/storm_electro_on_surface</item>
+        <item name="colorOutline">@color/storm_electro_outline</item>
+        <item name="android:textColorPrimary">@color/storm_electro_on_surface</item>
+        <item name="android:textColorSecondary">@color/storm_electro_on_surface</item>
+        <item name="android:textColorTertiary">@color/storm_electro_on_surface</item>
+        <item name="android:textColorHint">@color/storm_electro_on_surface</item>
+        <item name="checkboxStyle">@style/Widget.Storm.CheckBox</item>
+        <item name="android:checkboxStyle">@style/Widget.Storm.CheckBox</item>
+        <item name="materialAlertDialogTheme">@style/EdenMaterialDialog</item>
+    </style>
+
+    <style name="Theme.Storm.City" parent="Theme.Yuzu.Main">
+        <item name="android:breakStrategy">simple</item>
+        <item name="android:hyphenationFrequency">none</item>
+        <item name="colorPrimary">@color/storm_city_primary</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorPrimaryContainer">@color/storm_city_primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/storm_city_primary</item>
+        <item name="colorSecondary">@color/storm_city_secondary</item>
+        <item name="colorOnSecondary">#FFFFFF</item>
+        <item name="colorSecondaryContainer">@color/storm_city_surface_variant</item>
+        <item name="colorOnSecondaryContainer">@color/storm_city_on_surface</item>
+        <item name="android:windowBackground">@color/storm_city_background</item>
+        <item name="android:colorBackground">@color/storm_city_background</item>
+        <item name="colorOnBackground">@color/storm_city_on_surface</item>
+        <item name="colorSurface">@color/storm_city_surface</item>
+        <item name="colorOnSurface">@color/storm_city_on_surface</item>
+        <item name="colorSurfaceVariant">@color/storm_city_surface_variant</item>
+        <item name="colorOnSurfaceVariant">@color/storm_city_on_surface</item>
+        <item name="colorOutline">@color/storm_city_outline</item>
+        <item name="android:textColorPrimary">@color/storm_city_on_surface</item>
+        <item name="android:textColorSecondary">@color/storm_city_on_surface</item>
+        <item name="android:textColorTertiary">@color/storm_city_on_surface</item>
+        <item name="android:textColorHint">@color/storm_city_on_surface</item>
+        <item name="checkboxStyle">@style/Widget.Storm.CheckBox</item>
+        <item name="android:checkboxStyle">@style/Widget.Storm.CheckBox</item>
+        <item name="materialAlertDialogTheme">@style/EdenMaterialDialog</item>
+        <item name="elevationOverlayEnabled">false</item>
+    </style>
+
     <style name="Theme.Storm.Flagship" parent="Theme.Storm.Storm" />
 
 

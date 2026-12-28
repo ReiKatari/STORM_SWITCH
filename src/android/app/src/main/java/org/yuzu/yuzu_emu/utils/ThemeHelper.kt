@@ -148,11 +148,24 @@ object ThemeHelper {
         return tf
     }
 
+    const val DEFAULT_THEME_MODE = 2 // STORM DAY (canonical STORM HYPERION 2026 default)
     private const val PREF_CACHED_THEME_MODE = "storm_cached_theme_mode"
+
+    fun normalizeThemeMode(themeMode: Int): Int {
+        return when (themeMode) {
+            1, 2, 3, 5, 6, 7, 8, 10, 11, 12, 13, 14, 15 -> themeMode
+            0 -> DEFAULT_THEME_MODE // Unset C++ default / legacy slot -> STORM DAY
+            4 -> 3 // Legacy Matrix -> STORM MIDNIGHT
+            9 -> 1 // Legacy Flagship -> STORM NIGHT
+            else -> DEFAULT_THEME_MODE
+        }
+    }
+
     fun cacheThemeMode(themeMode: Int) {
+        val normalized = normalizeThemeMode(themeMode)
         try {
-            if (preferences.getInt(PREF_CACHED_THEME_MODE, Int.MIN_VALUE) != themeMode) {
-                preferences.edit().putInt(PREF_CACHED_THEME_MODE, themeMode).apply()
+            if (preferences.getInt(PREF_CACHED_THEME_MODE, Int.MIN_VALUE) != normalized) {
+                preferences.edit().putInt(PREF_CACHED_THEME_MODE, normalized).apply()
             }
         } catch (e: Exception) {
             android.util.Log.w("ThemeHelper", "Failed to cache theme mode: ${e.message}")
@@ -162,37 +175,47 @@ object ThemeHelper {
     fun getThemeModeSafe(): Int {
         if (DirectoryInitialization.areDirectoriesReady) {
             return try {
-                val value = IntSetting.THEME_MODE.getInt()
+                val value = normalizeThemeMode(IntSetting.THEME_MODE.getInt())
                 cacheThemeMode(value)
                 value
             } catch (e: UnsatisfiedLinkError) {
                 android.util.Log.w("ThemeHelper", "NativeConfig unavailable for theme mode: ${e.message}")
-                preferences.getInt(PREF_CACHED_THEME_MODE, 0)
+                normalizeThemeMode(preferences.getInt(PREF_CACHED_THEME_MODE, DEFAULT_THEME_MODE))
             } catch (e: Exception) {
                 android.util.Log.w("ThemeHelper", "Failed to read theme mode: ${e.message}")
-                preferences.getInt(PREF_CACHED_THEME_MODE, 0)
+                normalizeThemeMode(preferences.getInt(PREF_CACHED_THEME_MODE, DEFAULT_THEME_MODE))
             }
         }
         val cached = preferences.getInt(PREF_CACHED_THEME_MODE, Int.MIN_VALUE)
         if (cached != Int.MIN_VALUE) {
-            return cached
+            return normalizeThemeMode(cached)
         }
-        return 3 // MIDNIGHT default
+        return DEFAULT_THEME_MODE
+    }
+
+    fun isLightTheme(themeMode: Int = getThemeModeSafe()): Boolean {
+        return when (normalizeThemeMode(themeMode)) {
+            2, 8, 11, 15 -> true // STORM DAY, STORM ELEMENTS, STORM DREAM, STORM CITY
+            else -> false
+        }
     }
 
     fun getSelectedStaticThemeColor(): Int {
-        val themeIndex = getThemeModeSafe()
-        return when (themeIndex) {
-            0 -> R.style.Theme_Storm_Dark
-            1 -> R.style.Theme_Storm_Night
+        return when (getThemeModeSafe()) {
             2 -> R.style.Theme_Storm_Day
-            3, 4 -> R.style.Theme_Storm_Midnight
-            5 -> R.style.Theme_Storm_Cyberpunk
-            6 -> R.style.Theme_Storm_Fantasy
-            7, 10 -> R.style.Theme_Storm_Warhammer40k
+            1 -> R.style.Theme_Storm_Night
+            3 -> R.style.Theme_Storm_Midnight
+            11 -> R.style.Theme_Storm_Dream
             8 -> R.style.Theme_Storm_Elemental
-            9 -> R.style.Theme_Storm_Flagship
-            else -> R.style.Theme_Storm_Midnight
+            12 -> R.style.Theme_Storm_Gothic
+            13 -> R.style.Theme_Storm_Energy
+            14 -> R.style.Theme_Storm_Blade
+            10 -> R.style.Theme_Storm_Electro
+            6 -> R.style.Theme_Storm_Fantasy
+            5 -> R.style.Theme_Storm_Cyberpunk
+            7 -> R.style.Theme_Storm_Warhammer40k
+            15 -> R.style.Theme_Storm_City
+            else -> R.style.Theme_Storm_Day
         }
     }
 
@@ -233,8 +256,7 @@ object ThemeHelper {
         try {
             WindowCompat.setDecorFitsSystemWindows(window, false)
             val windowController = WindowCompat.getInsetsController(window, window.decorView)
-            val themeMode = getThemeModeSafe()
-            val isLight = themeMode == 2
+            val isLight = isLightTheme(getThemeModeSafe())
             windowController.isAppearanceLightStatusBars = isLight
             windowController.isAppearanceLightNavigationBars = isLight
             window.statusBarColor = Color.TRANSPARENT
@@ -253,8 +275,8 @@ object ThemeHelper {
     }
 
     fun setThemeMode(activity: AppCompatActivity) {
-        val themeMode = getThemeModeSafe()
-        val targetNightMode = if (themeMode == 2) AppCompatDelegate.MODE_NIGHT_NO else AppCompatDelegate.MODE_NIGHT_YES
+        val isLight = isLightTheme(getThemeModeSafe())
+        val targetNightMode = if (isLight) AppCompatDelegate.MODE_NIGHT_NO else AppCompatDelegate.MODE_NIGHT_YES
         if (AppCompatDelegate.getDefaultNightMode() != targetNightMode) {
             AppCompatDelegate.setDefaultNightMode(targetNightMode)
         }

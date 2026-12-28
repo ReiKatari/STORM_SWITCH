@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding='utf-8'?>
 <resources>
     <string name="storm_prof_title">সেটিংস প্রোফাইল</string>
-    <string name="storm_prof_subtitle_fmt">বিল্ট-ইন প্রিসেট: %1$d • কাস্টম: %2$d</string>
+    <string name="storm_prof_subtitle_fmt">বিল্ট-ইন প্রিসেট: %1$d - কাস্টম: %2$d</string>
     <string name="storm_prof_search_hint">নাম বা বিবরণ দিয়ে অনুসন্ধান করুন...</string>
     <string name="storm_prof_filter_all">সবগুলো</string>
     <string name="storm_prof_filter_presets">বিল্ট-ইন প্রিসেট</string>
@@ -11,7 +11,7 @@
     <string name="storm_prof_btn_save">সংরক্ষণ করুন</string>
     <string name="storm_prof_btn_import">আমদানি করুন</string>
     <string name="storm_prof_badge_preset">বিল্ট-ইন</string>
-    <string name="storm_prof_badge_custom_fmt">কাস্টম • %s</string>
+    <string name="storm_prof_badge_custom_fmt">কাস্টম - %s</string>
     <string name="storm_prof_btn_apply">প্রয়োগ করুন</string>
     <string name="storm_prof_btn_duplicate">ডুপ্লিকেট</string>
     <string name="storm_prof_btn_share">শেয়ার করুন</string>
@@ -52,17 +52,17 @@
     <string name="storm_auto_hw_soc_title">প্রসেসর / SoC</string>
     <string name="storm_auto_hw_gpu_title">গ্রাফিক্স কোর</string>
     <string name="storm_auto_hw_ram_title">সিস্টেম RAM</string>
-    <string name="storm_auto_hw_ram_fmt">%1$s মোট • %2$s উপলব্ধ</string>
+    <string name="storm_auto_hw_ram_fmt">%1$s মোট - %2$s উপলব্ধ</string>
     <string name="storm_auto_hw_tier_title">ডিভাইস টায়ার এবং ক্লাস</string>
     <string name="storm_auto_hw_summary">হার্ডওয়্যার স্ক্যান করা হয়েছে। আপনার ডিভাইসের জন্য অনুকূল প্রোফাইল পূর্ব-নির্বাচিত করা হয়েছে।</string>
     <string name="storm_auto_mode_fast_title">দ্রুত - সর্বোচ্চ FPS</string>
-    <string name="storm_auto_mode_fast_badge">সর্বোচ্চ ৬০ এফপিএস • কম ওভারহেড</string>
+    <string name="storm_auto_mode_fast_badge">সর্বোচ্চ ৬০ এফপিএস - কম ওভারহেড</string>
     <string name="storm_auto_mode_fast_desc">সর্বোচ্চ ফ্রেম রেট অগ্রাধিকার, ডায়নামিক স্কেলিং এবং আক্রমণাত্মক বাফার ইতিহাস।</string>
     <string name="storm_auto_mode_normal_title">ব্যালেন্সড - প্রস্তাবিত</string>
     <string name="storm_auto_mode_normal_badge">30-60 FPS - আদর্শ পছন্দ</string>
     <string name="storm_auto_mode_normal_desc">১.০এক্স স্বচ্ছতা, তরল ফ্রেম রেট এবং স্থিতিশীল তাপীয় আচরণের আদর্শ ভারসাম্য।</string>
     <string name="storm_auto_mode_accurate_title">সঠিক - ভিজ্যুয়াল কোয়ালিটি</string>
-    <string name="storm_auto_mode_accurate_badge">সর্বোচ্চ ভিজ্যুয়াল • নিরাপদ রেন্ডার</string>
+    <string name="storm_auto_mode_accurate_badge">সর্বোচ্চ ভিজ্যুয়াল - নিরাপদ রেন্ডার</string>
     <string name="storm_auto_mode_accurate_desc">১.৫এক্স পর্যন্ত উচ্চ রেজোলিউশন, নিরাপদ ডিএমএ নির্ভুলতা এবং উচ্চ-গ্রেডের টেক্সচার ফিল্টারিং।</string>
     <string name="storm_auto_mode_battery_title">ব্যাটারি সেভার - ঠান্ডা এবং দক্ষ</string>
     <string name="storm_auto_mode_battery_badge">কম তাপ - ব্যাটারি সেভার</string>

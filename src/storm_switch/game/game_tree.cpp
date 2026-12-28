@@ -4,10 +4,13 @@
 #include <algorithm>
 #include <QApplication>
 #include <QHeaderView>
+#include <QPointer>
 #include <QResizeEvent>
+#include <QScrollBar>
 #include <QScroller>
 #include <QScrollerProperties>
 #include <QShowEvent>
+#include <QTimer>
 
 #include "qt_common/config/uisettings.h"
 #include "qt_common/game_list/game_list_p.h"
@@ -43,9 +46,18 @@ GameTree::GameTree(QWidget* parent) : QTreeView{parent} {
 
     connect(this, &QTreeView::expanded, this, &GameTree::OnItemExpanded);
     connect(this, &QTreeView::collapsed, this, &GameTree::OnItemExpanded);
+
+    if (verticalScrollBar()) {
+        connect(verticalScrollBar(), &QScrollBar::rangeChanged, this,
+                [this](int, int) { ScheduleAdjustColumnsToViewport(); });
+    }
 }
 
 void GameTree::SetModel(GameListModel* model) {
+    disconnect(m_rows_inserted_conn);
+    disconnect(m_rows_removed_conn);
+    disconnect(m_layout_changed_conn);
+
     if (!model) {
         if (QTreeView::model()) {
             SaveInterfaceLayout();
@@ -54,12 +66,19 @@ void GameTree::SetModel(GameListModel* model) {
         return;
     }
     QTreeView::setModel(model);
+    m_rows_inserted_conn = connect(model, &QAbstractItemModel::rowsInserted, this,
+                                   [this]() { ScheduleAdjustColumnsToViewport(); });
+    m_rows_removed_conn = connect(model, &QAbstractItemModel::rowsRemoved, this,
+                                  [this]() { ScheduleAdjustColumnsToViewport(); });
+    m_layout_changed_conn = connect(model, &QAbstractItemModel::layoutChanged, this,
+                                    [this]() { ScheduleAdjustColumnsToViewport(); });
     LoadInterfaceLayout();
     UpdateColumnVisibility(model);
     SyncIconSize();
     if (isSortingEnabled()) {
         sortByColumn(GameListModel::COLUMN_NAME, Qt::AscendingOrder);
     }
+    ScheduleAdjustColumnsToViewport();
 }
 
 void GameTree::SyncIconSize() {
@@ -133,44 +152,100 @@ void GameTree::LoadInterfaceLayout() {
     AdjustColumnsToViewport();
 }
 
+void GameTree::ScheduleAdjustColumnsToViewport() {
+    if (m_adjust_scheduled) {
+        return;
+    }
+    m_adjust_scheduled = true;
+    QPointer<GameTree> safe_this(this);
+    QTimer::singleShot(0, this, [safe_this]() {
+        if (!safe_this) {
+            return;
+        }
+        safe_this->m_adjust_scheduled = false;
+        safe_this->AdjustColumnsToViewport();
+    });
+}
+
 void GameTree::AdjustColumnsToViewport() {
     if (m_adjusting_columns) {
         return;
     }
     const int vw = viewport() ? viewport()->width() : 0;
-    if (vw <= 480) {
+    if (vw <= 0) {
         return;
     }
 
     m_adjusting_columns = true;
     auto* hdr = header();
-    const int w_type = isColumnHidden(GameListModel::COLUMN_FILE_TYPE)
-                           ? 0
-                           : hdr->sectionSize(GameListModel::COLUMN_FILE_TYPE);
-    const int w_size = isColumnHidden(GameListModel::COLUMN_SIZE)
-                           ? 0
-                           : hdr->sectionSize(GameListModel::COLUMN_SIZE);
-    const int w_time = isColumnHidden(GameListModel::COLUMN_PLAY_TIME)
-                           ? 0
-                           : hdr->sectionSize(GameListModel::COLUMN_PLAY_TIME);
-    const int w_addons = isColumnHidden(GameListModel::COLUMN_ADD_ONS) ? 0 : 200;
-    const int right_cols = w_type + w_size + w_time + w_addons;
+    hdr->setStretchLastSection(false);
+    const int max_total = std::max(0, vw - 2);
+
+    int w_type = isColumnHidden(GameListModel::COLUMN_FILE_TYPE)
+                     ? 0
+                     : std::clamp(hdr->sectionSize(GameListModel::COLUMN_FILE_TYPE), 90, 150);
+    int w_size = isColumnHidden(GameListModel::COLUMN_SIZE)
+                     ? 0
+                     : std::clamp(hdr->sectionSize(GameListModel::COLUMN_SIZE), 90, 150);
+    int w_time = isColumnHidden(GameListModel::COLUMN_PLAY_TIME)
+                     ? 0
+                     : std::clamp(hdr->sectionSize(GameListModel::COLUMN_PLAY_TIME), 90, 160);
+    int w_addons = isColumnHidden(GameListModel::COLUMN_ADD_ONS) ? 0 : 200;
 
     const int cur_name = hdr->sectionSize(GameListModel::COLUMN_NAME);
-    const int target_name = std::max(360, vw - right_cols);
+    const int cur_addons = isColumnHidden(GameListModel::COLUMN_ADD_ONS)
+                               ? 0
+                               : hdr->sectionSize(GameListModel::COLUMN_ADD_ONS);
+    const int cur_right =
+        (isColumnHidden(GameListModel::COLUMN_FILE_TYPE) ? 0 : hdr->sectionSize(GameListModel::COLUMN_FILE_TYPE)) +
+        (isColumnHidden(GameListModel::COLUMN_SIZE) ? 0 : hdr->sectionSize(GameListModel::COLUMN_SIZE)) +
+        (isColumnHidden(GameListModel::COLUMN_PLAY_TIME) ? 0 : hdr->sectionSize(GameListModel::COLUMN_PLAY_TIME)) +
+        cur_addons;
 
-    // By default (until the user manually drags the column divider), or if the total width
-    // overflows the viewport / leaves ADD_ONS overly stretched (>240px), fit COLUMN_NAME
-    // so ADD_ONS sits right against the right edge with zero horizontal scrolling.
-    if (!m_user_resized_columns || (cur_name + right_cols > vw) || cur_name <= 600 ||
-        hdr->sectionSize(GameListModel::COLUMN_ADD_ONS) > 240) {
-        hdr->setStretchLastSection(false);
+    // Fit columns cleanly to viewport so sum(visible_columns) <= viewport()->width() - 2
+    // and right-edge characters never bleed past the vertical scrollbar.
+    if (!m_user_resized_columns || (cur_name + cur_right > max_total) || cur_addons > 240) {
+        const int fixed_mid = w_type + w_size + w_time;
+        int target_name = 0;
+        if (w_addons > 0) {
+            const int avail = std::max(0, max_total - fixed_mid);
+            if (avail >= 560) {
+                target_name = avail - w_addons;
+            } else {
+                w_addons = std::clamp((avail * 35) / 100, 0, 200);
+                target_name = std::max(0, avail - w_addons);
+            }
+        } else {
+            target_name = std::max(0, max_total - fixed_mid);
+        }
+
+        int total = target_name + w_type + w_size + w_time + w_addons;
+        if (total > max_total && total > 0) {
+            const double scale = static_cast<double>(max_total) / static_cast<double>(total);
+            target_name = static_cast<int>(target_name * scale);
+            w_type = static_cast<int>(w_type * scale);
+            w_size = static_cast<int>(w_size * scale);
+            w_time = static_cast<int>(w_time * scale);
+            w_addons = static_cast<int>(w_addons * scale);
+            total = target_name + w_type + w_size + w_time + w_addons;
+            if (total > max_total) {
+                target_name = std::max(0, target_name - (total - max_total));
+            }
+        }
+
+        if (!isColumnHidden(GameListModel::COLUMN_FILE_TYPE)) {
+            hdr->resizeSection(GameListModel::COLUMN_FILE_TYPE, w_type);
+        }
+        if (!isColumnHidden(GameListModel::COLUMN_SIZE)) {
+            hdr->resizeSection(GameListModel::COLUMN_SIZE, w_size);
+        }
+        if (!isColumnHidden(GameListModel::COLUMN_PLAY_TIME)) {
+            hdr->resizeSection(GameListModel::COLUMN_PLAY_TIME, w_time);
+        }
         if (!isColumnHidden(GameListModel::COLUMN_ADD_ONS)) {
             hdr->resizeSection(GameListModel::COLUMN_ADD_ONS, w_addons);
         }
         hdr->resizeSection(GameListModel::COLUMN_NAME, target_name);
-    } else {
-        hdr->setStretchLastSection(true);
     }
     m_adjusting_columns = false;
 }

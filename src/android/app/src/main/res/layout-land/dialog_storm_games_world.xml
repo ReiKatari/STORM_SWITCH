@@ -713,12 +713,13 @@
     android:hyphenationFrequency="none"/>
 
                             <!-- Badges Row 1: Version, Internal Version, Size -->
-                            <LinearLayout
+                            <com.google.android.material.chip.ChipGroup
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
-                                android:gravity="center_vertical"
-                                android:orientation="horizontal">
+                                app:chipSpacingHorizontal="6dp"
+                                app:chipSpacingVertical="6dp"
+                                app:singleLine="false">
 
                                 <TextView
                                     android:id="@+id/detail_game_version"
@@ -740,7 +741,6 @@
                                     android:id="@+id/detail_internal_version"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:layout_marginStart="3dp"
                                     android:background="@drawable/badge_pill_purple"
                                     android:paddingHorizontal="5dp"
                                     android:paddingVertical="1dp"
@@ -757,7 +757,6 @@
                                     android:id="@+id/detail_game_size"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:layout_marginStart="3dp"
                                     android:background="@drawable/badge_pill_amber"
                                     android:paddingHorizontal="5dp"
                                     android:paddingVertical="1dp"
@@ -769,15 +768,16 @@
                                     tools:text="37,63 MB"
     android:breakStrategy="simple"
     android:hyphenationFrequency="none"/>
-                            </LinearLayout>
+                            </com.google.android.material.chip.ChipGroup>
 
                             <!-- Badges Row 2: Languages, DLC, MOD -->
-                            <LinearLayout
+                            <com.google.android.material.chip.ChipGroup
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
-                                android:gravity="center_vertical"
-                                android:orientation="horizontal">
+                                app:chipSpacingHorizontal="6dp"
+                                app:chipSpacingVertical="6dp"
+                                app:singleLine="false">
 
                                 <TextView
                                     android:id="@+id/detail_game_langs"
@@ -799,7 +799,6 @@
                                     android:id="@+id/detail_game_dlc"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:layout_marginStart="3dp"
                                     android:background="@drawable/badge_pill_emerald"
                                     android:clickable="true"
                                     android:focusable="true"
@@ -820,7 +819,6 @@
                                     android:id="@+id/detail_game_mod"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:layout_marginStart="3dp"
                                     android:background="@drawable/badge_mod_catalog"
                                     android:paddingHorizontal="6dp"
                                     android:paddingVertical="2dp"
@@ -834,7 +832,7 @@
                                     tools:text="+1 MOD"
     android:breakStrategy="simple"
     android:hyphenationFrequency="none"/>
-                            </LinearLayout>
+                            </com.google.android.material.chip.ChipGroup>
 
                             <TextView
                                 android:id="@+id/detail_game_meta"
@@ -962,7 +960,7 @@
                                 android:layout_weight="1"
                                 android:textColor="?attr/colorOnSurface"
                                 android:textSize="10sp"
-                                tools:text="150 МБ из 4.2 ГБ • 14.5 МБ/с • Ост: 4 мин"
+                                tools:text="150 МБ из 4.2 ГБ - 14.5 МБ/с - Ост: 4 мин"
     android:breakStrategy="simple"
     android:hyphenationFrequency="none"/>
 

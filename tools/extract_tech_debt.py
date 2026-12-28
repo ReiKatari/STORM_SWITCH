@@ -27,6 +27,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC_DIR = ROOT / "src"
+INSTALLER_DIR = ROOT.parent / "installer"
 OUT_JSON = ROOT / "docs" / "TECH_DEBT_TRACKER.json"
 OUT_MD = ROOT / "docs" / "TECH_DEBT_TRACKER.md"
 
@@ -40,8 +41,10 @@ SKIP_DIRS = {
     ".gradle",
     "externals",
     "dynarmic",
+    "bin",
+    "obj",
 }
-SOURCE_EXTS = {".cpp", ".cc", ".cxx", ".c", ".h", ".hpp", ".kt", ".kts", ".java"}
+SOURCE_EXTS = {".cpp", ".cc", ".cxx", ".c", ".h", ".hpp", ".kt", ".kts", ".java", ".cs"}
 MARKER_RE = re.compile(
     r"(?://|/\*|\*)\s*\b(TODO|FIXME|HACK)\b(?:\(([^)]*)\))?\s*:?\s*(.*)"
 )
@@ -87,6 +90,7 @@ SUBSYSTEM_CODES = {
     "frontend_common": "FE",
     "network": "NET",
     "web_service": "WEB",
+    "installer": "INST",
 }
 
 
@@ -122,18 +126,27 @@ def scan_tech_debt() -> list[dict]:
     items: list[dict] = []
     occ_counter: Counter[tuple[str, str, str]] = Counter()
 
-    all_files: list[Path] = []
+    all_files: list[tuple[Path, str, str]] = []
     for dp, dns, fns in os.walk(SRC_DIR):
         dns[:] = sorted(d for d in dns if d not in SKIP_DIRS)
         for fn in sorted(fns):
             p = Path(dp) / fn
             if p.suffix.lower() in SOURCE_EXTS:
-                all_files.append(p)
+                rel = str(p.relative_to(ROOT)).replace("\\", "/")
+                parts = rel.split("/")
+                subsystem = parts[1] if len(parts) > 1 else "root"
+                all_files.append((p, rel, subsystem))
 
-    for p in all_files:
-        rel = str(p.relative_to(ROOT)).replace("\\", "/")
-        parts = rel.split("/")
-        subsystem = parts[1] if len(parts) > 1 else "root"
+    if INSTALLER_DIR.is_dir():
+        for dp, dns, fns in os.walk(INSTALLER_DIR):
+            dns[:] = sorted(d for d in dns if d not in SKIP_DIRS)
+            for fn in sorted(fns):
+                p = Path(dp) / fn
+                if p.suffix.lower() in SOURCE_EXTS:
+                    rel = str(p.relative_to(ROOT.parent)).replace("\\", "/")
+                    all_files.append((p, rel, "installer"))
+
+    for p, rel, subsystem in all_files:
         lines = p.read_text(encoding="utf-8", errors="replace").splitlines()
         for line_no, raw_line in enumerate(lines, 1):
             m = MARKER_RE.search(raw_line)

@@ -11,11 +11,15 @@ import android.os.Build
 import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
+import org.yuzu.yuzu_emu.NativeLibrary
 import org.yuzu.yuzu_emu.YuzuApplication
 import org.yuzu.yuzu_emu.features.input.NativeInput
 import org.yuzu.yuzu_emu.features.input.YuzuInputOverlayDevice
 import org.yuzu.yuzu_emu.features.input.YuzuPhysicalDevice
+import org.yuzu.yuzu_emu.features.input.model.NativeAnalog
+import org.yuzu.yuzu_emu.features.input.model.NativeButton
 import java.util.Locale
+import kotlin.math.hypot
 import kotlin.math.roundToInt
 
 object InputHandler {
@@ -26,6 +30,18 @@ object InputHandler {
     private const val STICK_TO_DPAD_THRESHOLD = 0.5f
 
     private val swapLock = Any()
+    private val keyboardLock = Any()
+    private val pressedKeyboardButtons = mutableMapOf<Int, NativeButton>()
+    private var keyWPressed = false
+    private var keyAPressed = false
+    private var keySPressed = false
+    private var keyDPressed = false
+
+    @Volatile
+    private var cachedPlayer1KeyboardBindings: Map<Int, NativeButton> = emptyMap()
+
+    @Volatile
+    private var keyboardBindingsLoaded = false
 
     @Volatile
     var isStickDpadSwapped: Boolean = false
@@ -141,6 +157,225 @@ object InputHandler {
             controllerAxes.contains(range.axis)
         }
         return hasControllerButtons || hasControllerAxes
+    }
+
+    fun isPhysicalKeyboard(device: InputDevice?): Boolean {
+        device ?: return false
+        if (device.isVirtual) {
+            return false
+        }
+        if (isPhysicalGameController(device)) {
+            return false
+        }
+        return (device.sources and InputDevice.SOURCE_KEYBOARD) == InputDevice.SOURCE_KEYBOARD
+    }
+
+    fun isPhysicalKeyboardEvent(event: KeyEvent): Boolean {
+        if ((event.source and InputDevice.SOURCE_KEYBOARD) != InputDevice.SOURCE_KEYBOARD) {
+            return false
+        }
+        val device = event.device
+        return device != null && !device.isVirtual && !isPhysicalGameController(device)
+    }
+
+    fun resetPhysicalKeyboardState() {
+        val buttonsToRelease: List<NativeButton>
+        val needStickReset: Boolean
+        synchronized(keyboardLock) {
+            buttonsToRelease = pressedKeyboardButtons.values.distinct()
+            pressedKeyboardButtons.clear()
+            needStickReset = keyWPressed || keyAPressed || keySPressed || keyDPressed
+            keyWPressed = false
+            keyAPressed = false
+            keySPressed = false
+            keyDPressed = false
+        }
+        buttonsToRelease.forEach { button ->
+            NativeInput.onOverlayButtonEvent(
+                NativeInput.Player1Device,
+                button,
+                NativeInput.ButtonState.RELEASED
+            )
+        }
+        if (needStickReset) {
+            NativeInput.onOverlayJoystickEvent(
+                NativeInput.Player1Device,
+                NativeAnalog.LStick,
+                0f,
+                0f
+            )
+        }
+    }
+
+    private fun refreshKeyboardBindings() {
+        if (!NativeLibrary.isNativeLoaded) {
+            return
+        }
+        val inputSettings = runCatching {
+            NativeConfig.getInputSettings(!NativeConfig.isPerGameConfigLoaded())
+        }.getOrNull() ?: return
+        val player1 = inputSettings.getOrNull(0) ?: return
+        val parsed = mutableMapOf<Int, NativeButton>()
+        val nativeButtons = NativeButton.entries
+        player1.buttons.forEachIndexed { index, raw ->
+            if (index >= nativeButtons.size || raw.isEmpty() || raw == "[empty]") {
+                return@forEachIndexed
+            }
+            val pkg = ParamPackage(raw)
+            val engine = pkg.get("engine", "")
+            if (engine == "android" || engine == "keyboard") {
+                val keyCode = pkg.get("button", -1).takeIf { it > 0 }
+                    ?: pkg.get("code", -1).takeIf { it > 0 }
+                    ?: -1
+                if (keyCode > 0) {
+                    parsed[keyCode] = nativeButtons[index]
+                }
+            }
+        }
+        cachedPlayer1KeyboardBindings = parsed
+        keyboardBindingsLoaded = true
+    }
+
+    private fun isSystemPassThroughKey(keyCode: Int): Boolean {
+        return when (keyCode) {
+            KeyEvent.KEYCODE_BACK,
+            KeyEvent.KEYCODE_VOLUME_UP,
+            KeyEvent.KEYCODE_VOLUME_DOWN,
+            KeyEvent.KEYCODE_VOLUME_MUTE,
+            KeyEvent.KEYCODE_HOME,
+            KeyEvent.KEYCODE_APP_SWITCH,
+            KeyEvent.KEYCODE_MENU,
+            KeyEvent.KEYCODE_POWER,
+            KeyEvent.KEYCODE_CAMERA,
+            KeyEvent.KEYCODE_SEARCH,
+            KeyEvent.KEYCODE_ESCAPE,
+            KeyEvent.KEYCODE_F5,
+            KeyEvent.KEYCODE_F7,
+            KeyEvent.KEYCODE_HEADSETHOOK,
+            KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE,
+            KeyEvent.KEYCODE_MEDIA_PLAY,
+            KeyEvent.KEYCODE_MEDIA_PAUSE,
+            KeyEvent.KEYCODE_MEDIA_STOP,
+            KeyEvent.KEYCODE_MEDIA_NEXT,
+            KeyEvent.KEYCODE_MEDIA_PREVIOUS -> true
+            else -> false
+        }
+    }
+
+    private fun defaultPhysicalKeyboardButton(keyCode: Int): NativeButton? {
+        return when (keyCode) {
+            KeyEvent.KEYCODE_DPAD_UP -> NativeButton.DUp
+            KeyEvent.KEYCODE_DPAD_DOWN -> NativeButton.DDown
+            KeyEvent.KEYCODE_DPAD_LEFT -> NativeButton.DLeft
+            KeyEvent.KEYCODE_DPAD_RIGHT -> NativeButton.DRight
+            KeyEvent.KEYCODE_L, KeyEvent.KEYCODE_SPACE -> NativeButton.A
+            KeyEvent.KEYCODE_K -> NativeButton.B
+            KeyEvent.KEYCODE_I -> NativeButton.X
+            KeyEvent.KEYCODE_J -> NativeButton.Y
+            KeyEvent.KEYCODE_Q -> NativeButton.L
+            KeyEvent.KEYCODE_E -> NativeButton.R
+            KeyEvent.KEYCODE_Z -> NativeButton.ZL
+            KeyEvent.KEYCODE_X -> NativeButton.ZR
+            KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> NativeButton.Plus
+            KeyEvent.KEYCODE_TAB, KeyEvent.KEYCODE_SHIFT_RIGHT, KeyEvent.KEYCODE_BACKSLASH -> NativeButton.Minus
+            else -> null
+        }
+    }
+
+    private fun isLeftStickKey(keyCode: Int): Boolean {
+        return keyCode == KeyEvent.KEYCODE_W ||
+            keyCode == KeyEvent.KEYCODE_A ||
+            keyCode == KeyEvent.KEYCODE_S ||
+            keyCode == KeyEvent.KEYCODE_D
+    }
+
+    private fun dispatchPhysicalKeyboardKeyEvent(event: KeyEvent): Boolean {
+        val action = when (event.action) {
+            KeyEvent.ACTION_DOWN -> NativeInput.ButtonState.PRESSED
+            KeyEvent.ACTION_UP -> NativeInput.ButtonState.RELEASED
+            else -> return false
+        }
+
+        val keyCode = event.keyCode
+        if (keyCode == KeyEvent.KEYCODE_UNKNOWN || isSystemPassThroughKey(keyCode)) {
+            return false
+        }
+
+        if (!keyboardBindingsLoaded) {
+            refreshKeyboardBindings()
+        }
+
+        val boundButton = cachedPlayer1KeyboardBindings[keyCode]
+        if (boundButton != null) {
+            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount > 0) {
+                return true
+            }
+            val shouldSend = synchronized(keyboardLock) {
+                if (action == NativeInput.ButtonState.PRESSED) {
+                    pressedKeyboardButtons[keyCode] = boundButton
+                    true
+                } else {
+                    pressedKeyboardButtons.remove(keyCode)
+                    pressedKeyboardButtons.values.none { it == boundButton }
+                }
+            }
+            if (shouldSend) {
+                NativeInput.onOverlayButtonEvent(NativeInput.Player1Device, boundButton, action)
+            }
+            return true
+        }
+
+        if (isLeftStickKey(keyCode)) {
+            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount > 0) {
+                return true
+            }
+            val pressed = (action == NativeInput.ButtonState.PRESSED)
+            val stickX: Float
+            val stickY: Float
+            synchronized(keyboardLock) {
+                when (keyCode) {
+                    KeyEvent.KEYCODE_W -> keyWPressed = pressed
+                    KeyEvent.KEYCODE_A -> keyAPressed = pressed
+                    KeyEvent.KEYCODE_S -> keySPressed = pressed
+                    KeyEvent.KEYCODE_D -> keyDPressed = pressed
+                }
+                val rawX = (if (keyDPressed) 1f else 0f) - (if (keyAPressed) 1f else 0f)
+                val rawY = (if (keyWPressed) 1f else 0f) - (if (keySPressed) 1f else 0f)
+                val len = hypot(rawX.toDouble(), rawY.toDouble()).toFloat()
+                if (len > 1f) {
+                    stickX = rawX / len
+                    stickY = rawY / len
+                } else {
+                    stickX = rawX
+                    stickY = rawY
+                }
+            }
+            NativeInput.onOverlayJoystickEvent(
+                NativeInput.Player1Device,
+                NativeAnalog.LStick,
+                stickX,
+                stickY
+            )
+            return true
+        }
+
+        val mappedButton = defaultPhysicalKeyboardButton(keyCode) ?: return false
+        if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount > 0) {
+            return true
+        }
+        val shouldSend = synchronized(keyboardLock) {
+            if (action == NativeInput.ButtonState.PRESSED) {
+                pressedKeyboardButtons[keyCode] = mappedButton
+                true
+            } else {
+                pressedKeyboardButtons.remove(keyCode)
+                pressedKeyboardButtons.values.none { it == mappedButton }
+            }
+        }
+        if (shouldSend) {
+            NativeInput.onOverlayButtonEvent(NativeInput.Player1Device, mappedButton, action)
+        }
+        return true
     }
 
     fun InputDevice.getPersistentDescriptor(): String {
@@ -373,6 +608,14 @@ object InputHandler {
     }
 
     fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (isPhysicalKeyboardEvent(event)) {
+            return dispatchPhysicalKeyboardKeyEvent(event)
+        }
+
+        if (event.device != null && !isPhysicalGameController(event.device)) {
+            return false
+        }
+
         val action = when (event.action) {
             KeyEvent.ACTION_DOWN -> NativeInput.ButtonState.PRESSED
             KeyEvent.ACTION_UP -> NativeInput.ButtonState.RELEASED
@@ -669,6 +912,8 @@ object InputHandler {
 
     fun updateControllerData() {
         refreshButtonLayout()
+        refreshKeyboardBindings()
+        resetPhysicalKeyboardState()
         androidControllers = getDevices()
 
         // Register distinct physical devices by assigned port

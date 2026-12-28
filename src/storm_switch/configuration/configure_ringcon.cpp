@@ -19,6 +19,7 @@
 #include "qt_common/config/qt_config.h"
 #include "ui_configure_ringcon.h"
 #include "storm_switch/bootmanager.h"
+#include "storm_switch/common/storm_physical_key.h"
 #include "storm_switch/configuration/configure_ringcon.h"
 
 const std::array<std::string, ConfigureRingController::ANALOG_SUB_BUTTONS_NUM>
@@ -386,8 +387,9 @@ void ConfigureRingController::keyPressEvent(QKeyEvent* event) {
         return;
     }
     event->ignore();
-    if (event->key() != Qt::Key_Escape) {
-        input_subsystem->GetKeyboard()->PressKey(event->key());
+    const int canonical_key = StormInput::ResolveCanonicalPhysicalQtKey(event);
+    if (canonical_key != Qt::Key_Escape) {
+        input_subsystem->GetKeyboard()->PressKey(canonical_key);
     }
 }
 

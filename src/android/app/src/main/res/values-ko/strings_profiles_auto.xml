@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="storm_prof_title">설정 프로필</string>
-    <string name="storm_prof_subtitle_fmt">기본 프리셋: %1$d • 사용자 지정: %2$d</string>
+    <string name="storm_prof_subtitle_fmt">기본 프리셋: %1$d - 사용자 지정: %2$d</string>
     <string name="storm_prof_search_hint">이름 또는 설명으로 검색...</string>
     <string name="storm_prof_filter_all">전체</string>
     <string name="storm_prof_filter_presets">기본 프리셋</string>
@@ -11,7 +11,7 @@
     <string name="storm_prof_btn_save">저장</string>
     <string name="storm_prof_btn_import">가져오기</string>
     <string name="storm_prof_badge_preset">기본</string>
-    <string name="storm_prof_badge_custom_fmt">사용자 지정 • %s</string>
+    <string name="storm_prof_badge_custom_fmt">사용자 지정 - %s</string>
     <string name="storm_prof_btn_apply">적용</string>
     <string name="storm_prof_btn_duplicate">복제</string>
     <string name="storm_prof_btn_share">공유</string>
@@ -52,20 +52,20 @@
     <string name="storm_auto_hw_soc_title">프로세서 / SoC</string>
     <string name="storm_auto_hw_gpu_title">그래픽 코어</string>
     <string name="storm_auto_hw_ram_title">시스템 RAM</string>
-    <string name="storm_auto_hw_ram_fmt">전체 %1$s • 사용 가능 %2$s</string>
+    <string name="storm_auto_hw_ram_fmt">전체 %1$s - 사용 가능 %2$s</string>
     <string name="storm_auto_hw_tier_title">기기 등급 및 클래스</string>
     <string name="storm_auto_hw_summary">하드웨어 스캔 완료. 기기에 최적화된 프로필이 미리 선택되었습니다.</string>
     <string name="storm_auto_mode_fast_title">고속 - 최대 FPS</string>
-    <string name="storm_auto_mode_fast_badge">최대 60 FPS • 낮은 부하</string>
+    <string name="storm_auto_mode_fast_badge">최대 60 FPS - 낮은 부하</string>
     <string name="storm_auto_mode_fast_desc">최대 프레임 속도 우선, 동적 스케일링 및 적극적인 버퍼 히스토리.</string>
     <string name="storm_auto_mode_normal_title">균형 - 권장</string>
-    <string name="storm_auto_mode_normal_badge">30-60 FPS • 최적 선택</string>
+    <string name="storm_auto_mode_normal_badge">30-60 FPS - 최적 선택</string>
     <string name="storm_auto_mode_normal_desc">1.0X 선명도, 부드러운 프레임 속도 및 안정적인 발열 제어의 이상적인 균형.</string>
     <string name="storm_auto_mode_accurate_title">정밀 - 시각적 품질</string>
-    <string name="storm_auto_mode_accurate_badge">최대 화질 • 안전 렌더</string>
+    <string name="storm_auto_mode_accurate_badge">최대 화질 - 안전 렌더</string>
     <string name="storm_auto_mode_accurate_desc">최대 1.5X 고해상도, 안전한 DMA 정확도 및 고품질 텍스처 필터링.</string>
     <string name="storm_auto_mode_battery_title">배터리 절약 - 저발열 및 고효율</string>
-    <string name="storm_auto_mode_battery_badge">저발열 • 배터리 절약</string>
+    <string name="storm_auto_mode_battery_badge">저발열 - 배터리 절약</string>
     <string name="storm_auto_mode_battery_desc">친환경 발열 페이싱, 완만한 FPS 제한, GPU 부하 감소 및 스로틀링 방지.</string>
     <string name="storm_auto_cat_graphics">그래픽 및 렌더링</string>
     <string name="storm_auto_cat_cpu_mem">CPU 및 메모리 서브시스템</string>

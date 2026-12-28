@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding='utf-8'?>
 <resources>
     <string name="storm_prof_title">ملفات تعريف الإعدادات</string>
-    <string name="storm_prof_subtitle_fmt">الإعدادات المسبقة المدمجة: %1$d • المخصصة: %2$d</string>
+    <string name="storm_prof_subtitle_fmt">الإعدادات المسبقة المدمجة: %1$d - المخصصة: %2$d</string>
     <string name="storm_prof_search_hint">البحث بالاسم أو الوصف...</string>
     <string name="storm_prof_filter_all">الكل</string>
     <string name="storm_prof_filter_presets">العدادات المسبقة المدمجة</string>
@@ -11,7 +11,7 @@
     <string name="storm_prof_btn_save">حفظ</string>
     <string name="storm_prof_btn_import">استيراد</string>
     <string name="storm_prof_badge_preset">مدمج</string>
-    <string name="storm_prof_badge_custom_fmt">مخصص • %s</string>
+    <string name="storm_prof_badge_custom_fmt">مخصص - %s</string>
     <string name="storm_prof_btn_apply">تفعيل</string>
     <string name="storm_prof_btn_duplicate">إزدواج</string>
     <string name="storm_prof_btn_share">مشاركة</string>
@@ -52,20 +52,20 @@
     <string name="storm_auto_hw_soc_title">المعالج / وحدة المعالجة المركزية (SoC)</string>
     <string name="storm_auto_hw_gpu_title">نواة الرسوميات</string>
     <string name="storm_auto_hw_ram_title">ذاكرة الوصول العشوائي للنظام</string>
-    <string name="storm_auto_hw_ram_fmt">الإجمالي %1$s • المتاح %2$s</string>
+    <string name="storm_auto_hw_ram_fmt">الإجمالي %1$s - المتاح %2$s</string>
     <string name="storm_auto_hw_tier_title">فئة وطبقة الجهاز</string>
     <string name="storm_auto_hw_summary">تم فحص الجهاز. تم تحديد الملف التعريفي الأمثل لجهازك مسبقاً.</string>
     <string name="storm_auto_mode_fast_title">سريع - أقصى معدل إطارات</string>
-    <string name="storm_auto_mode_fast_badge">ما يصل إلى 60 إطاراً في الثانية • عبء منخفض</string>
+    <string name="storm_auto_mode_fast_badge">ما يصل إلى 60 إطاراً في الثانية - عبء منخفض</string>
     <string name="storm_auto_mode_fast_desc">أولوية أقصى معدل إطارات، والتحجيم الديناميكي، وتاريخ المخزن المؤقت العدواني.</string>
     <string name="storm_auto_mode_normal_title">متوازن - موصى به</string>
-    <string name="storm_auto_mode_normal_badge">30-60 إطار في الثانية • الخيار الأمثل</string>
+    <string name="storm_auto_mode_normal_badge">30-60 إطار في الثانية - الخيار الأمثل</string>
     <string name="storm_auto_mode_normal_desc">التوازن المثالي لوضوح 1.0 ضعف، وسلاسة معدل الإطارات، وسلوك حراري مستقر.</string>
     <string name="storm_auto_mode_accurate_title">دقيق - جودة بصرية</string>
-    <string name="storm_auto_mode_accurate_badge">أقصى رسومات • عرض آمن</string>
+    <string name="storm_auto_mode_accurate_badge">أقصى رسومات - عرض آمن</string>
     <string name="storm_auto_mode_accurate_desc">دقة عالية تصل إلى 1.5 ضعف، دقة DMA آمنة، وترشيح نسيج عالي الجودة.</string>
     <string name="storm_auto_mode_battery_title">موفر البطارية - بارد وفعال</string>
-    <string name="storm_auto_mode_battery_badge">حرارة منخفضة • توفير الطاقة</string>
+    <string name="storm_auto_mode_battery_badge">حرارة منخفضة - توفير الطاقة</string>
     <string name="storm_auto_mode_battery_desc">وتيرة حرارية موفرة للطاقة، حد إطارات لطيف، تقليل ضغط GPU، ودرع الاختناق.</string>
     <string name="storm_auto_cat_graphics">الرسوميات والعرض</string>
     <string name="storm_auto_cat_cpu_mem">نظام المعالج والذاكرة الفرعي</string>

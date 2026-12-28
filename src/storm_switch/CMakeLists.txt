@@ -12,7 +12,7 @@ if (YUZU_USE_BUNDLED_QT AND LINUX)
     set(CMAKE_BUILD_RPATH "${CMAKE_BINARY_DIR}/bin/lib/")
 endif()
 
-find_package(Qt6 REQUIRED COMPONENTS Widgets Network)
+find_package(Qt6 REQUIRED COMPONENTS Widgets Network OpenGL OpenGLWidgets)
 
 add_executable(yuzu
     Info.plist
@@ -100,6 +100,7 @@ add_executable(yuzu
     common/storm_i18n_dict_ru_en_a.cpp
     common/storm_i18n_dict_ru_en_b.cpp
     common/storm_network_manager.h
+    common/storm_physical_key.h
     common/storm_theme.h
     common/storm_webp_decoder.cpp
     common/storm_webp_decoder.h
@@ -137,13 +138,12 @@ add_executable(yuzu
     configuration/configure_input_player.ui
     configuration/configure_input_player_widget.cpp
     configuration/configure_input_player_widget.h
+    configuration/controller_3d_atlas.cpp
+    configuration/controller_3d_atlas.h
+    configuration/controller_3d_gl_viewport.cpp
+    configuration/controller_3d_gl_viewport.h
     configuration/controller_3d_renderer.cpp
     configuration/controller_3d_renderer.h
-    configuration/configure_input_player_widget_joycon.cpp
-    configuration/configure_input_player_widget_primitives.cpp
-    configuration/configure_input_player_widget_pro.cpp
-    configuration/configure_input_player_widget_pro_front.cpp
-    configuration/configure_input_player_widget_shapes.h
     configuration/configure_input_profile_dialog.cpp
     configuration/configure_input_profile_dialog.h
     configuration/configure_input_profile_dialog.ui
@@ -520,7 +520,7 @@ endif()
 
 target_link_libraries(yuzu PRIVATE nlohmann_json::nlohmann_json)
 target_link_libraries(yuzu PRIVATE common core input_common frontend_common network video_core qt_common QuaZip::QuaZip FFmpeg::avcodec FFmpeg::avutil FFmpeg::swscale)
-target_link_libraries(yuzu PRIVATE Boost::headers Qt6::Widgets Qt6::Charts Qt6::Concurrent Qt6::Network)
+target_link_libraries(yuzu PRIVATE Boost::headers Qt6::Widgets Qt6::Charts Qt6::Concurrent Qt6::Network Qt6::OpenGL Qt6::OpenGLWidgets)
 target_link_libraries(yuzu PRIVATE ${PLATFORM_LIBRARIES} Threads::Threads)
 if (ENABLE_OPENGL)
     target_link_libraries(yuzu PRIVATE glad)

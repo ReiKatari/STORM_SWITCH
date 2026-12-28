@@ -250,7 +250,7 @@ void MainWindow::InitializeStatusBarGroups() {
         container->setProperty("stormGroup", group_key);
 
         auto* layout = new QHBoxLayout(container);
-        layout->setContentsMargins(3, 2, 3, 2);
+        layout->setContentsMargins(4, 2, 4, 2);
         layout->setSpacing(2);
         layout->setAlignment(Qt::AlignVCenter);
 
@@ -405,6 +405,7 @@ void MainWindow::InitializeStatusBarGroups() {
     LoadFooterSettings();
     UpdateStatusButtons();
 
-    statusBar()->setContentsMargins(6, 2, 6, 3);
+    statusBar()->setContentsMargins(6, 3, 6, 3);
+    statusBar()->setMinimumHeight(36);
     statusBar()->setVisible(true);
 }

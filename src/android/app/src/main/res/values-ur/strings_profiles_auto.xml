@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding='utf-8'?>
 <resources>
     <string name="storm_prof_title">ترتیبات کے پروفائلز</string>
-    <string name="storm_prof_subtitle_fmt">بلٹ ان پری سیٹس: %1$d • کسٹم: %2$d</string>
+    <string name="storm_prof_subtitle_fmt">بلٹ ان پری سیٹس: %1$d - کسٹم: %2$d</string>
     <string name="storm_prof_search_hint">نام یا تفصیل سے تلاش کریں...</string>
     <string name="storm_prof_filter_all">تمام</string>
     <string name="storm_prof_filter_presets">بلٹ ان پری سیٹس</string>
@@ -11,7 +11,7 @@
     <string name="storm_prof_btn_save">محفوظ کریں</string>
     <string name="storm_prof_btn_import">امپورٹ</string>
     <string name="storm_prof_badge_preset">بلٹ ان</string>
-    <string name="storm_prof_badge_custom_fmt">کسٹم • %s</string>
+    <string name="storm_prof_badge_custom_fmt">کسٹم - %s</string>
     <string name="storm_prof_btn_apply">لاگو کریں</string>
     <string name="storm_prof_btn_duplicate">ڈپلिकेट</string>
     <string name="storm_prof_btn_share">شیئر کریں</string>
@@ -52,20 +52,20 @@
     <string name="storm_auto_hw_soc_title">پروسیسر / SoC</string>
     <string name="storm_auto_hw_gpu_title">گرافکس کور</string>
     <string name="storm_auto_hw_ram_title">سسٹم RAM</string>
-    <string name="storm_auto_hw_ram_fmt">%1$s کل • %2$s دستیاب</string>
+    <string name="storm_auto_hw_ram_fmt">%1$s کل - %2$s دستیاب</string>
     <string name="storm_auto_hw_tier_title">ڈیوائس ٹائر اور کلاس</string>
     <string name="storm_auto_hw_summary">ہاردویئر اسکین ہو گیا۔ آپ کے آلے کے لیے بہترین پروفائل پہلے سے منتخب ہے۔</string>
     <string name="storm_auto_mode_fast_title">تیز - زیادہ سے زیادہ FPS</string>
-    <string name="storm_auto_mode_fast_badge">60 FPS تک • کم اوورہیڈ</string>
+    <string name="storm_auto_mode_fast_badge">60 FPS تک - کم اوورہیڈ</string>
     <string name="storm_auto_mode_fast_desc">زیادہ سے زیادہ فریم ریٹ کی ترجیح، ڈائنامک اسکیلنگ اور جارحانہ بفر ہسٹری۔</string>
     <string name="storm_auto_mode_normal_title">متوازن - تجویز کردہ</string>
-    <string name="storm_auto_mode_normal_badge">30-60 FPS • بہترین انتخاب</string>
+    <string name="storm_auto_mode_normal_badge">30-60 FPS - بہترین انتخاب</string>
     <string name="storm_auto_mode_normal_desc">1.0X وضاحت، رواں فریم ریٹ، اور مستحکم تھرمل رویے کا مثالی توازن۔</string>
     <string name="storm_auto_mode_accurate_title">درست - بصری معیار</string>
-    <string name="storm_auto_mode_accurate_badge">زیادہ سے زیادہ ویژول • محفوظ رینڈر</string>
+    <string name="storm_auto_mode_accurate_badge">زیادہ سے زیادہ ویژول - محفوظ رینڈر</string>
     <string name="storm_auto_mode_accurate_desc">1.5X تک اعلی ریزولوشن، محفوظ ڈی ایم اے درستگی، اور اعلی درجے کی ٹیکسچر فلٹرنگ۔</string>
     <string name="storm_auto_mode_battery_title">بیٹری سیور - ٹھنڈا اور کارآمد</string>
-    <string name="storm_auto_mode_battery_badge">کم حرارت • بیٹری بچت</string>
+    <string name="storm_auto_mode_battery_badge">کم حرارت - بیٹری بچت</string>
     <string name="storm_auto_mode_battery_desc">ایکو تھرمل پیسنگ، نرم FPS حد، کم GPU دباؤ، اور تھروٹلنگ شیلڈ۔</string>
     <string name="storm_auto_cat_graphics">گرافکس اور رینڈرنگ</string>
     <string name="storm_auto_cat_cpu_mem">CPU اور میموری سب سسٹم</string>

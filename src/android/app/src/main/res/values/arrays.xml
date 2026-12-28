@@ -562,6 +562,28 @@
         <item>16</item>
     </integer-array>
 
+    <string-array name="ootAntiAliasingNames">
+        <item>@string/oot_aa_game</item>
+        <item>@string/oot_aa_no_sharpening</item>
+        <item>@string/oot_aa_auto</item>
+    </string-array>
+    <integer-array name="ootAntiAliasingValues">
+        <item>0</item>
+        <item>1</item>
+        <item>2</item>
+    </integer-array>
+
+    <string-array name="limitSceneUploadMemoryNames">
+        <item>@string/limit_scene_upload_auto</item>
+        <item>@string/limit_scene_upload_off</item>
+        <item>@string/limit_scene_upload_on</item>
+    </string-array>
+    <integer-array name="limitSceneUploadMemoryValues">
+        <item>0</item>
+        <item>1</item>
+        <item>2</item>
+    </integer-array>
+
     <string-array name="rendererAntiAliasingNames">
         <item>@string/anti_aliasing_none</item>
         <item>@string/anti_aliasing_fxaa</item>
@@ -741,26 +763,34 @@
     </integer-array>
 
     <string-array name="staticThemeNames">
-        <item>@string/theme_storm_midnight</item>
-        <item>@string/theme_storm_night</item>
-        <item>@string/theme_storm_dark</item>
         <item>@string/theme_storm_day</item>
+        <item>@string/theme_storm_night</item>
+        <item>@string/theme_storm_midnight</item>
+        <item>@string/theme_storm_dream</item>
+        <item>@string/theme_storm_elements</item>
+        <item>@string/theme_storm_gothic</item>
+        <item>@string/theme_storm_energy</item>
+        <item>@string/theme_storm_blade</item>
+        <item>@string/theme_storm_electro</item>
         <item>@string/theme_storm_fantasy</item>
         <item>@string/theme_storm_cyberpunk</item>
         <item>@string/theme_storm_warhammer_40k</item>
-        <item>@string/theme_storm_elemental</item>
-        <item>@string/theme_storm_flagship</item>
+        <item>@string/theme_storm_city</item>
     </string-array>
     <integer-array name="staticThemeValues">
-        <item>3</item>
-        <item>1</item>
-        <item>0</item>
         <item>2</item>
+        <item>1</item>
+        <item>3</item>
+        <item>11</item>
+        <item>8</item>
+        <item>12</item>
+        <item>13</item>
+        <item>14</item>
+        <item>10</item>
         <item>6</item>
         <item>5</item>
         <item>7</item>
-        <item>8</item>
-        <item>9</item>
+        <item>15</item>
     </integer-array>
     <string-array name="accentColorNames">
         <item>@string/accent_violet</item>

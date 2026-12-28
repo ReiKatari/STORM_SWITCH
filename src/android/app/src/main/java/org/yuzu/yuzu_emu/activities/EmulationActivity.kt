@@ -46,6 +46,7 @@ import android.view.inputmethod.InputMethodManager
 import android.widget.Toast
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -54,6 +55,7 @@ import androidx.preference.PreferenceManager
 import org.yuzu.yuzu_emu.NativeLibrary
 import org.yuzu.yuzu_emu.R
 import org.yuzu.yuzu_emu.YuzuApplication
+import org.yuzu.yuzu_emu.applets.keyboard.SoftwareKeyboard
 import org.yuzu.yuzu_emu.databinding.ActivityEmulationBinding
 import org.yuzu.yuzu_emu.dialogs.NetPlayDialog
 import org.yuzu.yuzu_emu.features.input.NativeInput
@@ -389,8 +391,10 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
             }
         }
 
-        // Sustained Performance Mode (prevents aggressive thermal throttling drops)
-        updateSustainedPerformance(true)
+        // Only enable Android SustainedPerformanceMode when eco thermal mode or thermal throttling is active;
+        // forcing it unconditionally at boot caps CPU/GPU clocks on Mali-G57 / budget SoCs.
+        val enableSustained = BooleanSetting.ECO_THERMAL_MODE.getBoolean() || thermalLevel == 1
+        updateSustainedPerformance(enableSustained)
 
         val preferences = PreferenceManager.getDefaultSharedPreferences(YuzuApplication.appContext)
         if (!preferences.getBoolean(Settings.PREF_MEMORY_WARNING_SHOWN, false)) {
@@ -469,8 +473,17 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
         }
     }
 
+    private fun isInlineKeyboardActive(): Boolean {
+        if (SoftwareKeyboard.isInlineKeyboardActive()) {
+            return true
+        }
+        val targetView = findViewById<View>(R.id.surface_input_overlay) ?: window?.decorView ?: return false
+        val insets = ViewCompat.getRootWindowInsets(targetView)
+        return insets?.isVisible(WindowInsetsCompat.Type.ime()) == true
+    }
+
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
-        if (event.action == KeyEvent.ACTION_DOWN) {
+        if (isInlineKeyboardActive() && event.action == KeyEvent.ACTION_DOWN) {
             if (keyCode == KeyEvent.KEYCODE_ENTER) {
                 // Special case, we do not support multiline input, dismiss the keyboard.
                 val overlayView: View =
@@ -478,6 +491,9 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
                 val im =
                     overlayView.context.getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager
                 im.hideSoftInputFromWindow(overlayView.windowToken, 0)
+                SoftwareKeyboard.markInlineKeyboardInactive()
+                NativeLibrary.submitInlineKeyboardInput(KeyEvent.KEYCODE_ENTER)
+                return true
             } else {
                 val textChar = event.unicodeChar
                 if (textChar == 0) {
@@ -487,6 +503,7 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
                     // Text submitted.
                     NativeLibrary.submitInlineKeyboardText(textChar.toChar().toString())
                 }
+                return true
             }
         }
         return super.onKeyDown(keyCode, event)
@@ -553,6 +570,7 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
         org.yuzu.yuzu_emu.utils.AdpfManager.close()
         nfcReader.stopScanning()
         stopMotionSensorListener()
+        InputHandler.resetPhysicalKeyboardState()
         releaseEmulationPointerCapture()
         super.onPause()
     }
@@ -728,8 +746,7 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
             return true
         }
 
-        val isPhysicalKeyboard = event.source and InputDevice.SOURCE_KEYBOARD == InputDevice.SOURCE_KEYBOARD &&
-                                event.device?.isVirtual == false
+        val isPhysicalKeyboard = InputHandler.isPhysicalKeyboardEvent(event)
 
         val isControllerInput = InputHandler.isPhysicalGameController(event.device)
 
@@ -744,12 +761,28 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
             return super.dispatchKeyEvent(event)
         }
 
+        if (isPhysicalKeyboard && isInlineKeyboardActive()) {
+            return super.dispatchKeyEvent(event)
+        }
+
         if (isControllerInput && event.action == KeyEvent.ACTION_DOWN) {
             notifyControllerInput()
         }
 
         if (event.keyCode == KeyEvent.KEYCODE_BUTTON_SELECT) {
             isSelectPressed = (event.action == KeyEvent.ACTION_DOWN)
+        } else if (event.keyCode == KeyEvent.KEYCODE_BUTTON_L1) {
+            if (event.action == KeyEvent.ACTION_DOWN) {
+                isL1Pressed = true
+            } else if (event.action == KeyEvent.ACTION_UP) {
+                isL1Pressed = false
+            }
+        } else if (event.keyCode == KeyEvent.KEYCODE_BUTTON_R1) {
+            if (event.action == KeyEvent.ACTION_DOWN) {
+                isR1Pressed = true
+            } else if (event.action == KeyEvent.ACTION_UP) {
+                isR1Pressed = false
+            }
         }
 
         if (event.action == KeyEvent.ACTION_DOWN) {
@@ -778,7 +811,10 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
             return true
         }
 
-        return InputHandler.dispatchKeyEvent(event)
+        if ((isControllerInput || isPhysicalKeyboard) && InputHandler.dispatchKeyEvent(event)) {
+            return true
+        }
+        return super.dispatchKeyEvent(event)
     }
 
     private fun checkAndTriggerHotkey(event: KeyEvent): Boolean {
@@ -1174,11 +1210,12 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
                 addAction(actionMute)
                 addAction(actionUnmute)
             }.also {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    registerReceiver(pictureInPictureReceiver, it, RECEIVER_EXPORTED)
-                } else {
-                    registerReceiver(pictureInPictureReceiver, it)
-                }
+                androidx.core.content.ContextCompat.registerReceiver(
+                    this,
+                    pictureInPictureReceiver,
+                    it,
+                    androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED
+                )
             }
         } else {
             try {

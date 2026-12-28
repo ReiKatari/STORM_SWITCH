@@ -852,6 +852,24 @@ abstract class SettingsItem(
             )
             put(
                 SingleChoiceSetting(
+                    IntSetting.OOT_ANTI_ALIASING,
+                    titleId = R.string.oot_anti_aliasing,
+                    descriptionId = R.string.oot_anti_aliasing_description,
+                    choicesId = R.array.ootAntiAliasingNames,
+                    valuesId = R.array.ootAntiAliasingValues
+                )
+            )
+            put(
+                SingleChoiceSetting(
+                    IntSetting.LIMIT_SCENE_UPLOAD_MEMORY,
+                    titleId = R.string.limit_scene_upload_memory,
+                    descriptionId = R.string.limit_scene_upload_memory_description,
+                    choicesId = R.array.limitSceneUploadMemoryNames,
+                    valuesId = R.array.limitSceneUploadMemoryValues
+                )
+            )
+            put(
+                SingleChoiceSetting(
                     IntSetting.RENDERER_POST_PROCESSING_SHADER,
                     titleId = R.string.post_processing_shader,
                     descriptionId = R.string.post_processing_shader_description,
@@ -1230,6 +1248,27 @@ abstract class SettingsItem(
                     BooleanSetting.BUFFER_REORDER_DISABLE,
                     titleId = R.string.buffer_reorder_disable,
                     descriptionId = R.string.buffer_reorder_disable_description
+                )
+            )
+            put(
+                SwitchSetting(
+                    BooleanSetting.ENABLE_PANVK_GBUFFER_FIX,
+                    titleId = R.string.enable_panvk_gbuffer_fix,
+                    descriptionId = R.string.enable_panvk_gbuffer_fix_description
+                )
+            )
+            put(
+                SwitchSetting(
+                    BooleanSetting.ENABLE_PANVK_MAGENTA_FIX,
+                    titleId = R.string.enable_panvk_magenta_fix,
+                    descriptionId = R.string.enable_panvk_magenta_fix_description
+                )
+            )
+            put(
+                SwitchSetting(
+                    BooleanSetting.ENABLE_PANVK_FOLIAGE_FIX,
+                    titleId = R.string.enable_panvk_foliage_fix,
+                    descriptionId = R.string.enable_panvk_foliage_fix_description
                 )
             )
             put(

@@ -610,12 +610,14 @@ struct System::Impl {
                 apply_s2_default("Renderer\\use_fast_gpu_time", Settings::values.use_fast_gpu_time, false);
                 apply_s2_default("Renderer\\dynamic_performance_scaler", Settings::values.dynamic_performance_scaler, false);
 #ifdef __ANDROID__
-                constexpr bool enable_vram_governor = true;
+                apply_s2_default("Renderer\\vram_budget_governor", Settings::values.vram_budget_governor, true);
 #else
-                const bool enable_vram_governor =
-                    Common::GetMemInfo().TotalPhysicalMemory < (16ULL * 1024ULL * 1024ULL * 1024ULL);
+                // Pre-renderer host RAM check; GPU VRAM <= 8 GiB is enforced below once Renderer exists
+                // (in GameSettings::LoadOverrides and post-SetupForApplicationProcess).
+                if (Common::GetMemInfo().TotalPhysicalMemory < (16ULL * 1024ULL * 1024ULL * 1024ULL)) {
+                    apply_s2_default("Renderer\\vram_budget_governor", Settings::values.vram_budget_governor, true);
+                }
 #endif
-                apply_s2_default("Renderer\\vram_budget_governor", Settings::values.vram_budget_governor, enable_vram_governor);
                 apply_s2_default("Renderer\\smart_shader_throttle", Settings::values.smart_shader_throttle, false);
                 apply_s2_default("Renderer\\use_video_framerate", Settings::values.use_video_framerate, false);
                 apply_s2_default("Renderer\\enable_gpu_buffer_readback", Settings::values.enable_gpu_buffer_readback, false);
@@ -798,6 +800,20 @@ struct System::Impl {
         // Apply full GPU-vendor overrides immediately once Renderer exists, before CPU/pipeline loading
         program_id = params.program_id;
         GameSettings::LoadOverrides(params.program_id, gpu_core->Renderer());
+#ifndef __ANDROID__
+        if (switch2_program && Core::GameFixDatabase::AreFixesEnabled() &&
+            !Core::GameFixDatabase::IsKeyExcluded("Renderer\\vram_budget_governor") &&
+            Settings::values.vram_budget_governor.UsingGlobal()) {
+            const u64 vram_bytes = gpu_core->Renderer().GetDeviceLocalMemoryBytes();
+            if (vram_bytes > 0 && vram_bytes <= (8ULL * 1024ULL * 1024ULL * 1024ULL)) {
+                Settings::values.vram_budget_governor.SetGlobal(false);
+                Settings::values.vram_budget_governor.SetValue(true);
+                LOG_INFO(Core,
+                         "[GameFix] Enabled Switch 2 Renderer\\vram_budget_governor for constrained VRAM ({} MiB <= 8 GiB)",
+                         vram_bytes >> 20);
+            }
+        }
+#endif
         Common::Log::WriteGameDiag(
             "SESSION.CONFIG",
             fmt::format(

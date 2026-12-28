@@ -1263,7 +1263,7 @@
         "Renderer\\use_fast_gpu_time": "true",
         "Renderer\\accelerate_astc": "1",
         "Renderer\\astc_recompression": "0",
-        "Renderer\\dyna_state": "False"
+        "Renderer\\dyna_state": "0"
       },
       "issues_de": "• Unsichtbare oder fehlende Köpfe bei Mii-Charakteren\n• Absturz bei Moduswechseln und beim Laden von Strecken\n• Hoher Speicherdruck bei längeren Spielsitzungen",
       "fixes_de": "✓ Firmware 18.0.0+ und Mii-Systemdateien erforderlich\n✓ ASTC-Neukomprimierung: Unkomprimiert\n✓ Reaktives Flushing: Aktiviert\n✓ Speicherlayout: 6GB DRAM",
@@ -2357,7 +2357,7 @@
       "fixes_ru": "✓ Точность ГПУ: Высокая\n✓ Реактивная очистка: Включено\n✓ Анизотропная фильтрация: 16x",
       "fixes_en": "✓ GPU Accuracy: High\n✓ Reactive Flushing: Enabled\n✓ Anisotropic Filtering: 16x",
       "ini_settings": {
-        "Renderer\\gpu_accuracy": "2",
+        "Renderer\\gpu_accuracy": "1",
         "Renderer\\use_reactive_flushing": "true",
         "Renderer\\use_fast_gpu_time": "false",
         "Renderer\\astc_recompression": "0",
@@ -3349,7 +3349,7 @@
       "fixes_ru": "✓ Точность ГПУ: Высокая\n✓ Асинхронные шейдеры: Включено\n✓ Анизотропная фильтрация: 16x",
       "fixes_en": "✓ GPU Accuracy: High\n✓ Asynchronous Shaders: Enabled\n✓ Anisotropic Filtering: 16x",
       "ini_settings": {
-        "Renderer\\gpu_accuracy": "2",
+        "Renderer\\gpu_accuracy": "1",
         "Renderer\\use_asynchronous_shaders": "true",
         "Renderer\\max_anisotropy": "5"
       },
@@ -3392,7 +3392,7 @@
       "fixes_en": "✓ Memory Layout: 4GB DRAM\n✓ GPU Accuracy: High\n✓ Asynchronous Shaders: Enabled",
       "ini_settings": {
         "System\\memory_layout_mode": "0",
-        "Renderer\\gpu_accuracy": "2",
+        "Renderer\\gpu_accuracy": "1",
         "Renderer\\use_asynchronous_shaders": "true"
       },
       "issues_de": "• VRAM-Lecks in Pappe-Dioramen auf Unreal Engine 4\n• Flimmern von Hintergrund-Unschärfetexturen",
@@ -4259,7 +4259,7 @@
       "fixes_ru": "✓ Точность ГПУ: Высокая\n✓ Быстрая память: Включено\n✓ Асинхронные шейдеры: Включено\n✓ Анизотропная фильтрация: 16x",
       "fixes_en": "✓ GPU Accuracy: High\n✓ Fastmem: Enabled\n✓ Asynchronous Shaders: Enabled\n✓ Anisotropic Filtering: 16x",
       "ini_settings": {
-        "Renderer\\gpu_accuracy": "2",
+        "Renderer\\gpu_accuracy": "1",
         "Cpu\\cpuopt_fastmem": "true",
         "Renderer\\use_asynchronous_shaders": "true",
         "Renderer\\max_anisotropy": "5"
@@ -8664,7 +8664,7 @@
       "fixes_ru": "✓ Точность ГПУ: Высокая (High)\n✓ Апскейлинг DLSS: Декодирование активных областей\n✓ Реактивная очистка: Включено\n✓ Быстрое время ГПУ: Отключено\n✓ Анизотропная фильтрация: 16x",
       "fixes_en": "✓ GPU Accuracy: High\n✓ DLSS Active Region Upscale Decoding\n✓ Reactive Flushing: Enabled\n✓ Fast GPU Time: Disabled\n✓ Anisotropic Filtering: 16x",
       "ini_settings": {
-        "Renderer\\gpu_accuracy": "2",
+        "Renderer\\gpu_accuracy": "1",
         "Renderer\\use_fast_gpu_time": "false",
         "Renderer\\use_reactive_flushing": "true",
         "Renderer\\anisotropy": "4",
@@ -8694,7 +8694,7 @@
       "fixes_ru": "✓ Точность ГПУ: Высокая (High)\n✓ Ampere IMAD.HI 64-бит коррекция\n✓ Асинхронные шейдеры: Включено\n✓ Быстрое время ГПУ: Отключено\n✓ Память: 8GB DRAM",
       "fixes_en": "✓ GPU Accuracy: High\n✓ Ampere IMAD.HI 64-bit Correction\n✓ Asynchronous Shaders: Enabled\n✓ Fast GPU Time: Disabled\n✓ Memory Layout: 8GB DRAM",
       "ini_settings": {
-        "Renderer\\gpu_accuracy": "2",
+        "Renderer\\gpu_accuracy": "1",
         "Renderer\\use_fast_gpu_time": "false",
         "Renderer\\use_asynchronous_shaders": "true",
         "Renderer\\use_disk_shader_cache": "true",
@@ -8819,9 +8819,9 @@
         "Renderer\\enable_frame_skipping": "false",
         "Renderer\\smart_shader_throttle": "false",
         "Renderer\\sync_memory_operations": "false",
-        "Renderer\\vram_garbage_collection": "false",
-        "Renderer\\vram_budget_governor": "false",
-        "Renderer\\use_reactive_flushing": "false",
+        "Renderer\\vram_garbage_collection": "true",
+        "Renderer\\vram_budget_governor": "true",
+        "Renderer\\use_reactive_flushing": "true",
         "Renderer\\use_asynchronous_shaders": "true",
         "Renderer\\use_disk_shader_cache": "true",
         "Renderer\\enable_gpu_buffer_readback": "false",
@@ -8831,7 +8831,7 @@
         "Cpu\\cpuopt_fastmem": "true",
         "Cpu\\cpuopt_ignore_memory_aborts": "true",
         "Renderer\\shader_allow_async_screen_overlay_skip": "false",
-        "Renderer\\nx2_sparse_texture_mode": "1"
+        "Renderer\\nx2_sparse_texture_mode": "0"
       },
       "alt_title_ids": [
         "0x04007EF01F8AE800"
@@ -8944,7 +8944,7 @@
         "Renderer\\enable_gpu_buffer_readback": "false",
         "Renderer\\accelerate_astc": "1",
         "Renderer\\nvdec_emulation": "2",
-        "Cpu\\cpu_accuracy": "1",
+        "Cpu\\cpu_accuracy": "0",
         "Cpu\\cpuopt_fastmem": "true",
         "Cpu\\cpuopt_ignore_memory_aborts": "true",
         "Core\\cpu_clock": "0",
@@ -8985,14 +8985,14 @@
         "Renderer\\enable_gpu_buffer_readback": "false",
         "Renderer\\accelerate_astc": "1",
         "Renderer\\nvdec_emulation": "2",
-        "Cpu\\cpu_accuracy": "1",
+        "Cpu\\cpu_accuracy": "0",
         "Cpu\\cpuopt_fastmem": "true",
         "Cpu\\cpuopt_ignore_memory_aborts": "true",
         "Core\\cpu_clock": "0",
         "Core\\gpu_clock": "0",
         "Renderer\\optimize_spirv_output": "0",
         "Renderer\\enable_oot_network_bypass": "true",
-        "Renderer\\fix_bloom_effects": "true"
+        "Renderer\\oot_anti_aliasing": "2"
       },
       "issues_de": "• Startabbruch 2001-0120 (64-Bit-Adressarbitrierung WaitIfEqual64)\n• Übersprungene Task/Mesh-Shader und fehlerhafte Sonnenschatten in Hyrule-Stadt (Switch 2)",
       "fixes_de": "✓ GPU-Genauigkeit: Normal für hohe Geschwindigkeit und Switch 2-Stabilität\n✓ Native Task/Mesh-Shader-Pipeline (VK_EXT_mesh_shader) und Root-Tabellen 1-7\n✓ Reaktives Flushing und Asynchrone Shader: Aktiviert\n✓ Festplatten-Shader-Cache und Fastmem: Aktiviert",
@@ -9557,8 +9557,8 @@
         "Renderer\\use_reactive_flushing": "true",
         "Renderer\\barrier_feedback_loops": "false",
         "Renderer\\enable_gpu_buffer_readback": "true",
-        "Renderer\\\\sync_memory_operations": "true",
-        "Renderer\\\\nvdec_emulation": "1"
+        "Renderer\\sync_memory_operations": "true",
+        "Renderer\\nvdec_emulation": "1"
       },
       "alt_title_ids": [
         "0x010026501B4C6800"
@@ -9583,7 +9583,7 @@
         "Renderer\\nvdec_emulation": "1",
         "Renderer\\use_reactive_flushing": "true",
         "Renderer\\astc_recompression": "2",
-        "Renderer\\\\gpu_accuracy": "1"
+        "Renderer\\gpu_accuracy": "1"
       },
       "alt_title_ids": [
         "0x0100757014E58000",
@@ -9628,10 +9628,10 @@
       "fixes_ja": "✓ GPU 精度: 標準\n✓ 高速 GPU 時間: 有効\n✓ リアクティブフラッシュ: 無効\n✓ 非同期シェーダー: 有効",
       "fixes_zh": "✓ GPU 精度: 标准\n✓ 快速 GPU 时间: 开启\n✓ 反应式刷新: 禁用\n✓ 异步着色器: 开启",
       "ini_settings": {
-        "Renderer\\\\gpu_accuracy": "1",
-        "Renderer\\\\use_fast_gpu_time": "true",
-        "Renderer\\\\use_reactive_flushing": "false",
-        "Renderer\\\\use_asynchronous_shaders": "true"
+        "Renderer\\gpu_accuracy": "1",
+        "Renderer\\use_fast_gpu_time": "true",
+        "Renderer\\use_reactive_flushing": "false",
+        "Renderer\\use_asynchronous_shaders": "true"
       },
       "alt_title_ids": [
         "0x01008E9003B72800"
@@ -9653,10 +9653,10 @@
       "fixes_ja": "✓ GPU 精度: 標準\n✓ 高速 GPU 時間: 有効\n✓ リアクティブフラッシュ: 無効\n✓ 非同期シェーダー: 有効",
       "fixes_zh": "✓ GPU 精度: 标准\n✓ 快速 GPU 时间: 开启\n✓ 反应式刷新: 禁用\n✓ 异步着色器: 开启",
       "ini_settings": {
-        "Renderer\\\\gpu_accuracy": "1",
-        "Renderer\\\\use_fast_gpu_time": "true",
-        "Renderer\\\\use_reactive_flushing": "false",
-        "Renderer\\\\use_asynchronous_shaders": "true"
+        "Renderer\\gpu_accuracy": "1",
+        "Renderer\\use_fast_gpu_time": "true",
+        "Renderer\\use_reactive_flushing": "false",
+        "Renderer\\use_asynchronous_shaders": "true"
       },
       "alt_title_ids": [
         "0x010035300AD04800"

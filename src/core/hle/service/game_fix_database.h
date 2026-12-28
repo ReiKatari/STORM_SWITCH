@@ -70,6 +70,7 @@ public:
     /// GPU vendor detection and override re-application
     static void SetDetectedGpuVendor(const std::string& vendor_or_driver);
     static void SetDetectedGpuVendorFromDriver(u32 vendor_id, const std::string& driver_name);
+    static void SetHostOptimalAstcSupported(bool supported);
     static std::string NormalizeGpuVendor(u32 vendor_id, const std::string& driver_name);
     static const std::string& GetDetectedGpuVendor();
     static bool ReapplyVendorOverrides(u64 title_id);

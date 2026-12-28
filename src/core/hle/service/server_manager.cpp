@@ -101,6 +101,7 @@ void ServerManager::RequestStop() {
     if (m_wakeup_event) {
         m_wakeup_event->Signal(m_system.Kernel());
     }
+    m_system.Kernel().NotifyCoreContextSwitch();
 }
 
 ServerManager::~ServerManager() {
@@ -344,6 +345,9 @@ MultiWaitHolder* ServerManager::WaitSignaled() {
             return nullptr;
         }
         if (selected == std::addressof(*m_wakeup_holder)) {
+            if (m_stop_source.stop_requested() || m_system.Kernel().IsShuttingDown()) {
+                return nullptr;
+            }
             // Clear and restart if we were woken up.
             m_wakeup_event->Clear(m_system.Kernel());
         } else {

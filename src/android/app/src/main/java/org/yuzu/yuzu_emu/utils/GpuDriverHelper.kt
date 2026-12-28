@@ -153,6 +153,17 @@ object GpuDriverHelper {
 
     fun isStormDriver13OrNewer(): Boolean = isStormDriverVersionAtLeast(13)
 
+    private fun isModernTurnip26OrNewer(metadata: GpuDriverMetadata): Boolean {
+        if (isStormDriver13OrNewer()) {
+            return true
+        }
+        val combinedMeta = "${metadata.name ?: ""} ${metadata.description ?: ""} ${metadata.packageVersion ?: ""} ${metadata.version ?: ""}"
+        val modernMesaRegex = Regex("(?:^|[^0-9])(2[6-9]|[3-9][0-9])\\.\\d+")
+        val modernMrPurpleRegex = Regex("(?i)(?:^|[^a-z0-9])T(?:2[6-9]|[3-9][0-9])")
+        return modernMesaRegex.containsMatchIn(combinedMeta) ||
+            modernMrPurpleRegex.containsMatchIn(combinedMeta)
+    }
+
     fun isAdreno8xx(): Boolean {
         val soc = if (Build.VERSION.SDK_INT >= 31) Build.SOC_MODEL else ""
         if (soc.contains("7635", ignoreCase = true) || Build.HARDWARE.contains("volcano", ignoreCase = true)) {
@@ -677,7 +688,9 @@ object GpuDriverHelper {
                 .split(',')
                 .map { it.trim() }
                 .filter { it.isNotEmpty() }
-            if (isAdreno840OrNewer()) {
+            val activeMeta = installedCustomDriverData
+            val isModernTurnip = isModernTurnip26OrNewer(activeMeta)
+            if (isAdreno840OrNewer() && !isModernTurnip) {
                 flags.add("noubwc")
             }
             flags.addAll(perTidHints)

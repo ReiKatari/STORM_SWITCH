@@ -1052,3 +1052,349 @@ void StormGamesWorldDialog::OnDownloadReplyFinished() {
 
     PopulateGameList(search_edit->text());
 }
+
+void StormGamesWorldDialog::UpdateTreeIconForKey(const QString& icon_key, const QPixmap& pix) {
+    if (is_closing || icon_key.isEmpty() || pix.isNull()) {
+        return;
+    }
+    const QIcon icon(pix.scaled(56, 56, Qt::KeepAspectRatio, Qt::SmoothTransformation));
+    row_icon_cache.insert(icon_key, icon);
+    const auto it = row_items_by_icon_key.constFind(icon_key);
+    if (it != row_items_by_icon_key.constEnd()) {
+        for (QTreeWidgetItem* item : it.value()) {
+            if (item) {
+                item->setIcon(0, icon);
+            }
+        }
+    }
+}
+
+static QString BuildEncodedSgwCoverUrl(const QString& raw_cover) {
+    if (raw_cover.isEmpty()) {
+        return {};
+    }
+    if (raw_cover.startsWith(QLatin1String("http"), Qt::CaseInsensitive)) {
+        return raw_cover;
+    }
+    const qsizetype q_pos = raw_cover.indexOf(QLatin1Char('?'));
+    const QString path_part = (q_pos >= 0) ? raw_cover.left(q_pos) : raw_cover;
+    const QString query_part = (q_pos >= 0) ? raw_cover.mid(q_pos) : QString();
+    const QString encoded_path = QString::fromUtf8(QUrl::toPercentEncoding(path_part, "/"));
+    return QStringLiteral("https://stormgamesworld.ru") + encoded_path + query_part;
+}
+
+void StormGamesWorldDialog::StartAsyncRowIconsLoad(int generation) {
+    Q_UNUSED(generation)
+    if (is_closing) {
+        return;
+    }
+    struct IconJob {
+        QString key;
+        QString cover_url;
+    };
+    QVector<IconJob> jobs;
+    QSet<QString> seen;
+    for (const auto& g : filtered_games) {
+        const QString tid = g.serial_id.trimmed().remove(QStringLiteral("0x"), Qt::CaseInsensitive).toUpper();
+        const QString key = (!tid.isEmpty() && tid != QStringLiteral("-"))
+            ? tid
+            : QStringLiteral("game_%1").arg(g.id);
+        if (seen.contains(key) || row_icon_cache.contains(key)) {
+            continue;
+        }
+        seen.insert(key);
+        jobs.push_back({key, g.cover_url});
+    }
+    if (jobs.isEmpty()) {
+        return;
+    }
+
+    const QString eden_cache = QString::fromStdString(
+        Common::FS::PathToUTF8String(Common::FS::GetEdenPath(Common::FS::EdenPath::CacheDir)));
+    const QString gl_dir = QDir(eden_cache).filePath(QStringLiteral("game_list"));
+    const QString gl_icons_dir = QDir(gl_dir).filePath(QStringLiteral("icons"));
+    const QString covers_dir = QDir(eden_cache).filePath(QStringLiteral("covers/switch"));
+    QPointer<StormGamesWorldDialog> safe_this(this);
+
+    std::ignore = QtConcurrent::run([safe_this, jobs = std::move(jobs), gl_dir, gl_icons_dir,
+                                     covers_dir]() {
+        struct LoadedIcon {
+            QString key;
+            QImage img;
+        };
+        QVector<LoadedIcon> loaded;
+        QVector<PendingRowIconFetch> missing_remote;
+        loaded.reserve(jobs.size());
+
+        auto append_tid_cache_candidates = [&](QStringList& out, const QString& tid_upper) {
+            const QString tid_lower = tid_upper.toLower();
+            out.append(QDir(gl_icons_dir).filePath(tid_upper + QStringLiteral(".png")));
+            out.append(QDir(gl_icons_dir).filePath(tid_lower + QStringLiteral(".png")));
+            out.append(QDir(gl_dir).filePath(tid_upper + QStringLiteral(".jpeg")));
+            out.append(QDir(gl_dir).filePath(tid_lower + QStringLiteral(".jpeg")));
+            out.append(QDir(gl_dir).filePath(tid_upper + QStringLiteral(".jpg")));
+            out.append(QDir(gl_dir).filePath(tid_upper + QStringLiteral(".png")));
+            out.append(QDir(covers_dir).filePath(tid_upper + QStringLiteral(".jpg")));
+            out.append(QDir(covers_dir).filePath(tid_lower + QStringLiteral(".jpg")));
+            out.append(QDir(covers_dir).filePath(tid_upper + QStringLiteral(".png")));
+        };
+
+        for (const auto& job : jobs) {
+            if (!safe_this) {
+                return;
+            }
+            bool ok_tid = false;
+            const u64 tid_val = job.key.toULongLong(&ok_tid, 16);
+            const bool is_hex_tid = ok_tid && tid_val != 0 && job.key.size() == 16;
+
+            QStringList local_candidates;
+            append_tid_cache_candidates(local_candidates, job.key);
+            QString base_tid_upper;
+            if (is_hex_tid && (tid_val & 0x1FFFULL) != 0) {
+                const u64 base_tid_val = tid_val & ~0x1FFFULL;
+                base_tid_upper =
+                    QStringLiteral("%1").arg(base_tid_val, 16, 16, QLatin1Char('0')).toUpper();
+                append_tid_cache_candidates(local_candidates, base_tid_upper);
+            }
+
+            QImage img;
+            for (const QString& path : local_candidates) {
+                if (!QFile::exists(path)) {
+                    continue;
+                }
+                QImageReader reader(path);
+                reader.setAutoTransform(true);
+                reader.setScaledSize(QSize(56, 56));
+                img = reader.read();
+                if (img.isNull()) {
+                    QFile f(path);
+                    if (f.open(QIODevice::ReadOnly)) {
+                        const QImage decoded = StormImage::DecodeImageBytes(f.readAll());
+                        if (!decoded.isNull()) {
+                            img = decoded.scaled(56, 56, Qt::KeepAspectRatio,
+                                                 Qt::SmoothTransformation);
+                        }
+                    }
+                }
+                if (!img.isNull()) {
+                    break;
+                }
+            }
+            if (!img.isNull()) {
+                loaded.push_back({job.key, std::move(img)});
+            } else {
+                QStringList urls;
+                auto add_url = [&](const QString& u) {
+                    if (!u.isEmpty() && !urls.contains(u)) {
+                        urls.append(u);
+                    }
+                };
+
+                // 1. SGW server cover URL (supports WebP VP8/VP8L/VP8X+ALPH via StormImage)
+                if (!job.cover_url.isEmpty()) {
+                    add_url(BuildEncodedSgwCoverUrl(job.cover_url));
+                }
+                // 2. Verified CDN cover URL for TID
+                add_url(GetVerifiedCoverUrlForTid(job.key));
+                if (!base_tid_upper.isEmpty()) {
+                    add_url(GetVerifiedCoverUrlForTid(base_tid_upper));
+                }
+                // 3. TitleDB official Nintendo eShop icon URL
+                if (is_hex_tid && TitleDB::TitleDatabase::Instance().IsLoaded()) {
+                    auto entry = TitleDB::TitleDatabase::Instance().Lookup(tid_val);
+                    if ((!entry || entry->icon_url.empty()) && !base_tid_upper.isEmpty()) {
+                        entry = TitleDB::TitleDatabase::Instance().Lookup(tid_val & ~0x1FFFULL);
+                    }
+                    if (entry && !entry->icon_url.empty()) {
+                        add_url(QString::fromStdString(entry->icon_url));
+                    }
+                }
+                // 4. Tinfoil & 5. GameTDB fallbacks
+                if (is_hex_tid) {
+                    const QString& lookup_tid =
+                        base_tid_upper.isEmpty() ? job.key : base_tid_upper;
+                    add_url(QStringLiteral("https://tinfoil.media/repo/db/icons/%1.jpg")
+                                .arg(lookup_tid));
+                    add_url(QStringLiteral("https://art.gametdb.com/switch/coverM/US/%1.jpg")
+                                .arg(lookup_tid));
+                    if (!base_tid_upper.isEmpty() && base_tid_upper != job.key) {
+                        add_url(QStringLiteral("https://tinfoil.media/repo/db/icons/%1.jpg")
+                                    .arg(job.key));
+                        add_url(QStringLiteral("https://art.gametdb.com/switch/coverM/US/%1.jpg")
+                                    .arg(job.key));
+                    }
+                }
+
+                if (!urls.isEmpty()) {
+                    missing_remote.push_back(
+                        {job.key, std::move(urls), 0,
+                         QDir(covers_dir).filePath(job.key + QStringLiteral(".jpg"))});
+                }
+            }
+        }
+
+        if (!safe_this) {
+            return;
+        }
+        QMetaObject::invokeMethod(safe_this.data(), [safe_this, loaded = std::move(loaded),
+                                                     missing_remote = std::move(missing_remote),
+                                                     covers_dir]() mutable {
+            if (!safe_this || safe_this->is_closing) {
+                return;
+            }
+            for (const auto& entry : loaded) {
+                const QIcon icon(QPixmap::fromImage(entry.img));
+                safe_this->row_icon_cache.insert(entry.key, icon);
+                const auto it = safe_this->row_items_by_icon_key.constFind(entry.key);
+                if (it != safe_this->row_items_by_icon_key.constEnd()) {
+                    for (QTreeWidgetItem* item : it.value()) {
+                        if (item) {
+                            item->setIcon(0, icon);
+                        }
+                    }
+                }
+            }
+            if (!missing_remote.isEmpty()) {
+                QDir().mkpath(covers_dir);
+                QSet<QString> visible_keys;
+                if (safe_this->games_tree && safe_this->games_tree->viewport()) {
+                    const QRect vp_rect = safe_this->games_tree->viewport()->rect();
+                    const int step = 20;
+                    for (int y = 0; y <= vp_rect.height(); y += step) {
+                        if (auto* vis_item = safe_this->games_tree->itemAt(QPoint(12, y))) {
+                            const QString vk = vis_item->data(0, Qt::UserRole + 1).toString();
+                            if (!vk.isEmpty()) {
+                                visible_keys.insert(vk);
+                            }
+                        }
+                    }
+                }
+
+                QVector<PendingRowIconFetch> visible_reqs;
+                for (auto& req : missing_remote) {
+                    if (safe_this->row_icon_cache.contains(req.key) ||
+                        safe_this->row_icon_failed.contains(req.key) ||
+                        safe_this->queued_row_icon_keys.contains(req.key)) {
+                        continue;
+                    }
+                    safe_this->queued_row_icon_keys.insert(req.key);
+                    if (visible_keys.contains(req.key)) {
+                        visible_reqs.push_back(std::move(req));
+                    } else {
+                        safe_this->pending_row_icon_fetches.push_back(std::move(req));
+                    }
+                }
+                for (auto it = visible_reqs.rbegin(); it != visible_reqs.rend(); ++it) {
+                    safe_this->pending_row_icon_fetches.push_front(std::move(*it));
+                }
+                safe_this->DispatchNextRowIconFetch();
+            }
+        }, Qt::QueuedConnection);
+    });
+}
+
+void StormGamesWorldDialog::DispatchNextRowIconFetch() {
+    if (is_closing) {
+        return;
+    }
+    constexpr int kMaxConcurrentRowIcons = 8;
+    while (active_row_icon_replies.size() < kMaxConcurrentRowIcons &&
+           !pending_row_icon_fetches.empty()) {
+        PendingRowIconFetch job = std::move(pending_row_icon_fetches.front());
+        pending_row_icon_fetches.pop_front();
+        if (row_icon_cache.contains(job.key)) {
+            queued_row_icon_keys.remove(job.key);
+            continue;
+        }
+        if (job.url_index < 0 || job.url_index >= job.urls.size()) {
+            queued_row_icon_keys.remove(job.key);
+            row_icon_failed.insert(job.key);
+            continue;
+        }
+        const QString current_url = job.urls[job.url_index];
+        QNetworkRequest req{QUrl(current_url)};
+        req.setHeader(QNetworkRequest::UserAgentHeader,
+                      QStringLiteral("Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/122.0.0.0 Safari/537.36"));
+        req.setAttribute(QNetworkRequest::RedirectPolicyAttribute,
+                         QNetworkRequest::NoLessSafeRedirectPolicy);
+        req.setTransferTimeout(6000);
+        QNetworkReply* reply = network_mgr->get(req);
+        active_row_icon_replies.insert(reply);
+        connect(reply, &QNetworkReply::finished, this, [this, reply, job]() mutable {
+            active_row_icon_replies.remove(reply);
+            if (is_closing) {
+                reply->deleteLater();
+                return;
+            }
+            if (reply->error() == QNetworkReply::OperationCanceledError) {
+                queued_row_icon_keys.remove(job.key);
+                reply->deleteLater();
+                return;
+            }
+            QByteArray raw;
+            if (reply->error() == QNetworkReply::NoError) {
+                raw = reply->readAll();
+            }
+            reply->deleteLater();
+
+            auto try_next_or_fail = [this](PendingRowIconFetch&& failed_job) {
+                ++failed_job.url_index;
+                if (failed_job.url_index < failed_job.urls.size()) {
+                    pending_row_icon_fetches.push_back(std::move(failed_job));
+                } else {
+                    queued_row_icon_keys.remove(failed_job.key);
+                    row_icon_failed.insert(failed_job.key);
+                }
+                DispatchNextRowIconFetch();
+            };
+
+            if (raw.size() > 100) {
+                QPointer<StormGamesWorldDialog> safe_this(this);
+                std::ignore = QtConcurrent::run([safe_this, raw, job]() mutable {
+                    const QImage img = StormImage::DecodeImageBytes(raw);
+                    if (!img.isNull()) {
+                        img.save(job.cache_file, "JPG", 90);
+                    }
+                    if (!safe_this) {
+                        return;
+                    }
+                    const QImage thumb = img.isNull()
+                        ? QImage()
+                        : img.scaled(56, 56, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+                    QMetaObject::invokeMethod(safe_this.data(), [safe_this, job = std::move(job),
+                                                                 thumb]() mutable {
+                        if (!safe_this || safe_this->is_closing) {
+                            return;
+                        }
+                        if (!thumb.isNull()) {
+                            const QIcon icon(QPixmap::fromImage(thumb));
+                            safe_this->row_icon_cache.insert(job.key, icon);
+                            safe_this->queued_row_icon_keys.remove(job.key);
+                            const auto it = safe_this->row_items_by_icon_key.constFind(job.key);
+                            if (it != safe_this->row_items_by_icon_key.constEnd()) {
+                                for (QTreeWidgetItem* item : it.value()) {
+                                    if (item) {
+                                        item->setIcon(0, icon);
+                                    }
+                                }
+                            }
+                            safe_this->DispatchNextRowIconFetch();
+                        } else {
+                            ++job.url_index;
+                            if (job.url_index < job.urls.size()) {
+                                safe_this->pending_row_icon_fetches.push_back(std::move(job));
+                            } else {
+                                safe_this->queued_row_icon_keys.remove(job.key);
+                                safe_this->row_icon_failed.insert(job.key);
+                            }
+                            safe_this->DispatchNextRowIconFetch();
+                        }
+                    }, Qt::QueuedConnection);
+                });
+            } else {
+                try_next_or_fail(std::move(job));
+            }
+        });
+    }
+}
+

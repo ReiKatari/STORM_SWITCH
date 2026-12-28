@@ -415,8 +415,7 @@ QStatusBar {
     background-color: #ffffff;
     border-top: 1px solid #cbd5e1;
     color: #000000;
-    padding: 2px 4px;
-}
+    padding: 0px; min-height: 36px; }
 
 QStatusBar::item {
     border: none;
@@ -884,3 +883,17 @@ QLabel[hvFieldLabel="true"], QHeaderView::section {
 QWidget:disabled {
     color: #334155;
 }
+
+/* STORM HYPERION 2026 (3.0.0) StatusBar, Scrollbar & Law 72 Parity */
+QStatusBar { min-height: 36px; padding: 0px; }
+QWidget#StatusBarGroup { margin: 0px 2px; padding: 0px; border-radius: 8px; }
+QPushButton#TogglableStatusBarButton, QPushButton#RendererStatusBarButton, QPushButton#GPUStatusBarButton, QPushButton#DockingStatusBarButton, QPushButton#RefreshButton, QPushButton#VolumeButton, QPushButton#FirmwareButton, QPushButton#NetworkStatusButton, QStatusBar QPushButton { padding: 1px 8px; min-height: 22px; max-height: 24px; }
+QPushButton#FooterCustomizeButton { padding: 0px; min-width: 26px; max-width: 26px; min-height: 26px; max-height: 26px; }
+QScrollBar:vertical { background-color: #edf2f8; width: 9px; margin: 0px; border: none; }
+QScrollBar:horizontal { background-color: #edf2f8; height: 9px; margin: 0px; border: none; }
+QAbstractScrollArea::corner { background-color: #edf2f8; border: none; }
+QWidget { color: #000000; }
+QMainWindow, QDialog, QStackedWidget, QWidget#centralwidget { background-color: #f8fafd; color: #000000; }
+QMenuBar, QToolBar, QStatusBar, QMenu { background-color: #edf2f8; color: #000000; }
+QGroupBox, QFrame[stormCard="true"], QTreeView, QListView, QTableView { background-color: #ffffff; color: #000000; }
+QTreeView::item:hover, QListView::item:hover, QTableView::item:hover, QMenuBar::item:selected { background-color: #e6edf7; }

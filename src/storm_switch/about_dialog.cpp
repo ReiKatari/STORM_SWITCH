@@ -195,9 +195,9 @@ AboutDialog::AboutDialog(QWidget* parent)
     add_kpi(0, 2, StormLang(QStringLiteral("Платформы"), QStringLiteral("Target Platforms")),
             QStringLiteral("Switch / Switch 2"));
     add_kpi(1, 0, StormLang(QStringLiteral("Дизайн"), QStringLiteral("Design System")),
-            QStringLiteral("HYPER VELVET 2.0.0"));
+            QStringLiteral("HYPERION 2026 (3.0.0)"));
     add_kpi(1, 1, StormLang(QStringLiteral("Темы и акценты"), QStringLiteral("Themes and Accents")),
-            StormLang(QStringLiteral("9 тем / 13 акцентов"), QStringLiteral("9 themes / 13 accents")));
+            StormLang(QStringLiteral("13 тем / 13 акцентов"), QStringLiteral("13 themes / 13 accents")));
     add_kpi(1, 2, StormLang(QStringLiteral("Локализация"), QStringLiteral("Localization")),
             StormLang(QStringLiteral("16 языков + RTL"), QStringLiteral("16 languages + RTL")));
 
@@ -253,7 +253,7 @@ AboutDialog::AboutDialog(QWidget* parent)
         "<li><b>Платформа GameBanana и авторы модификаций сообщества</b> - за открытый API и крупнейший каталог пользовательских модов и графических улучшений.</li>"
         "<li><b>blawar и контрибьюторы TitleDB, а также N3evin и проект AmiiboAPI</b> - за открытые базы идентификаторов игр, обложек, обновлений и метаданных фигурок Amiibo.</li>"
         "<li><b>Авторы технических патчей 60 FPS, Dynamic FPS и Ultrawide (ChanseyIsTheBest, StevensND, Fl4sh, KeatonTheBot, boy181 и др.)</b> - за развитие патчей производительности и совместимости.</li>"
-        "<li><b>Команда STORM TEAM и портал STORM GAMES WORLD</b> - за инженерное развитие эмулятора, облако STORM SAVE SYNC, базу автопрофилей GameFix Database, дизайн STORM HYPER VELVET 2.0.0 и инфраструктуру экосистемы.</li>"
+        "<li><b>Команда STORM TEAM и портал STORM GAMES WORLD</b> - за инженерное развитие эмулятора, облако STORM SAVE SYNC, базу автопрофилей GameFix Database, дизайн STORM HYPERION 2026 (3.0.0) и инфраструктуру экосистемы.</li>"
         "<li><b>Участники сообщества, авторы баг-репортов и тестировщики с 4PDA, GitHub, Discord и профильных форумов</b> - за тестирование сотен игр, подробные отчёты, логи и неоценимую обратную связь.</li></ul>"
         "</div>").arg(pal.textPrimary, pal.accent);
 

@@ -55,22 +55,26 @@ struct Shortcut {
 };
 
 enum class Theme {
-    StormMidnight,
-    StormNight,
-    StormDark,
     StormDay,
+    StormNight,
+    StormMidnight,
+    StormDream,
+    StormElements,
+    StormGothic,
+    StormEnergy,
+    StormBlade,
+    StormElectro,
     StormFantasy,
-    StormCyberpunk,
+    StormCyberpunk2077,
     StormWarhammer40k,
-    StormElemental,
-    StormFlagship,
+    StormCity,
 };
 
 static constexpr Theme default_theme{
-    Theme::StormMidnight
+    Theme::StormDay
 };
 
-using Themes = std::array<std::pair<const char*, const char*>, 9>;
+using Themes = std::array<std::pair<const char*, const char*>, 13>;
 extern const Themes themes;
 
 struct AccentColor {

@@ -28,7 +28,9 @@ import androidx.fragment.app.viewModels
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.preference.PreferenceManager
+import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import coil.load
 import org.yuzu.yuzu_emu.model.GameDir
@@ -141,6 +143,30 @@ class StormGamesWorldDialogFragment : DialogFragment() {
 
     private val viewModel: StormGamesWorldViewModel by viewModels()
     private var coverLoader: StormWorldCoverLoader? = null
+    private var gamesAdapter: GamesAdapter? = null
+
+    private fun refreshGamesAdapter() {
+        val adapter = gamesAdapter ?: return
+        val activeDlGame = StormDownloadManager.getCurrentGame()
+        val isActiveDownloading = StormDownloadManager.isDownloading()
+        val sel = selectedGame
+        val rows = pagedGames.map { item ->
+            val isDownloadingThis = isActiveDownloading &&
+                activeDlGame?.id == item.id &&
+                activeDlGame.extensionClean == item.extensionClean
+            val qPos = StormDownloadManager.queuePosition(item)
+            val isSelected = sel?.id == item.id && sel.realExtension == item.realExtension
+            GameRowUiModel(
+                item = item,
+                isDownloaded = item.isDownloaded,
+                isDownloading = isDownloadingThis,
+                queuePos = qPos,
+                isSelected = isSelected,
+                extension = item.extensionClean
+            )
+        }
+        adapter.submitList(rows)
+    }
 
     private val allGames get() = viewModel.allGames
     private val filteredAndSortedGames get() = viewModel.filteredAndSortedGames
@@ -253,7 +279,7 @@ class StormGamesWorldDialogFragment : DialogFragment() {
         binding.root.requestApplyInsets()
 
         binding.recyclerGames.layoutManager = LinearLayoutManager(requireContext())
-        binding.recyclerGames.adapter = GamesAdapter()
+        gamesAdapter = GamesAdapter().also { binding.recyclerGames.adapter = it }
 
         binding.btnClose.setOnClickListener {
             if (StormDownloadManager.isDownloading()) {
@@ -305,7 +331,7 @@ class StormGamesWorldDialogFragment : DialogFragment() {
             viewLifecycleOwner.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
                 StormDownloadManager.queueVersion.collect {
                     if (_binding != null) {
-                        binding.recyclerGames.adapter?.notifyDataSetChanged()
+                        refreshGamesAdapter()
                         updateDownloadUi(StormDownloadManager.state.value)
                     }
                 }
@@ -474,7 +500,7 @@ class StormGamesWorldDialogFragment : DialogFragment() {
             applyDownloadedStatus(snapshot, freshIndex)
             withContext(Dispatchers.Main) {
                 if (_binding != null) {
-                    binding.recyclerGames.adapter?.notifyDataSetChanged()
+                    refreshGamesAdapter()
                 }
             }
         }
@@ -683,7 +709,7 @@ class StormGamesWorldDialogFragment : DialogFragment() {
     private fun applySortAndPagination(resetPage: Boolean = false) {
         val (totalPages, totalItems) = viewModel.applySortAndPagination(resetPage)
         val currentBinding = _binding ?: return
-        currentBinding.recyclerGames.adapter?.notifyDataSetChanged()
+        refreshGamesAdapter()
         currentBinding.textEmpty.isVisible = totalItems == 0
         updatePaginationUI(totalPages, totalItems)
     }
@@ -937,7 +963,7 @@ class StormGamesWorldDialogFragment : DialogFragment() {
                     if (_binding == null || selectedGame?.id != game.id) return@withContext
                     binding.detailBadgeExtension.text = game.extensionClean
                     if (extChanged) {
-                        binding.recyclerGames.adapter?.notifyDataSetChanged()
+                        refreshGamesAdapter()
                         context?.applicationContext?.let { appCtx ->
                             saveCatalogCache(appCtx, allGames)
                         }
@@ -1026,7 +1052,7 @@ class StormGamesWorldDialogFragment : DialogFragment() {
     }
 
     private fun getTargetDownloadDirectoryDescription(): String {
-        val ctx = context ?: return "STORM_SWITCH_GAMES"
+        val ctx = context ?: return YuzuApplication.appContext.getString(R.string.storm_world_default_folder_short)
         val prefs = PreferenceManager.getDefaultSharedPreferences(ctx)
         val customUriStr = prefs.getString(StormDownloadManager.PREF_CUSTOM_DOWNLOAD_DIR, null)
         if (!customUriStr.isNullOrBlank()) {
@@ -1047,7 +1073,7 @@ class StormGamesWorldDialogFragment : DialogFragment() {
             if (!name.isNullOrBlank()) return name
         }
 
-        return "Download/STORM_SWITCH_GAMES"
+        return ctx.getString(R.string.storm_world_default_download_folder)
     }
 
     private fun updateDownloadUi(progress: StormDownloadProgress?) {
@@ -1159,7 +1185,7 @@ class StormGamesWorldDialogFragment : DialogFragment() {
                     binding.btnStartDownload.setTextColor(0xFFFFFFFF.toInt())
                     binding.btnStartDownload.iconTint = android.content.res.ColorStateList.valueOf(0xFFFFFFFF.toInt())
                     game.isDownloaded = true
-                    binding.recyclerGames.adapter?.notifyDataSetChanged()
+                    refreshGamesAdapter()
                     gamesViewModel.reloadGames(directoriesChanged = true)
                 }
 
@@ -1264,6 +1290,7 @@ class StormGamesWorldDialogFragment : DialogFragment() {
     override fun onDestroyView() {
         coverLoader?.cancelAll()
         coverLoader = null
+        gamesAdapter = null
         _binding?.let { b ->
             androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(b.root, null)
             b.recyclerGames.adapter = null
@@ -1272,7 +1299,16 @@ class StormGamesWorldDialogFragment : DialogFragment() {
         _binding = null
     }
 
-    private inner class GamesAdapter : RecyclerView.Adapter<GamesAdapter.ViewHolder>() {
+    private data class GameRowUiModel(
+        val item: StormWorldGameItem,
+        val isDownloaded: Boolean,
+        val isDownloading: Boolean,
+        val queuePos: Int,
+        val isSelected: Boolean,
+        val extension: String
+    )
+
+    private inner class GamesAdapter : ListAdapter<GameRowUiModel, GamesAdapter.ViewHolder>(GAME_DIFF_CALLBACK) {
 
         inner class ViewHolder(val b: ListItemStormWorldGameBinding) : RecyclerView.ViewHolder(b.root)
 
@@ -1283,7 +1319,8 @@ class StormGamesWorldDialogFragment : DialogFragment() {
         }
 
         override fun onBindViewHolder(holder: ViewHolder, position: Int) {
-            val item = pagedGames[position]
+            val row = getItem(position)
+            val item = row.item
             val dispTitle = if (item.title.isNotBlank()) item.title else item.finalTitle
             val context = holder.itemView.context
             val primaryColor = ThemeHelper.getColor(context, com.google.android.material.R.attr.colorPrimary)
@@ -1300,7 +1337,7 @@ class StormGamesWorldDialogFragment : DialogFragment() {
                 holder.b.badgePlatform.setText(R.string.platform_nintendo_switch)
                 holder.b.badgePlatform.setBackgroundResource(R.drawable.badge_platform_switch1)
             }
-            holder.b.badgeGameExtension.text = item.extensionClean
+            holder.b.badgeGameExtension.text = row.extension
             holder.b.textGameVersion.text = item.version.trim().removePrefix("v").removePrefix("V").trim()
             holder.b.textGameVersion.setTextColor(primaryColor)
             if (item.internalVersion.isNotEmpty()) {
@@ -1353,13 +1390,11 @@ class StormGamesWorldDialogFragment : DialogFragment() {
 
             loadCoverForGame(item, holder.b.imageGameCover)
 
-            val activeDlGame = StormDownloadManager.getCurrentGame()
-            val isDownloadingThis = StormDownloadManager.isDownloading() &&
-                activeDlGame?.id == item.id && activeDlGame.extensionClean == item.extensionClean
-            val qPos = StormDownloadManager.queuePosition(item)
+            val isDownloadingThis = row.isDownloading
+            val qPos = row.queuePos
 
             when {
-                item.isDownloaded -> {
+                row.isDownloaded -> {
                     holder.b.btnGameAction.text = context.getString(R.string.storm_world_btn_downloaded)
                     holder.b.btnGameAction.setIconResource(R.drawable.ic_check)
                     holder.b.btnGameAction.isEnabled = false
@@ -1411,29 +1446,18 @@ class StormGamesWorldDialogFragment : DialogFragment() {
                 if (!item.isDownloaded) {
                     StormDownloadManager.startDownload(holder.itemView.context, item)
                 }
+                refreshGamesAdapter()
             }
 
-            val isSelected = selectedGame?.id == item.id && selectedGame?.realExtension == item.realExtension
+            val isSelected = row.isSelected
             holder.b.root.strokeColor = if (isSelected) primaryColor else outlineColor
             holder.b.root.strokeWidth = if (isSelected) 2 else 1
 
             holder.b.root.setOnClickListener {
-                val prevSelected = selectedGame
-                val prevPos = if (prevSelected != null) {
-                    pagedGames.indexOfFirst { it.id == prevSelected.id && it.realExtension == prevSelected.realExtension }
-                } else -1
                 onGameSelected(item)
-                val newPos = holder.bindingAdapterPosition
-                if (prevPos >= 0 && prevPos != newPos) {
-                    notifyItemChanged(prevPos)
-                }
-                if (newPos >= 0) {
-                    notifyItemChanged(newPos)
-                }
+                refreshGamesAdapter()
             }
         }
-
-        override fun getItemCount(): Int = pagedGames.size
     }
 
     private fun showDlcDialog(game: StormWorldGameItem) {
@@ -1455,7 +1479,8 @@ class StormGamesWorldDialogFragment : DialogFragment() {
         val dlcList = mutableListOf<StormWorldDlcItem>()
         dlcList.addAll(game.dlcs)
 
-        val adapter = DlcAdapter(dlcList)
+        val adapter = DlcAdapter()
+        adapter.submitList(dlcList.toList())
         dialogBinding.recyclerDlcItems.layoutManager = LinearLayoutManager(requireContext())
         dialogBinding.recyclerDlcItems.adapter = adapter
 
@@ -1502,7 +1527,7 @@ class StormGamesWorldDialogFragment : DialogFragment() {
                         }
                         dlcList.clear()
                         dlcList.addAll(game.dlcs)
-                        adapter.notifyDataSetChanged()
+                        adapter.submitList(dlcList.toList())
                         dialogBinding.progressDlcLoading.isVisible = false
                         dialogBinding.textDlcEmpty.isVisible = dlcList.isEmpty()
                     }
@@ -1526,9 +1551,7 @@ class StormGamesWorldDialogFragment : DialogFragment() {
         dialog.show()
     }
 
-    private inner class DlcAdapter(
-        private val items: List<StormWorldDlcItem>
-    ) : RecyclerView.Adapter<DlcAdapter.ViewHolder>() {
+    private inner class DlcAdapter : ListAdapter<StormWorldDlcItem, DlcAdapter.ViewHolder>(DLC_DIFF_CALLBACK) {
 
         inner class ViewHolder(val b: ListItemStormWorldDlcBinding) : RecyclerView.ViewHolder(b.root)
 
@@ -1538,7 +1561,7 @@ class StormGamesWorldDialogFragment : DialogFragment() {
         }
 
         override fun onBindViewHolder(holder: ViewHolder, position: Int) {
-            val item = items[position]
+            val item = getItem(position)
             holder.b.textDlcIndex.text = "#${position + 1}"
             holder.b.textDlcName.text = item.name
 
@@ -1556,12 +1579,35 @@ class StormGamesWorldDialogFragment : DialogFragment() {
                 holder.b.textDlcId.isVisible = false
             }
         }
-
-        override fun getItemCount(): Int = items.size
     }
 
     companion object {
         const val TAG = "StormGamesWorldDialogFragment"
+
+        private val GAME_DIFF_CALLBACK = object : DiffUtil.ItemCallback<GameRowUiModel>() {
+            override fun areItemsTheSame(oldItem: GameRowUiModel, newItem: GameRowUiModel): Boolean =
+                oldItem.item.id == newItem.item.id && oldItem.extension == newItem.extension
+
+            override fun areContentsTheSame(oldItem: GameRowUiModel, newItem: GameRowUiModel): Boolean =
+                oldItem.isDownloaded == newItem.isDownloaded &&
+                    oldItem.isDownloading == newItem.isDownloading &&
+                    oldItem.queuePos == newItem.queuePos &&
+                    oldItem.isSelected == newItem.isSelected &&
+                    oldItem.extension == newItem.extension &&
+                    oldItem.item.title == newItem.item.title &&
+                    oldItem.item.version == newItem.item.version &&
+                    oldItem.item.size == newItem.item.size &&
+                    oldItem.item.dlcCount == newItem.item.dlcCount &&
+                    oldItem.item.modCount == newItem.item.modCount
+        }
+
+        private val DLC_DIFF_CALLBACK = object : DiffUtil.ItemCallback<StormWorldDlcItem>() {
+            override fun areItemsTheSame(oldItem: StormWorldDlcItem, newItem: StormWorldDlcItem): Boolean =
+                oldItem.id == newItem.id && oldItem.name == newItem.name
+
+            override fun areContentsTheSame(oldItem: StormWorldDlcItem, newItem: StormWorldDlcItem): Boolean =
+                oldItem == newItem
+        }
 
         var cachedInstalledLibraryIndex: StormWorldCatalogRepository.InstalledLibraryIndex?
             get() = StormWorldCatalogRepository.cachedInstalledLibraryIndex

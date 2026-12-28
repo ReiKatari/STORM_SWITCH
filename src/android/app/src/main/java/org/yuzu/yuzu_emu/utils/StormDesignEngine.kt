@@ -89,7 +89,7 @@ object StormDesignEngine {
     fun applyToActivity(activity: Activity) {
         runCatching {
             val design = getDesignStyle()
-            val themeIndex = runCatching { IntSetting.THEME_MODE.getInt() }.getOrDefault(3)
+            val themeIndex = runCatching { ThemeHelper.getThemeModeSafe() }.getOrDefault(ThemeHelper.DEFAULT_THEME_MODE)
             val window = activity.window ?: return
 
             if (!activity.javaClass.name.contains("EmulationActivity", ignoreCase = true)) {
@@ -105,7 +105,7 @@ object StormDesignEngine {
                         styleViewHierarchy(
                             decor,
                             getDesignStyle(),
-                            runCatching { IntSetting.THEME_MODE.getInt() }.getOrDefault(3)
+                            runCatching { ThemeHelper.getThemeModeSafe() }.getOrDefault(ThemeHelper.DEFAULT_THEME_MODE)
                         )
                     }
                 }
@@ -120,7 +120,7 @@ object StormDesignEngine {
             val window = dialog.window ?: return
             val decor = window.decorView
             val design = getDesignStyle()
-            val themeIndex = runCatching { IntSetting.THEME_MODE.getInt() }.getOrDefault(3)
+            val themeIndex = runCatching { ThemeHelper.getThemeModeSafe() }.getOrDefault(ThemeHelper.DEFAULT_THEME_MODE)
             styleViewHierarchy(decor, design, themeIndex)
             decor.post {
                 runCatching {
@@ -135,7 +135,7 @@ object StormDesignEngine {
     fun applyToViewTree(root: View, context: Context? = null) {
         runCatching {
             val design = getDesignStyle()
-            val themeIndex = runCatching { IntSetting.THEME_MODE.getInt() }.getOrDefault(3)
+            val themeIndex = runCatching { ThemeHelper.getThemeModeSafe() }.getOrDefault(ThemeHelper.DEFAULT_THEME_MODE)
             styleViewHierarchy(root, design, themeIndex)
         }
     }
@@ -201,7 +201,7 @@ object StormDesignEngine {
             is MaterialCardView -> styleCard(view, design, idName)
             is MaterialSwitch -> styleSwitch(view)
             is SwitchCompat -> styleSwitchCompat(view)
-            is CheckBox -> styleCompoundTint(view)
+            is CheckBox -> styleCheckBox(view)
             is RadioButton -> styleCompoundTint(view)
             is Slider -> styleSlider(view)
             is MaterialButton -> styleButton(view, design)
@@ -267,7 +267,21 @@ object StormDesignEngine {
         sw.thumbTintList = android.content.res.ColorStateList(states, intArrayOf(primary, outline))
     }
 
+    private fun styleCheckBox(checkBox: CheckBox) {
+        // Law 72: Keep crisp #FFFFFF checkmark vector in res/drawable/btn_storm_checkbox.xml untinted.
+        androidx.core.widget.CompoundButtonCompat.setButtonTintList(checkBox, null)
+        checkBox.buttonTintList = null
+        if (checkBox is com.google.android.material.checkbox.MaterialCheckBox) {
+            checkBox.isUseMaterialThemeColors = false
+            checkBox.buttonIconTintList = null
+        }
+    }
+
     private fun styleCompoundTint(btn: android.widget.CompoundButton) {
+        if (btn is CheckBox) {
+            styleCheckBox(btn)
+            return
+        }
         btn.buttonTintList = buildAccentStateList(btn.context)
     }
 
@@ -300,7 +314,7 @@ object StormDesignEngine {
 
         // STORM HYPER VELVET 2.0.0: Thin 1dp crisp visible faceted bevel + compact 9dp radius
         val outlineCol = resolveColor(context, com.google.android.material.R.attr.colorOutline, 0xFF392F63.toInt())
-        val isDay = ThemeHelper.getThemeModeSafe() == 2
+        val isDay = ThemeHelper.isLightTheme()
         card.strokeWidth = (1f * density).roundToInt().coerceAtLeast(1)
         card.strokeColor = if (isDay) setAlpha(outlineCol, 0x70) else setAlpha(Color.WHITE, 0x38)
 
@@ -356,7 +370,7 @@ object StormDesignEngine {
 
         // STORM HYPER VELVET 2.0.0: Compact 7dp radius, thin 1dp subtle bevel, harmonized #FFFFFF primary fg
         val outlineCol = resolveColor(context, com.google.android.material.R.attr.colorOutline, 0xFF392F63.toInt())
-        val isDay = ThemeHelper.getThemeModeSafe() == 2
+        val isDay = ThemeHelper.isLightTheme()
         button.strokeWidth = (1f * density).roundToInt().coerceAtLeast(1)
         button.strokeColor = android.content.res.ColorStateList.valueOf(
             if (isDay) setAlpha(outlineCol, 0x80) else setAlpha(Color.WHITE, 0x38)

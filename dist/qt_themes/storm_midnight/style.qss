@@ -381,8 +381,7 @@ QStatusBar {
     background-color: #08060f;
     border-top: 1px solid #1c1533;
     color: #FFFFFF;
-    padding: 2px 4px;
-}
+    padding: 0px; min-height: 36px; }
 
 QStatusBar::item {
     border: none;
@@ -501,7 +500,7 @@ ClickableLabel:hover {
 /* Scrollbars */
 QScrollBar:vertical {
     border: none;
-    background-color: transparent;
+    background-color: #121030;
     width: 8px;
     margin: 0px;
 }
@@ -519,7 +518,7 @@ QScrollBar::handle:vertical:hover {
 
 QScrollBar:horizontal {
     border: none;
-    background-color: transparent;
+    background-color: #121030;
     height: 7px;
     margin: 0px;
 }
@@ -835,3 +834,17 @@ QLabel[hvFieldLabel="true"], QHeaderView::section {
 QWidget:disabled {
     color: #b5a9d8;
 }
+
+/* STORM HYPERION 2026 (3.0.0) StatusBar, Scrollbar & Law 72 Parity */
+QStatusBar { min-height: 36px; padding: 0px; }
+QWidget#StatusBarGroup { margin: 0px 2px; padding: 0px; border-radius: 8px; }
+QPushButton#TogglableStatusBarButton, QPushButton#RendererStatusBarButton, QPushButton#GPUStatusBarButton, QPushButton#DockingStatusBarButton, QPushButton#RefreshButton, QPushButton#VolumeButton, QPushButton#FirmwareButton, QPushButton#NetworkStatusButton, QStatusBar QPushButton { padding: 1px 8px; min-height: 22px; max-height: 24px; }
+QPushButton#FooterCustomizeButton { padding: 0px; min-width: 26px; max-width: 26px; min-height: 26px; max-height: 26px; }
+QScrollBar:vertical { background-color: #121030; width: 9px; margin: 0px; border: none; }
+QScrollBar:horizontal { background-color: #121030; height: 9px; margin: 0px; border: none; }
+QAbstractScrollArea::corner { background-color: #121030; border: none; }
+QWidget { color: #ffffff; }
+QMainWindow, QDialog, QStackedWidget, QWidget#centralwidget { background-color: #0a091c; color: #ffffff; }
+QMenuBar, QToolBar, QStatusBar, QMenu { background-color: #121030; color: #ffffff; }
+QGroupBox, QFrame[stormCard="true"], QTreeView, QListView, QTableView { background-color: #18163e; color: #ffffff; }
+QTreeView::item:hover, QListView::item:hover, QTableView::item:hover, QMenuBar::item:selected { background-color: #2d296b; }

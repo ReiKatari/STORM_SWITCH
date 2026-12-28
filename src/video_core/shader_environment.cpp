@@ -1158,6 +1158,99 @@ void FileEnvironment::DeserializeMeshMetadata(std::istream& file) {
               sizeof(mesh_primitive_header));
 }
 
+void FileEnvironment::Serialize(std::ostream& file) const {
+    const u64 code_size{static_cast<u64>(code.size() * sizeof(u64))};
+    const u64 num_texture_types{static_cast<u64>(texture_types.size())};
+    const u64 num_texture_pixel_formats{static_cast<u64>(texture_pixel_formats.size())};
+    const u64 num_cbuf_values{static_cast<u64>(cbuf_values.size())};
+    const u64 num_cbuf_replacement_values{static_cast<u64>(cbuf_replacements.size())};
+
+    file.write(reinterpret_cast<const char*>(&code_size), sizeof(code_size))
+        .write(reinterpret_cast<const char*>(&num_texture_types), sizeof(num_texture_types))
+        .write(reinterpret_cast<const char*>(&num_texture_pixel_formats), sizeof(num_texture_pixel_formats))
+        .write(reinterpret_cast<const char*>(&num_cbuf_values), sizeof(num_cbuf_values))
+        .write(reinterpret_cast<const char*>(&num_cbuf_replacement_values), sizeof(num_cbuf_replacement_values))
+        .write(reinterpret_cast<const char*>(&local_memory_size), sizeof(local_memory_size))
+        .write(reinterpret_cast<const char*>(&texture_bound), sizeof(texture_bound))
+        .write(reinterpret_cast<const char*>(&start_address), sizeof(start_address))
+        .write(reinterpret_cast<const char*>(&read_lowest), sizeof(read_lowest))
+        .write(reinterpret_cast<const char*>(&read_highest), sizeof(read_highest))
+        .write(reinterpret_cast<const char*>(&viewport_transform_state), sizeof(viewport_transform_state))
+        .write(reinterpret_cast<const char*>(&stage), sizeof(stage))
+        .write(reinterpret_cast<const char*>(code.data()), static_cast<std::streamsize>(code_size));
+    for (const auto& [key, type] : texture_types) {
+        file.write(reinterpret_cast<const char*>(&key), sizeof(key))
+            .write(reinterpret_cast<const char*>(&type), sizeof(type));
+    }
+    for (const auto& [key, format] : texture_pixel_formats) {
+        file.write(reinterpret_cast<const char*>(&key), sizeof(key))
+            .write(reinterpret_cast<const char*>(&format), sizeof(format));
+    }
+    for (const auto& [key, type] : cbuf_values) {
+        file.write(reinterpret_cast<const char*>(&key), sizeof(key))
+            .write(reinterpret_cast<const char*>(&type), sizeof(type));
+    }
+    for (const auto& [key, type] : cbuf_replacements) {
+        file.write(reinterpret_cast<const char*>(&key), sizeof(key))
+            .write(reinterpret_cast<const char*>(&type), sizeof(type));
+    }
+    if (stage == Shader::Stage::Compute) {
+        file.write(reinterpret_cast<const char*>(&workgroup_size), sizeof(workgroup_size))
+            .write(reinterpret_cast<const char*>(&shared_memory_size), sizeof(shared_memory_size));
+    } else {
+        file.write(reinterpret_cast<const char*>(&sph), sizeof(sph));
+        if (stage == Shader::Stage::Geometry) {
+            file.write(reinterpret_cast<const char*>(&gp_passthrough_mask),
+                       sizeof(gp_passthrough_mask));
+        }
+    }
+    const bool has_versioned_native = native_program && has_native_guest_source;
+    const u8 is_native{static_cast<u8>(
+        has_versioned_native ? 2 : (native_program ? 1 : 0))};
+    const u64 num_storage_pointers{static_cast<u64>(storage_pointer_types.size())};
+    file.write(reinterpret_cast<const char*>(&is_native), sizeof(is_native))
+        .write(reinterpret_cast<const char*>(&num_storage_pointers), sizeof(num_storage_pointers));
+    for (const auto& [key, val] : storage_pointer_types) {
+        file.write(reinterpret_cast<const char*>(&key), sizeof(key))
+            .write(reinterpret_cast<const char*>(&val), sizeof(val));
+    }
+    if (has_versioned_native) {
+        constexpr u32 NATIVE_RECORD_FORMAT_VER = 1;
+        const u32 abi_ver = native_abi_version;
+        const u32 num_insts = static_cast<u32>(native_source_instructions.size());
+        const u32 num_traps = static_cast<u32>(native_verified_traps.size());
+        const u32 payload_bytes = static_cast<u32>(
+            sizeof(abi_ver) + sizeof(native_code_address) + sizeof(native_lowering_flags) +
+            sizeof(num_insts) + static_cast<size_t>(num_insts) * sizeof(std::array<u32, 4>) +
+            sizeof(num_traps) + static_cast<size_t>(num_traps) * sizeof(u32));
+        file.write(reinterpret_cast<const char*>(&NATIVE_RECORD_FORMAT_VER),
+                   sizeof(NATIVE_RECORD_FORMAT_VER))
+            .write(reinterpret_cast<const char*>(&payload_bytes), sizeof(payload_bytes))
+            .write(reinterpret_cast<const char*>(&abi_ver), sizeof(abi_ver))
+            .write(reinterpret_cast<const char*>(&native_code_address),
+                   sizeof(native_code_address))
+            .write(reinterpret_cast<const char*>(&native_lowering_flags),
+                   sizeof(native_lowering_flags))
+            .write(reinterpret_cast<const char*>(&num_insts), sizeof(num_insts));
+        if (num_insts > 0) {
+            file.write(reinterpret_cast<const char*>(native_source_instructions.data()),
+                       static_cast<std::streamsize>(num_insts * sizeof(std::array<u32, 4>)));
+        }
+        file.write(reinterpret_cast<const char*>(&num_traps), sizeof(num_traps));
+        if (num_traps > 0) {
+            file.write(reinterpret_cast<const char*>(native_verified_traps.data()),
+                       static_cast<std::streamsize>(num_traps * sizeof(u32)));
+        }
+    }
+}
+
+void FileEnvironment::SerializeMeshMetadata(std::ostream& file) const {
+    file.write(reinterpret_cast<const char*>(mesh_registers.data()),
+               mesh_registers.size() * sizeof(u32))
+        .write(reinterpret_cast<const char*>(&mesh_primitive_header),
+               sizeof(mesh_primitive_header));
+}
+
 bool FileEnvironment::IsCbufStorageBufferPointer(u32 index, u32 offset) {
     const auto it = storage_pointer_types.find(MakeCbufKey(index, offset));
     if (it == storage_pointer_types.end()) {
@@ -1754,6 +1847,126 @@ void LoadMeshPipelines(
     Common::UniqueFunction<void, std::istream&, std::vector<FileEnvironment>> load_graphics) {
     LoadPipelinesImpl(stop_loading, filename, expected_cache_version, MESH_MAGIC_NUMBER, true,
                       {}, std::move(load_graphics));
+}
+
+void MigrateSwitch2PipelinesFile(const std::filesystem::path& filename, u32 expected_cache_version,
+                                 u32 expected_abi, bool include_mesh_metadata,
+                                 size_t compute_key_size, size_t graphics_key_size) {
+    if (filename.empty() || !std::filesystem::exists(filename)) {
+        return;
+    }
+    ClosePipelineCacheFile(filename);
+    std::filesystem::path tmp_path = filename;
+    tmp_path += ".migrated";
+    std::error_code ec;
+    std::filesystem::remove(tmp_path, ec);
+
+    std::ofstream out(tmp_path, std::ios::binary | std::ios::trunc);
+    if (!out.is_open()) {
+        return;
+    }
+    const auto& magic_number = include_mesh_metadata ? MESH_MAGIC_NUMBER : MAGIC_NUMBER;
+    out.write(magic_number.data(), magic_number.size())
+        .write(reinterpret_cast<const char*>(&expected_cache_version),
+               sizeof(expected_cache_version));
+
+    auto write_framed = [&](std::span<const FileEnvironment> envs, std::span<const char> key_bytes) {
+        std::ostringstream record_stream(std::ios::binary);
+        const FramedRecordHeader placeholder_frame{};
+        record_stream.write(reinterpret_cast<const char*>(&placeholder_frame),
+                            sizeof(placeholder_frame));
+        const u32 num_envs = static_cast<u32>(envs.size());
+        record_stream.write(reinterpret_cast<const char*>(&num_envs), sizeof(num_envs));
+        for (const FileEnvironment& env : envs) {
+            env.Serialize(record_stream);
+            if (include_mesh_metadata) {
+                env.SerializeMeshMetadata(record_stream);
+            }
+        }
+        record_stream.write(key_bytes.data(), static_cast<std::streamsize>(key_bytes.size()));
+        std::string framed_record = record_stream.str();
+        if (framed_record.size() <= sizeof(FramedRecordHeader) ||
+            framed_record.size() - sizeof(FramedRecordHeader) > 32ULL * 1024ULL * 1024ULL) {
+            return;
+        }
+        const size_t payload_size = framed_record.size() - sizeof(FramedRecordHeader);
+        const FramedRecordHeader frame{
+            .magic = PIPELINE_RECORD_MAGIC,
+            .payload_size = static_cast<u32>(payload_size),
+            .payload_crc32 = ComputePipelineRecordCrc32(
+                framed_record.data() + sizeof(FramedRecordHeader), payload_size),
+        };
+        std::memcpy(framed_record.data(), &frame, sizeof(frame));
+        out.write(framed_record.data(), static_cast<std::streamsize>(framed_record.size()));
+    };
+
+    size_t written_records = 0;
+    std::stop_source dummy_stop;
+    LoadPipelinesImpl(
+        dummy_stop.get_token(), filename, expected_cache_version, magic_number,
+        include_mesh_metadata,
+        [&](std::istream& file, FileEnvironment env) {
+            std::vector<char> key_buf(compute_key_size);
+            file.read(key_buf.data(), static_cast<std::streamsize>(key_buf.size()));
+            std::optional<u64> updated_hash;
+            if (!env.PrepareNativeForAbi(expected_abi, true, updated_hash)) {
+                return;
+            }
+            if (updated_hash.has_value() && key_buf.size() >= sizeof(u64)) {
+                std::memcpy(key_buf.data(), &*updated_hash, sizeof(u64));
+            }
+            std::array<FileEnvironment, 1> single_env{std::move(env)};
+            write_framed(single_env, key_buf);
+            ++written_records;
+        },
+        [&](std::istream& file, std::vector<FileEnvironment> envs) {
+            std::vector<char> key_buf(graphics_key_size);
+            file.read(key_buf.data(), static_cast<std::streamsize>(key_buf.size()));
+            std::array<u64, Maxwell::MaxShaderProgram> hashes{};
+            if (key_buf.size() < sizeof(hashes)) {
+                return;
+            }
+            std::memcpy(hashes.data(), key_buf.data(), sizeof(hashes));
+            size_t env_idx = 0;
+            for (size_t slot = 0; slot < Maxwell::MaxShaderProgram; ++slot) {
+                if (hashes[slot] == 0) {
+                    continue;
+                }
+                if (env_idx >= envs.size()) {
+                    return;
+                }
+                std::optional<u64> updated_hash;
+                if (!envs[env_idx].PrepareNativeForAbi(expected_abi, true, updated_hash)) {
+                    return;
+                }
+                if (updated_hash.has_value()) {
+                    hashes[slot] = *updated_hash;
+                }
+                ++env_idx;
+            }
+            std::memcpy(key_buf.data(), hashes.data(), sizeof(hashes));
+            write_framed(envs, key_buf);
+            ++written_records;
+        });
+
+    out.flush();
+    const bool ok = out.good();
+    out.close();
+    if (!ok) {
+        std::filesystem::remove(tmp_path, ec);
+        return;
+    }
+    std::filesystem::rename(tmp_path, filename, ec);
+    if (ec) {
+        LOG_WARNING(Common_Filesystem,
+                    "Failed to finalize migrated Switch 2 cache '{}' ({}); keeping original",
+                    Common::FS::PathToUTF8String(filename), ec.message());
+        std::filesystem::remove(tmp_path, ec);
+    } else {
+        LOG_INFO(Common_Filesystem,
+                 "Persisted {} migrated Switch 2 shader cache records to '{}'",
+                 written_records, Common::FS::PathToUTF8String(filename));
+    }
 }
 
 } // namespace VideoCommon

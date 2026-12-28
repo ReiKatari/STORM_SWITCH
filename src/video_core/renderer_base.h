@@ -52,6 +52,14 @@ public:
 
     [[nodiscard]] virtual std::string GetDeviceVendor() const = 0;
 
+    [[nodiscard]] virtual bool SupportsHardwareOptimalAstc() const {
+        return false;
+    }
+
+    [[nodiscard]] virtual u64 GetDeviceLocalMemoryBytes() const {
+        return 0;
+    }
+
     // Getter/setter functions:
     // ------------------------
 

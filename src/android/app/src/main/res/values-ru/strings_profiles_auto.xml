@@ -2,7 +2,7 @@
 <resources>
     <!-- Settings Profiles Strings -->
     <string name="storm_prof_title">Профили настроек</string>
-    <string name="storm_prof_subtitle_fmt">Готовых пресетов: %1$d • Пользовательских: %2$d</string>
+    <string name="storm_prof_subtitle_fmt">Готовых пресетов: %1$d - Пользовательских: %2$d</string>
     <string name="storm_prof_search_hint">Поиск по названию или описанию...</string>
     <string name="storm_prof_filter_all">Все</string>
     <string name="storm_prof_filter_presets">Базовые пресеты</string>
@@ -12,7 +12,7 @@
     <string name="storm_prof_btn_save">Сохранить</string>
     <string name="storm_prof_btn_import">Импорт</string>
     <string name="storm_prof_badge_preset">Базовый</string>
-    <string name="storm_prof_badge_custom_fmt">Пользовательский • %s</string>
+    <string name="storm_prof_badge_custom_fmt">Пользовательский - %s</string>
     <string name="storm_prof_btn_apply">Применить</string>
     <string name="storm_prof_btn_duplicate">Дублировать</string>
     <string name="storm_prof_btn_share">Поделиться</string>
@@ -55,20 +55,20 @@
     <string name="storm_auto_hw_soc_title">Процессор / SoC</string>
     <string name="storm_auto_hw_gpu_title">Графическое ядро</string>
     <string name="storm_auto_hw_ram_title">Память ОЗУ</string>
-    <string name="storm_auto_hw_ram_fmt">%1$s всего • %2$s доступно</string>
+    <string name="storm_auto_hw_ram_fmt">%1$s всего - %2$s доступно</string>
     <string name="storm_auto_hw_tier_title">Класс устройства</string>
     <string name="storm_auto_hw_summary">Оборудование просканировано. Рекомендованный режим предвыбран для вашего чипа.</string>
     <string name="storm_auto_mode_fast_title">Быстрый - Максимум FPS</string>
-    <string name="storm_auto_mode_fast_badge">До 60 FPS • Минимум нагрузки</string>
+    <string name="storm_auto_mode_fast_badge">До 60 FPS - Минимум нагрузки</string>
     <string name="storm_auto_mode_fast_desc">Приоритет максимальной кадровой частоты, динамическое разрешение, агрессивный буфер.</string>
     <string name="storm_auto_mode_normal_title">Сбалансированный - Рекомендуется</string>
-    <string name="storm_auto_mode_normal_badge">30-60 FPS • Оптимальный выбор</string>
+    <string name="storm_auto_mode_normal_badge">30-60 FPS - Оптимальный выбор</string>
     <string name="storm_auto_mode_normal_desc">Идеальный баланс чёткости 1.0X, плавной частоты кадров и стабильной температуры.</string>
     <string name="storm_auto_mode_accurate_title">Точный - Качество и совместимость</string>
-    <string name="storm_auto_mode_accurate_badge">Макс. графика • Безопасный рендер</string>
+    <string name="storm_auto_mode_accurate_badge">Макс. графика - Безопасный рендер</string>
     <string name="storm_auto_mode_accurate_desc">Высокое разрешение до 1.5X, безопасная точность DMA, качественная фильтрация текстур.</string>
     <string name="storm_auto_mode_battery_title">Энергосбережение - Холод и батарея</string>
-    <string name="storm_auto_mode_battery_badge">Минимум нагрева • Экономия заряда</string>
+    <string name="storm_auto_mode_battery_badge">Минимум нагрева - Экономия заряда</string>
     <string name="storm_auto_mode_battery_desc">Эко-термопакет, мягкий лимит FPS, сниженная нагрузка на GPU и контроль троттлинга.</string>
     <string name="storm_auto_cat_graphics">Графика и рендеринг</string>
     <string name="storm_auto_cat_cpu_mem">Процессор и память</string>

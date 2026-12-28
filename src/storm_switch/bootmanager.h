@@ -8,6 +8,7 @@
 
 #include <cstddef>
 #include <memory>
+#include <unordered_map>
 #include <utility>
 
 #include <QByteArray>
@@ -89,6 +90,7 @@ public:
 
     /// Converts a Qt keyboard key into NativeKeyboard key
     static int QtKeyToSwitchKey(Qt::Key qt_keys);
+    static int QtKeyToSwitchKey(Qt::Key qt_keys, Qt::KeyboardModifiers qt_modifiers);
 
     /// Converts a Qt modifier keys into NativeKeyboard modifier keys
     static int QtModifierToSwitchModifier(Qt::KeyboardModifiers qt_modifiers);
@@ -227,6 +229,7 @@ private:
 
     QTimer mouse_constrain_timer;
     std::shared_ptr<Common::ThreadWorker> screenshot_worker;
+    std::unordered_map<quint32, int> active_physical_keys;
 
 protected:
     void showEvent(QShowEvent* event) override;

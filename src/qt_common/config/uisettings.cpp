@@ -72,15 +72,19 @@ const std::array<Shortcut, 37> default_hotkeys{{
 // clang-format on
 
 const Themes themes{{
-    {"MIDNIGHT", "storm_midnight"},
-    {"NIGHT", "storm_night"},
-    {"DARK", "storm_dark"},
-    {"DAY", "storm_day"},
-    {"FANTASY", "storm_fantasy"},
-    {"CYBERPUNK", "storm_cyberpunk"},
-    {"WARHAMMER 40K", "storm_warhammer40k"},
-    {"ELEMENTAL", "storm_elemental"},
-    {"STORM", "storm_flagship"},
+    {"STORM DAY", "storm_day"},
+    {"STORM NIGHT", "storm_night"},
+    {"STORM MIDNIGHT", "storm_midnight"},
+    {"STORM DREAM", "storm_dream"},
+    {"STORM ELEMENTS", "storm_elements"},
+    {"STORM GOTHIC", "storm_gothic"},
+    {"STORM ENERGY", "storm_energy"},
+    {"STORM BLADE", "storm_blade"},
+    {"STORM ELECTRO", "storm_electro"},
+    {"STORM FANTASY", "storm_fantasy"},
+    {"STORM CYBERPUNK 2077", "storm_cyberpunk_2077"},
+    {"STORM WARHAMMER 40K", "storm_warhammer_40k"},
+    {"STORM CITY", "storm_city"},
 }};
 
 const CanonicalAccents canonical_accents{{
@@ -115,7 +119,14 @@ const CanonicalFonts canonical_fonts{{
 
 bool IsDarkTheme() {
     const auto& theme = UISettings::values.theme;
-    return theme != std::string("storm_day");
+    return theme != std::string("storm_day") &&
+           theme != std::string("storm_dream") &&
+           theme != std::string("storm_elements") &&
+           theme != std::string("storm_city") &&
+           theme != std::string("day") &&
+           theme != std::string("dream") &&
+           theme != std::string("elements") &&
+           theme != std::string("city");
 }
 
 Values values = {};

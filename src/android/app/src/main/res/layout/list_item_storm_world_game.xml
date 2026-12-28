@@ -80,13 +80,15 @@
     android:breakStrategy="simple"
     android:hyphenationFrequency="none"/>
 
-            <!-- Badges Row 1: Version, Internal Version, Size -->
-            <LinearLayout
+            <!-- Wrapping Badges: Version, Internal Version, Size, Languages, DLC, Mod, Recommended -->
+            <com.google.android.material.chip.ChipGroup
+                android:id="@+id/chip_group_badges"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
+                app:chipSpacingHorizontal="4dp"
+                app:chipSpacingVertical="4dp"
+                app:singleLine="false">
 
                 <TextView
                     android:id="@+id/text_game_version"
@@ -101,14 +103,13 @@
                     android:maxLines="2"
                     android:ellipsize="end"
                     tools:text="1.0.10"
-    android:breakStrategy="simple"
-    android:hyphenationFrequency="none"/>
+                    android:breakStrategy="simple"
+                    android:hyphenationFrequency="none" />
 
                 <TextView
                     android:id="@+id/text_internal_version"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="4dp"
                     android:background="@drawable/badge_pill_purple"
                     android:paddingHorizontal="6dp"
                     android:paddingVertical="2dp"
@@ -118,14 +119,13 @@
                     android:maxLines="2"
                     android:ellipsize="end"
                     tools:text="655360"
-    android:breakStrategy="simple"
-    android:hyphenationFrequency="none"/>
+                    android:breakStrategy="simple"
+                    android:hyphenationFrequency="none" />
 
                 <TextView
                     android:id="@+id/text_game_size"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="4dp"
                     android:background="@drawable/badge_pill_amber"
                     android:paddingHorizontal="6dp"
                     android:paddingVertical="2dp"
@@ -135,17 +135,8 @@
                     android:maxLines="2"
                     android:ellipsize="end"
                     tools:text="37,63 MB"
-    android:breakStrategy="simple"
-    android:hyphenationFrequency="none"/>
-            </LinearLayout>
-
-            <!-- Badges Row 2: Languages, DLC -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="3dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
+                    android:breakStrategy="simple"
+                    android:hyphenationFrequency="none" />
 
                 <TextView
                     android:id="@+id/text_game_langs"
@@ -160,14 +151,13 @@
                     android:maxLines="3"
                     android:ellipsize="end"
                     tools:text="RUS"
-    android:breakStrategy="simple"
-    android:hyphenationFrequency="none"/>
+                    android:breakStrategy="simple"
+                    android:hyphenationFrequency="none" />
 
                 <TextView
                     android:id="@+id/text_game_dlc"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="4dp"
                     android:background="@drawable/badge_pill_emerald"
                     android:clickable="true"
                     android:focusable="true"
@@ -181,14 +171,13 @@
                     android:visibility="gone"
                     tools:visibility="visible"
                     tools:text="+5 DLC"
-    android:breakStrategy="simple"
-    android:hyphenationFrequency="none"/>
+                    android:breakStrategy="simple"
+                    android:hyphenationFrequency="none" />
 
                 <TextView
                     android:id="@+id/badge_mod"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="4dp"
                     android:background="@drawable/badge_mod_catalog"
                     android:paddingHorizontal="6dp"
                     android:paddingVertical="2dp"
@@ -200,29 +189,27 @@
                     android:visibility="gone"
                     tools:visibility="visible"
                     tools:text="MOD - M. RUS"
-    android:breakStrategy="simple"
-    android:hyphenationFrequency="none"/>
+                    android:breakStrategy="simple"
+                    android:hyphenationFrequency="none" />
 
                 <TextView
                     android:id="@+id/badge_recommended"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="4dp"
                     android:background="@drawable/badge_pill_emerald"
                     android:paddingHorizontal="6dp"
                     android:paddingVertical="2dp"
                     android:textColor="#00FF66"
                     android:textSize="10sp"
                     android:textStyle="bold"
-                    android:maxLines="1"
+                    android:maxLines="2"
                     android:ellipsize="end"
-                    android:scrollHorizontally="true"
                     android:text="@string/storm_world_badge_recommended"
                     android:visibility="gone"
                     tools:visibility="visible"
-    android:breakStrategy="simple"
-    android:hyphenationFrequency="none"/>
-            </LinearLayout>
+                    android:breakStrategy="simple"
+                    android:hyphenationFrequency="none" />
+            </com.google.android.material.chip.ChipGroup>
 
             <TextView
                 android:id="@+id/text_game_serial"

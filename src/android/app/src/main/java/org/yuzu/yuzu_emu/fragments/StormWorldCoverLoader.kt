@@ -5,7 +5,6 @@ package org.yuzu.yuzu_emu.fragments
 
 import android.net.Uri
 import android.widget.ImageView
-import coil.load
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -31,18 +30,75 @@ internal class StormWorldCoverLoader(
 ) {
     private val activeJobs = ConcurrentHashMap<Int, Job>()
 
-    fun loadCoverForGame(item: StormWorldGameItem, imageView: ImageView) {
-        val localGame = localGamesProvider().firstOrNull {
-            it.programIdHex.equals(item.serialId, ignoreCase = true)
+    private fun normalizeTid(raw: String): String {
+        val trimmed = raw.trim()
+            .removePrefix("0x")
+            .removePrefix("0X")
+            .uppercase(Locale.ROOT)
+        val parsed = trimmed.toULongOrNull(16)
+        return if (parsed != null && parsed != 0uL) {
+            String.format(Locale.ROOT, "%016X", parsed.toLong())
+        } else {
+            trimmed
         }
+    }
+
+    private fun baseTid(tid: String): String {
+        val parsed = tid.toULongOrNull(16) ?: return tid
+        if (parsed == 0uL) return tid
+        val base = parsed and 0xFFFFFFFFFFFFE000uL
+        return String.format(Locale.ROOT, "%016X", base.toLong())
+    }
+
+    private fun normalizeTitle(raw: String): String {
+        return raw
+            .replace(Regex("""\([^\)]*\)"""), " ")
+            .replace(Regex("""\[[^\]]*\]"""), " ")
+            .replace(Regex("""\{[^\}]*\}"""), " ")
+            .replace("MOD", " ", ignoreCase = true)
+            .replace(Regex("""[^\p{L}\p{N}]+"""), " ")
+            .trim()
+            .lowercase(Locale.ROOT)
+    }
+
+    private fun encodeUrlSafe(raw: String): String {
+        val trimmed = raw.trim()
+        if (trimmed.isEmpty()) return ""
+        return if (trimmed.startsWith("/")) {
+            "https://stormgamesworld.ru" + Uri.encode(trimmed, "/:@-._~")
+        } else {
+            Uri.encode(trimmed, "/:@-._~?=&")
+        }
+    }
+
+    fun loadCoverForGame(item: StormWorldGameItem, imageView: ImageView) {
+        val tid = normalizeTid(item.serialId)
+        val itemBaseTid = baseTid(tid)
+        val normalizedItemTitle = normalizeTitle(item.title.ifBlank { item.finalTitle })
+
+        val localGames = localGamesProvider()
+        val localGame = localGames.firstOrNull { g ->
+            val gTid = normalizeTid(g.programIdHex)
+            gTid.isNotEmpty() && gTid != "0" && (gTid == tid || baseTid(gTid) == itemBaseTid)
+        } ?: if (normalizedItemTitle.length >= 3) {
+            localGames.firstOrNull { g ->
+                val gTitle = normalizeTitle(g.title)
+                gTitle.isNotEmpty() && (gTitle == normalizedItemTitle ||
+                    gTitle.contains(normalizedItemTitle) ||
+                    normalizedItemTitle.contains(gTitle))
+            }
+        } else {
+            null
+        }
+
         if (localGame != null) {
             GameIconUtils.loadGameIcon(localGame, imageView)
             return
         }
-        val tid = item.serialId.uppercase(Locale.ROOT)
+
         val localCoverRes = when (tid) {
             "058E630A38C70000" -> R.drawable.cover_diablo_hellfire
-            "9B485EB8" -> R.drawable.cover_gta_v
+            "000000009B485EB8", "9B485EB8" -> R.drawable.cover_gta_v
             "010034B00E14C000" -> R.drawable.cover_tokyo_2020
             else -> null
         }
@@ -51,41 +107,68 @@ internal class StormWorldCoverLoader(
             return
         }
 
-        val rawCover = when {
-            item.cover.isNotBlank() && item.cover.startsWith("http") -> item.cover
-            item.cover.isNotBlank() && item.cover.startsWith("/") ->
-                "https://stormgamesworld.ru" + item.cover
-            else -> StormWorldCatalogRepository.SWITCH_CDN_ICONS[tid]
-                ?: StormWorldCatalogRepository.dynamicCoverCache[tid]
-        }
-        val url = rawCover?.replace(" ", "%20")
-        if (!url.isNullOrBlank()) {
-            imageView.load(url) {
-                crossfade(true)
-                placeholder(R.drawable.default_icon)
-                error(R.drawable.default_icon)
+        val gameId = item.id
+        imageView.tag = gameId
+
+        val isHomebrew = item.finalTitle.contains("Homebrew", ignoreCase = true) ||
+            item.title.contains("Homebrew", ignoreCase = true)
+
+        val candidates = linkedSetOf<String>()
+        if (item.cover.isNotBlank()) {
+            val encodedSgw = encodeUrlSafe(item.cover)
+            if (encodedSgw.startsWith("http")) {
+                candidates.add(encodedSgw)
             }
+        }
+        StormWorldCatalogRepository.SWITCH_CDN_ICONS[tid]?.let { candidates.add(encodeUrlSafe(it)) }
+        StormWorldCatalogRepository.SWITCH_CDN_ICONS[itemBaseTid]?.let { candidates.add(encodeUrlSafe(it)) }
+        StormWorldCatalogRepository.dynamicCoverCache[tid]?.let { candidates.add(encodeUrlSafe(it)) }
+        StormWorldCatalogRepository.dynamicCoverCache[itemBaseTid]?.let { candidates.add(encodeUrlSafe(it)) }
+
+        if (itemBaseTid.length == 16 && !isHomebrew) {
+            candidates.add("https://tinfoil.media/repo/db/icons/${itemBaseTid}.jpg")
+            candidates.add("https://art.gametdb.com/switch/coverM/US/${itemBaseTid}.jpg")
+        }
+
+        val candidateList = candidates.filter { it.startsWith("http") }
+        if (candidateList.isNotEmpty()) {
+            GameIconUtils.loadRemoteCoverChain(
+                urls = candidateList,
+                imageView = imageView,
+                expectedTag = gameId,
+                onExhausted = {
+                    if (!isHomebrew) {
+                        launchNintendoEuropeFallback(item, tid, itemBaseTid, imageView)
+                    }
+                }
+            )
             return
         }
 
         imageView.setImageResource(R.drawable.default_icon)
-        val isHomebrew = item.finalTitle.contains("Homebrew", ignoreCase = true) ||
-            item.title.contains("Homebrew", ignoreCase = true)
-        if (isHomebrew) {
-            return
+        if (!isHomebrew) {
+            launchNintendoEuropeFallback(item, tid, itemBaseTid, imageView)
         }
+    }
 
+    private fun launchNintendoEuropeFallback(
+        item: StormWorldGameItem,
+        tid: String,
+        itemBaseTid: String,
+        imageView: ImageView
+    ) {
         val gameId = item.id
-        imageView.tag = gameId
         val imageViewRef = WeakReference(imageView)
 
         val job = scope.launch(Dispatchers.IO) {
             try {
                 var foundImgUrl: String? = null
-                // 1. Strict priority: search by exact Title ID on Nintendo eShop
-                if (tid.length == 16) {
+                // 1. Search by exact Title ID / base TID on Nintendo eShop
+                val searchTids = listOf(tid, itemBaseTid).distinct().filter { it.length == 16 }
+                for (qTid in searchTids) {
+                    if (!foundImgUrl.isNullOrEmpty()) break
                     val searchByTidUrl =
-                        "https://search.nintendo-europe.com/en/select?q=*&fq=application_id_s:${tid.lowercase(Locale.ROOT)}&wt=json"
+                        "https://search.nintendo-europe.com/en/select?q=*&fq=application_id_s:${qTid.lowercase(Locale.ROOT)}&wt=json"
                     val req = Request.Builder()
                         .url(searchByTidUrl)
                         .header("User-Agent", "Mozilla/5.0")
@@ -148,7 +231,7 @@ internal class StormWorldCoverLoader(
                     }
                 }
 
-                val resolvedUrl = foundImgUrl
+                val resolvedUrl = foundImgUrl?.let { encodeUrlSafe(it) }
                 if (!resolvedUrl.isNullOrEmpty() && resolvedUrl.startsWith("http")) {
                     if (tid.isNotEmpty()) {
                         StormWorldCatalogRepository.dynamicCoverCache[tid] = resolvedUrl
@@ -156,15 +239,16 @@ internal class StormWorldCoverLoader(
                     withContext(Dispatchers.Main) {
                         val targetView = imageViewRef.get() ?: return@withContext
                         if (targetView.isAttachedToWindow && targetView.tag == gameId) {
-                            targetView.load(resolvedUrl) {
-                                crossfade(true)
-                                placeholder(R.drawable.default_icon)
-                                error(R.drawable.default_icon)
-                            }
+                            GameIconUtils.loadRemoteCoverChain(
+                                urls = listOf(resolvedUrl),
+                                imageView = targetView,
+                                expectedTag = gameId
+                            )
                         }
                     }
                 }
-            } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[StormWorldCoverLoader] ${err.message ?: "error"}")
+            } catch (err: Exception) {
+                org.yuzu.yuzu_emu.utils.Log.warning("[StormWorldCoverLoader] ${err.message ?: "error"}")
             } finally {
                 activeJobs.remove(gameId)
             }

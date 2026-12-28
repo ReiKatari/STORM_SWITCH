@@ -59,6 +59,7 @@ bool HasAtLeast7GbHostRam() {
 }
 
 static std::string s_detected_vendor = "other";
+static bool s_host_optimal_astc_supported = false;
 static u64 s_last_applied_tid = 0;
 static u64 s_session_applied_tid = 0;
 static std::unordered_set<std::string> s_session_applied_keys;
@@ -1586,6 +1587,9 @@ static void ApplySettingsMap(const std::unordered_map<std::string, std::string>&
         } else if (full_key == "Renderer\\enable_oot_network_bypass") {
             apply_bool_flag(full_key, Settings::values.enable_oot_network_bypass,
                             val == "true" || val == "1", val);
+        } else if (full_key == "Renderer\\oot_anti_aliasing") {
+            apply_setting(full_key, Settings::values.oot_anti_aliasing,
+                          static_cast<Settings::OotAntiAliasing>(safe_stoi(val, 2)), val);
         } else if (full_key == "Renderer\\nx2_sparse_texture_mode") {
             Settings::Nx2SparseTextureMode mode = Settings::Nx2SparseTextureMode::Auto;
             if (val == "1" || val == "strict" || val == "Strict") {
@@ -1730,6 +1734,10 @@ void GameFixDatabase::SetDetectedGpuVendorFromDriver(u32 vendor_id, const std::s
              s_detected_vendor, vendor_id, driver_name);
 }
 
+void GameFixDatabase::SetHostOptimalAstcSupported(bool supported) {
+    s_host_optimal_astc_supported = supported;
+}
+
 const std::string& GameFixDatabase::GetDetectedGpuVendor() {
     return s_detected_vendor;
 }
@@ -1750,7 +1758,12 @@ bool GameFixDatabase::ReapplyVendorOverrides(u64 title_id) {
             return false;
         }
 
-        const auto& vendor_map = profile->vendor_overrides.at(s_detected_vendor);
+        auto vendor_map = profile->vendor_overrides.at(s_detected_vendor);
+        if (s_detected_vendor == "mali" && s_host_optimal_astc_supported &&
+            vendor_map.erase("Renderer\\astc_recompression") > 0) {
+            LOG_INFO(Core,
+                     "[GameFix] Skipped Mali Renderer\\astc_recompression override because host GPU supports hardware optimal ASTC");
+        }
         ApplySettingsMap(vendor_map, true);
 
         SanitizeSettingsForHostHardware();
@@ -1840,9 +1853,15 @@ bool GameFixDatabase::ApplyProfileDirectly(u64 title_id, const std::string& name
         size_t vendor_override_count = 0;
         if (!s_detected_vendor.empty() && profile->vendor_overrides.count(s_detected_vendor)) {
             const auto& vendor_map = profile->vendor_overrides.at(s_detected_vendor);
-            vendor_override_count = vendor_map.size();
             for (const auto& [vk, vv] : vendor_map) {
+                if (s_detected_vendor == "mali" && s_host_optimal_astc_supported &&
+                    vk == "Renderer\\astc_recompression") {
+                    LOG_INFO(Core,
+                             "[GameFix] Skipped Mali Renderer\\astc_recompression override because host GPU supports hardware optimal ASTC");
+                    continue;
+                }
                 effective_settings[vk] = vv;
+                ++vendor_override_count;
             }
         }
 

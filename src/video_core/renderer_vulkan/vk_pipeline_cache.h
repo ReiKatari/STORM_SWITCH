@@ -261,14 +261,14 @@ private:
                                  RuntimeComputePipelineKeyHash>
         compiled_compute_spirv_cache;
     std::deque<RuntimeComputePipelineKey> compiled_compute_spirv_order;
+    mutable CompileGate compile_gate;
+    GplLibraryCache gpl_library_cache;
     RuntimeComputePipelineKey last_compute_key{};
     ComputePipeline* last_compute_pipeline{};
     bool has_last_compute_pipeline{false};
     ankerl::unordered_dense::map<RuntimeComputePipelineKey, std::unique_ptr<ComputePipeline>,
                                  RuntimeComputePipelineKeyHash>
         compute_cache;
-    mutable CompileGate compile_gate;
-    GplLibraryCache gpl_library_cache;
     ankerl::unordered_dense::map<GraphicsPipelineCacheKey, std::unique_ptr<GraphicsPipeline>> graphics_cache;
     ankerl::unordered_dense::set<GraphicsPipelineCacheKey> failed_graphics_keys;
     ankerl::unordered_dense::set<GraphicsPipelineCacheKey> serialized_graphics_keys;

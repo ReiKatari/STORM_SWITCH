@@ -36,7 +36,7 @@
 | `TD-AUD-A5A6D39A` | `TODO` | `audio_core` | `src/audio_core/adsp/apps/audio_renderer/audio_renderer.cpp:178` | Create gMix devices, initialize them here |
 | `TD-AUD-07F88FCD` | `TODO` | `audio_core` | `src/audio_core/sink/sink_stream.cpp:115` | Up-mix to 6 channels if the game expects it. |
 | `TD-CORE-6426B183` | `TODO` | `core` | `src/core/arm/exclusive_monitor.cpp:19` | (merry) Passthrough exclusive monitor |
-| `TD-CORE-4994458B` | `TODO` | `core` | `src/core/arm/nce/arm_nce.cpp:689` | finding and creating the post handler needs to be locked |
+| `TD-CORE-4994458B` | `TODO` | `core` | `src/core/arm/nce/arm_nce.cpp:765` | finding and creating the post handler needs to be locked |
 | `TD-CORE-2518FE8B` | `TODO` | `core` | `src/core/crypto/aes_util.cpp:85` | WHY TEMPLATE??????? |
 | `TD-CORE-79EDEB66` | `TODO` | `core` | `src/core/file_sys/fsa/fs_i_directory.h:24` | (DarkLordZach) Verify that this is the correct behavior. |
 | `TD-CORE-E0D316DB` | `TODO` | `core` | `src/core/file_sys/fsa/fs_i_directory.h:72` | Remove this when VFS is gone |
@@ -359,16 +359,16 @@
 | `TD-VID-AA9B59DB` | `TODO` | `video_core` | `src/video_core/renderer_vulkan/blit_image.cpp:1538` | programmable blending |
 | `TD-VID-3220E362` | `TODO` | `video_core` | `src/video_core/renderer_vulkan/fixed_pipeline_state.cpp:306` | C++20 Use templated lambda to deduplicate code |
 | `TD-VID-68BBCB01` | `TODO` | `video_core` | `src/video_core/renderer_vulkan/maxwell_to_vk.cpp:399` | Use VK_PRIMITIVE_TOPOLOGY_QUAD_LIST_EXT/VK_PRIMITIVE_TOPOLOGY_QUAD_STRIP_EXT |
-| `TD-VID-2B281DF0` | `TODO` | `video_core` | `src/video_core/renderer_vulkan/present/layer.cpp:528` | (Rodrigo) Read this from HLE |
+| `TD-VID-2B281DF0` | `TODO` | `video_core` | `src/video_core/renderer_vulkan/present/layer.cpp:543` | (Rodrigo) Read this from HLE |
 | `TD-VID-9A1E3DF6` | `TODO` | `video_core` | `src/video_core/renderer_vulkan/vk_graphics_pipeline.cpp:392` | (crueter) This is the worst-formatted code I have EVER seen |
-| `TD-VID-297C6CE2` | `TODO` | `video_core` | `src/video_core/renderer_vulkan/vk_graphics_pipeline.cpp:1272` | (alekpop) Transfer from regs |
-| `TD-VID-7D5E74DF` | `TODO` | `video_core` | `src/video_core/renderer_vulkan/vk_rasterizer.cpp:1579` | Implementing tiled barriers requires rewriting a good chunk of the Vulkan backend |
-| `TD-VID-D19C9184` | `TODO` | `video_core` | `src/video_core/renderer_vulkan/vk_texture_cache.cpp:701` | Move this to another API |
-| `TD-VID-B303DA26` | `TODO` | `video_core` | `src/video_core/renderer_vulkan/vk_texture_cache.cpp:3012` | Move this to another API |
+| `TD-VID-297C6CE2` | `TODO` | `video_core` | `src/video_core/renderer_vulkan/vk_graphics_pipeline.cpp:1294` | (alekpop) Transfer from regs |
+| `TD-VID-7D5E74DF` | `TODO` | `video_core` | `src/video_core/renderer_vulkan/vk_rasterizer.cpp:1589` | Implementing tiled barriers requires rewriting a good chunk of the Vulkan backend |
+| `TD-VID-D19C9184` | `TODO` | `video_core` | `src/video_core/renderer_vulkan/vk_texture_cache.cpp:710` | Move this to another API |
+| `TD-VID-B303DA26` | `TODO` | `video_core` | `src/video_core/renderer_vulkan/vk_texture_cache.cpp:3065` | Move this to another API |
 | `TD-VID-8F86928A` | `TODO` | `video_core` | `src/video_core/renderer_vulkan/vk_update_descriptor.h:201` | should these be separate classes instead? |
 | `TD-VID-1DF86810` | `TODO` | `video_core` | `src/video_core/surface.cpp:286` | (Subv) Implement the other formats |
 | `TD-VID-0C707252` | `TODO` | `video_core` | `src/video_core/texture_cache/image_base.cpp:102` | Consider using binary_search after a threshold |
-| `TD-VID-05A53346` | `TODO` | `video_core` | `src/video_core/texture_cache/texture_cache.h:3810` | Only upload what we need |
+| `TD-VID-05A53346` | `TODO` | `video_core` | `src/video_core/texture_cache/texture_cache.h:3842` | Only upload what we need |
 | `TD-VID-C3280CCA` | `TODO` | `video_core` | `src/video_core/texture_cache/texture_cache_base.h:19` | find out which don't require stable iters |
 | `TD-VID-EB9EFF53` | `TODO` | `video_core` | `src/video_core/texture_cache/texture_cache_base.h:101` | still relies on bad iterators :( |
 | `TD-VID-1C7199F4` | `TODO` | `video_core` | `src/video_core/texture_cache/texture_cache_base.h:592` | This data structure is not optimal and it should be reworked |
@@ -400,8 +400,8 @@
 | `TD-CMN-B46B08E9` | `TODO` | `common` | `src/common/host_memory.h:35` | Implement them with COW if needed. |
 | `TD-CMN-AEA2E141` | `TODO` | `common` | `src/common/net/net.cpp:26` | (crueter) Need better handling for this as a whole. |
 | `TD-CMN-9701BE44` | `TODO` | `common` | `src/common/polyfill_thread.h:8` | remove this file when jthread is supported by all compilation targets |
-| `TD-CMN-1CA04133` | `TODO` | `common` | `src/common/settings.cpp:117` | see if we can move this to uisettings.cpp |
-| `TD-CMN-3F15DD0F` | `TODO` | `common` | `src/common/settings.cpp:802` | Support this |
+| `TD-CMN-1CA04133` | `TODO` | `common` | `src/common/settings.cpp:119` | see if we can move this to uisettings.cpp |
+| `TD-CMN-3F15DD0F` | `TODO` | `common` | `src/common/settings.cpp:804` | Support this |
 | `TD-CMN-96220FDB` | `TODO` | `common` | `src/common/settings.h:61` | (crueter) Move new enums here |
 | `TD-CMN-4E5AE8E6` | `TODO` | `common` | `src/common/settings.h:108` | see if we can move this to uisettings.h |
 | `TD-CMN-9191B989` | `TODO` | `common` | `src/common/settings_enums.h:107` | (lat9nq): Remove explicit definition of AudioEngine/sink_id |
@@ -454,9 +454,9 @@
 | `TD-QT-1D7CBC20` | `TODO` | `qt_common` | `src/qt_common/util/rom.cpp:12` | (crueter) (no description) |
 | `TD-QT-899E193C` | `TODO` | `qt_common` | `src/qt_common/util/vk.h:75` | (crueter) Port some configure_graphics.cpp stuff |
 | `TD-UI-9551809C` | `TODO` | `storm_switch` | `src/storm_switch/applets/qt_software_keyboard.cpp:424` | (Morph): Remove this when InputInterpreter no longer relies on the HID backend |
-| `TD-UI-F5C8F3DE` | `TODO` | `storm_switch` | `src/storm_switch/bootmanager.cpp:428` | These keys can't be obtained with Qt::KeyboardModifier |
-| `TD-UI-811494FC` | `TODO` | `storm_switch` | `src/storm_switch/bootmanager.cpp:789` | Capture directly in the format and resolution needed |
-| `TD-UI-5AD04AF1` | `TODO` | `storm_switch` | `src/storm_switch/bootmanager.cpp:1108` | One of these flags might be interesting: WA_OpaquePaintEvent, WA_NoBackground, |
+| `TD-UI-F5C8F3DE` | `TODO` | `storm_switch` | `src/storm_switch/bootmanager.cpp:475` | These keys can't be obtained with Qt::KeyboardModifier |
+| `TD-UI-811494FC` | `TODO` | `storm_switch` | `src/storm_switch/bootmanager.cpp:851` | Capture directly in the format and resolution needed |
+| `TD-UI-5AD04AF1` | `TODO` | `storm_switch` | `src/storm_switch/bootmanager.cpp:1171` | One of these flags might be interesting: WA_OpaquePaintEvent, WA_NoBackground, |
 | `TD-UI-4AC8939A` | `TODO` | `storm_switch` | `src/storm_switch/breakpad.cpp:73` | If we switch to MinGW builds for Windows, this needs to be wrapped in a C API. |
 | `TD-UI-EAA253F7` | `TODO` | `storm_switch` | `src/storm_switch/configuration/configure_audio.cpp:85` | (lat9nq): Let the system manage sink_id |
 | `TD-UI-8051833C` | `TODO` | `storm_switch` | `src/storm_switch/configuration/configure_graphics_extensions.cpp:51` | (crueter) should support this natively perhaps? |
@@ -478,7 +478,7 @@
 | `TD-UI-C5F29927` | `TODO` | `storm_switch` | `src/storm_switch/main_window_gamelist_actions.cpp:163` | (crueter) All this can be transfered to qt_common |
 | `TD-UI-BC0FEB49` | `TODO` | `storm_switch` | `src/storm_switch/main_window_gamelist_actions.cpp:186` | (crueter) Move removal dispatch to QtCommon (game list refreshes in background below) |
 | `TD-UI-D9931F1E` | `TODO` | `storm_switch` | `src/storm_switch/main_window_gamelist_actions.cpp:422` | (crueter) QtCommon |
-| `TD-UI-D261EA4F` | `TODO` | `storm_switch` | `src/storm_switch/main_window_theme_tray.cpp:190` | (crueter) Use this for game list stuff |
+| `TD-UI-D261EA4F` | `TODO` | `storm_switch` | `src/storm_switch/main_window_theme_tray.cpp:191` | (crueter) Use this for game list stuff |
 | `TD-UI-FC8A8A59` | `TODO` | `storm_switch` | `src/storm_switch/migration_worker.cpp:27` | (crueter) Make these constexpr since they're defaulted |
 | `TD-UI-DCF0051E` | `TODO` | `storm_switch` | `src/storm_switch/multiplayer/chat_room.cpp:383` | (B3N30) Remember which row is selected |
 | `TD-UI-EF6F0C40` | `TODO` | `storm_switch` | `src/storm_switch/multiplayer/chat_room.cpp:426` | (B3N30) Restore row selection |

@@ -459,8 +459,18 @@ bool KeplerCompute::DispatchNativeCompute(const NativeQmdScheduler::Descriptor& 
         }
         return true;
     }
-    if (!native_upscale_disabled &&
-        VideoCommon::OotNetwork::IsProfileActive() &&
+    const bool oot_bypass_ready = [&]() {
+        if (!VideoCommon::OotNetwork::BypassEnabled() || rasterizer == nullptr) {
+            return false;
+        }
+        auto* const bypass_state = rasterizer->OotNetworkBypass();
+        if (!bypass_state) {
+            return false;
+        }
+        std::scoped_lock lock{bypass_state->mutex};
+        return bypass_state->tonemapped.Address() != 0;
+    }();
+    if (!native_upscale_disabled && oot_bypass_ready &&
         (launch_description.const_buffer_enable_mask & 1)) {
         const auto& cbuf = launch_description.const_buffer_config[0];
         const GPUVAddr cbuf_address = ConstBufferAddress(0);
@@ -550,7 +560,7 @@ bool KeplerCompute::DispatchNativeCompute(const NativeQmdScheduler::Descriptor& 
         if (skipping) {
             return true;
         }
-    } else if (!VideoCommon::OotNetwork::IsProfileActive()) {
+    } else if (!oot_bypass_ready) {
         native_upscale_input.reset();
         network_skip_remaining = 0;
     }
@@ -715,10 +725,13 @@ std::optional<Texture::TICEntry> KeplerCompute::ConstBuffer0Image(u32 offset) co
 
 bool KeplerCompute::BypassOotNetwork(u64 program_id, u64 native_key) {
     using namespace VideoCommon::OotNetwork;
+    auto* const bypass_state = rasterizer ? rasterizer->OotNetworkBypass() : nullptr;
     if (!BypassEnabled(program_id)) {
+        if (bypass_state) {
+            bypass_state->output_replaced.store(false, std::memory_order_relaxed);
+        }
         return false;
     }
-    auto* const bypass_state = rasterizer->OotNetworkBypass();
     if (!bypass_state) {
         return false;
     }

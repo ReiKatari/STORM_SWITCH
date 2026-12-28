@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-STORM SWITCH 18.8.1 - Permanent In-Repo Regression Gate
+STORM SWITCH 20.15.0 - Permanent In-Repo Regression Gate
 Self-contained unittest runner verifying source & regression invariants across:
   1. All 12 Xenoblade DE / 2 / X regressions
   2. All 7 STORM SWITCH 18.8.0 feature checks
@@ -634,7 +634,11 @@ class TestRegressions1881(unittest.TestCase):
             fe = by_tid.get("0x04007ef01f8ae000")
             self.assertIsNotNone(fe, f"Missing FE profile in {rel}")
             self.assertIn("0x04007ef01f8ae800", [a.lower() for a in fe.get("alt_title_ids", [])])
-            self.assertEqual(fe.get("ini_settings", {}).get(r"Renderer\use_reactive_flushing"), "false")
+            fe_ini = fe.get("ini_settings", {})
+            self.assertEqual(fe_ini.get(r"Renderer\vram_garbage_collection"), "true")
+            self.assertEqual(fe_ini.get(r"Renderer\vram_budget_governor"), "true")
+            self.assertEqual(fe_ini.get(r"Renderer\use_reactive_flushing"), "true")
+            self.assertEqual(fe_ini.get(r"Renderer\nx2_sparse_texture_mode"), "0")
 
         sbp = read_src("src/video_core/renderer_vulkan/vk_staging_buffer_pool.cpp")
         self.assertIn("for (size_t i = 16; i < NUM_LEVELS; ++i)", sbp)
@@ -688,14 +692,16 @@ class TestLocalizationAndDashes(unittest.TestCase):
             "src/android/app/src/main/java/org/yuzu/yuzu_emu/features/settings/model/view/SettingsItem.kt",
             "src/android/app/src/main/res/values/arrays.xml",
         ]
-        for xml_path in sorted((REPO / "src/android/app/src/main/res").glob("values*/strings.xml")):
-            files_to_scan.append(str(xml_path.relative_to(REPO)))
+        for fname in ("strings.xml", "strings_overlay_v20.xml", "strings_profiles_auto.xml"):
+            for xml_path in sorted((REPO / "src/android/app/src/main/res").glob(f"values*/{fname}")):
+                files_to_scan.append(str(xml_path.relative_to(REPO)))
 
         for rel in files_to_scan:
             txt = read_src(rel)
             for d in FORBIDDEN_DASHES:
                 self.assertNotIn(d, txt, f"Forbidden dash U+{ord(d):04X} in {rel}")
             if rel.endswith(".xml"):
+                self.assertNotIn("\u2022", txt, f"Forbidden bullet U+2022 in Android XML {rel}")
                 ET.parse(str(REPO / rel))
 
         base_xml = ET.parse(str(REPO / "src/android/app/src/main/res/values/strings.xml")).getroot()
@@ -727,6 +733,8 @@ class TestLocalizationAndDashes(unittest.TestCase):
             "values-ja", "values-ar", "values-it",
             "values-pt", "values-pt-rBR", "values-pt-rPT",
             "values-ko", "values-hi", "values-id",
+            "values-vi", "values-uk", "values-be",
+            "values-ur", "values-bn",
         ):
             loc_root = ET.parse(str(REPO / "src/android/app/src/main/res" / folder / "strings.xml")).getroot()
             loc_keys = {el.attrib.get("name") for el in loc_root.findall("string")}
@@ -3302,12 +3310,11 @@ class TestCodeModularityLineLimitsL02(unittest.TestCase):
             "storm_games_world_dialog.cpp",
             "storm_games_world_catalog.cpp",
             "storm_games_world_downloads.cpp",
-            "configuration/configure_input_player_widget_shapes.h",
+            "configuration/controller_3d_atlas.h",
+            "configuration/controller_3d_atlas.cpp",
+            "configuration/controller_3d_gl_viewport.h",
+            "configuration/controller_3d_gl_viewport.cpp",
             "configuration/configure_input_player_widget.cpp",
-            "configuration/configure_input_player_widget_joycon.cpp",
-            "configuration/configure_input_player_widget_pro.cpp",
-            "configuration/configure_input_player_widget_pro_front.cpp",
-            "configuration/configure_input_player_widget_primitives.cpp",
             "main_window_internal.h",
             "main_window.cpp",
             "main_window_applets.cpp",
@@ -3670,8 +3677,12 @@ class TestUnifiedAppIconAndRoomRc(unittest.TestCase):
         inst_ico = REPO.parent / "installer" / "Resources" / "AppIcon.ico"
         if inst_ico.is_file():
             self.assertEqual(inst_ico.read_bytes(), ico_master, "Installer AppIcon.ico mismatch")
-        self.assertTrue((REPO / "logo.png").is_file())
-        self.assertIn('src="logo.png"', read_src("README.md"))
+        self.assertTrue((REPO / "logo.png").is_file() or (REPO / "dist/app_icon.png").is_file())
+        readme_txt = read_src("README.md")
+        self.assertTrue(
+            'src="dist/app_icon.png"' in readme_txt or 'src="logo.png"' in readme_txt,
+            "README.md must reference dist/app_icon.png or logo.png",
+        )
         self.assertIn('app.setWindowIcon(QIcon(QStringLiteral(":/img/eden.ico")));', read_src("src/storm_switch/main.cpp"))
         for ui in ("src/storm_switch/aboutdialog.ui", "src/storm_switch/deps_dialog.ui"):
             txt = read_src(ui)
@@ -3909,7 +3920,11 @@ class TestRelease20120Comprehensive(unittest.TestCase):
         self.assertNotIn("Лицензия, конфиденциальность и информация о бесплатности", readme)
         for bad in ("\u2012", "\u2013", "\u2014", "\u2015"):
             self.assertNotIn(bad, readme)
-        credits_part = readme.split("## **Благодарности**", 1)[1]
+        m_credits = re.search(r"^##\s+(?:\*\*)?(?:Благодарности|Credits)(?:\*\*)?\s*$", readme, re.M)
+        self.assertIsNotNone(m_credits, "Missing Благодарности / Credits section in README.md")
+        after_credits = readme[m_credits.end() :]
+        next_h2 = re.search(r"^##\s+", after_credits, re.M)
+        credits_part = after_credits[: next_h2.start()] if next_h2 else after_credits
         self.assertIsNone(re.search(r"https?://", credits_part), "URL found inside Благодарности")
 
 
@@ -4053,7 +4068,8 @@ class TestRelease20140StormTeamWaveDEF(unittest.TestCase):
         self.assertIn("Century Gothic", css)
         self.assertIn("prefers-reduced-motion", css)
         parity = json.loads(self._read(".agents/storm_design_parity.json"))
-        self.assertEqual(parity.get("design_system_version"), "2.0.0")
+        self.assertEqual(parity.get("design_system_version"), "3.0.0")
+        self.assertEqual(parity.get("themes"), 13)
 
         # Desktop Qt6 engine + ecosystem profile + guide dialog
         self.assertTrue((REPO / "src/storm_switch/common/storm_ecosystem_profile.cpp").exists())
@@ -4114,6 +4130,243 @@ class TestRelease20140StormTeamWaveDEF(unittest.TestCase):
 
         # Stale empty Build/installer removed
         self.assertFalse((REPO / "installer").exists())
+
+
+class TestRelease20150StormTeamAudit(unittest.TestCase):
+    """Release 20.15.0 STORM TEAM v7.0 Phase 2 reproducing regression tests (P0/P1/P2)."""
+
+    def _read(self, rel: str) -> str:
+        return read_src(rel)
+
+    def test_01_oot_switch2_black_screen_and_aa_bypass_guard(self):
+        enums = self._read("src/common/settings_enums.h")
+        self.assertIn("ENUM(OotAntiAliasing, Game, NoSharpening, Auto);", enums)
+        oot = self._read("src/video_core/oot_network.h")
+        self.assertIn("OotAntiAliasing::NoSharpening", oot)
+        self.assertIn("OotAntiAliasing::Auto", oot)
+        self.assertIn("BypassEnabled()", oot)
+        kc = self._read("src/video_core/engines/kepler_compute.cpp")
+        self.assertIn("oot_bypass_ready", kc)
+        self.assertIn("BypassEnabled(program_id)", kc)
+        self.assertIn("bypass_state->output_replaced.store(false", kc)
+        gf = self._read("src/core/hle/service/game_fix_database.cpp")
+        self.assertIn("OotAntiAliasing", gf)
+
+    def test_02_fire_emblem_switch2_vram_sparse_imageview_and_compute_retry(self):
+        import json
+
+        vtc = self._read("src/video_core/renderer_vulkan/vk_texture_cache.cpp")
+        self.assertIn("g_sparse_committed_bytes", vtc)
+        self.assertIn("sparse_oom_gc_callback", vtc)
+        self.assertIn("void ImageView::SyncWithImage(Image& image)", vtc)
+        tch = self._read("src/video_core/texture_cache/texture_cache.h")
+        self.assertIn("RunGarbageCollector(true);", tch)
+        self.assertIn("SparseCommittedMemoryBytes()", tch)
+        self.assertIn("v.SyncWithImage(img)", tch)
+        vcp = self._read("src/video_core/renderer_vulkan/vk_compute_pipeline.cpp")
+        self.assertIn("scheduler.Finish();", vcp)
+        self.assertIn("descriptor_buffer_ring.Allocate(scheduler, descriptor_buffer_layout.size)", vcp)
+        for rel in (
+            "src/core/hle/service/game_fix_profiles.json",
+            "src/android/app/src/main/assets/game_fix_profiles.json",
+        ):
+            data = json.loads(self._read(rel))
+            profs = data["profiles"] if isinstance(data, dict) else data
+            fe = next((p for p in profs if str(p.get("title_id", "")).lower() == "0x04007ef01f8ae000"), None)
+            self.assertIsNotNone(fe, rel)
+            ini = fe.get("ini_settings", {})
+            self.assertEqual(ini.get(r"Renderer\vram_garbage_collection"), "true")
+            self.assertEqual(ini.get(r"Renderer\vram_budget_governor"), "true")
+            self.assertEqual(ini.get(r"Renderer\use_reactive_flushing"), "true")
+            self.assertEqual(ini.get(r"Renderer\nx2_sparse_texture_mode"), "0")
+
+    def test_03_mk8d_nce_readonly_guard_drirc_and_compute_pipeline_dtor_order(self):
+        nce = self._read("src/core/arm/nce/arm_nce.cpp")
+        self.assertIn("IsWriteAccessFault", nce)
+        self.assertIn("ESR_MAGIC", nce)
+        self.assertIn("repeat_count > 1024U", nce)
+        self.assertIn("HandleFailedGuestFault", nce)
+        drirc = self._read("src/android/app/src/main/java/org/yuzu/yuzu_emu/utils/PerGameDrircGenerator.kt")
+        self.assertIn("0100152000022", drirc)
+        vcp = self._read("src/video_core/renderer_vulkan/vk_compute_pipeline.cpp")
+        m_dtor = re.search(r"ComputePipeline::~ComputePipeline\(\)\s*\{[\s\S]{0,600}?\n\}", vcp)
+        self.assertIsNotNone(m_dtor)
+        dtor_body = m_dtor.group(0)
+        self.assertIn("cancel_build.store(true", dtor_body)
+        self.assertIn("compile_gate->NotifyAll()", dtor_body)
+        self.assertIn("active_tasks.load(std::memory_order_acquire) == 0", dtor_body)
+
+    def test_04_sgw_icons_webp_vp8l_cascade_and_android_cover_loader(self):
+        webp = self._read("src/storm_switch/common/storm_webp_decoder.cpp")
+        for tok in ("VP8L", "VP8X", "ALPH", "RFC 9649"):
+            self.assertIn(tok, webp)
+        sgw_dl = self._read("src/storm_switch/storm_games_world_downloads.cpp")
+        for tok in (
+            "BuildEncodedSgwCoverUrl",
+            "StartAsyncRowIconsLoad",
+            "DispatchNextRowIconFetch",
+            "tinfoil.media",
+            "gametdb.com",
+            "StormImage::DecodeImageBytes",
+        ):
+            self.assertIn(tok, sgw_dl)
+        cov = self._read("src/android/app/src/main/java/org/yuzu/yuzu_emu/fragments/StormWorldCoverLoader.kt")
+        self.assertIn("normalizeTid", cov)
+        self.assertIn("tinfoil", cov)
+        self.assertIn("gametdb", cov)
+
+    def test_05_main_window_footer_gametree_scrollbar_and_law72_checkmarks(self):
+        sb = self._read("src/storm_switch/main_window_widgets_statusbar.cpp")
+        self.assertIn("footer_customize_button->setFixedSize(26, 26);", sb)
+        gt = self._read("src/storm_switch/game/game_tree.cpp")
+        self.assertIn("verticalScrollBar", gt)
+        self.assertIn("hdr->resizeSection(GameListModel::COLUMN_NAME, target_name);", gt)
+        self.assertNotIn("hdr->setStretchLastSection(true);", gt)
+        sde = self._read("src/storm_switch/common/storm_design_engine.cpp")
+        self.assertIn("QCheckBox::indicator:checked", sde)
+        self.assertIn("check_white", sde)
+        chk_xml = self._read("src/android/app/src/main/res/drawable/btn_storm_checkbox.xml")
+        self.assertIn("<vector", chk_xml)
+        self.assertIn("pathData", chk_xml)
+        self.assertIn("#FFFFFF", chk_xml)
+
+    def test_06_layout_independent_scancodes_and_android_input_fixes(self):
+        pk = self._read("src/storm_switch/common/storm_physical_key.h")
+        self.assertIn("IsLayoutInvariantQtKey", pk)
+        self.assertIn("CyrillicToUsQwertyQtKey", pk)
+        self.assertIn("nativeScanCode", pk)
+        self.assertIn('storm_physical_key.h"', self._read("src/storm_switch/bootmanager.cpp"))
+        self.assertIn('storm_physical_key.h"', self._read("src/storm_switch/configuration/configure_input_player.cpp"))
+        ih = self._read("src/android/app/src/main/java/org/yuzu/yuzu_emu/utils/InputHandler.kt")
+        self.assertIn("isPhysicalGameController(event.device)", ih)
+        ea = self._read("src/android/app/src/main/java/org/yuzu/yuzu_emu/activities/EmulationActivity.kt")
+        self.assertIn("KEYCODE_BUTTON_L1", ea)
+        self.assertIn("isL1Pressed", ea)
+        self.assertIn("isR1Pressed", ea)
+
+    def test_07_photorealistic_3d_controller_pbr_layout_and_dead_2d_pruned(self):
+        gl_h = self._read("src/storm_switch/configuration/controller_3d_gl_viewport.h")
+        self.assertIn("QOpenGLWidget", gl_h)
+        self.assertIn("Controller3DGLViewport", gl_h)
+        at_h = self._read("src/storm_switch/configuration/controller_3d_atlas.h")
+        self.assertIn("Controller3DAtlas", at_h)
+        c3d = self._read("src/storm_switch/configuration/controller_3d_renderer.cpp")
+        self.assertIn("ComputeTangent", c3d)
+        self.assertIn("controller_3d_atlas.h", c3d)
+        pw = self._read("src/storm_switch/configuration/configure_input_player_widget.cpp")
+        self.assertIn("Controller3DGLViewport", pw)
+        self.assertIn("glUnavailable", pw)
+        ip = self._read("src/storm_switch/configuration/configure_input_player.cpp")
+        self.assertIn("AttachSwitch2ExtraButtons", ip)
+        ip_ui = self._read("src/storm_switch/configuration/configure_input_player.ui")
+        self.assertIn("Motion 1", ip_ui)
+        self.assertIn("buttonHome", ip_ui)
+        cm = self._read("src/storm_switch/CMakeLists.txt")
+        self.assertIn("controller_3d_gl_viewport.cpp", cm)
+        self.assertIn("controller_3d_atlas.cpp", cm)
+        for dead in (
+            "configure_input_player_widget_joycon.cpp",
+            "configure_input_player_widget_primitives.cpp",
+            "configure_input_player_widget_pro.cpp",
+            "configure_input_player_widget_pro_front.cpp",
+            "configure_input_player_widget_shapes.h",
+        ):
+            self.assertFalse((REPO / "src/storm_switch/configuration" / dead).exists(), f"Dead file still exists: {dead}")
+            self.assertNotIn(dead, cm, f"Dead file still in CMakeLists.txt: {dead}")
+
+    def test_08_gamefix_json_schema_zero_double_escape_and_max_fps_rules(self):
+        import json
+
+        for rel in (
+            "src/core/hle/service/game_fix_profiles.json",
+            "src/android/app/src/main/assets/game_fix_profiles.json",
+        ):
+            raw = self._read(rel)
+            self.assertNotIn(r"\\\\", raw, f"Double-escaped backslash in raw JSON {rel}")
+            data = json.loads(raw)
+            profs = data["profiles"] if isinstance(data, dict) else data
+            self.assertGreater(len(profs), 300)
+            for p in profs:
+                ini = p.get("ini_settings", {})
+                for k in ini:
+                    self.assertNotIn(r"\\", k, f"Double-escaped key {k} in {rel}")
+        tch = self._read("src/video_core/texture_cache/texture_cache.h")
+        self.assertIn("cap_expected = 256_MiB;", tch)
+
+    def test_09_android_lowram_hud_fastforward_postproc_security_and_hyperion13(self):
+        import json
+
+        giu = self._read("src/android/app/src/main/java/org/yuzu/yuzu_emu/utils/GameIconUtils.kt")
+        self.assertIn("isLowRamDevice", giu)
+        self.assertIn("clearMemoryCache", giu)
+        ya = self._read("src/android/app/src/main/java/org/yuzu/yuzu_emu/YuzuApplication.kt")
+        self.assertIn("GameIconUtils.clearMemoryCache()", ya)
+        self.assertIn("WeakHashMap", ya)
+        ea = self._read("src/android/app/src/main/java/org/yuzu/yuzu_emu/activities/EmulationActivity.kt")
+        self.assertIn("enableSustained", ea)
+        ef = self._read("src/android/app/src/main/java/org/yuzu/yuzu_emu/fragments/EmulationFragment.kt")
+        self.assertIn("isFastForwardActive", ef)
+        self.assertIn("savedUseSpeedLimitBeforeFf", ef)
+        ov = self._read("src/android/app/src/main/java/org/yuzu/yuzu_emu/fragments/EmulationStatsOverlayController.kt")
+        self.assertIn("statsLayoutListenerRegistered", ov)
+        pp = self._read("src/android/app/src/main/java/org/yuzu/yuzu_emu/dialogs/PostProcessingDialogFragment.kt")
+        self.assertIn("isExpandedWidth", pp)
+        self.assertIn("applyDialogWindowSize", pp)
+        parity = json.loads(self._read(".agents/storm_design_parity.json"))
+        self.assertEqual(parity.get("design_system"), "STORM HYPERION 2026")
+        self.assertEqual(parity.get("design_system_version"), "3.0.0")
+        self.assertEqual(parity.get("themes"), 13)
+        st = self._read("src/storm_switch/common/storm_theme.h")
+        self.assertIn("storm_cyberpunk_2077", st)
+        self.assertIn("storm_warhammer_40k", st)
+        self.assertIn("storm_city", st)
+        qss_dirs = [d for d in (REPO / "dist/qt_themes").iterdir() if d.is_dir() and (d / "style.qss").is_file()]
+        self.assertGreaterEqual(len(qss_dirs), 13)
+
+    def test_10_installer_deelevated_hyperion13_silent_and_compat_template(self):
+        prog = (REPO.parent / "installer" / "Program.cs").read_text(encoding="utf-8")
+        self.assertIn("LaunchAppDeElevated", prog)
+        self.assertIn("STORM CYBERPUNK 2077", prog)
+        self.assertIn("STORM WARHAMMER 40K", prog)
+        self.assertIn("class StormCheckBox", prog)
+        self.assertIn("Silent", prog)
+        compat_yml = REPO / ".github/ISSUE_TEMPLATE/compatibility_report.yml"
+        self.assertTrue(compat_yml.is_file(), "Missing .github/ISSUE_TEMPLATE/compatibility_report.yml")
+
+    def test_11_verifier_synergy_parity_guards(self):
+        # Synergy Guard 1: Desktop shared_translation enum completeness for OotAntiAliasing & SceneUploadMemoryLimit
+        st = self._read("src/qt_common/config/shared_translation.cpp")
+        st_s2 = self._read("src/qt_common/config/shared_translation_s2.h")
+        self.assertIn("PAIR(OotAntiAliasing, Auto", st)
+        self.assertIn("EnumMetadata<Settings::SceneUploadMemoryLimit>::Index()", st)
+        self.assertIn("INSERT(Settings, limit_scene_upload_memory", st)
+        self.assertIn("INSERT(Settings, enable_panvk_magenta_fix", st)
+        self.assertIn("INSERT(Settings, enable_panvk_gbuffer_fix", st)
+        self.assertIn("INSERT(Settings, enable_panvk_foliage_fix", st)
+        self.assertIn("SceneUploadMemoryLimit::On", st_s2)
+        # Synergy Guard 2: Android StormDesignEngine never tints CheckBox white checkmark away, ThemeHelper defaults to STORM DAY (2)
+        sde = self._read("src/android/app/src/main/java/org/yuzu/yuzu_emu/utils/StormDesignEngine.kt")
+        self.assertIn("styleCheckBox", sde)
+        self.assertIn("setButtonTintList(checkBox, null)", sde)
+        th = self._read("src/android/app/src/main/java/org/yuzu/yuzu_emu/utils/ThemeHelper.kt")
+        self.assertIn("const val DEFAULT_THEME_MODE = 2", th)
+        # Synergy Guard 3: Android physical keyboard gameplay dispatch & SGW detail ChipGroup
+        ih = self._read("src/android/app/src/main/java/org/yuzu/yuzu_emu/utils/InputHandler.kt")
+        self.assertIn("dispatchPhysicalKeyboardKeyEvent", ih)
+        dlg_xml = self._read("src/android/app/src/main/res/layout/dialog_storm_games_world.xml")
+        self.assertIn("com.google.android.material.chip.ChipGroup", dlg_xml)
+        # Synergy Guard 4: Desktop VRAM <= 8 GiB governor in game_settings.cpp & fsr2_quality_mode in layer/fsr/sgsr
+        gs = self._read("src/core/game_settings.cpp")
+        self.assertIn("GetDeviceLocalMemoryBytes()", gs)
+        self.assertIn("vram_budget_governor", gs)
+        layer = self._read("src/video_core/renderer_vulkan/present/layer.cpp")
+        self.assertIn("FSR2::GetScaleFactor(quality_mode)", layer)
+        # Synergy Guard 5: HardwareTier enum strictly ascending (BUDGET < FLAGSHIP_ELITE) + upgrade migration
+        cal = self._read("src/android/app/src/main/java/org/yuzu/yuzu_emu/utils/StormHardwareCalibrator.kt")
+        enum_start = cal.index("enum class HardwareTier")
+        enum_body = cal[enum_start:cal.index("}", enum_start)]
+        self.assertLess(enum_body.index("BUDGET,"), enum_body.index("FLAGSHIP_ELITE"))
+        self.assertIn("isVersionUpgrade", cal)
 
 
 if __name__ == "__main__":

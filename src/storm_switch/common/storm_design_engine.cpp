@@ -280,13 +280,13 @@ QString BuildIndicatorControlsQss(const StormTheme::Palette& pal) {
         "  border: 1.5px solid %3; image: none; }"
         "QCheckBox::indicator:checked, QGroupBox::indicator:checked, QTreeView::indicator:checked, QTableView::indicator:checked, QListView::indicator:checked {"
         "  width: 16px; height: 16px; border-radius: 4px;"
-        "  background: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 %3, stop:1 %4); border: 1.5px solid %3; image: none; }"
+        "  background: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 %3, stop:1 %4); border: 1.5px solid %3; image: url(:/icons/check_white.png); }"
         "QCheckBox::indicator:checked:hover, QGroupBox::indicator:checked:hover, QTreeView::indicator:checked:hover, QTableView::indicator:checked:hover, QListView::indicator:checked:hover {"
-        "  border: 1.5px solid %4; image: none; }"
+        "  border: 1.5px solid %4; image: url(:/icons/check_white.png); }"
         "QCheckBox::indicator:disabled, QGroupBox::indicator:disabled, QTreeView::indicator:disabled, QTableView::indicator:disabled, QListView::indicator:disabled {"
         "  border: 1.5px solid %5; background: %6; image: none; }"
         "QCheckBox::indicator:checked:disabled, QGroupBox::indicator:checked:disabled, QTreeView::indicator:checked:disabled, QTableView::indicator:checked:disabled, QListView::indicator:checked:disabled {"
-        "  background: %7; border: 1.5px solid %7; image: none; }"
+        "  background: %7; border: 1.5px solid %7; image: url(:/icons/check_white.png); }"
         "QRadioButton::indicator { width: 16px; height: 16px; border-radius: 8px; border: 1.5px solid %2; background: %1; image: none; }"
         "QRadioButton::indicator:hover, QRadioButton::indicator:unchecked:hover { border: 1.5px solid %3; image: none; }"
         "QRadioButton::indicator:checked {"
@@ -466,10 +466,10 @@ QString BuildCoreControlsQss(const StormTheme::Palette& pal, const DerivedTokens
         "QSplitter::handle:horizontal { width: 5px; margin: 4px 1px; }"
         "QSplitter::handle:vertical { height: 5px; margin: 1px 4px; }"
         "QSplitter::handle:hover, QSplitter::handle:pressed { background-color: %4; }"
-        "QAbstractScrollArea::corner { background: transparent; border: none; }")
-        .arg(focus_ring, dis_fg, dis_input_bg, pal.accent, pal.border);
+        "QAbstractScrollArea::corner { background-color: %6; border: none; }")
+        .arg(focus_ring, dis_fg, dis_input_bg, pal.accent, pal.border, pal.surface);
 
-    // Cards, Volumetric Sections & Frames across all 11 themes
+    // Cards, Volumetric Sections & Frames across all 13 themes
     qss += QStringLiteral(
         "QFrame#StormCard, QFrame[stormCard=\"true\"] {"
         "  background-color: %1; border: 1px solid %2; border-radius: %3;"
@@ -511,27 +511,27 @@ QString BuildCoreControlsQss(const StormTheme::Palette& pal, const DerivedTokens
         "}")
         .arg(pal.inputBg, pal.card, pal.textPrimary, pal.border, pal.accent, pal.surface, acc_fg);
 
-    // Themed ScrollBars
+    // Themed ScrollBars (opaque theme surface track + margin: 0px so table/tree text never bleeds behind)
     qss += QStringLiteral(
         "QScrollBar:vertical {"
-        "  background: transparent; width: 9px; margin: 2px 2px 2px 0px; border-radius: 4px; border: none;"
+        "  background-color: %3; width: 9px; margin: 0px; border: none;"
         "}"
         "QScrollBar::handle:vertical {"
-        "  background: %1; min-height: 28px; border-radius: 4px;"
+        "  background: %1; min-height: 28px; border-radius: 4px; margin: 2px 1px;"
         "}"
         "QScrollBar::handle:vertical:hover { background: %2; }"
         "QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0px; background: none; border: none; }"
-        "QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical { background: transparent; }"
+        "QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical { background: %3; }"
         "QScrollBar:horizontal {"
-        "  background: transparent; height: 9px; margin: 0px 2px 2px 2px; border-radius: 4px; border: none;"
+        "  background-color: %3; height: 9px; margin: 0px; border: none;"
         "}"
         "QScrollBar::handle:horizontal {"
-        "  background: %1; min-width: 28px; border-radius: 4px;"
+        "  background: %1; min-width: 28px; border-radius: 4px; margin: 1px 2px;"
         "}"
         "QScrollBar::handle:horizontal:hover { background: %2; }"
         "QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal { width: 0px; background: none; border: none; }"
-        "QScrollBar::add-page:horizontal, QScrollBar::sub-page:horizontal { background: transparent; }")
-        .arg(RgbaCss(t.accent, 115), pal.accent);
+        "QScrollBar::add-page:horizontal, QScrollBar::sub-page:horizontal { background: %3; }")
+        .arg(RgbaCss(t.accent, 115), pal.accent, pal.surface);
 
     // Clean Elevated Default Buttons + Complete Semantic stormVariant Rules
     const QColor sec_top = pal.is_light ? QColor(pal.surface) : MixColors(QColor(pal.card), QColor(pal.cardAlt), 0.55);
@@ -1195,17 +1195,17 @@ QString GetLocalizedDesignName(const std::string& design_id) {
 
 QString GetLocalizedDesignTooltip() {
     return StormLangStorm11(
-        QStringLiteral("Полная архитектурная смена 3D-оформления интерфейса, формы объёмных кнопок, полей ввода, фасок, теней, фонов и плавных 60/120 FPS анимаций. Полностью совместима со всеми 11 цветовыми темами и 13 акцентами."),
-        QStringLiteral("Complete architectural UI transformation changing 3D button geometry, input wells, bevels, shadows, ambient backdrops, and smooth 60/120 FPS animations. Works seamlessly across all 11 color themes and 13 accent colors."),
-        QStringLiteral("Vollständige 3D-UI-Architektur für Tastenformen, Eingabefelder, Schatten, Hintergründe und flüssige Animationen - kompatibel mit allen 11 Farbthemen."),
-        QStringLiteral("Architecture complète d'interface 3D transformant boutons, champs, ombres, arrière-plans et animations fluides - compatible avec les 11 thèmes."),
-        QStringLiteral("完整切换 3D 立体按钮几何造型、输入框凹槽、阴影、动态背景与流畅动画，完美兼容全部 11 款配色主题与 13 种强调色。"),
-        QStringLiteral("버튼 입체 형상, 입력창, 그림자, 배경 및 부드러운 애니메이션을 완전히 전환하며 모든 11개 컬러 테마와 완벽 호환됩니다."),
-        QStringLiteral("3Dボタン形状、入力欄、陰影、背景、滑らかなアニメーションを全面的に切り替えます（全11カラーテーマ対応）。"),
-        QStringLiteral("Transformación completa de la arquitectura 3D de botones, campos, sombras, fondos y animaciones fluidas, compatible con los 11 temas."),
-        QStringLiteral("Trasformazione completa dell'architettura 3D di pulsanti, campi, ombre, sfondi e animazioni fluide, compatibile con tutti i 11 temi."),
-        QStringLiteral("Transformação completa da arquitetura 3D de botões, campos, sombras, fundos e animações suaves, compatível com todos os 11 temas."),
-        QStringLiteral("बटन, इनपुट फ़ील्ड, शैडो, बैकग्राउंड और स्मूथ एनिमेशन का पूर्ण 3D डिज़ाइन बदलाव - सभी 11 थीम के साथ संगत।"));
+        QStringLiteral("Полная архитектурная смена 3D-оформления интерфейса, формы объёмных кнопок, полей ввода, фасок, теней, фонов и плавных 60/120 FPS анимаций. Полностью совместима со всеми 13 цветовыми темами и 13 акцентами."),
+        QStringLiteral("Complete architectural UI transformation changing 3D button geometry, input wells, bevels, shadows, ambient backdrops, and smooth 60/120 FPS animations. Works seamlessly across all 13 color themes and 13 accent colors."),
+        QStringLiteral("Vollständige 3D-UI-Architektur für Tastenformen, Eingabefelder, Schatten, Hintergründe und flüssige Animationen - kompatibel mit allen 13 Farbthemen."),
+        QStringLiteral("Architecture complète d'interface 3D transformant boutons, champs, ombres, arrière-plans et animations fluides - compatible avec les 13 thèmes."),
+        QStringLiteral("完整切换 3D 立体按钮几何造型、输入框凹槽、阴影、动态背景与流畅动画，完美兼容全部 13 款配色主题与 13 种强调色。"),
+        QStringLiteral("버튼 입체 형상, 입력창, 그림자, 배경 및 부드러운 애니메이션을 완전히 전환하며 모든 13개 컬러 테마와 완벽 호환됩니다."),
+        QStringLiteral("3Dボタン形状、入力欄、陰影、背景、滑らかなアニメーションを全面的に切り替えます（全13カラーテーマ対応）。"),
+        QStringLiteral("Transformación completa de la arquitectura 3D de botones, campos, sombras, fondos y animaciones fluidas, compatible con los 13 temas."),
+        QStringLiteral("Trasformazione completa dell'architettura 3D di pulsanti, campi, ombre, sfondi e animazioni fluide, compatibile con tutti i 13 temi."),
+        QStringLiteral("Transformação completa da arquitetura 3D de botões, campos, sombras, fundos e animações suaves, compatível com todos os 13 temas."),
+        QStringLiteral("बटन, इनपुट फ़ील्ड, शैडो, बैकग्राउंड और स्मूथ एनिमेशन का पूर्ण 3D डिज़ाइन बदलाव - सभी 13 थीम के साथ संगत।"));
 }
 
 QString BuildDialogStylesheet(const StormTheme::Palette& pal, const std::string& explicit_design) {
@@ -1350,7 +1350,7 @@ QString BuildMainWindowDesignOverlay(const StormTheme::Palette& pal, const std::
     const QString dis_menu_fg = RgbaCss(QColor(pal.textSecondary), 140);
 
     QString qss = QStringLiteral(
-        "\n/* === STORM 3D UI DESIGN ARCHITECTURE OVERLAY === */\n"
+        "\n/* === STORM HYPERION 2026 (3.0.0) UI ARCHITECTURE OVERLAY === */\n"
         "QMainWindow, QWidget#centralwidget {"
         "  background: %1; background-color: %2; color: %3;"
         "}"
@@ -1367,8 +1367,20 @@ QString BuildMainWindowDesignOverlay(const StormTheme::Palette& pal, const std::
         "QToolBar QToolButton { %9 color: %3; }"
         "QToolBar QToolButton:hover { %10 color: %3; }"
         "QToolBar QToolButton:pressed { %11 color: %3; }"
-        "QStatusBar { background-color: %4; color: %3; border-top: 1px solid %5; min-height: 28px; }"
+        "QTreeView, QListView, QTableView, QTreeWidget, QTableWidget {"
+        "  background-color: %15; alternate-background-color: %12; color: %3;"
+        "  border: 1px solid %5; gridline-color: %5;"
+        "}"
+        "QTreeView::item:hover, QListView::item:hover, QTableView::item:hover, QTreeWidget::item:hover, QTableWidget::item:hover {"
+        "  background-color: %16; color: %3;"
+        "}"
+        "QStatusBar { background-color: %4; color: %3; border-top: 1px solid %5; min-height: 36px; padding: 0px; }"
         "QStatusBar::item { border: none; }"
+        "QScrollBar:vertical { background-color: %4; width: 9px; margin: 0px; border: none; }"
+        "QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical { background: %4; }"
+        "QScrollBar:horizontal { background-color: %4; height: 9px; margin: 0px; border: none; }"
+        "QScrollBar::add-page:horizontal, QScrollBar::sub-page:horizontal { background: %4; }"
+        "QAbstractScrollArea::corner { background-color: %4; border: none; }"
         "QLabel[hvFieldLabel=\"true\"], QLabel[ovRole=\"fieldLabel\"] { font-weight: 700; }"
         "QHeaderView::section {"
         "  background-color: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 %12, stop:1 %4);"
@@ -1383,7 +1395,8 @@ QString BuildMainWindowDesignOverlay(const StormTheme::Palette& pal, const std::
         "QGroupBox::title { subcontrol-origin: margin; subcontrol-position: top left; left: 10px; top: 2px; padding: 0px 6px; }\n")
         .arg(t.windowBackdrop, pal.bg, pal.textPrimary, pal.surface, pal.border,
              t.btnRadius, acc, t.deepShadow.name(),
-             t.btnNormal, t.btnHover, t.btnPressed, pal.card, acc_fg, dis_menu_fg);
+             t.btnNormal, t.btnHover, t.btnPressed, pal.card, acc_fg, dis_menu_fg)
+        .arg(pal.inputBg, pal.itemHover);
 
     qss += BuildInputSubcontrolsQss(pal, t);
     qss += BuildIndicatorControlsQss(pal);
@@ -1404,10 +1417,11 @@ QString BuildMainWindowDesignOverlay(const StormTheme::Palette& pal, const std::
         "QPushButton#FooterCustomizeButton {"
         "  background-color: %1; color: %2; border: 1px solid %3; border-radius: 6px;"
         "  font-size: 11pt; font-weight: bold; padding: 0px;"
+        "  min-width: 26px; max-width: 26px; min-height: 26px; max-height: 26px;"
         "}"
         "QPushButton#FooterCustomizeButton:hover { background-color: %4; color: %5; border-color: %4; }"
         "QWidget#StatusBarGroup {"
-        "  background-color: %6; border: 1px solid %3; border-radius: 8px; margin: 0px 2px; padding: 1px 4px;"
+        "  background-color: %6; border: 1px solid %3; border-radius: 8px; margin: 0px 2px; padding: 0px;"
         "}"
         "QWidget#StatusBarGroup:hover { background-color: %7; border: 1px solid %8; }"
         "QWidget#StatusBarBtnRow { background: transparent; border: none; }"
@@ -1419,7 +1433,7 @@ QString BuildMainWindowDesignOverlay(const StormTheme::Palette& pal, const std::
         "QToolButton[stormSectionIcon=\"true\"]:pressed { background-color: %11; border: 1px solid %4; }"
         "QPushButton[stormStatusPill=\"true\"], QToolButton[stormStatusPill=\"true\"], QWidget#StatusBarGroup QPushButton#TogglableStatusBarButton, QWidget#StatusBarGroup QPushButton#FirmwareButton, QWidget#StatusBarGroup QPushButton#NetworkStatusButton {"
         "  background-color: %12; color: %2; border: 1px solid %3; border-radius: 7px;"
-        "  padding: 2px 9px; font-size: 8pt; font-weight: 600; min-height: 26px; max-height: 28px;"
+        "  padding: 1px 8px; font-size: 8pt; font-weight: 600; min-height: 22px; max-height: 24px;"
         "}"
         "QPushButton[stormStatusPill=\"true\"]:hover, QToolButton[stormStatusPill=\"true\"]:hover, QWidget#StatusBarGroup QPushButton#TogglableStatusBarButton:hover, QWidget#StatusBarGroup QPushButton#FirmwareButton:hover, QWidget#StatusBarGroup QPushButton#NetworkStatusButton:hover {"
         "  background-color: %13; color: %2; border: 1px solid %4;"

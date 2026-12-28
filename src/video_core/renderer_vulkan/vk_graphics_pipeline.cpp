@@ -1125,15 +1125,49 @@ void GraphicsPipeline::MakePipeline(VkRenderPass render_pass, Common::ThreadWork
     static_vector<VkVertexInputBindingDivisorDescriptionEXT, 32> vertex_binding_divisors;
     static_vector<VkVertexInputAttributeDescription, 32> vertex_attributes;
     if (!key.state.dynamic_vertex_input) {
+        const bool panvk_foliage_guard =
+            Settings::values.enable_panvk_foliage_fix.GetValue() || device.IsPanvk();
         const size_t num_vertex_arrays = (std::min)(
             Maxwell::NumVertexArrays, static_cast<size_t>(device.GetMaxVertexInputBindings()));
+        u32 used_bindings_mask = 0;
+        std::array<u32, Maxwell::NumVertexArrays> min_binding_strided_bytes{};
+        for (size_t index = 0; index < key.state.attributes.size(); ++index) {
+            const auto& attribute = key.state.attributes[index];
+            if (!attribute.enabled || !stage_infos[0].loads.Generic(index)) {
+                continue;
+            }
+            const u32 binding = attribute.buffer;
+            if (binding >= num_vertex_arrays) {
+                continue;
+            }
+            used_bindings_mask |= (1U << binding);
+            if (panvk_foliage_guard) {
+                const u32 attr_bytes = attribute.SizeInBytes();
+                min_binding_strided_bytes[binding] =
+                    (std::max)(min_binding_strided_bytes[binding],
+                               static_cast<u32>(attribute.offset) + attr_bytes);
+            }
+            vertex_attributes.push_back({
+                .location = static_cast<u32>(index),
+                .binding = binding,
+                .format = MaxwellToVK::VertexFormat(device, attribute.Type(), attribute.Size()),
+                .offset = attribute.offset,
+            });
+        }
         for (size_t index = 0; index < num_vertex_arrays; ++index) {
+            if (panvk_foliage_guard && (used_bindings_mask & (1U << index)) == 0) {
+                continue;
+            }
             const bool instanced = key.state.binding_divisors[index] != 0;
             const auto rate =
                 instanced ? VK_VERTEX_INPUT_RATE_INSTANCE : VK_VERTEX_INPUT_RATE_VERTEX;
+            u32 stride = key.state.vertex_strides[index];
+            if (panvk_foliage_guard && stride > 0 && stride < min_binding_strided_bytes[index]) {
+                stride = (min_binding_strided_bytes[index] + 3U) & ~3U;
+            }
             vertex_bindings.push_back({
                 .binding = static_cast<u32>(index),
-                .stride = key.state.vertex_strides[index],
+                .stride = stride,
                 .inputRate = rate,
             });
             if (instanced) {
@@ -1142,18 +1176,6 @@ void GraphicsPipeline::MakePipeline(VkRenderPass render_pass, Common::ThreadWork
                     .divisor = key.state.binding_divisors[index],
                 });
             }
-        }
-        for (size_t index = 0; index < key.state.attributes.size(); ++index) {
-            const auto& attribute = key.state.attributes[index];
-            if (!attribute.enabled || !stage_infos[0].loads.Generic(index)) {
-                continue;
-            }
-            vertex_attributes.push_back({
-                .location = static_cast<u32>(index),
-                .binding = attribute.buffer,
-                .format = MaxwellToVK::VertexFormat(device, attribute.Type(), attribute.Size()),
-                .offset = attribute.offset,
-            });
         }
     }
     ASSERT(vertex_attributes.size() <= device.GetMaxVertexInputAttributes());

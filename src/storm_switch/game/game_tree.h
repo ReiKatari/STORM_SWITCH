@@ -26,6 +26,7 @@ public:
 
     void UpdateColumnVisibility(GameListModel* model);
     void AdjustColumnsToViewport();
+    void ScheduleAdjustColumnsToViewport();
     void SyncIconSize();
 
 protected:
@@ -41,5 +42,9 @@ private slots:
 
 private:
     bool m_adjusting_columns = false;
+    bool m_adjust_scheduled = false;
     bool m_user_resized_columns = false;
+    QMetaObject::Connection m_rows_inserted_conn;
+    QMetaObject::Connection m_rows_removed_conn;
+    QMetaObject::Connection m_layout_changed_conn;
 };

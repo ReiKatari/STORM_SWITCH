@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding='utf-8'?>
 <resources>
     <string name="storm_prof_title">Cấu hình cài đặt</string>
-    <string name="storm_prof_subtitle_fmt">Cài đặt sẵn tích hợp: %1$d • Tùy chỉnh: %2$d</string>
+    <string name="storm_prof_subtitle_fmt">Cài đặt sẵn tích hợp: %1$d - Tùy chỉnh: %2$d</string>
     <string name="storm_prof_search_hint">Tìm kiếm theo tên hoặc mô tả...</string>
     <string name="storm_prof_filter_all">Tất cả</string>
     <string name="storm_prof_filter_presets">Cài đặt sẵn tích hợp</string>
@@ -11,7 +11,7 @@
     <string name="storm_prof_btn_save">Lưu</string>
     <string name="storm_prof_btn_import">Nhập</string>
     <string name="storm_prof_badge_preset">Tích hợp</string>
-    <string name="storm_prof_badge_custom_fmt">Tùy chỉnh • %s</string>
+    <string name="storm_prof_badge_custom_fmt">Tùy chỉnh - %s</string>
     <string name="storm_prof_btn_apply">Áp dụng</string>
     <string name="storm_prof_btn_duplicate">Nhân bản</string>
     <string name="storm_prof_btn_share">Chia sẻ</string>
@@ -52,14 +52,14 @@
     <string name="storm_auto_hw_soc_title">Bộ xử lý / SoC</string>
     <string name="storm_auto_hw_gpu_title">Nhân đồ họa</string>
     <string name="storm_auto_hw_ram_title">RAM hệ thống</string>
-    <string name="storm_auto_hw_ram_fmt">Tổng số %1$s • Khả dụng %2$s</string>
+    <string name="storm_auto_hw_ram_fmt">Tổng số %1$s - Khả dụng %2$s</string>
     <string name="storm_auto_hw_tier_title">Cấp độ và hạng thiết bị</string>
     <string name="storm_auto_hw_summary">Đã quét phần cứng. Đã chọn trước cấu hình tối ưu cho thiết bị của bạn.</string>
     <string name="storm_auto_mode_fast_title">Nhanh - FPS tối đa</string>
-    <string name="storm_auto_mode_fast_badge">Lên đến 60 FPS • Độ trễ thấp</string>
+    <string name="storm_auto_mode_fast_badge">Lên đến 60 FPS - Độ trễ thấp</string>
     <string name="storm_auto_mode_fast_desc">Ưu tiên tốc độ khung hình tối đa, tỷ lệ động và lịch sử bộ đệm mạnh mẽ.</string>
     <string name="storm_auto_mode_normal_title">Cân bằng - khuyên dùng</string>
-    <string name="storm_auto_mode_normal_badge">30-60 FPS • Lựa chọn tối ưu</string>
+    <string name="storm_auto_mode_normal_badge">30-60 FPS - Lựa chọn tối ưu</string>
     <string name="storm_auto_mode_normal_desc">Sự cân bằng lý tưởng giữa độ rõ nét 1.0X, tốc độ khung hình mượt mà và nhiệt độ ổn định.</string>
     <string name="storm_auto_mode_accurate_title">Chính xác - chất lượng hình ảnh</string>
     <string name="storm_auto_mode_accurate_badge">Đồ họa tối đa - Kết xuất an toàn</string>

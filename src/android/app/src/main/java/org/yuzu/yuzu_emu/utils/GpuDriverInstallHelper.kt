@@ -15,6 +15,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.security.MessageDigest
 import java.util.zip.ZipException
 import java.util.zip.ZipFile
 import org.yuzu.yuzu_emu.YuzuApplication
@@ -59,11 +60,114 @@ internal object GpuDriverInstallHelper {
         GpuDriverHelper.initializeDriverParameters()
     }
 
+    fun computeSha256(file: File): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        file.inputStream().buffered().use { inp ->
+            val buf = ByteArray(16384)
+            while (true) {
+                val read = inp.read(buf)
+                if (read <= 0) break
+                digest.update(buf, 0, read)
+            }
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) }
+    }
+
+    private fun readExpectedSha256(driverFile: File): String? {
+        val candidates = listOf(
+            File("${driverFile.absolutePath}.sha256"),
+            File(driverFile.parentFile, "${driverFile.nameWithoutExtension}.sha256")
+        )
+        for (shaFile in candidates) {
+            if (!shaFile.exists() || !shaFile.isFile || shaFile.length() > 4096L) continue
+            val token = runCatching { shaFile.readText(Charsets.UTF_8) }.getOrNull()
+                ?.trim()
+                ?.split(Regex("\\s+"))
+                ?.firstOrNull()
+                ?.lowercase()
+            if (token != null && Regex("^[0-9a-f]{64}$").matches(token)) {
+                return token
+            }
+        }
+        return null
+    }
+
+    fun verifyDriverArchiveIntegrity(driverFile: File, expectedSha256: String? = null): Boolean {
+        if (!driverFile.exists() || !driverFile.isFile || driverFile.length() <= 0L) {
+            Log.warning("[GpuDriverInstallHelper] Driver archive missing or empty: ${driverFile.path}")
+            return false
+        }
+        val expected = expectedSha256?.trim()?.lowercase()?.takeIf { Regex("^[0-9a-f]{64}$").matches(it) }
+            ?: readExpectedSha256(driverFile)
+        val actualSha = try {
+            computeSha256(driverFile)
+        } catch (e: Exception) {
+            Log.warning("[GpuDriverInstallHelper] Failed computing SHA-256 for ${driverFile.name}: ${e.message}")
+            return false
+        }
+        if (expected != null && !actualSha.equals(expected, ignoreCase = true)) {
+            Log.error("[GpuDriverInstallHelper] Driver SHA-256 mismatch for ${driverFile.name}: expected=$expected actual=$actualSha")
+            return false
+        }
+
+        // Verify ZIP structure, Zip-Slip safety on every entry, and valid meta.json + libraryName
+        return try {
+            var hasValidMeta = false
+            var payloadEntries = 0
+            val stagingCheckRoot = File("/tmp_zip_check").canonicalFile
+            val stagingPrefix = stagingCheckRoot.path + File.separator
+            ZipFile(driverFile).use { zf ->
+                val entries = zf.entries()
+                while (entries.hasMoreElements()) {
+                    val entry = entries.nextElement()
+                    val entryName = entry.name.replace('\\', '/')
+                    if (entryName.startsWith("/") || entryName.contains("..")) {
+                        Log.error("[GpuDriverInstallHelper] Rejected unsafe Zip-Slip entry path: ${entry.name}")
+                        return false
+                    }
+                    val resolved = File(stagingCheckRoot, entryName).canonicalFile
+                    if (!resolved.path.startsWith(stagingPrefix) && resolved != stagingCheckRoot) {
+                        Log.error("[GpuDriverInstallHelper] Rejected escaping Zip entry: ${entry.name}")
+                        return false
+                    }
+                    if (!entry.isDirectory) {
+                        payloadEntries++
+                        val baseName = entryName.substringAfterLast('/')
+                        if (baseName.equals(GpuDriverHelper.META_JSON_FILENAME, ignoreCase = true)) {
+                            zf.getInputStream(entry).use { ins ->
+                                val meta = GpuDriverMetadata(ins, entry.size)
+                                if (!meta.name.isNullOrBlank() && !meta.libraryName.isNullOrBlank()) {
+                                    hasValidMeta = true
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            if (!hasValidMeta || payloadEntries == 0) {
+                Log.warning("[GpuDriverInstallHelper] Driver archive failed structural/meta.json validation: ${driverFile.name}")
+                return false
+            }
+            true
+        } catch (e: ZipException) {
+            Log.warning("[GpuDriverInstallHelper] Corrupted driver zip ${driverFile.name}: ${e.message}")
+            false
+        } catch (e: IOException) {
+            Log.warning("[GpuDriverInstallHelper] IO error verifying driver zip ${driverFile.name}: ${e.message}")
+            false
+        }
+    }
+
     fun copyDriverToInternalStorage(driverUri: Uri): Boolean {
         GpuDriverHelper.initializeDirectories()
 
         val copiedFile =
             FileUtil.copyUriToInternalStorage(driverUri, GpuDriverHelper.driverStoragePath) ?: return false
+
+        if (!verifyDriverArchiveIntegrity(copiedFile)) {
+            copiedFile.delete()
+            return false
+        }
 
         val metadata = getMetadataFromZip(copiedFile)
         if (metadata.name == null) {
@@ -85,6 +189,11 @@ internal object GpuDriverInstallHelper {
         val copiedFile =
             FileUtil.copyUriToInternalStorage(driverUri, GpuDriverHelper.driverStoragePath)
                 ?: return@synchronized false
+
+        if (!verifyDriverArchiveIntegrity(copiedFile)) {
+            copiedFile.delete()
+            return@synchronized false
+        }
 
         val metadata = getMetadataFromZip(copiedFile)
         if (metadata.name == null) {
@@ -116,6 +225,9 @@ internal object GpuDriverInstallHelper {
     }
 
     fun installCustomDriver(driver: File): Boolean = synchronized(GpuDriverHelper.driverLock) {
+        if (!verifyDriverArchiveIntegrity(driver)) {
+            return@synchronized false
+        }
         val metadata = getMetadataFromZip(driver)
         if (metadata.name == null) {
             driver.delete()
@@ -158,10 +270,15 @@ internal object GpuDriverInstallHelper {
 
     fun extractAllDriverFiles(zipFile: File, destDir: File) {
         if (!destDir.exists()) destDir.mkdirs()
+        val destCanonical = destDir.canonicalFile
+        val destPrefix = destCanonical.path + File.separator
         try {
             destDir.walkTopDown().forEach { file ->
                 if (file.isFile && file.parentFile != destDir && isDriverPayloadFile(file.name)) {
-                    val outFile = File(destDir, file.name)
+                    val outFile = File(destDir, file.name).canonicalFile
+                    if (!outFile.path.startsWith(destPrefix)) {
+                        throw SecurityException("Blocked path traversal flattening ${file.name}")
+                    }
                     if (!outFile.exists() || outFile.length() != file.length()) {
                         try {
                             file.copyTo(outFile, overwrite = true)
@@ -177,9 +294,19 @@ internal object GpuDriverInstallHelper {
                 while (entries.hasMoreElements()) {
                     val entry = entries.nextElement()
                     if (entry.isDirectory) continue
-                    val baseName = entry.name.substringAfterLast('/').substringAfterLast('\\')
+                    val normalizedEntry = entry.name.replace('\\', '/')
+                    if (normalizedEntry.startsWith("/") || normalizedEntry.contains("..")) {
+                        throw SecurityException("Blocked Zip-Slip entry path: ${entry.name}")
+                    }
+                    val baseName = normalizedEntry.substringAfterLast('/')
+                    if (baseName.isEmpty() || baseName == "." || baseName == "..") {
+                        continue
+                    }
                     if (isDriverPayloadFile(baseName)) {
-                        val outFile = File(destDir, baseName)
+                        val outFile = File(destCanonical, baseName).canonicalFile
+                        if (!outFile.path.startsWith(destPrefix)) {
+                            throw SecurityException("Blocked Zip-Slip target path: $baseName")
+                        }
                         if (!outFile.exists() || outFile.length() != entry.size) {
                             zf.getInputStream(entry).use { inStream ->
                                 FileOutputStream(outFile).use { outStream ->
@@ -774,15 +901,14 @@ internal object GpuDriverInstallHelper {
                         conn.instanceFollowRedirects = true
                         conn.setRequestProperty("User-Agent", StormNetwork.USER_AGENT)
                         if (conn.responseCode in 200..299) {
+                            val headerSha = conn.getHeaderField("X-Checksum-Sha256")
                             conn.inputStream.use { inp ->
                                 tmpFile.outputStream().use { out -> inp.copyTo(out) }
                             }
-                            if (tmpFile.exists() && tmpFile.length() > 1_000_000L) {
-                                ZipFile(tmpFile).use { zf ->
-                                    if (zf.getEntry(GpuDriverHelper.META_JSON_FILENAME) != null) {
-                                        fetched = true
-                                    }
-                                }
+                            if (tmpFile.exists() && tmpFile.length() > 1_000_000L &&
+                                verifyDriverArchiveIntegrity(tmpFile, headerSha)
+                            ) {
+                                fetched = true
                             }
                         }
                         conn.disconnect()

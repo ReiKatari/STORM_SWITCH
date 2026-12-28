@@ -65,6 +65,14 @@ public:
         return device.GetDriverName();
     }
 
+    [[nodiscard]] bool SupportsHardwareOptimalAstc() const override {
+        return device.IsOptimalAstcSupported();
+    }
+
+    [[nodiscard]] u64 GetDeviceLocalMemoryBytes() const override {
+        return device.GetDeviceLocalMemory();
+    }
+
     // Enhanced platform-specific initialization
     void InitializePlatformSpecific();
 

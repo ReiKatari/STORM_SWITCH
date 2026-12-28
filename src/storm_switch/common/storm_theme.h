@@ -78,12 +78,41 @@ inline Palette GetThemePalette(const std::string& explicit_theme = {}) {
     if (theme.empty()) {
         theme = UISettings::values.theme;
     }
-    if (theme.empty() || theme == "storm_matrix" || theme == "matrix") {
+    if (theme.empty() || theme == "storm_day" || theme == "day" || theme == "light") {
+        theme = "storm_day";
+    } else if (theme == "storm_night" || theme == "night") {
+        theme = "storm_night";
+    } else if (theme == "storm_midnight" || theme == "midnight" || theme == "storm_matrix" ||
+               theme == "matrix" || theme == "storm_flagship" || theme == "flagship" ||
+               theme == "storm" || theme == "storm_aurora") {
         theme = "storm_midnight";
-    } else if (theme == "storm_gothic" || theme == "gothic" || theme == "storm_warhammer_40k") {
-        theme = "storm_warhammer40k";
-    } else if (theme == "storm_aurora") {
-        theme = "storm_flagship";
+    } else if (theme == "storm_dream" || theme == "dream") {
+        theme = "storm_dream";
+    } else if (theme == "storm_elements" || theme == "elements" || theme == "storm_elemental" ||
+               theme == "elemental") {
+        theme = "storm_elements";
+    } else if (theme == "storm_gothic" || theme == "gothic") {
+        theme = "storm_gothic";
+    } else if (theme == "storm_energy" || theme == "energy") {
+        theme = "storm_energy";
+    } else if (theme == "storm_blade" || theme == "blade" || theme == "storm_dark" ||
+               theme == "dark") {
+        theme = "storm_blade";
+    } else if (theme == "storm_electro" || theme == "electro") {
+        theme = "storm_electro";
+    } else if (theme == "storm_fantasy" || theme == "fantasy") {
+        theme = "storm_fantasy";
+    } else if (theme == "storm_cyberpunk_2077" || theme == "cyberpunk_2077" ||
+               theme == "storm_cyberpunk" || theme == "cyberpunk") {
+        theme = "storm_cyberpunk_2077";
+    } else if (theme == "storm_warhammer_40k" || theme == "warhammer_40k" ||
+               theme == "storm_warhammer40k" || theme == "warhammer40k" ||
+               theme == "warhammer") {
+        theme = "storm_warhammer_40k";
+    } else if (theme == "storm_city" || theme == "city") {
+        theme = "storm_city";
+    } else {
+        theme = "storm_day";
     }
 
     Palette pal;
@@ -91,181 +120,266 @@ inline Palette GetThemePalette(const std::string& explicit_theme = {}) {
     pal.fRight = QStringLiteral("rgba(5, 3, 14, 0.72)");
     pal.fBot = QStringLiteral("rgba(4, 2, 12, 0.84)");
 
-    if (theme == "storm_day" || theme == "day" || theme == "light") {
+    if (theme == "storm_day") {
         pal.is_light = true;
-        pal.bg = QStringLiteral("#F4F6FB");
-        pal.surface = QStringLiteral("#E9EEF7");
+        pal.bg = QStringLiteral("#F8FAFD");
+        pal.surface = QStringLiteral("#EDF2F8");
         pal.card = QStringLiteral("#FFFFFF");
-        pal.cardAlt = QStringLiteral("#F4F7FD");
+        pal.cardAlt = QStringLiteral("#F1F5FB");
         pal.border = QStringLiteral("#CBD5E1");
-        pal.borderHover = QStringLiteral("#94A3B8");
-        pal.accent = QStringLiteral("#0284C7");
-        pal.accentHover = QStringLiteral("#0369A1");
-        pal.textPrimary = QStringLiteral("#0F172A");
-        pal.textSecondary = QStringLiteral("#334155");
+        pal.borderHover = QStringLiteral("#64748B");
+        pal.accent = QStringLiteral("#2563EB");
+        pal.accentHover = QStringLiteral("#1D4ED8");
+        pal.textPrimary = QStringLiteral("#000000");
+        pal.textSecondary = QStringLiteral("#000000");
         pal.inputBg = QStringLiteral("#FFFFFF");
-        pal.itemHover = QStringLiteral("#E3E9F5");
+        pal.itemHover = QStringLiteral("#E6EDF7");
         pal.itemSelected = QStringLiteral("#DBEAFE");
-        pal.buttonBg = QStringLiteral("#F4F7FD");
+        pal.buttonBg = QStringLiteral("#FFFFFF");
         pal.buttonBorder = QStringLiteral("#CBD5E1");
         pal.fTop = QStringLiteral("#FFFFFF");
         pal.fLeft = QStringLiteral("#F8FAFC");
-        pal.fRight = QStringLiteral("rgba(51, 65, 85, 0.28)");
-        pal.fBot = QStringLiteral("rgba(30, 41, 59, 0.36)");
-        pal.fOuter = QStringLiteral("rgba(15, 23, 42, 0.14)");
-    } else if (theme == "storm_cyberpunk" || theme == "cyberpunk") {
-        pal.bg = QStringLiteral("#0B0A10");
-        pal.surface = QStringLiteral("#151026");
-        pal.card = QStringLiteral("#180F2C");
-        pal.cardAlt = QStringLiteral("#24143E");
-        pal.border = QStringLiteral("#3B2166");
-        pal.borderHover = QStringLiteral("#06B6D4");
+        pal.fRight = QStringLiteral("rgba(15, 23, 42, 0.24)");
+        pal.fBot = QStringLiteral("rgba(15, 23, 42, 0.36)");
+        pal.fOuter = QStringLiteral("rgba(15, 23, 42, 0.16)");
+    } else if (theme == "storm_night") {
+        pal.bg = QStringLiteral("#06070A");
+        pal.surface = QStringLiteral("#0D1016");
+        pal.card = QStringLiteral("#12161F");
+        pal.cardAlt = QStringLiteral("#1B212E");
+        pal.border = QStringLiteral("#333D52");
+        pal.borderHover = QStringLiteral("#60A5FA");
+        pal.accent = QStringLiteral("#3B82F6");
+        pal.accentHover = QStringLiteral("#60A5FA");
+        pal.textPrimary = QStringLiteral("#FFFFFF");
+        pal.textSecondary = QStringLiteral("#FFFFFF");
+        pal.inputBg = QStringLiteral("#080A0E");
+        pal.itemHover = QStringLiteral("#242C3D");
+        pal.itemSelected = QStringLiteral("#2C374D");
+        pal.buttonBg = QStringLiteral("#1B212E");
+        pal.buttonBorder = QStringLiteral("#333D52");
+        pal.fTop = QStringLiteral("rgba(255, 255, 255, 0.28)");
+        pal.fLeft = QStringLiteral("rgba(255, 255, 255, 0.20)");
+        pal.fOuter = QStringLiteral("rgba(255, 255, 255, 0.12)");
+    } else if (theme == "storm_dream") {
+        pal.is_light = true;
+        pal.bg = QStringLiteral("#E4D2FC");
+        pal.surface = QStringLiteral("#D6BCF9");
+        pal.card = QStringLiteral("#F7EEFF");
+        pal.cardAlt = QStringLiteral("#ECDCFB");
+        pal.border = QStringLiteral("#A78BFA");
+        pal.borderHover = QStringLiteral("#7C3AED");
+        pal.accent = QStringLiteral("#8B5CF6");
+        pal.accentHover = QStringLiteral("#7C3AED");
+        pal.textPrimary = QStringLiteral("#000000");
+        pal.textSecondary = QStringLiteral("#000000");
+        pal.inputBg = QStringLiteral("#FDFAFF");
+        pal.itemHover = QStringLiteral("#E0C8F8");
+        pal.itemSelected = QStringLiteral("#D8B4FE");
+        pal.buttonBg = QStringLiteral("#F7EEFF");
+        pal.buttonBorder = QStringLiteral("#A78BFA");
+        pal.fTop = QStringLiteral("#FFFFFF");
+        pal.fLeft = QStringLiteral("#F7EEFF");
+        pal.fRight = QStringLiteral("rgba(109, 40, 217, 0.28)");
+        pal.fBot = QStringLiteral("rgba(109, 40, 217, 0.36)");
+        pal.fOuter = QStringLiteral("rgba(124, 58, 237, 0.26)");
+    } else if (theme == "storm_elements") {
+        pal.is_light = true;
+        pal.bg = QStringLiteral("#EFEDE4");
+        pal.surface = QStringLiteral("#E4E1D5");
+        pal.card = QStringLiteral("#FCFBF7");
+        pal.cardAlt = QStringLiteral("#EDEAE0");
+        pal.border = QStringLiteral("#B5B0A1");
+        pal.borderHover = QStringLiteral("#2D3E30");
+        pal.accent = QStringLiteral("#10B981");
+        pal.accentHover = QStringLiteral("#059669");
+        pal.textPrimary = QStringLiteral("#000000");
+        pal.textSecondary = QStringLiteral("#000000");
+        pal.inputBg = QStringLiteral("#FFFFFF");
+        pal.itemHover = QStringLiteral("#E3DFD2");
+        pal.itemSelected = QStringLiteral("#D1FAE5");
+        pal.buttonBg = QStringLiteral("#FCFBF7");
+        pal.buttonBorder = QStringLiteral("#B5B0A1");
+        pal.fTop = QStringLiteral("#FFFFFF");
+        pal.fLeft = QStringLiteral("#FCFBF7");
+        pal.fRight = QStringLiteral("rgba(45, 62, 48, 0.24)");
+        pal.fBot = QStringLiteral("rgba(45, 62, 48, 0.34)");
+        pal.fOuter = QStringLiteral("rgba(45, 62, 48, 0.22)");
+    } else if (theme == "storm_gothic") {
+        pal.bg = QStringLiteral("#100B14");
+        pal.surface = QStringLiteral("#1A1221");
+        pal.card = QStringLiteral("#21172B");
+        pal.cardAlt = QStringLiteral("#2D1F3A");
+        pal.border = QStringLiteral("#52396B");
+        pal.borderHover = QStringLiteral("#C084FC");
+        pal.accent = QStringLiteral("#A855F7");
+        pal.accentHover = QStringLiteral("#C084FC");
+        pal.textPrimary = QStringLiteral("#FFFFFF");
+        pal.textSecondary = QStringLiteral("#FFFFFF");
+        pal.inputBg = QStringLiteral("#0C0810");
+        pal.itemHover = QStringLiteral("#39284A");
+        pal.itemSelected = QStringLiteral("#4C3266");
+        pal.buttonBg = QStringLiteral("#2D1F3A");
+        pal.buttonBorder = QStringLiteral("#52396B");
+        pal.fTop = QStringLiteral("rgba(216, 180, 254, 0.28)");
+        pal.fLeft = QStringLiteral("rgba(216, 180, 254, 0.20)");
+        pal.fOuter = QStringLiteral("rgba(216, 180, 254, 0.14)");
+    } else if (theme == "storm_energy") {
+        pal.bg = QStringLiteral("#09121E");
+        pal.surface = QStringLiteral("#101E30");
+        pal.card = QStringLiteral("#15273E");
+        pal.cardAlt = QStringLiteral("#1D3554");
+        pal.border = QStringLiteral("#295380");
+        pal.borderHover = QStringLiteral("#38BDF8");
+        pal.accent = QStringLiteral("#06B6D4");
+        pal.accentHover = QStringLiteral("#38BDF8");
+        pal.textPrimary = QStringLiteral("#FFFFFF");
+        pal.textSecondary = QStringLiteral("#FFFFFF");
+        pal.inputBg = QStringLiteral("#070E18");
+        pal.itemHover = QStringLiteral("#26456C");
+        pal.itemSelected = QStringLiteral("#1E4E78");
+        pal.buttonBg = QStringLiteral("#1D3554");
+        pal.buttonBorder = QStringLiteral("#295380");
+        pal.fTop = QStringLiteral("rgba(56, 189, 248, 0.34)");
+        pal.fLeft = QStringLiteral("rgba(56, 189, 248, 0.24)");
+        pal.fOuter = QStringLiteral("rgba(14, 165, 233, 0.16)");
+    } else if (theme == "storm_blade") {
+        pal.bg = QStringLiteral("#0F1216");
+        pal.surface = QStringLiteral("#181C22");
+        pal.card = QStringLiteral("#1F252D");
+        pal.cardAlt = QStringLiteral("#29313B");
+        pal.border = QStringLiteral("#424C5C");
+        pal.borderHover = QStringLiteral("#94A3B8");
+        pal.accent = QStringLiteral("#3B82F6");
+        pal.accentHover = QStringLiteral("#60A5FA");
+        pal.textPrimary = QStringLiteral("#FFFFFF");
+        pal.textSecondary = QStringLiteral("#FFFFFF");
+        pal.inputBg = QStringLiteral("#0B0D10");
+        pal.itemHover = QStringLiteral("#343E4B");
+        pal.itemSelected = QStringLiteral("#3F4B5C");
+        pal.buttonBg = QStringLiteral("#29313B");
+        pal.buttonBorder = QStringLiteral("#424C5C");
+        pal.fTop = QStringLiteral("rgba(203, 213, 225, 0.26)");
+        pal.fLeft = QStringLiteral("rgba(203, 213, 225, 0.19)");
+        pal.fOuter = QStringLiteral("rgba(203, 213, 225, 0.12)");
+    } else if (theme == "storm_electro") {
+        pal.bg = QStringLiteral("#061522");
+        pal.surface = QStringLiteral("#0B2236");
+        pal.card = QStringLiteral("#102D47");
+        pal.cardAlt = QStringLiteral("#173D5E");
+        pal.border = QStringLiteral("#1E5985");
+        pal.borderHover = QStringLiteral("#22D3EE");
         pal.accent = QStringLiteral("#06B6D4");
         pal.accentHover = QStringLiteral("#22D3EE");
-        pal.textPrimary = QStringLiteral("#F8FAFC");
-        pal.textSecondary = QStringLiteral("#7DD3FC");
-        pal.inputBg = QStringLiteral("#0E091A");
-        pal.itemHover = QStringLiteral("#2A1847");
-        pal.itemSelected = QStringLiteral("#3B2166");
-        pal.buttonBg = QStringLiteral("#1F1338");
-        pal.buttonBorder = QStringLiteral("#3B2166");
-        pal.fTop = QStringLiteral("rgba(0, 240, 255, 0.36)");
-        pal.fLeft = QStringLiteral("rgba(0, 240, 255, 0.24)");
-        pal.fOuter = QStringLiteral("rgba(252, 238, 9, 0.14)");
-    } else if (theme == "storm_warhammer40k" || theme == "warhammer40k" || theme == "warhammer") {
-        pal.bg = QStringLiteral("#0C0A08");
-        pal.surface = QStringLiteral("#191410");
-        pal.card = QStringLiteral("#211A16");
-        pal.cardAlt = QStringLiteral("#302720");
-        pal.border = QStringLiteral("#4A3B2E");
-        pal.borderHover = QStringLiteral("#F59E0B");
+        pal.textPrimary = QStringLiteral("#FFFFFF");
+        pal.textSecondary = QStringLiteral("#FFFFFF");
+        pal.inputBg = QStringLiteral("#05101B");
+        pal.itemHover = QStringLiteral("#1F4F78");
+        pal.itemSelected = QStringLiteral("#165A85");
+        pal.buttonBg = QStringLiteral("#173D5E");
+        pal.buttonBorder = QStringLiteral("#1E5985");
+        pal.fTop = QStringLiteral("rgba(34, 211, 238, 0.34)");
+        pal.fLeft = QStringLiteral("rgba(34, 211, 238, 0.24)");
+        pal.fOuter = QStringLiteral("rgba(34, 211, 238, 0.16)");
+    } else if (theme == "storm_fantasy") {
+        pal.bg = QStringLiteral("#130E24");
+        pal.surface = QStringLiteral("#1D1636");
+        pal.card = QStringLiteral("#251C45");
+        pal.cardAlt = QStringLiteral("#31255A");
+        pal.border = QStringLiteral("#6E5835");
+        pal.borderHover = QStringLiteral("#F6D88A");
         pal.accent = QStringLiteral("#F59E0B");
         pal.accentHover = QStringLiteral("#FBBF24");
-        pal.textPrimary = QStringLiteral("#FEF3C7");
-        pal.textSecondary = QStringLiteral("#BDA98C");
-        pal.inputBg = QStringLiteral("#120E0B");
-        pal.itemHover = QStringLiteral("#382C24");
-        pal.itemSelected = QStringLiteral("#4A3B2E");
-        pal.buttonBg = QStringLiteral("#28201B");
-        pal.buttonBorder = QStringLiteral("#4A3B2E");
-        pal.fTop = QStringLiteral("rgba(218, 165, 58, 0.34)");
-        pal.fLeft = QStringLiteral("rgba(218, 165, 58, 0.22)");
-        pal.fOuter = QStringLiteral("rgba(202, 138, 4, 0.14)");
-    } else if (theme == "storm_elemental" || theme == "elemental") {
-        pal.bg = QStringLiteral("#091318");
-        pal.surface = QStringLiteral("#102028");
-        pal.card = QStringLiteral("#11242D");
-        pal.cardAlt = QStringLiteral("#19313C");
-        pal.border = QStringLiteral("#254A5C");
-        pal.borderHover = QStringLiteral("#06B6D4");
+        pal.textPrimary = QStringLiteral("#FFFFFF");
+        pal.textSecondary = QStringLiteral("#FFFFFF");
+        pal.inputBg = QStringLiteral("#0F0B1D");
+        pal.itemHover = QStringLiteral("#3E3070");
+        pal.itemSelected = QStringLiteral("#4E3C8C");
+        pal.buttonBg = QStringLiteral("#31255A");
+        pal.buttonBorder = QStringLiteral("#6E5835");
+        pal.fTop = QStringLiteral("rgba(234, 197, 114, 0.34)");
+        pal.fLeft = QStringLiteral("rgba(234, 197, 114, 0.24)");
+        pal.fOuter = QStringLiteral("rgba(212, 175, 55, 0.16)");
+    } else if (theme == "storm_cyberpunk_2077") {
+        pal.bg = QStringLiteral("#08070C");
+        pal.surface = QStringLiteral("#14080E");
+        pal.card = QStringLiteral("#1D0C14");
+        pal.cardAlt = QStringLiteral("#28101B");
+        pal.border = QStringLiteral("#9E940B");
+        pal.borderHover = QStringLiteral("#00F0FF");
         pal.accent = QStringLiteral("#06B6D4");
-        pal.accentHover = QStringLiteral("#22D3EE");
-        pal.textPrimary = QStringLiteral("#EFFAFD");
-        pal.textSecondary = QStringLiteral("#8FC1CF");
-        pal.inputBg = QStringLiteral("#0B1820");
-        pal.itemHover = QStringLiteral("#1B3846");
-        pal.itemSelected = QStringLiteral("#254A5C");
-        pal.buttonBg = QStringLiteral("#142A35");
-        pal.buttonBorder = QStringLiteral("#254A5C");
-        pal.fTop = QStringLiteral("rgba(56, 189, 248, 0.34)");
-        pal.fLeft = QStringLiteral("rgba(45, 212, 191, 0.24)");
-        pal.fOuter = QStringLiteral("rgba(14, 165, 233, 0.14)");
-    } else if (theme == "storm_fantasy" || theme == "fantasy") {
-        pal.bg = QStringLiteral("#0E1324");
-        pal.surface = QStringLiteral("#1A1530");
-        pal.card = QStringLiteral("#1C1836");
-        pal.cardAlt = QStringLiteral("#2D244E");
-        pal.border = QStringLiteral("#44356E");
-        pal.borderHover = QStringLiteral("#F59E0B");
-        pal.accent = QStringLiteral("#8B5CF6");
-        pal.accentHover = QStringLiteral("#A78BFA");
-        pal.textPrimary = QStringLiteral("#FEF9C3");
-        pal.textSecondary = QStringLiteral("#CBB8DE");
-        pal.inputBg = QStringLiteral("#12152A");
-        pal.itemHover = QStringLiteral("#35295C");
-        pal.itemSelected = QStringLiteral("#44356E");
-        pal.buttonBg = QStringLiteral("#251F44");
-        pal.buttonBorder = QStringLiteral("#44356E");
-        pal.fTop = QStringLiteral("rgba(235, 198, 92, 0.34)");
-        pal.fLeft = QStringLiteral("rgba(235, 198, 92, 0.24)");
-        pal.fOuter = QStringLiteral("rgba(212, 175, 55, 0.14)");
-    } else if (theme == "storm_flagship" || theme == "flagship" || theme == "storm") {
-        pal.bg = QStringLiteral("#070B1A");
-        pal.surface = QStringLiteral("#101936");
-        pal.card = QStringLiteral("#111E40");
-        pal.cardAlt = QStringLiteral("#1A2A52");
-        pal.border = QStringLiteral("#293E73");
-        pal.borderHover = QStringLiteral("#06B6D4");
-        pal.accent = QStringLiteral("#6366F1");
-        pal.accentHover = QStringLiteral("#818CF8");
-        pal.textPrimary = QStringLiteral("#F1F5FF");
-        pal.textSecondary = QStringLiteral("#9EB4E4");
-        pal.inputBg = QStringLiteral("#0B1126");
-        pal.itemHover = QStringLiteral("#1D3162");
-        pal.itemSelected = QStringLiteral("#293E73");
-        pal.buttonBg = QStringLiteral("#16254A");
-        pal.buttonBorder = QStringLiteral("#293E73");
-        pal.fTop = QStringLiteral("rgba(94, 234, 255, 0.34)");
-        pal.fLeft = QStringLiteral("rgba(167, 139, 250, 0.28)");
-        pal.fOuter = QStringLiteral("rgba(34, 211, 238, 0.15)");
-    } else if (theme == "storm_night" || theme == "night") {
-        pal.bg = QStringLiteral("#040508");
-        pal.surface = QStringLiteral("#0A0D14");
-        pal.card = QStringLiteral("#101520");
-        pal.cardAlt = QStringLiteral("#1A2132");
-        pal.border = QStringLiteral("#26334D");
-        pal.borderHover = QStringLiteral("#3B82F6");
-        pal.accent = QStringLiteral("#3B82F6");
-        pal.accentHover = QStringLiteral("#60A5FA");
-        pal.textPrimary = QStringLiteral("#EEF2FA");
-        pal.textSecondary = QStringLiteral("#9AA7C2");
-        pal.inputBg = QStringLiteral("#070A10");
-        pal.itemHover = QStringLiteral("#1E283E");
-        pal.itemSelected = QStringLiteral("#26334D");
-        pal.buttonBg = QStringLiteral("#151C2B");
-        pal.buttonBorder = QStringLiteral("#26334D");
-        pal.fTop = QStringLiteral("rgba(176, 198, 240, 0.28)");
-        pal.fLeft = QStringLiteral("rgba(176, 198, 240, 0.20)");
-        pal.fOuter = QStringLiteral("rgba(154, 178, 224, 0.12)");
-    } else if (theme == "storm_dark" || theme == "dark") {
-        pal.bg = QStringLiteral("#111318");
-        pal.surface = QStringLiteral("#191C22");
-        pal.card = QStringLiteral("#1D2028");
-        pal.cardAlt = QStringLiteral("#262A34");
-        pal.border = QStringLiteral("#363B48");
-        pal.borderHover = QStringLiteral("#3B82F6");
-        pal.accent = QStringLiteral("#3B82F6");
-        pal.accentHover = QStringLiteral("#60A5FA");
-        pal.textPrimary = QStringLiteral("#F4F4F6");
-        pal.textSecondary = QStringLiteral("#A1A7B3");
-        pal.inputBg = QStringLiteral("#14171D");
-        pal.itemHover = QStringLiteral("#2B303C");
-        pal.itemSelected = QStringLiteral("#363B48");
-        pal.buttonBg = QStringLiteral("#222630");
-        pal.buttonBorder = QStringLiteral("#363B48");
-        pal.fTop = QStringLiteral("rgba(218, 224, 236, 0.26)");
-        pal.fLeft = QStringLiteral("rgba(218, 224, 236, 0.19)");
-        pal.fOuter = QStringLiteral("rgba(200, 208, 224, 0.11)");
+        pal.accentHover = QStringLiteral("#00F0FF");
+        pal.textPrimary = QStringLiteral("#FFFFFF");
+        pal.textSecondary = QStringLiteral("#FFFFFF");
+        pal.inputBg = QStringLiteral("#07050A");
+        pal.itemHover = QStringLiteral("#361524");
+        pal.itemSelected = QStringLiteral("#4D182F");
+        pal.buttonBg = QStringLiteral("#28101B");
+        pal.buttonBorder = QStringLiteral("#9E940B");
+        pal.fTop = QStringLiteral("rgba(252, 238, 10, 0.48)");
+        pal.fLeft = QStringLiteral("rgba(0, 240, 255, 0.38)");
+        pal.fOuter = QStringLiteral("rgba(255, 0, 60, 0.24)");
+    } else if (theme == "storm_warhammer_40k") {
+        pal.bg = QStringLiteral("#0B0908");
+        pal.surface = QStringLiteral("#16100E");
+        pal.card = QStringLiteral("#1F1613");
+        pal.cardAlt = QStringLiteral("#2B1D19");
+        pal.border = QStringLiteral("#8C7327");
+        pal.borderHover = QStringLiteral("#F0C954");
+        pal.accent = QStringLiteral("#F59E0B");
+        pal.accentHover = QStringLiteral("#F0C954");
+        pal.textPrimary = QStringLiteral("#FFFFFF");
+        pal.textSecondary = QStringLiteral("#FFFFFF");
+        pal.inputBg = QStringLiteral("#090706");
+        pal.itemHover = QStringLiteral("#382520");
+        pal.itemSelected = QStringLiteral("#4D322B");
+        pal.buttonBg = QStringLiteral("#2B1D19");
+        pal.buttonBorder = QStringLiteral("#8C7327");
+        pal.fTop = QStringLiteral("rgba(212, 175, 55, 0.48)");
+        pal.fLeft = QStringLiteral("rgba(185, 28, 28, 0.36)");
+        pal.fOuter = QStringLiteral("rgba(212, 175, 55, 0.20)");
+    } else if (theme == "storm_city") {
+        pal.is_light = true;
+        pal.bg = QStringLiteral("#B9C3D1");
+        pal.surface = QStringLiteral("#A8B4C5");
+        pal.card = QStringLiteral("#D3DCE7");
+        pal.cardAlt = QStringLiteral("#C6D1DF");
+        pal.border = QStringLiteral("#64748B");
+        pal.borderHover = QStringLiteral("#1E293B");
+        pal.accent = QStringLiteral("#D97706");
+        pal.accentHover = QStringLiteral("#B45309");
+        pal.textPrimary = QStringLiteral("#000000");
+        pal.textSecondary = QStringLiteral("#000000");
+        pal.inputBg = QStringLiteral("#EDF1F6");
+        pal.itemHover = QStringLiteral("#B8C5D6");
+        pal.itemSelected = QStringLiteral("#94A3B8");
+        pal.buttonBg = QStringLiteral("#D3DCE7");
+        pal.buttonBorder = QStringLiteral("#64748B");
+        pal.fTop = QStringLiteral("#E2E8F0");
+        pal.fLeft = QStringLiteral("#D3DCE7");
+        pal.fRight = QStringLiteral("rgba(15, 23, 42, 0.34)");
+        pal.fBot = QStringLiteral("rgba(15, 23, 42, 0.44)");
+        pal.fOuter = QStringLiteral("rgba(30, 41, 59, 0.34)");
     } else {
-        // Default: MIDNIGHT (storm_midnight)
-        pal.bg = QStringLiteral("#0D0B18");
-        pal.surface = QStringLiteral("#141026");
-        pal.card = QStringLiteral("#191330");
-        pal.cardAlt = QStringLiteral("#261E46");
-        pal.border = QStringLiteral("#392F63");
+        // STORM MIDNIGHT (storm_midnight)
+        pal.bg = QStringLiteral("#0A091C");
+        pal.surface = QStringLiteral("#121030");
+        pal.card = QStringLiteral("#18163E");
+        pal.cardAlt = QStringLiteral("#221F54");
+        pal.border = QStringLiteral("#46428A");
         pal.borderHover = QStringLiteral("#8B5CF6");
         pal.accent = QStringLiteral("#8B5CF6");
         pal.accentHover = QStringLiteral("#A78BFA");
-        pal.textPrimary = QStringLiteral("#F8FAFC");
-        pal.textSecondary = QStringLiteral("#B5A9D8");
-        pal.inputBg = QStringLiteral("#110E20");
-        pal.itemHover = QStringLiteral("#2E2652");
-        pal.itemSelected = QStringLiteral("#392F63");
-        pal.buttonBg = QStringLiteral("#221A40");
-        pal.buttonBorder = QStringLiteral("#392F63");
-        pal.fTop = QStringLiteral("rgba(218, 206, 255, 0.30)");
-        pal.fLeft = QStringLiteral("rgba(218, 206, 255, 0.22)");
-        pal.fOuter = QStringLiteral("rgba(180, 166, 245, 0.12)");
+        pal.textPrimary = QStringLiteral("#FFFFFF");
+        pal.textSecondary = QStringLiteral("#FFFFFF");
+        pal.inputBg = QStringLiteral("#0C0B22");
+        pal.itemHover = QStringLiteral("#2D296B");
+        pal.itemSelected = QStringLiteral("#3B368C");
+        pal.buttonBg = QStringLiteral("#221F54");
+        pal.buttonBorder = QStringLiteral("#46428A");
+        pal.fTop = QStringLiteral("rgba(186, 198, 255, 0.30)");
+        pal.fLeft = QStringLiteral("rgba(186, 198, 255, 0.22)");
+        pal.fOuter = QStringLiteral("rgba(186, 198, 255, 0.14)");
     }
 
     const std::string custom_accent = UISettings::values.accent_color.GetValue();

@@ -73,7 +73,7 @@
       "tag": "TODO",
       "subsystem": "core",
       "file": "src/core/arm/nce/arm_nce.cpp",
-      "line": 689,
+      "line": 765,
       "owner": "",
       "summary": "finding and creating the post handler needs to be locked",
       "status": "open"
@@ -3626,7 +3626,7 @@
       "tag": "TODO",
       "subsystem": "video_core",
       "file": "src/video_core/renderer_vulkan/present/layer.cpp",
-      "line": 528,
+      "line": 543,
       "owner": "Rodrigo",
       "summary": "Read this from HLE",
       "status": "open"
@@ -3648,7 +3648,7 @@
       "tag": "TODO",
       "subsystem": "video_core",
       "file": "src/video_core/renderer_vulkan/vk_graphics_pipeline.cpp",
-      "line": 1272,
+      "line": 1294,
       "owner": "alekpop",
       "summary": "Transfer from regs",
       "status": "open"
@@ -3659,7 +3659,7 @@
       "tag": "TODO",
       "subsystem": "video_core",
       "file": "src/video_core/renderer_vulkan/vk_rasterizer.cpp",
-      "line": 1579,
+      "line": 1589,
       "owner": "",
       "summary": "Implementing tiled barriers requires rewriting a good chunk of the Vulkan backend",
       "status": "open"
@@ -3670,7 +3670,7 @@
       "tag": "TODO",
       "subsystem": "video_core",
       "file": "src/video_core/renderer_vulkan/vk_texture_cache.cpp",
-      "line": 701,
+      "line": 710,
       "owner": "",
       "summary": "Move this to another API",
       "status": "open"
@@ -3681,7 +3681,7 @@
       "tag": "TODO",
       "subsystem": "video_core",
       "file": "src/video_core/renderer_vulkan/vk_texture_cache.cpp",
-      "line": 3012,
+      "line": 3065,
       "owner": "",
       "summary": "Move this to another API",
       "status": "open"
@@ -3725,7 +3725,7 @@
       "tag": "TODO",
       "subsystem": "video_core",
       "file": "src/video_core/texture_cache/texture_cache.h",
-      "line": 3810,
+      "line": 3842,
       "owner": "",
       "summary": "Only upload what we need",
       "status": "open"
@@ -4022,7 +4022,7 @@
       "tag": "TODO",
       "subsystem": "common",
       "file": "src/common/settings.cpp",
-      "line": 117,
+      "line": 119,
       "owner": "",
       "summary": "see if we can move this to uisettings.cpp",
       "status": "open"
@@ -4033,7 +4033,7 @@
       "tag": "TODO",
       "subsystem": "common",
       "file": "src/common/settings.cpp",
-      "line": 802,
+      "line": 804,
       "owner": "",
       "summary": "Support this",
       "status": "open"
@@ -4616,7 +4616,7 @@
       "tag": "TODO",
       "subsystem": "storm_switch",
       "file": "src/storm_switch/bootmanager.cpp",
-      "line": 428,
+      "line": 475,
       "owner": "",
       "summary": "These keys can't be obtained with Qt::KeyboardModifier",
       "status": "open"
@@ -4627,7 +4627,7 @@
       "tag": "TODO",
       "subsystem": "storm_switch",
       "file": "src/storm_switch/bootmanager.cpp",
-      "line": 789,
+      "line": 851,
       "owner": "",
       "summary": "Capture directly in the format and resolution needed",
       "status": "open"
@@ -4638,7 +4638,7 @@
       "tag": "TODO",
       "subsystem": "storm_switch",
       "file": "src/storm_switch/bootmanager.cpp",
-      "line": 1108,
+      "line": 1171,
       "owner": "",
       "summary": "One of these flags might be interesting: WA_OpaquePaintEvent, WA_NoBackground,",
       "status": "open"
@@ -4880,7 +4880,7 @@
       "tag": "TODO",
       "subsystem": "storm_switch",
       "file": "src/storm_switch/main_window_theme_tray.cpp",
-      "line": 190,
+      "line": 191,
       "owner": "crueter",
       "summary": "Use this for game list stuff",
       "status": "open"

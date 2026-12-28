@@ -323,7 +323,12 @@ void RasterizerVulkan::PrepareDraw(bool is_indexed, Func&& draw_func) {
         ++frameskip_dropped_draws;
         return;
     }
-    if (oot_network_bypass_active && pipeline->IsOotTonemapShader()) [[unlikely]] {
+    const bool oot_enabled_now = VideoCommon::OotNetwork::BypassEnabled();
+    if (oot_enabled_now != oot_network_bypass_active.load(std::memory_order_relaxed)) [[unlikely]] {
+        RefreshOotNetworkBypass();
+    }
+    if (oot_network_bypass_active.load(std::memory_order_relaxed) &&
+        pipeline->IsOotTonemapShader()) [[unlikely]] {
         TrackOotTonemappedImage(*pipeline);
     }
     // Task/mesh pipelines: the draw's vertex count is the number of task workgroups.
@@ -707,7 +712,11 @@ VideoCommon::OotNetwork::BypassState* RasterizerVulkan::OotNetworkBypass() {
 }
 
 void RasterizerVulkan::RefreshOotNetworkBypass() noexcept {
-    oot_network_bypass_active = VideoCommon::OotNetwork::BypassEnabled();
+    const bool enabled = VideoCommon::OotNetwork::BypassEnabled();
+    oot_network_bypass_active.store(enabled, std::memory_order_relaxed);
+    if (!enabled) {
+        oot_network_bypass.output_replaced.store(false, std::memory_order_relaxed);
+    }
 }
 
 #if STORM_ENABLE_GPU_CALL_LOGGING
@@ -718,7 +727,8 @@ void RasterizerVulkan::RefreshGpuCallLoggingFlag() noexcept {
 #endif
 
 void RasterizerVulkan::TrackOotTonemappedImage(const GraphicsPipeline& pipeline) {
-    if (!oot_network_bypass_active || !pipeline.IsOotTonemapShader()) {
+    if (!oot_network_bypass_active.load(std::memory_order_relaxed) ||
+        !pipeline.IsOotTonemapShader()) {
         return;
     }
     const auto& target = maxwell3d->regs.rt[0];
@@ -2882,8 +2892,11 @@ void RasterizerVulkan::UpdateVertexInput(Tegra::Engines::Maxwell3D::Regs& regs,
     }
     dirty[Dirty::VertexInput] = false;
 
+    const bool panvk_foliage_guard =
+        Settings::values.enable_panvk_foliage_fix.GetValue() || device.IsPanvk();
     boost::container::static_vector<VkVertexInputBindingDescription2EXT, 32> bindings;
     boost::container::static_vector<VkVertexInputAttributeDescription2EXT, 32> attributes;
+    std::array<u32, Maxwell::NumVertexArrays> min_binding_strided_bytes{};
 
     u32 used_bindings_mask = 0;
     for (u32 index = 0; index < max_attributes; ++index) {
@@ -2900,13 +2913,19 @@ void RasterizerVulkan::UpdateVertexInput(Tegra::Engines::Maxwell3D::Regs& regs,
             continue;
         }
         used_bindings_mask |= (1u << binding);
+        const u32 attr_offset = attribute.offset;
+        if (panvk_foliage_guard) {
+            const u32 attr_bytes = attribute.SizeInBytes();
+            min_binding_strided_bytes[binding] =
+                (std::max)(min_binding_strided_bytes[binding], attr_offset + attr_bytes);
+        }
         attributes.push_back({
             .sType = VK_STRUCTURE_TYPE_VERTEX_INPUT_ATTRIBUTE_DESCRIPTION_2_EXT,
             .pNext = nullptr,
             .location = index,
             .binding = binding,
             .format = fmt,
-            .offset = attribute.offset,
+            .offset = attr_offset,
         });
     }
 
@@ -2917,11 +2936,15 @@ void RasterizerVulkan::UpdateVertexInput(Tegra::Engines::Maxwell3D::Regs& regs,
         const auto& input_binding{regs.vertex_streams[binding]};
         const bool is_instanced{regs.vertex_stream_instances.IsInstancingEnabled(binding)};
         const bool instanced_rate{is_instanced && input_binding.frequency != 0};
+        u32 stride = input_binding.stride;
+        if (panvk_foliage_guard && stride > 0 && stride < min_binding_strided_bytes[binding]) {
+            stride = (min_binding_strided_bytes[binding] + 3U) & ~3U;
+        }
         bindings.push_back({
             .sType = VK_STRUCTURE_TYPE_VERTEX_INPUT_BINDING_DESCRIPTION_2_EXT,
             .pNext = nullptr,
             .binding = binding,
-            .stride = input_binding.stride,
+            .stride = stride,
             .inputRate = instanced_rate ? VK_VERTEX_INPUT_RATE_INSTANCE : VK_VERTEX_INPUT_RATE_VERTEX,
             .divisor = instanced_rate ? input_binding.frequency : 1u,
         });

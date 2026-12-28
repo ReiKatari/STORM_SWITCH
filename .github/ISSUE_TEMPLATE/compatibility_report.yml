@@ -1,0 +1,124 @@
+name: Game Compatibility Report
+description: Report game compatibility, rendering issues, crashes, or regressions on STORM SWITCH
+title: "[Compat] <Game Title> (<Title ID>)"
+labels: ["compatibility", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for helping improve **STORM SWITCH** compatibility!
+        Please fill in the fields below accurately so developers can reproduce and fix the issue.
+
+  - type: input
+    id: game_title
+    attributes:
+      label: Game Title
+      description: Full title of the game.
+      placeholder: "The Legend of Zelda: Ocarina of Time"
+    validations:
+      required: true
+
+  - type: input
+    id: title_id
+    attributes:
+      label: Title ID (16-digit Hex)
+      description: Found in Game Properties or game list (e.g., 0100152000022000 or 0400486024DEC000).
+      placeholder: "0100152000022000"
+    validations:
+      required: true
+
+  - type: input
+    id: game_version_dlc
+    attributes:
+      label: Game Version, Updates, DLC, and Firmware
+      description: Specify base/update version, installed DLC/mods, and Switch firmware version.
+      placeholder: "v1.0.2 + DLC 1-2, Firmware 19.0.1"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform & Variant
+      options:
+        - Windows (x64 Baseline)
+        - Windows (x64 AVX2)
+        - Android Mainline
+        - Android Legacy
+        - Android SDK27
+    validations:
+      required: true
+
+  - type: input
+    id: app_version
+    attributes:
+      label: STORM SWITCH Version
+      description: Exact release version or commit hash.
+      placeholder: "20.15.0"
+    validations:
+      required: true
+
+  - type: input
+    id: hardware_os
+    attributes:
+      label: Hardware & OS
+      description: CPU/SoC, GPU model, total RAM, and OS version.
+      placeholder: "Snapdragon 8 Elite (Adreno 830) / 16 GB RAM / Android 15"
+    validations:
+      required: true
+
+  - type: input
+    id: gpu_driver
+    attributes:
+      label: GPU Driver
+      description: System driver or custom Vulkan/Turnip/PanVK/malisx2 driver version.
+      placeholder: "STORM DRIVER 13.0.0 / Turnip 26.x / NVIDIA 572.xx"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: cpu_backend
+    attributes:
+      label: CPU Backend & Accuracy
+      options:
+        - NCE (Auto)
+        - Dynarmic JIT (Auto)
+        - NCE (Accurate)
+        - Dynarmic JIT (Accurate)
+        - Unsafe / Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: key_settings
+    attributes:
+      label: Relevant Settings
+      description: Resolution scale, GPU accuracy, VRAM mode, AA/FSR, Async Shaders, Switch 1/2 overrides.
+      placeholder: "1x (720p/1080p), GPU Accuracy Normal, Vulkan, VSync Mailbox"
+    validations:
+      required: true
+
+  - type: input
+    id: regression_range
+    attributes:
+      label: Regression Range (if applicable)
+      description: Last known working version vs first broken version (leave blank if never worked).
+      placeholder: "Worked in 20.14.0, broken in 20.15.0"
+    validations:
+      required: false
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Issue Description & Reproduction Steps
+      description: Describe what happens (boot crash, black screen, graphical glitch, audio stutter, softlock) and exact steps to reproduce.
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs_notes
+    attributes:
+      label: Logs / Screenshots
+      description: Attach or paste relevant log excerpts (please avoid pasting unredacted keys).
+    validations:
+      required: false

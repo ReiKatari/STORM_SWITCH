@@ -126,7 +126,7 @@
     <string name="auto_correction_applied_toast">कूलिंग और FPS बूस्ट प्रोफ़ाइल सफलतापूर्वक लागू की गई</string>
     <string name="auto_correction_reset_toast">Settings restored to डिफ़ॉल्ट profile</string>
     <string name="auto_correction_no_profile">Universal उच्च प्रदर्शन profile is active</string>
-    <string name="auto_correction_issues_content">• उच्च GPU थर्मल लोड: उच्च रिज़ॉल्यूशन रेंडरिंग SoC को 40°C से ऊपर गर्म करती है\n• थर्मल थ्रॉटलिंग: डिवाइस का तापमान 40°C से अधिक होने पर SoC क्लॉक स्केलिंग सक्रिय होती है और FPS 30 से नीचे गिर जाता है\n• मेमोरी बस संतृप्ति: असम्पीडित ASTC टेक्सचर DRAM बैंडविड्थ और गर्मी बढ़ाते हैं\n• पाइपलाइन रुकावट: रिएक्टिव फ़्लशिंग और सख़्त सिंक्रनाइज़ेशन रेंडर थ्रेड्स को रोकते हैं</string>
+    <string name="auto_correction_issues_content">- उच्च GPU थर्मल लोड: उच्च रिज़ॉल्यूशन रेंडरिंग SoC को 40°C से ऊपर गर्म करती है\n- थर्मल थ्रॉटलिंग: डिवाइस का तापमान 40°C से अधिक होने पर SoC क्लॉक स्केलिंग सक्रिय होती है और FPS 30 से नीचे गिर जाता है\n- मेमोरी बस संतृप्ति: असम्पीडित ASTC टेक्सचर DRAM बैंडविड्थ और गर्मी बढ़ाते हैं\n- पाइपलाइन रुकावट: रिएक्टिव फ़्लशिंग और सख़्त सिंक्रनाइज़ेशन रेंडर थ्रेड्स को रोकते हैं</string>
     <string name="auto_correction_recommendations_content">रिज़ॉल्यूशन: 0.75X (540p / 810p) (SoC तापमान 4-6°C कम करता है और FPS बढ़ाता है)\n ASTC पुनः संपीड़न: असम्पीडित (शून्य गायब टेक्सचर के साथ अधिकतम गुणवत्ता)\n GPU टाइमिंग: बूस्ट (GPU कमांड विलंबता हटाता है और स्थिर 30+ FPS रखता है)\n रिएक्टिव फ़्लशिंग: अक्षम (GPU लोड और माइक्रो-स्टटर कम करता है)\n होस्ट MMU एमुलेशन: सक्षम (कम गर्मी के साथ अधिकतम CPU प्रदर्शन)\n इको थर्मल मोड और पेसिंग: सक्षम (SoC थर्मल थ्रॉटलिंग स्पाइक्स रोकता है)\n एनिसोट्रोपिक फ़िल्टरिंग: डिफ़ॉल्ट (अनावश्यक टेक्सचर सैंपलिंग ओवरहेड हटाता है)</string>
 
     <!-- Optimize SPIRV output -->
@@ -480,7 +480,7 @@
     <string name="about_fork_title">Eden प्रोजेक्ट फ़ोर्क</string>
     <string name="about_fork_description">STORM SWITCH Eden एमुलेटर का प्रदर्शन-केंद्रित फ़ोर्क है। इसमें समर्पित ARM64 NCE अनुकूलन, कस्टम GPU ड्राइवर प्रबंधन (Turnip/Mesa), पूर्ण GameBanana मॉड समर्थन, TitleDB मेटाडेटा एकीकरण और 10 विशेष STORM थीम शामिल हैं।</string>
     <string name="special_thanks_title">Special Thanks और Acknowledgements</string>
-    <string name="special_thanks_description">• Eden Project और टीम - मूल प्रोजेक्ट और कोर एमुलेटर नींव\n• Yuzu और Citra टीमें - अभूतपूर्व एमुलेशन कोडबेस\n• Ryujinx टीम - अमूल्य रिवर्स इंजीनियरिंग और Switch HLE शोध\n• Skyline / Strato टीम - ARM64 NCE और Android प्रदर्शन तकनीकें\n• Mesa, Freedreno और Turnip टीमें - ओपन-सोर्स Vulkan ड्राइवर विकास\n• वैश्विक ओपन-सोर्स एमुलेशन योगदानकर्ता</string>
+    <string name="special_thanks_description">- Eden Project और टीम - मूल प्रोजेक्ट और कोर एमुलेटर नींव\n- Yuzu और Citra टीमें - अभूतपूर्व एमुलेशन कोडबेस\n- Ryujinx टीम - अमूल्य रिवर्स इंजीनियरिंग और Switch HLE शोध\n- Skyline / Strato टीम - ARM64 NCE और Android प्रदर्शन तकनीकें\n- Mesa, Freedreno और Turnip टीमें - ओपन-सोर्स Vulkan ड्राइवर विकास\n- वैश्विक ओपन-सोर्स एमुलेशन योगदानकर्ता</string>
     <string name="contributors">योगदानकर्ता</string>
     <string name="contributors_description">वे लोग जिन्होंने STORM SWITCH और Eden को संभव बनाया</string>
     <string name="licenses_description">ओपन-सोर्स लाइसेंस और तृतीय-पक्ष लाइब्रेरी (GPLv3.0+)</string>
@@ -1685,7 +1685,7 @@
     <string name="storm_sync_toast_identical">सेव फ़ाइलें पूरी तरह समान हैं</string>
     <string name="storm_sync_conflict_game_fmt">गेम: %1$s [%2$s]</string>
     <string name="storm_sync_conflict_date_fmt">Date और time: %1$s</string>
-    <string name="storm_sync_conflict_size_fmt">डेटा आकार: %1$s • फ़ाइलें: %2$d</string>
+    <string name="storm_sync_conflict_size_fmt">डेटा आकार: %1$s - फ़ाइलें: %2$d</string>
     <string name="storm_sync_toast_download_ok">सहेजें downloaded सफलतापूर्वक!</string>
     <string name="storm_sync_toast_download_err">करने में विफल: डाउनलोड करें सहेजें</string>
     <string name="storm_sync_toast_upload_ok">सहेजें sent to remote device सफलतापूर्वक!</string>
@@ -1765,7 +1765,7 @@
     <string name="storm_dl_connecting_target_fmt">Connecting to डाउनलोड करें server (%1$s)...</string>
     <string name="storm_dl_err_empty_body">सर्वर से खाली प्रतिक्रिया</string>
     <string name="storm_dl_stats_line1_total_fmt">डाउनलोड किया गया: %1$s MB / %2$s MB (%3$d%%)</string>
-    <string name="storm_dl_stats_line2_eta_fmt">गति: %1$s MB/s • शेष समय: %2$d मिनट %3$d सेकंड</string>
+    <string name="storm_dl_stats_line2_eta_fmt">गति: %1$s MB/s - शेष समय: %2$d मिनट %3$d सेकंड</string>
     <string name="storm_dl_stats_line1_nototal_fmt">डाउनलोड किया गया: %1$s MB</string>
     <string name="storm_dl_stats_line2_speed_fmt">गति: %1$s MB/s</string>
     <string name="storm_dl_reconnecting_fmt">पुनः कनेक्ट हो रहा है (%1$s)। प्रयास %2$d / %3$d...</string>
@@ -1773,7 +1773,7 @@
     <string name="storm_dl_stats_error_long_fmt">डाउनलोड करें त्रुटि: %1$s</string>
     <string name="storm_dl_completed">गेम सफलतापूर्वक डाउनलोड हो गया!</string>
     <string name="storm_dl_interrupted_resume">डाउनलोड करें interrupted. Tap \"Resume\".</string>
-    <string name="storm_dl_subtext_speed_eta_fmt">%1$s MB/s • शेष समय: %2$d मिनट</string>
+    <string name="storm_dl_subtext_speed_eta_fmt">%1$s MB/s - शेष समय: %2$d मिनट</string>
     <string name="storm_dl_progress_pct_fmt">डाउनलोड हो रहा है: %1$d%%</string>
     <string name="storm_dl_game_fallback">गेम</string>
 
@@ -1910,7 +1910,7 @@ Atmosphere DMNT VM चीट इंजन: सक्रिय (60Hz / I-Cache Sy
     <string name="online_tools_err_all_sources">उपलब्ध स्रोतों से फ़ाइल डाउनलोड करने में विफल</string>
     <string name="online_tools_err_install_fmt">Installation त्रुटि: %1$s</string>
     <string name="online_tools_toast_err_fmt">ऑनलाइन इंस्टॉलेशन विफल: %1$s</string>
-    <string name="online_tools_item_subtitle_fmt">फ़ाइल: %1$s • आकार: %2$s</string>
+    <string name="online_tools_item_subtitle_fmt">फ़ाइल: %1$s - आकार: %2$s</string>
 
     <string name="translator_quick_subtitle">त्वरित अनुवाद नियंत्रण मेनू</string>
     <string name="translator_quick_now_title">स्क्रीन का अभी अनुवाद करें</string>
@@ -1996,25 +1996,25 @@ Atmosphere DMNT VM चीट इंजन: सक्रिय (60Hz / I-Cache Sy
     <string name="sysinfo_sec_cpu"> प्रोसेसर (CPU / SoC)</string>
     <string name="sysinfo_sec_gpu">GRAPHICS (GPU और Vulkan)</string>
     <string name="sysinfo_sec_ram">SYSTEM मेमोरी (RAM)</string>
-    <string name="sysinfo_lbl_manufacturer">• निर्माता: </string>
-    <string name="sysinfo_lbl_model">• मॉडल: </string>
-    <string name="sysinfo_lbl_product">• उत्पाद: </string>
-    <string name="sysinfo_lbl_abi">• ABI आर्किटेक्चर: </string>
-    <string name="sysinfo_lbl_android_ver">• Android संस्करण: </string>
-    <string name="sysinfo_lbl_sec_patch">• सुरक्षा पैच: </string>
-    <string name="sysinfo_lbl_build_id">• बिल्ड ID: </string>
-    <string name="sysinfo_lbl_soc_platform">• SoC प्लेटफ़ॉर्म: </string>
-    <string name="sysinfo_lbl_processor">• प्रोसेसर: </string>
-    <string name="sysinfo_lbl_arch_arm64">• आर्किटेक्चर: ARM64-v8a / 64-बिट कोर</string>
-    <string name="sysinfo_lbl_gpu_model">• GPU मॉडल: </string>
-    <string name="sysinfo_lbl_driver_ver">• ड्राइवर संस्करण: </string>
-    <string name="sysinfo_lbl_frame_gen">• फ़्रेम जनरेशन: </string>
+    <string name="sysinfo_lbl_manufacturer">- निर्माता: </string>
+    <string name="sysinfo_lbl_model">- मॉडल: </string>
+    <string name="sysinfo_lbl_product">- उत्पाद: </string>
+    <string name="sysinfo_lbl_abi">- ABI आर्किटेक्चर: </string>
+    <string name="sysinfo_lbl_android_ver">- Android संस्करण: </string>
+    <string name="sysinfo_lbl_sec_patch">- सुरक्षा पैच: </string>
+    <string name="sysinfo_lbl_build_id">- बिल्ड ID: </string>
+    <string name="sysinfo_lbl_soc_platform">- SoC प्लेटफ़ॉर्म: </string>
+    <string name="sysinfo_lbl_processor">- प्रोसेसर: </string>
+    <string name="sysinfo_lbl_arch_arm64">- आर्किटेक्चर: ARM64-v8a / 64-बिट कोर</string>
+    <string name="sysinfo_lbl_gpu_model">- GPU मॉडल: </string>
+    <string name="sysinfo_lbl_driver_ver">- ड्राइवर संस्करण: </string>
+    <string name="sysinfo_lbl_frame_gen">- फ़्रेम जनरेशन: </string>
     <string name="sysinfo_val_supported">समर्थित</string>
     <string name="sysinfo_val_not_supported">समर्थित नहीं</string>
-    <string name="sysinfo_lbl_status">• स्थिति: </string>
-    <string name="sysinfo_lbl_total_ram">• कुल RAM: </string>
-    <string name="sysinfo_lbl_avail_ram">• उपलब्ध RAM: </string>
-    <string name="sysinfo_lbl_low_mem_thresh">• निम्न मेमोरी Threshold: </string>
+    <string name="sysinfo_lbl_status">- स्थिति: </string>
+    <string name="sysinfo_lbl_total_ram">- कुल RAM: </string>
+    <string name="sysinfo_lbl_avail_ram">- उपलब्ध RAM: </string>
+    <string name="sysinfo_lbl_low_mem_thresh">- निम्न मेमोरी Threshold: </string>
     <string name="emulation_cooling_paused_title">गेम रुका हुआ - डिवाइस ठंडा हो रहा है</string>
     <string name="emulation_cooling_temp_default">तापमान: --°C -&gt; लक्ष्य: 36.5°C</string>
     <string name="emulation_cooling_chipset_unloaded">Chipset लोड करें removed (&lt; 1 W)</string>
@@ -2027,7 +2027,7 @@ Atmosphere DMNT VM चीट इंजन: सक्रिय (60Hz / I-Cache Sy
     <string name="emulation_hud_gpu">जीपीयू:</string>
     <string name="emulation_hud_ram">रैम:</string>
     <string name="quick_settings_subtitle">डायनेमिक ग्राफ़िक्स और प्रदर्शन ट्यूनिंग</string>
-    <string name="game_badge_update_avail_fmt">%1$s • अपडेट करें available</string>
+    <string name="game_badge_update_avail_fmt">%1$s - अपडेट करें available</string>
     <string name="game_badge_dlc_count_fmt">ऐड-ऑन: %1$d</string>
     <string name="release_dl_mirror_fmt">मिरर %1$d के माध्यम से डाउनलोड हो रहा है...</string>
     <string name="release_dl_progress_mb_fmt">डाउनलोड हो रहा है: %1$s / %2$s MB</string>
@@ -2295,7 +2295,7 @@ Atmosphere DMNT VM चीट इंजन: सक्रिय (60Hz / I-Cache Sy
     <string name="tier_high_midrange">हाई-एंड</string>
     <string name="tier_midrange">मिड-रेंज</string>
     <string name="tier_budget">बजट</string>
-    <string name="auto_opt_hw_summary">डायनामिक स्टेट • NCE • रिएक्टिव फ़्लशिंग • CPU अफ़िनिटी पिनिंग • फ़ास्ट GPU समय</string>
+    <string name="auto_opt_hw_summary">डायनामिक स्टेट - NCE - रिएक्टिव फ़्लशिंग - CPU अफ़िनिटी पिनिंग - फ़ास्ट GPU समय</string>
     <string name="freedreno_reset_recommended">अनुशंसित पर रीसेट करें</string>
     <string name="freedreno_reset_recommended_desc">सभी Freedreno डिबग वेरिएबल्स को अधिकतम प्रदर्शन डिफ़ॉल्ट पर रीसेट करें</string>
     <string name="freedreno_reset_done_toast">Freedreno सेटिंग्स अनुशंसित डिफ़ॉल्ट पर रीसेट हो गईं</string>
@@ -2305,7 +2305,7 @@ Atmosphere DMNT VM चीट इंजन: सक्रिय (60Hz / I-Cache Sy
     <string name="tab_driver_panvk">PanVK (Mali / Immortalis)</string>
     <string name="tab_driver_qualcomm">क्वालकॉम प्रोप्राइटरी</string>
     <string name="install_storm_driver_10">STORM DRIVER 13.0.0 डाउनलोड करें</string>
-    <string name="storm_driver_10_recommendation">GPU: %1$s • अनुशंसित: %2$s</string>
+    <string name="storm_driver_10_recommendation">GPU: %1$s - अनुशंसित: %2$s</string>
     <string name="storm_driver_downloading">STORM DRIVER 13.0.0 डाउनलोड हो रहा है...</string>
     <string name="apply_driver_msg">चयनित GPU ड्राइवर लागू करें?</string>
     <string name="apply_driver_negative">रद्द करें</string>
@@ -2320,7 +2320,7 @@ Atmosphere DMNT VM चीट इंजन: सक्रिय (60Hz / I-Cache Sy
     <string name="storm_folder_picker_empty">अंदर कोई सबफ़ोल्डर नहीं है - इस डायरेक्टरी का उपयोग करने के लिए नीचे \"यह फ़ोल्डर चुनें\" पर टैप करें।</string>
     <string name="storm_folder_picker_grant_permission">रूट स्टोरेज में फ़ोल्डर देखने के लिए सभी फ़ाइलों तक पहुँच की अनुमति दें</string>
     <string name="storm_folder_picker_grant_btn">पहुँच प्रदान करें</string>
-    <string name="storm_folder_picker_stats_games">%1$d फ़ोल्डर • %2$d गेम फ़ाइलें</string>
+    <string name="storm_folder_picker_stats_games">%1$d फ़ोल्डर - %2$d गेम फ़ाइलें</string>
     <string name="storm_folder_picker_stats_folders">%1$d सबफ़ोल्डर</string>
     <string name="storm_folder_picker_select_multiple">फ़ोल्डर चुनें (%1$d)</string>
     <string name="storm_folder_picker_add_current">+ वर्तमान</string>
@@ -2354,11 +2354,11 @@ Atmosphere DMNT VM चीट इंजन: सक्रिय (60Hz / I-Cache Sy
     <string name="auto_60fps_unlock_description">समर्थित खेलों में स्वचालित रूप से 60 FPS अनलॉक करें</string>
     <string name="auto_aspect_ratio_patch">ऑटो आस्पेक्ट रेशियो पैच</string>
     <string name="auto_aspect_ratio_patch_description">रेंडरिंग ज्यामिति को चौड़ी और अल्ट्रा-वाइड स्क्रीन के लिए स्वचालित रूप से अनुकूलित करें</string>
-    <string name="storm_prof_presets_count_default">तैयार प्रीसेट: 4 • कस्टम: 0</string>
+    <string name="storm_prof_presets_count_default">तैयार प्रीसेट: 4 - कस्टम: 0</string>
     <string name="save_state_slot_restored_success">स्लॉट %1$d बैकअप से सफलतापूर्वक पुनर्स्थापित हो गया!</string>
     <string name="save_state_slot_restore_error">स्लॉट पुनर्स्थापित करने में त्रुटि: %1$s</string>
     <string name="save_state_undo_action">पूर्ववत करें</string>
-    <string name="save_state_slot_empty_undo_available">खाली • पूर्ववत उपलब्ध है (कार्ड दबाए रखें)</string>
+    <string name="save_state_slot_empty_undo_available">खाली - पूर्ववत उपलब्ध है (कार्ड दबाए रखें)</string>
     <string name="save_state_restore_slot_title">स्लॉट %1$d पुनर्स्थापित करें</string>
     <string name="save_state_restore_slot_message">क्या बैकअप (.undo.bak) से स्लॉट %1$d के लिए सेव स्टेट पुनर्स्थापित करें?</string>
     <string name="save_state_restore_button">पुनर्स्थापित करें</string>
@@ -2555,7 +2555,7 @@ Atmosphere DMNT VM चीट इंजन: सक्रिय (60Hz / I-Cache Sy
     <string name="conflict_frame_gen_pacing_msg">VSync बंद या अनलॉक FPS के साथ फ़्रेम जनरेशन सक्रिय है: ऑप्टिकल फ़्लो अनुमान अस्थिर हो जाता है।</string>
     <string name="conflict_high_resolution_mobile_title">मोबाइल VRAM पर अत्यधिक भार</string>
     <string name="conflict_high_resolution_mobile_msg">मोबाइल डिवाइस पर 3x या अधिक रिज़ॉल्यूशन स्केल से अधिक गर्मी, थ्रॉटलिंग और मेमोरी क्रैश होते हैं।</string>
-    <string name="auto_opt_preview_astc_bc3">GPU • BC3 संपीड़न</string>
+    <string name="auto_opt_preview_astc_bc3">GPU - BC3 संपीड़न</string>
     <string name="auto_opt_preview_astc_hw">GPU (हार्डवेयर)</string>
     <string name="auto_opt_preview_no_aa">AA नहीं</string>
     <string name="auto_opt_preview_normal">सामान्य</string>
@@ -2593,7 +2593,7 @@ Atmosphere DMNT VM चीट इंजन: सक्रिय (60Hz / I-Cache Sy
     <string name="time_hours_ago_fmt">%1$d घंटे पहले</string>
     <string name="time_yesterday">कल</string>
     <string name="overlay_ram_label">रैम</string>
-    <string name="gamebanana_mod_stats_fmt">डाउनलोड: %1$d • पसंद: %2$d • दृश्य: %3$d</string>
+    <string name="gamebanana_mod_stats_fmt">डाउनलोड: %1$d - पसंद: %2$d - दृश्य: %3$d</string>
     <string name="game_fix_key_gpu_accuracy">GPU सटीकता</string>
     <string name="game_fix_key_disk_shader_cache">डिस्क शेडर कैश</string>
     <string name="game_fix_key_async_presentation">एसिंक प्रेज़ेंटेशन</string>
@@ -2748,11 +2748,11 @@ Atmosphere DMNT VM चीट इंजन: सक्रिय (60Hz / I-Cache Sy
     <string name="nx2_dlss_mode_balanced">संतुलित (टेम्पोरल)</string>
     <string name="nx2_dlss_mode_performance">प्रदर्शन (स्पेशल)</string>
     <string name="nx2_cpu_topology">Nintendo Switch 2 CPU टोपोलॉजी</string>
-    <string name="nx2_cpu_topology_description">Switch 1 और Switch 2 के लिए एमुलेटेड CPU कोर की संख्या चुनता है।</string>
+    <string name="nx2_cpu_topology_description">Switch 1 और Switch 2 के लिए अनुकरणीय CPU कोर टोपोलॉजी चुनता है (ऑटो कंसोल डिफ़ॉल्ट चुनता है; 8-कोर Switch 1 पर सुरक्षित कोर मास्क लागू करता है)।</string>
     <string name="nx2_cpu_topology_auto">स्वचालित</string>
     <string name="nx2_cpu_topology_switch1_4core">Switch 1 (4 कोर)</string>
     <string name="nx2_cpu_topology_switch2_6core">Switch 2 (6 कोर)</string>
-    <string name="nx2_cpu_topology_switch2_8core">Switch 2 (8 कोर)</string>
+    <string name="nx2_cpu_topology_switch2_8core">8 कोर (Switch 1 और Switch 2)</string>
     <string name="button_layout">फिजिकल कंट्रोलर बटन लेआउट</string>
     <string name="button_layout_description">मेनू नेविगेशन को प्रभावित किए बिना गेम में A, B, X और Y बटन की स्वचालित पहचान को ओवरराइड करता है।</string>
     <string name="button_layout_auto">स्वचालित (कंट्रोलर ID के अनुसार)</string>
@@ -2885,4 +2885,25 @@ Atmosphere DMNT VM चीट इंजन: सक्रिय (60Hz / I-Cache Sy
     <string name="accent_rose">गुलाबी</string>
     <string name="accent_pink">मैजेंटा फुशिया</string>
     <string name="accent_platinum">प्लैटिनम सिल्वर</string>
+    <string name="storm_world_default_download_folder">डाउनलोड/STORM_SWITCH_GAMES</string>
+    <string name="fast_forward_on">फ़ास्ट फ़ॉरवर्ड: चालू (200%)</string>
+    <string name="fast_forward_off">फ़ास्ट फ़ॉरवर्ड: बंद</string>
+    <string name="post_proc_width_expand">चौड़ा</string>
+    <string name="post_proc_width_compact">सघन</string>
+    <string name="oot_anti_aliasing">Ocarina of Time एंटी-एलियासिंग</string>
+    <string name="oot_anti_aliasing_description">The Legend of Zelda: Ocarina of Time के लिए मूल AA और शार्पनिंग नियंत्रित करता है (ऑटो अनुशंसित)।</string>
+    <string name="oot_aa_game">गेम डिफ़ॉल्ट</string>
+    <string name="oot_aa_no_sharpening">बिना शार्पनिंग</string>
+    <string name="oot_aa_auto">ऑटो (अनुशंसित)</string>
+    <string name="limit_scene_upload_memory">सीन लोड के दौरान मेमोरी सीमित करें</string>
+    <string name="limit_scene_upload_memory_description">भारी सीन संक्रमण के दौरान स्टेजिंग अपलोड मेमोरी को 256 MiB पर सीमित करता है।</string>
+    <string name="limit_scene_upload_auto">ऑटो</string>
+    <string name="limit_scene_upload_off">बंद</string>
+    <string name="limit_scene_upload_on">चालू (256 MiB सीमा)</string>
+    <string name="enable_panvk_gbuffer_fix">PanVK G-बफ़र संरक्षण</string>
+    <string name="enable_panvk_gbuffer_fix_description">Arm Mali PanVK ड्राइवर पर डिफ़र्ड G-बफ़र load और store संचालन सुरक्षित रखता है।</string>
+    <string name="enable_panvk_magenta_fix">PanVK मैजेंटा कॉपी सुधार</string>
+    <string name="enable_panvk_magenta_fix_description">PanVK और Mali पर मैजेंटा कलाकृतियों को रोकने के लिए प्रति बैच टेक्सचर कॉपी स्ट्राइड रीसेट करता है।</string>
+    <string name="enable_panvk_foliage_fix">PanVK फ़ोलिएज वर्टेक्स संरेखण</string>
+    <string name="enable_panvk_foliage_fix_description">Arm Mali और PanVK ड्राइवर के लिए फ़ोलिएज वर्टेक्स गुणों की सुरक्षा और रीपैक करता है।</string>
 </resources>

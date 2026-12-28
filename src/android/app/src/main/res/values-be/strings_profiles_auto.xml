@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding='utf-8'?>
 <resources>
     <string name="storm_prof_title">Профілі налад</string>
-    <string name="storm_prof_subtitle_fmt">Убудаваныя перадусталёўкі: %1$d • Карыстальніцкія: %2$d</string>
+    <string name="storm_prof_subtitle_fmt">Убудаваныя перадусталёўкі: %1$d - Карыстальніцкія: %2$d</string>
     <string name="storm_prof_search_hint">Пошук па назве або апісанні...</string>
     <string name="storm_prof_filter_all">Усе</string>
     <string name="storm_prof_filter_presets">Убудаваныя перадусталёўкі</string>
@@ -11,7 +11,7 @@
     <string name="storm_prof_btn_save">Захаваць</string>
     <string name="storm_prof_btn_import">Імпартаваць</string>
     <string name="storm_prof_badge_preset">Убудаваны</string>
-    <string name="storm_prof_badge_custom_fmt">Карыстальніцкі • %s},{i:79,t:</string>
+    <string name="storm_prof_badge_custom_fmt">Карыстальніцкі - %s},{i:79,t:</string>
     <string name="storm_prof_btn_apply">Ужыць</string>
     <string name="storm_prof_btn_duplicate">Дубляваць</string>
     <string name="storm_prof_btn_share">Падзяліцца</string>
@@ -52,14 +52,14 @@
     <string name="storm_auto_hw_soc_title">Працэсар / SoC</string>
     <string name="storm_auto_hw_gpu_title">Графічнае ядро</string>
     <string name="storm_auto_hw_ram_title">Сістэмная RAM</string>
-    <string name="storm_auto_hw_ram_fmt">%1$s агулам • %2$s даступна</string>
+    <string name="storm_auto_hw_ram_fmt">%1$s агулам - %2$s даступна</string>
     <string name="storm_auto_hw_tier_title">Узровень і клас прылады</string>
     <string name="storm_auto_hw_summary">Апаратнае забеспячэнне прасканавана. Аптымальны профіль папярэдне абраны для вашай прылады.</string>
     <string name="storm_auto_mode_fast_title">Хутка - максымальны FPS</string>
-    <string name="storm_auto_mode_fast_badge">Да 60 FPS • Малыя накладныя выдаткі</string>
+    <string name="storm_auto_mode_fast_badge">Да 60 FPS - Малыя накладныя выдаткі</string>
     <string name="storm_auto_mode_fast_desc">Прыярытэт максімальнай частаты кадраў, дынамічнае маштабаванне і агрэсіўная гісторыя буфера.</string>
     <string name="storm_auto_mode_normal_title">Збалансаваны - рэкамендуецца</string>
-    <string name="storm_auto_mode_normal_badge">30-60 FPS • Аптымальны выбар</string>
+    <string name="storm_auto_mode_normal_badge">30-60 FPS - Аптымальны выбар</string>
     <string name="storm_auto_mode_normal_desc">Ідэальны баланс выразнасці 1.0X, плыўнай частаты кадраў і стабільнага тэрмічнага паводзін.</string>
     <string name="storm_auto_mode_accurate_title">Дакладны - візуальная якасць</string>
     <string name="storm_auto_mode_accurate_badge">Максімальная візуализация - Бяспечны рэндэрынг</string>

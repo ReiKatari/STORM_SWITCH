@@ -77,7 +77,12 @@ class YuzuApplication : Application() {
         if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_MODERATE ||
             level == android.content.ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN
         ) {
-            Log.info("[YuzuApplication] onTrimMemory(level=$level): flushing native GPU/VRAM caches")
+            Log.info("[YuzuApplication] onTrimMemory(level=$level): flushing native GPU/VRAM and Coil caches")
+            try {
+                org.yuzu.yuzu_emu.utils.GameIconUtils.clearMemoryCache()
+            } catch (err: Throwable) {
+                Log.warning("[YuzuApplication] onTrimMemory Coil clear failed: ${err.message}")
+            }
             try {
                 if (NativeLibrary.isRunning()) {
                     NativeLibrary.flushMemoryCaches()
@@ -90,7 +95,12 @@ class YuzuApplication : Application() {
 
     override fun onLowMemory() {
         super.onLowMemory()
-        Log.warning("[YuzuApplication] onLowMemory(): aggressively flushing native caches to prevent LMKD kill")
+        Log.warning("[YuzuApplication] onLowMemory(): aggressively flushing native and Coil caches to prevent LMKD kill")
+        try {
+            org.yuzu.yuzu_emu.utils.GameIconUtils.clearMemoryCache()
+        } catch (err: Throwable) {
+            Log.warning("[YuzuApplication] onLowMemory Coil clear failed: ${err.message}")
+        }
         try {
             if (NativeLibrary.isRunning()) {
                 NativeLibrary.flushMemoryCaches()
@@ -107,28 +117,31 @@ class YuzuApplication : Application() {
         org.yuzu.yuzu_emu.utils.StormDesignEngine.install(this)
 
         try {
+            val fragmentCallbacksByActivity = java.util.WeakHashMap<
+                androidx.fragment.app.FragmentActivity,
+                androidx.fragment.app.FragmentManager.FragmentLifecycleCallbacks
+            >()
             registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
                 override fun onActivityCreated(activity: android.app.Activity, savedInstanceState: android.os.Bundle?) {
                     FullscreenHelper.applyToActivity(activity)
                     if (activity is androidx.fragment.app.FragmentActivity) {
-                        activity.supportFragmentManager.registerFragmentLifecycleCallbacks(
-                            object : androidx.fragment.app.FragmentManager.FragmentLifecycleCallbacks() {
-                                override fun onFragmentStarted(
-                                    fm: androidx.fragment.app.FragmentManager,
-                                    f: androidx.fragment.app.Fragment
-                                ) {
-                                    if (f is androidx.fragment.app.DialogFragment) {
-                                        f.dialog?.window?.let { dialogWindow ->
-                                            FullscreenHelper.applyToWindow(
-                                                dialogWindow,
-                                                FullscreenHelper.isFullscreenEnabled(activity)
-                                            )
-                                        }
+                        val cb = object : androidx.fragment.app.FragmentManager.FragmentLifecycleCallbacks() {
+                            override fun onFragmentStarted(
+                                fm: androidx.fragment.app.FragmentManager,
+                                f: androidx.fragment.app.Fragment
+                            ) {
+                                if (f is androidx.fragment.app.DialogFragment) {
+                                    f.dialog?.window?.let { dialogWindow ->
+                                        FullscreenHelper.applyToWindow(
+                                            dialogWindow,
+                                            FullscreenHelper.isFullscreenEnabled(activity)
+                                        )
                                     }
                                 }
-                            },
-                            true
-                        )
+                            }
+                        }
+                        fragmentCallbacksByActivity[activity] = cb
+                        activity.supportFragmentManager.registerFragmentLifecycleCallbacks(cb, true)
                     }
                 }
 
@@ -143,7 +156,13 @@ class YuzuApplication : Application() {
                 override fun onActivityPaused(activity: android.app.Activity) {}
                 override fun onActivityStopped(activity: android.app.Activity) {}
                 override fun onActivitySaveInstanceState(activity: android.app.Activity, outState: android.os.Bundle) {}
-                override fun onActivityDestroyed(activity: android.app.Activity) {}
+                override fun onActivityDestroyed(activity: android.app.Activity) {
+                    if (activity is androidx.fragment.app.FragmentActivity) {
+                        fragmentCallbacksByActivity.remove(activity)?.let { cb ->
+                            activity.supportFragmentManager.unregisterFragmentLifecycleCallbacks(cb)
+                        }
+                    }
+                }
             })
         } catch (e: Exception) {
             org.yuzu.yuzu_emu.utils.CrashHandler.logError(this, "FullscreenLifecycleCallbacks", e)

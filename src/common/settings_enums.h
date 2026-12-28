@@ -169,9 +169,10 @@ ENUM(Fsr2QualityMode,
      NativeAA);        // 1.0x (100%)
 DECLARE_ENUM_FLAG_OPERATORS(Fsr2QualityMode)
 ENUM(AntiAliasing, None, Fxaa, Smaa);
-ENUM(OotAntiAliasing, Game, NoSharpening);
+ENUM(OotAntiAliasing, Game, NoSharpening, Auto);
 ENUM(FrameAheadMode, Auto, Off, On);
 ENUM(Nx2SparseTextureMode, Auto, Strict, Aggressive);
+ENUM(SceneUploadMemoryLimit, Auto, Off, On);
 ENUM(AspectRatio, R16_9, R4_3, R21_9, R16_10, Stretch, R32_9, R1_1, R3_2, R5_4, R18_9, R19_5_9, R20_9, R21_10, R24_10, R32_10, R48_9, Auto_Window);
 ENUM(ConsoleMode, Handheld, Docked);
 ENUM(AppletMode, HLE, LLE);

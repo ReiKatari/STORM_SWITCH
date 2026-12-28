@@ -801,6 +801,14 @@ INSERT(Settings, memory_layout_mode, tr("Memory Layout (DRAM)"),
            tr("Sets a custom emulated GPU clock frequency in MHz (153-1600) when GPU Clocks is set to Custom."));
     INSERT(Settings, bcn_patching_mode, tr("BCn Texture Handling:"),
            tr("Controls BC1-BC7 compressed texture handling. Auto preserves native driver BCn support on PanVK and Mali v9/v10+ drivers to avoid unnecessary patching or decoding overhead."));
+    INSERT(Settings, limit_scene_upload_memory, tr("Limit Memory During Scene Loads:"),
+           tr("Caps GPU staging upload buffers at 256 MiB and reclaims large buffers every frame during heavy scene transitions to prevent OOM crashes (Auto enables for Ocarina of Time and constrained Switch 2 GPUs)."));
+    INSERT(Settings, enable_panvk_magenta_fix, tr("PanVK/Mali Magenta Texture Fix"),
+           tr("Resets per-batch texture copy row stride and image height parameters to prevent magenta/corrupted textures on PanVK and Mali drivers."));
+    INSERT(Settings, enable_panvk_gbuffer_fix, tr("PanVK/Mali G-Buffer Preservation Fix"),
+           tr("Preserves deferred rendering G-buffer attachment load/store operations instead of discarding on PanVK and Mali tile GPUs to avoid lighting glitches and driver hangs."));
+    INSERT(Settings, enable_panvk_foliage_fix, tr("PanVK/Mali Foliage Vertex Alignment Fix"),
+           tr("Normalizes vertex attribute strides and prunes unused bindings on PanVK and Mali GPUs to eliminate flickering or missing terrain and foliage."));
     INSERT(Settings, gpu_unswizzle_enabled, tr("GPU Unswizzle"),
            tr("Accelerates BCn 3D texture decoding using GPU compute.\n"
               "Disable if experiencing crashes or graphical glitches."));
@@ -1239,6 +1247,13 @@ std::unique_ptr<ComboboxTranslationMap> ComboboxEnumeration(QObject* parent) {
                           {
                               PAIR(OotAntiAliasing, Game, tr("Game default")),
                               PAIR(OotAntiAliasing, NoSharpening, tr("No sharpening")),
+                              PAIR(OotAntiAliasing, Auto, tr("Auto (Recommended)")),
+                          }});
+    translations->insert({Settings::EnumMetadata<Settings::SceneUploadMemoryLimit>::Index(),
+                          {
+                              PAIR(SceneUploadMemoryLimit, Auto, tr("Auto (Recommended)")),
+                              PAIR(SceneUploadMemoryLimit, Off, tr("Off")),
+                              PAIR(SceneUploadMemoryLimit, On, tr("On (256 MiB Cap)")),
                           }});
     translations->insert({Settings::EnumMetadata<Settings::FrameAheadMode>::Index(),
                           {

@@ -4,8 +4,7 @@
 // SPDX-FileCopyrightText: Copyright 2019 yuzu Emulator Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 
-#include <mutex>
-#include <unordered_set>
+#include <atomic>
 
 #include "common/common_types.h"
 #include "common/logging.h"
@@ -279,13 +278,14 @@ PixelFormat PixelFormatFromTextureInfo(TextureFormat format, ComponentType red, 
         return PixelFormat::ASTC_2D_6X5_SRGB;
     }
     {
-        static std::mutex warn_mutex;
-        static std::unordered_set<u32> warned_hashes;
-        std::scoped_lock lk{warn_mutex};
-        if (warned_hashes.size() < 64 && warned_hashes.insert(hash).second) {
-            LOG_WARNING(Render, "Unknown texture format={} srgb={} components={{{} {} {} {}}}, falling back to A8B8G8R8_UNORM",
+        static std::atomic<u64> unknown_fmt_warn_count{0};
+        const u64 n = unknown_fmt_warn_count.fetch_add(1, std::memory_order_relaxed) + 1;
+        if (n <= 3 || (n & 255ULL) == 0) {
+            LOG_WARNING(Render,
+                        "Unknown texture format={} srgb={} components={{{} {} {} {}}}, falling back to A8B8G8R8_UNORM (count={})",
                         static_cast<int>(format), is_srgb, static_cast<int>(red),
-                        static_cast<int>(green), static_cast<int>(blue), static_cast<int>(alpha));
+                        static_cast<int>(green), static_cast<int>(blue), static_cast<int>(alpha),
+                        n);
         }
     }
     return PixelFormat::A8B8G8R8_UNORM;

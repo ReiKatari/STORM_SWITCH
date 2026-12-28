@@ -163,6 +163,7 @@ local.properties
 !.env.example
 *storm_git_token*
 Files/
+WORK/
 __pycache__/
 *.py[cod]
 *.pdb

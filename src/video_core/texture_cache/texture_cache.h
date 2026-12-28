@@ -192,6 +192,14 @@ TextureCache<P>::TextureCache(Runtime& runtime_, Tegra::MaxwellDeviceMemoryManag
         swizzle_chunk_size = 0;
         swizzle_slices_per_batch = 0;
     }
+    if constexpr (requires { runtime.SetSparseOomGcCallback(std::function<void()>{}); }) {
+        runtime.SetSparseOomGcCallback([this]() {
+            RunGarbageCollector(true);
+            sentenced_images.ClearAll();
+            sentenced_framebuffers.ClearAll();
+            sentenced_image_view.ClearAll();
+        });
+    }
 }
 
 template <class P>
@@ -267,10 +275,18 @@ void TextureCache<P>::RunGarbageCollector(bool force_flush) {
     size_t num_iterations = 0;
     size_t sync_downloads = 0;
     const auto EffectiveUsedMemory = [this]() -> u64 {
+        u64 sparse_bytes = 0;
+        if constexpr (requires { runtime.SparseCommittedMemoryBytes(); }) {
+            sparse_bytes = runtime.SparseCommittedMemoryBytes();
+        }
 #ifdef __ANDROID__
-        return (total_used_memory > expected_memory) ? total_used_memory : image_bytes;
+        return (total_used_memory > expected_memory) ? total_used_memory
+                                                     : (image_bytes + sparse_bytes);
 #else
-        return total_used_memory;
+        if (runtime.CanReportMemoryUsage()) {
+            return total_used_memory;
+        }
+        return total_used_memory + sparse_bytes;
 #endif
     };
     const auto Configure = [&](bool allow_aggressive) {
@@ -308,9 +324,14 @@ void TextureCache<P>::RunGarbageCollector(bool force_flush) {
         const bool is_live_rt_or_gpu =
             True(image.flags & (ImageFlagBits::RenderTarget | ImageFlagBits::GpuModified));
         const u64 min_active_age =
-            is_s2 ? (aggressive_mode ? (is_live_rt_or_gpu ? 30ULL : 8ULL) : 180ULL) : 4ULL;
+            is_s2 ? (aggressive_mode ? (is_live_rt_or_gpu ? 60ULL : 32ULL) : 180ULL) : 32ULL;
         if (True(image.flags & ImageFlagBits::IsDecoding) ||
             frame_tick < image.last_frame_tick + min_active_age) {
+            lru_cache.Touch(image.lru_index, frame_tick);
+            return false;
+        }
+        if (is_live_rt_or_gpu && image.guest_size_bytes > static_cast<u64>(16_MiB) &&
+            frame_tick < image.last_frame_tick + 60ULL) {
             lru_cache.Touch(image.lru_index, frame_tick);
             return false;
         }
@@ -571,11 +592,16 @@ void TextureCache<P>::TickFrame() {
     if (runtime.CanReportMemoryUsage()) {
         total_used_memory = runtime.GetDeviceMemoryUsage();
     }
+    u64 sparse_bytes = 0;
+    if constexpr (requires { runtime.SparseCommittedMemoryBytes(); }) {
+        sparse_bytes = runtime.SparseCommittedMemoryBytes();
+    }
 #ifdef __ANDROID__
     const u64 used_memory =
-        (total_used_memory > expected_memory) ? total_used_memory : image_bytes;
+        (total_used_memory > expected_memory) ? total_used_memory : (image_bytes + sparse_bytes);
 #else
-    const u64 used_memory = total_used_memory;
+    const u64 used_memory =
+        runtime.CanReportMemoryUsage() ? total_used_memory : (total_used_memory + sparse_bytes);
 #endif
     const bool use_lru = Settings::values.use_lru_cache.GetValue();
     const bool vram_gc = Settings::values.vram_garbage_collection.GetValue();
@@ -645,14 +671,20 @@ const typename P::ImageView& TextureCache<P>::GetImageView(ImageViewId id) const
 
 template <class P>
 typename P::ImageView& TextureCache<P>::GetImageView(ImageViewId id) noexcept {
-    return slot_image_views[id];
+    auto& view = slot_image_views[id];
+    if constexpr (requires(typename P::Image& img) { view.SyncWithImage(img); }) {
+        if (view.image_id && !view.IsBuffer() && slot_images.contains(view.image_id)) {
+            view.SyncWithImage(slot_images[view.image_id]);
+        }
+    }
+    return view;
 }
 
 template <class P>
 typename P::ImageView& TextureCache<P>::GetImageView(u32 index) noexcept {
     // Not compute!
     const auto image_view_id = VisitImageView(index, false);
-    return slot_image_views[image_view_id];
+    return GetImageView(image_view_id);
 }
 
 template <class P>
@@ -4360,6 +4392,9 @@ template <class P>
 ImageViewId TextureCache<P>::FindOrEmplaceImageView(ImageId image_id, const ImageViewInfo& info) {
     Image& image = slot_images[image_id];
     if (const ImageViewId image_view_id = image.FindView(info); image_view_id) {
+        if constexpr (requires(typename P::ImageView& v, Image& img) { v.SyncWithImage(img); }) {
+            slot_image_views[image_view_id].SyncWithImage(image);
+        }
         return image_view_id;
     }
     const ImageViewId image_view_id = slot_image_views.insert(runtime, info, image_id, image, slot_images);
@@ -4370,6 +4405,9 @@ ImageViewId TextureCache<P>::FindOrEmplaceImageView(ImageId image_id, const Imag
 template <class P>
 u64 TextureCache<P>::ImageMemoryBytes(const ImageBase& image) const {
     if (True(image.flags & ImageFlagBits::Unbacked)) {
+        if constexpr (requires { static_cast<const typename P::Image&>(image).SparseCommittedBytes(); }) {
+            return static_cast<const typename P::Image&>(image).SparseCommittedBytes();
+        }
         return 0;
     }
     u64 tentative_size = (std::max)(image.guest_size_bytes, image.unswizzled_size_bytes);
@@ -4388,6 +4426,7 @@ void TextureCache<P>::RegisterImage(ImageId image_id) {
                "Trying to register an already registered image");
     image.flags |= ImageFlagBits::Registered;
     const u64 mem_bytes = ImageMemoryBytes(image);
+    image.registered_memory_bytes = mem_bytes;
     total_used_memory += mem_bytes;
     image_bytes += mem_bytes;
     if (image.cpu_addr >= ~(1ULL << 40ULL)) {
@@ -4596,7 +4635,7 @@ void TextureCache<P>::DeleteImage(ImageId image_id, bool immediate_delete) {
         sub_sat(total_used_memory, scaled_bytes);
         sub_sat(image_bytes, scaled_bytes);
     }
-    const u64 mem_bytes = ImageMemoryBytes(image);
+    const u64 mem_bytes = image.registered_memory_bytes;
     sub_sat(total_used_memory, mem_bytes);
     sub_sat(image_bytes, mem_bytes);
     const GPUVAddr gpu_addr = image.gpu_addr;
@@ -4804,6 +4843,11 @@ void TextureCache<P>::PrepareImage(ImageId image_id, bool is_modification, bool 
         }
     } else {
         RefreshContents(image, image_id);
+        if constexpr (requires(typename P::ImageView& v, Image& img) { v.SyncWithImage(img); }) {
+            for (const ImageViewId view_id : image.image_view_ids) {
+                slot_image_views[view_id].SyncWithImage(image);
+            }
+        }
         if (!image.aliased_images.empty()) {
             SynchronizeAliases(image_id);
         }

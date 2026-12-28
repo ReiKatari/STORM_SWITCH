@@ -89,7 +89,7 @@
     <string name="show_build_id">Показать ID сборки</string>
     <string name="show_driver_version">Показать версию драйвера</string>
     <string name="show_device_model">Показать модель устройства</string>
-    <string name="show_gpu_model">Показать модель ГПУ</string>
+    <string name="show_gpu_model">Показать модель GPU</string>
     <string name="show_soc_model">Показать модель SoC</string>
     <string name="show_fw_version">Показать версию прошивки</string>
 
@@ -125,8 +125,8 @@
     <string name="auto_correction_applied_toast">Профиль охлаждения и разгона FPS успешно применен</string>
     <string name="auto_correction_reset_toast">Настройки возвращены к стандартным значениям</string>
     <string name="auto_correction_no_profile">Активен универсальный высокопроизводительный профиль</string>
-    <string name="auto_correction_issues_content">• Высокая нагрузка на GPU: рендеринг в повышенном разрешении вызывает нагрев кристалла выше 40°C\n• Троттлинг видеоядра: при температуре выше 40°C частоты GPU сбрасываются, вызывая падение FPS ниже 30\n• Пропускная способность памяти: интенсивная распаковка текстур ASTC перегружает шину DRAM и повышает тепловыделение\n• Избыточные циклы синхронизации: реактивная очистка и строгий контроль конвейера тормозят поток рендеринга</string>
-    <string name="auto_correction_recommendations_content">Разрешение рендеринга: 0.75X (540p / 810p) (снижает температуру SoC на 4-6°C и повышает FPS)\n Пересжатие текстур ASTC: Без сжатия (максимальное качество текстур и отсутствие артефактов)\n Тайминги ГПУ: Ускоренный (устраняет задержки команд видеоядра)\n Реактивный сброс памяти: Отключено (разгружает ГПУ и устраняет микрофризы)\n Эмуляция Host MMU: Включено (максимальная производительность процессора при минимальном тепловыделении)\n Эко-режим и охлаждение: Включено (защита от теплового троттлинга)\n Анизотропная фильтрация: По умолчанию (устраняет лишние выборки текстур)</string>
+    <string name="auto_correction_issues_content">- Высокая нагрузка на GPU: рендеринг в повышенном разрешении вызывает нагрев кристалла выше 40°C\n- Троттлинг видеоядра: при температуре выше 40°C частоты GPU сбрасываются, вызывая падение FPS ниже 30\n- Пропускная способность памяти: интенсивная распаковка текстур ASTC перегружает шину DRAM и повышает тепловыделение\n- Избыточные циклы синхронизации: реактивная очистка и строгий контроль конвейера тормозят поток рендеринга</string>
+    <string name="auto_correction_recommendations_content">Разрешение рендеринга: 0.75X (540p / 810p) (снижает температуру SoC на 4-6°C и повышает FPS)\n Пересжатие текстур ASTC: Без сжатия (максимальное качество текстур и отсутствие артефактов)\n Тайминги GPU: Ускоренный (устраняет задержки команд видеоядра)\n Реактивный сброс памяти: Отключено (разгружает GPU и устраняет микрофризы)\n Эмуляция Host MMU: Включено (максимальная производительность процессора при минимальном тепловыделении)\n Эко-режим и охлаждение: Включено (защита от теплового троттлинга)\n Анизотропная фильтрация: По умолчанию (устраняет лишние выборки текстур)</string>
 
     <!-- Optimize SPIRV output -->
     <string name="never">Никогда</string>
@@ -294,7 +294,7 @@
     <string name="hardware">Аппаратное обеспечение</string>
     <string name="supported_abis">Поддерживаемые ABI</string>
     <string name="cpu_info">Информация о ЦП</string>
-    <string name="gpu_information">Информация о ГПУ</string>
+    <string name="gpu_information">Информация о GPU</string>
     <string name="vulkan_driver_version">Версия драйвера Vulkan</string>
     <string name="error_getting_emulator_info">Ошибка получения информации об эмуляторе</string>
     <string name="memory_info">Информация о памяти</string>
@@ -307,8 +307,8 @@
     <string name="warning_cancel">Отмена</string>
     <string name="install_amiibo_keys">Установить ключи Amiibo</string>
     <string name="install_amiibo_keys_description">Необходимо для использования Amiibo в играх</string>
-    <string name="gpu_driver_fetcher">Получение драйверов ГПУ</string>
-    <string name="gpu_driver_manager">Менеджер драйверов ГПУ</string>
+    <string name="gpu_driver_fetcher">Получение драйверов GPU</string>
+    <string name="gpu_driver_manager">Менеджер драйверов GPU</string>
     <string name="install_gpu_driver_description">Установите альтернативные драйверы для потенциально лучшей производительности и/или точности</string>
     <string name="advanced_settings">Расширенные настройки</string>
     <string name="settings_description">Настройка параметров эмулятора</string>
@@ -342,9 +342,9 @@
     <string name="share_log">Поделиться журналом отладки</string>
     <string name="share_log_description">Поделиться журналом отладки STORM SWITCH для устранения проблем</string>
     <string name="share_log_missing">Файл журнала не найден</string>
-    <string name="share_gpu_log">Поделиться журналом ГПУ</string>
-    <string name="share_gpu_log_description">Поделиться журналом ГПУ STORM SWITCH для отладки графики</string>
-    <string name="share_gpu_log_missing">Журнал ГПУ не найден</string>
+    <string name="share_gpu_log">Поделиться журналом GPU</string>
+    <string name="share_gpu_log_description">Поделиться журналом GPU STORM SWITCH для отладки графики</string>
+    <string name="share_gpu_log_missing">Журнал GPU не найден</string>
     <string name="install_game_content">Установить файлы в NAND</string>
     <string name="install_game_content_description">Установить обновления игры или дополнений</string>
     <string name="installing_game_content">Установка контента...</string>
@@ -422,7 +422,7 @@
     <string name="about_fork_title">Форк проекта Eden</string>
     <string name="about_fork_description">STORM SWITCH - это оптимизированный форк эмулятора Eden. Он включает оптимизации ARM64 NCE под Android, продвинутое управление кастомными GPU-драйверами (Turnip/Mesa), встроенный каталог модов GameBanana, поддержку TitleDB и 10 фирменных тем оформления STORM.</string>
     <string name="special_thanks_title">Особая благодарность и признательность</string>
-    <string name="special_thanks_description">[1. Базовые эмуляторы и фундамент архитектуры]\n• Команда Eden Emulator (Camille LaVey, Crueter и контрибьюторы) - открытая кодовая база, оптимизации компилятора, графики и сервисов\n• Команды Yuzu и Citra (Bunnei, Lioncache, Subv, BreadFish64, Blinkhawk, Morph, Rodrigo, MerryMage, byte[], FearlessTobi, ogniK, german77, toastUnlimited) - фундаментальная архитектура эмуляции Switch и 3DS\n• Команды Ryujinx и Ryubing (gdkchan, Ac_K, Mary, riperiperi, Thog, LotP1, GreemDev) - исследования Horizon OS, сервисов HLE, аудио и GPU Maxwell\n• jarrodnorwell и Sudachi - совместимость современных игр, апплетов и прошивок\n• Команда Citron Emulator (zephyron, BignBooty, EmuGamer) - мобильная стабильность и шейдерный конвейер\n• Ghael-V и Lemon-Project - потоковая декомпрессия NSZ/XCZ, барьеры Vulkan и быстрые сохранения\n• Команды Suyu, Torzu, Uzuy и Sumi - независимые открытые ветви эмуляции\n\n[2. Исследования архитектуры Nintendo Switch 2 и Next-Gen]\n• Команда Eglantine - пионерские исследования системных механизмов нового поколения\n• MythosOfs и проект Orchid - архитектура Tegra T239 (Ampere), микрокод шейдеров и HLE\n• zortos293 и проект Lichii - структуры ядра, сервис шрифтов pl:u, NACP и формат .nup\n• moceure (BananaNative и eden-nx2-android) - адаптация NCE и виртуальной памяти Nintendo Switch 2 на Android\n• sikoGD и проект playDB-CNT - сетевой протокол NPLN и локальный мультиплеер\n• Команда Pound (pound-emu) и 0xNikilite (Oboromi) - анализ графического конвейера, областей DLSS, тайловой памяти и подсистем ОС Nintendo Switch 2\n\n[3. Графические драйверы, компиляторы ЦП и ядро]\n• Rob Clark, Danylo Piliaiev, Connor Abbott, Samuel Iglesias Gonsálvez и Mesa 3D / Turnip / Freedreno - открытый драйвер Vulkan под Qualcomm Adreno\n• Alyssa Rosenzweig, Boris Brezillon, Erik Faye-Lund, Collabora и PanVK / Panfrost - открытые драйверы и компиляторы для ARM Mali\n• bylaws (Billy Laws) - библиотека libadrenotools для подгрузки кастомных GPU-драйверов на Android\n• K11MCH1, MrPurple666, Weab-chan, whitebelyash - сборка, патчинг и тестирование драйверов Turnip / Qualcomm\n• MerryMage (merryhime) и контрибьюторы Dynarmic - динамический JIT-компилятор ARM64/ARM32\n• Команды Skyline и Strato (Mark, Billy Laws, Lynx), herumi (xbyak) и авторы Oak - прямое исполнение ARM64 NCE и кодогенераторы\n• SciresM, TuxSH, fincs, hexkyz, mtheall и Atmosphère / Switchbrew - документация платформы, Mesosphere и hactool / libnx\n\n[4. Форматы данных, мультимедиа и системные библиотеки]\n• nicoboss (NSZ), Yann Collet и команды Zstandard и LZ4 - потоковое сжатие контейнеров и быстрых сохранений\n• Khronos Group, AMD GPUOpen (FidelityFX FSR/CAS и VMA) и Sirit (Rodrigo) - экосистема Vulkan и SPIR-V\n• The Qt Company, SDL (Sam Lantinga), Mozilla Cubeb, Google Oboe, FFmpeg, VideoLAN (dav1d), Opus, Boost, fmt, nlohmann/json, OpenSSL, MbedTLS, libusb, enet и Inno Setup\n\n[5. Модификации, базы данных, экосистема и сообщество]\n• Платформа GameBanana, blawar (TitleDB), N3evin (AmiiboAPI) и авторы патчей 60 FPS / Dynamic FPS (ChanseyIsTheBest, StevensND, Fl4sh, KeatonTheBot, boy181)\n• Команда STORM TEAM и портал STORM GAMES WORLD - развитие эмулятора, облако STORM SAVE SYNC, база GameFix Database и дизайн STORM AURORA FLUID\n• Участники сообщества и тестировщики с 4PDA, GitHub, Discord и форумов - тестирование игр, логи и обратная связь</string>
+    <string name="special_thanks_description">[1. Базовые эмуляторы и фундамент архитектуры]\n- Команда Eden Emulator (Camille LaVey, Crueter и контрибьюторы) - открытая кодовая база, оптимизации компилятора, графики и сервисов\n- Команды Yuzu и Citra (Bunnei, Lioncache, Subv, BreadFish64, Blinkhawk, Morph, Rodrigo, MerryMage, byte[], FearlessTobi, ogniK, german77, toastUnlimited) - фундаментальная архитектура эмуляции Switch и 3DS\n- Команды Ryujinx и Ryubing (gdkchan, Ac_K, Mary, riperiperi, Thog, LotP1, GreemDev) - исследования Horizon OS, сервисов HLE, аудио и GPU Maxwell\n- jarrodnorwell и Sudachi - совместимость современных игр, апплетов и прошивок\n- Команда Citron Emulator (zephyron, BignBooty, EmuGamer) - мобильная стабильность и шейдерный конвейер\n- Ghael-V и Lemon-Project - потоковая декомпрессия NSZ/XCZ, барьеры Vulkan и быстрые сохранения\n- Команды Suyu, Torzu, Uzuy и Sumi - независимые открытые ветви эмуляции\n\n[2. Исследования архитектуры Nintendo Switch 2 и Next-Gen]\n- Команда Eglantine - пионерские исследования системных механизмов нового поколения\n- MythosOfs и проект Orchid - архитектура Tegra T239 (Ampere), микрокод шейдеров и HLE\n- zortos293 и проект Lichii - структуры ядра, сервис шрифтов pl:u, NACP и формат .nup\n- moceure (BananaNative и eden-nx2-android) - адаптация NCE и виртуальной памяти Nintendo Switch 2 на Android\n- sikoGD и проект playDB-CNT - сетевой протокол NPLN и локальный мультиплеер\n- Команда Pound (pound-emu) и 0xNikilite (Oboromi) - анализ графического конвейера, областей DLSS, тайловой памяти и подсистем ОС Nintendo Switch 2\n\n[3. Графические драйверы, компиляторы ЦП и ядро]\n- Rob Clark, Danylo Piliaiev, Connor Abbott, Samuel Iglesias Gonsálvez и Mesa 3D / Turnip / Freedreno - открытый драйвер Vulkan под Qualcomm Adreno\n- Alyssa Rosenzweig, Boris Brezillon, Erik Faye-Lund, Collabora и PanVK / Panfrost - открытые драйверы и компиляторы для ARM Mali\n- bylaws (Billy Laws) - библиотека libadrenotools для подгрузки кастомных GPU-драйверов на Android\n- K11MCH1, MrPurple666, Weab-chan, whitebelyash - сборка, патчинг и тестирование драйверов Turnip / Qualcomm\n- MerryMage (merryhime) и контрибьюторы Dynarmic - динамический JIT-компилятор ARM64/ARM32\n- Команды Skyline и Strato (Mark, Billy Laws, Lynx), herumi (xbyak) и авторы Oak - прямое исполнение ARM64 NCE и кодогенераторы\n- SciresM, TuxSH, fincs, hexkyz, mtheall и Atmosphère / Switchbrew - документация платформы, Mesosphere и hactool / libnx\n\n[4. Форматы данных, мультимедиа и системные библиотеки]\n- nicoboss (NSZ), Yann Collet и команды Zstandard и LZ4 - потоковое сжатие контейнеров и быстрых сохранений\n- Khronos Group, AMD GPUOpen (FidelityFX FSR/CAS и VMA) и Sirit (Rodrigo) - экосистема Vulkan и SPIR-V\n- The Qt Company, SDL (Sam Lantinga), Mozilla Cubeb, Google Oboe, FFmpeg, VideoLAN (dav1d), Opus, Boost, fmt, nlohmann/json, OpenSSL, MbedTLS, libusb, enet и Inno Setup\n\n[5. Модификации, базы данных, экосистема и сообщество]\n- Платформа GameBanana, blawar (TitleDB), N3evin (AmiiboAPI) и авторы патчей 60 FPS / Dynamic FPS (ChanseyIsTheBest, StevensND, Fl4sh, KeatonTheBot, boy181)\n- Команда STORM TEAM и портал STORM GAMES WORLD - развитие эмулятора, облако STORM SAVE SYNC, база GameFix Database и дизайн STORM AURORA FLUID\n- Участники сообщества и тестировщики с 4PDA, GitHub, Discord и форумов - тестирование игр, логи и обратная связь</string>
     <string name="contributors">Контрибьюторы</string>
     <string name="contributors_description">Разработчики и участники сообщества STORM SWITCH и Eden</string>
     <string name="licenses_description">Лицензии открытого исходного кода и библиотеки (GPLv3.0+)</string>
@@ -503,18 +503,18 @@
 
 <string name="advanced">Расширенные настройки</string>
 
-    <string name="renderer_accuracy">Режим ГПУ</string>
-    <string name="renderer_accuracy_description">Управляет режимом эмуляции ГПУ. Большинство игр нормально отображаются в режиме Быстрый, но для некоторых требуется режим Точный. Частицы обычно корректно отображаются только в режиме Точный.</string>
+    <string name="renderer_accuracy">Режим GPU</string>
+    <string name="renderer_accuracy_description">Управляет режимом эмуляции GPU. Большинство игр нормально отображаются в режиме Быстрый, но для некоторых требуется режим Точный. Частицы обычно корректно отображаются только в режиме Точный.</string>
     <string name="dma_accuracy">Точность DMA</string>
     <string name="dma_accuracy_description">Управляет точностью DMA. Безопасная точность может исправить проблемы в некоторых играх, но в некоторых случаях также может повлиять на производительность. Если не уверены, оставьте значение По умолчанию.</string>
-    <string name="gpu_fence_behavior">Поведение барьеров ГПУ</string>
-    <string name="gpu_fence_behavior_description">Управляет поведением синхронизации через барьеры ГПУ. Мгновенный - самый быстрый вариант, но может вызывать некоторые проблемы. Сбалансированный обеспечивает лучшую совместимость и может исправлять проблемы в некоторых играх. Точный ещё больше повышает совместимость ценой некоторого снижения производительности. Строгий - самый медленный вариант, но может исправлять проблемы, требующие более строгой синхронизации. По умолчанию соответствует настройке точности ГПУ.</string>
+    <string name="gpu_fence_behavior">Поведение барьеров GPU</string>
+    <string name="gpu_fence_behavior_description">Управляет поведением синхронизации через барьеры GPU. Мгновенный - самый быстрый вариант, но может вызывать некоторые проблемы. Сбалансированный обеспечивает лучшую совместимость и может исправлять проблемы в некоторых играх. Точный ещё больше повышает совместимость ценой некоторого снижения производительности. Строгий - самый медленный вариант, но может исправлять проблемы, требующие более строгой синхронизации. По умолчанию соответствует настройке точности GPU.</string>
     <string name="anisotropic_filtering">Анизотропная фильтрация</string>
     <string name="anisotropic_filtering_description">Улучшает качество текстур под углом</string>
     <string name="vram_usage_mode">Использование виртуальной памяти</string>
     <string name="vram_usage_mode_description">Стратегия управления видеопамятью</string>
     <string name="accelerate_astc">Метод декодирования ASTC</string>
-    <string name="accelerate_astc_description">Выберите способ декодирования сжатых текстур ASTC для рендеринга: ЦП (медленно, безопасно), ГПУ (быстро, рекомендуется) или ЦП асинхронно (без заиканий, могут возникнуть проблемы)</string>
+    <string name="accelerate_astc_description">Выберите способ декодирования сжатых текстур ASTC для рендеринга: ЦП (медленно, безопасно), GPU (быстро, рекомендуется) или ЦП асинхронно (без заиканий, могут возникнуть проблемы)</string>
     <string name="astc_recompression">Пересжатие текстур ASTC</string>
     <string name="astc_recompression_description" formatted="false">Сжимает текстуры ASTC в BC1/BC3/BC5 на лету, снижая потребление оперативной и видеопамяти (RAM/VRAM) на 50-80%.</string>
     <string name="astc_recompression_uncompressed">Без сжатия (Максимальное качество / Много ОЗУ)</string>
@@ -528,22 +528,22 @@
     <string name="use_disk_shader_cache_description">Уменьшает заикания за счет сохранения скомпилированных шейдеров на накопитель.</string>
     <string name="renderer_force_max_clock">Принудительная максимальная частота (ПК и мобильные процессоры)</string>
     <string name="renderer_force_max_clock_description">Фиксирует максимальную производительность CPU и GPU, отключает троттлинг и сберегающие режимы на всех процессорах ПК (Intel, AMD, NVIDIA) и смартфонах (Snapdragon, Dimensity, Exynos, Tensor).</string>
-    <string name="renderer_asynchronous_gpu_emulation">Асинхронная эмуляция ГПУ</string>
-    <string name="renderer_asynchronous_gpu_emulation_description">Запускает рендерер ГПУ в отдельном потоке.</string>
+    <string name="renderer_asynchronous_gpu_emulation">Асинхронная эмуляция GPU</string>
+    <string name="renderer_asynchronous_gpu_emulation_description">Запускает рендерер GPU в отдельном потоке.</string>
     <string name="renderer_async_presentation">Асинхронный вывод</string>
     <string name="renderer_async_presentation_description">Снижает задержку вывода кадров на экран.</string>
     <string name="renderer_reactive_flushing">Реактивный сброс памяти</string>
     <string name="renderer_reactive_flushing_description">Повышение точности рендеринга в некоторых играх за счет снижения производительности.</string>
     <string name="enable_buffer_history">История буферов</string>
     <string name="enable_buffer_history_description">Позволяет обращаться к предыдущим состояниям буфера. Эта опция может повысить качество рендеринга и стабильность производительности в некоторых играх.</string>
-    <string name="enable_gpu_buffer_readback">Обратное чтение буфера ГПУ</string>
-    <string name="enable_gpu_buffer_readback_description">Сохраняет измененные ГПУ данные буфера путем чтения их обратно перед выгрузками. Некоторые игры требуют этого, чтобы рендерить определенные эффекты правильно. Может вызывать проблемы если оборудование не может обработать дополнительную рабочую нагрузку.</string>
+    <string name="enable_gpu_buffer_readback">Обратное чтение буфера GPU</string>
+    <string name="enable_gpu_buffer_readback_description">Сохраняет измененные GPU данные буфера путем чтения их обратно перед выгрузками. Некоторые игры требуют этого, чтобы рендерить определенные эффекты правильно. Может вызывать проблемы если оборудование не может обработать дополнительную рабочую нагрузку.</string>
     <string name="use_optimized_vertex_buffers">Оптимизированные вершинные буферы</string>
     <string name="use_optimized_vertex_buffers_description">Включает оптимизированную привязку вершинного буфера для повышения производительности. Требует Mesa Turnip 26.0+ / QCOM. Приводит к вылету на старых версиях драйверов Turnip (25.3 и ниже).</string>
 
     <string name="hacks">Хаки</string>
 
-    <string name="fast_gpu_time">Тайминги ГПУ</string>
+    <string name="fast_gpu_time">Тайминги GPU</string>
     <string name="fast_gpu_time_description">Принудительно запускает большинство игр в их максимальном нативном разрешении. Используйте значение 256 для максимальной производительности и 512 для максимального качества графики.</string>
     <string name="skip_cpu_inner_invalidation">Пропуск внутренней инвалидации ЦП</string>
     <string name="skip_cpu_inner_invalidation_description">Пропускает некоторые инвалидации кэша на стороне ЦП при обновлениях памяти, уменьшая нагрузку на процессор и повышая производительность. Может вызывать сбои в некоторых играх.</string>
@@ -556,15 +556,15 @@
     <string name="renderer_asynchronous_shaders">Асинхронная компиляция шейдеров</string>
     <string name="renderer_asynchronous_shaders_description">Компилирует шейдеры асинхронно. Это может уменьшить подтормаживания, но также может вызвать графические артефакты.</string>
     <string name="gpu_unswizzle_settings">Настройки распаковки текстур</string>
-    <string name="gpu_unswizzle_settings_description">Настройте параметры распаковки текстур на стороне ГПУ либо полностью отключите эту функцию. Изменение этих параметров позволяет найти баланс между производительностью и качеством загрузки текстур.</string>
+    <string name="gpu_unswizzle_settings_description">Настройте параметры распаковки текстур на стороне GPU либо полностью отключите эту функцию. Изменение этих параметров позволяет найти баланс между производительностью и качеством загрузки текстур.</string>
     <string name="gpu_unswizzle_enable">Включить распаковку текстур</string>
     <string name="gpu_unswizzle_disabled">Отключено</string>
     <string name="gpu_unswizzle_texture_size">Максимальный размер текстуры Unswizzle</string>
-    <string name="gpu_unswizzle_texture_size_description">Задает максимальный размер (в МБ) текстур для преобразования формата на ГПУ. Хотя ГПУ быстрее работает со средними и большими текстурами, ЦП может быть эффективнее для очень маленьких. Настройте это значение, чтобы найти баланс между ускорением на ГПУ и нагрузкой на ЦП.</string>
+    <string name="gpu_unswizzle_texture_size_description">Задает максимальный размер (в МБ) текстур для преобразования формата на GPU. Хотя GPU быстрее работает со средними и большими текстурами, ЦП может быть эффективнее для очень маленьких. Настройте это значение, чтобы найти баланс между ускорением на GPU и нагрузкой на ЦП.</string>
     <string name="gpu_unswizzle_stream_size">Размер потока Unswizzle</string>
-    <string name="gpu_unswizzle_stream_size_description">Задает лимит данных на кадр для преобразования крупных текстур. Высокие значения ускоряют загрузку текстур ценой увеличения задержки кадра; низкие значения снижают нагрузку на ГПУ, но могут вызывать заметную постепенную подгрузку текстур.</string>
+    <string name="gpu_unswizzle_stream_size_description">Задает лимит данных на кадр для преобразования крупных текстур. Высокие значения ускоряют загрузку текстур ценой увеличения задержки кадра; низкие значения снижают нагрузку на GPU, но могут вызывать заметную постепенную подгрузку текстур.</string>
     <string name="gpu_unswizzle_chunk_size">Размер блока Unswizzle</string>
-    <string name="gpu_unswizzle_chunk_size_description">Задает количество слоёв глубины, обрабатываемых за одну пачку для 3D-текстур. Увеличение этого значения улучшает пропускную способность на мощных ГПУ, но может вызывать подтормаживания или таймауты драйвера на слабом железе.</string>
+    <string name="gpu_unswizzle_chunk_size_description">Задает количество слоёв глубины, обрабатываемых за одну пачку для 3D-текстур. Увеличение этого значения улучшает пропускную способность на мощных GPU, но может вызывать подтормаживания или таймауты драйвера на слабом железе.</string>
     <string name="gpu_unswizzle_default_button">По умолчанию</string>
 
 <string name="extensions">Расширения</string>
@@ -592,12 +592,12 @@
     <string name="use_auto_stub">Использовать Auto Stub</string>
     <string name="use_auto_stub_description">Автоматически заглушает отсутствующие сервисы и функции. Может улучшить совместимость, но вызывать сбои и проблемы стабильности.</string>
 
-    <string name="gpu">ГПУ</string>
+    <string name="gpu">GPU</string>
     <string name="renderer_api">Графический API</string>
     <string name="renderer_debug">Отладка графики</string>
     <string name="renderer_debug_description">Переводит графический API в режим медленной отладки.</string>
     <string name="patch_old_qcom_drivers">Исправление текстур BCn</string>
-    <string name="patch_old_qcom_drivers_description">Переопределить автоматическое определение формата BCn-текстур на ГПУ Adreno. Обычно определяется автоматически на основе версии Android (включено начиная с API 28+).</string>
+    <string name="patch_old_qcom_drivers_description">Переопределить автоматическое определение формата BCn-текстур на GPU Adreno. Обычно определяется автоматически на основе версии Android (включено начиная с API 28+).</string>
     <string name="fastmem">Быстрая память (Fastmem)</string>
 
     <string name="log">Логирование</string>
@@ -609,9 +609,9 @@
     <string name="log_filter_description">Управляет категориями журнала эмулятора. Пример: *:Info Service.LM:Debug</string>
 
     <!-- GPU Logging strings -->
-    <string name="gpu_logging_header">Ведение журнала ГПУ</string>
-    <string name="gpu_log_level">Уровень логирования ГПУ</string>
-    <string name="gpu_log_level_description">Уровень детализации логов ГПУ (больше значение = больше деталей, выше нагрузка)</string>
+    <string name="gpu_logging_header">Ведение журнала GPU</string>
+    <string name="gpu_log_level">Уровень логирования GPU</string>
+    <string name="gpu_log_level_description">Уровень детализации логов GPU (больше значение = больше деталей, выше нагрузка)</string>
     <string name="gpu_log_level_off">Отключено</string>
     <string name="gpu_log_level_errors_only">Только ошибки</string>
     <string name="gpu_log_level_standard">Стандартный</string>
@@ -625,8 +625,8 @@
     <string name="dump_guest_shaders_description">Сохранять файлы байткода гостевых шейдеров Maxwell (*.ash) в папку дампа. Проверять с помощью nvdisasm.</string>
     <string name="dump_macros">Выгрузить макросы Maxwell</string>
     <string name="dump_macros_description">Сохранять файлы макропрограмм Maxwell (*.macro) в папку дампа. Проверять с помощью envydis.</string>
-    <string name="gpu_log_memory_tracking">Отслеживать память ГПУ</string>
-    <string name="gpu_log_memory_tracking_description">Мониторить выделение и освобождение памяти ГПУ</string>
+    <string name="gpu_log_memory_tracking">Отслеживать память GPU</string>
+    <string name="gpu_log_memory_tracking_description">Мониторить выделение и освобождение памяти GPU</string>
     <string name="gpu_log_driver_debug">Отладочная информация драйвера</string>
     <string name="gpu_log_driver_debug_description">Собирать специфичную для драйвера отладочную информацию (Turnip breadcrumbs и т.д.)</string>
     <string name="gpu_log_ring_buffer_size">Размер кольцевого буфера</string>
@@ -759,9 +759,9 @@
     <string name="installed_label">%1$s (Установлено)</string>
     <string name="in_use_label">%1$s (Используется)</string>
     <string name="apply_driver_now">Применить драйвер</string>
-    <string name="apply_driver_confirm">Сделать \"%1$s\" используемым драйвером ГПУ?</string>
+    <string name="apply_driver_confirm">Сделать \"%1$s\" используемым драйвером GPU?</string>
     <string name="active_driver">Используемый драйвер</string>
-    <string name="system_gpu_driver">Системный драйвер ГПУ</string>
+    <string name="system_gpu_driver">Системный драйвер GPU</string>
     <string name="menu_driver_use_global">Использовать глобальный драйвер</string>
     <string name="installing_driver">Установка драйвера...</string>
 
@@ -781,9 +781,9 @@
     <string name="installing">Установка...</string>
     <string name="latest">Последний</string>
     <string name="recommended_driver">Рекомендуемый драйвер:</string>
-    <string name="gpu_model">Модель ГПУ</string>
-    <string name="unsupported_gpu">ГПУ не поддерживается</string>
-    <string name="unsupported_gpu_warning">Ваш ГПУ не поддерживает замену драйверов. Установка сторонних драйверов не рекомендуется.</string>
+    <string name="gpu_model">Модель GPU</string>
+    <string name="unsupported_gpu">GPU не поддерживается</string>
+    <string name="unsupported_gpu_warning">Ваш GPU не поддерживает замену драйверов. Установка сторонних драйверов не рекомендуется.</string>
 
     <!-- Preferences Screen -->
     <string name="preferences_settings">Настройки</string>
@@ -801,7 +801,7 @@
     <string name="preferences_controls_description">Маппинг контроллера</string>
     <string name="preferences_player">Игрок %d</string>
     <string name="preferences_debug">Отладка</string>
-    <string name="preferences_debug_description">Отладка ЦП/ГПУ, графический API, быстрая память (Fastmem)</string>
+    <string name="preferences_debug_description">Отладка ЦП/GPU, графический API, быстрая память (Fastmem)</string>
     <string name="preferences_custom_paths">Пользовательские пути</string>
     <string name="preferences_custom_paths_description">Папка сохранений</string>
 
@@ -898,7 +898,7 @@
     <string name="loader_error_encrypted_roms_description"><![CDATA[Пожалуйста, следуйте инструкциям по пересохранению <a href=\"https://github.com/ReiKatari/STORM_SWITCH/blob/HEAD/docs/QUICKSTART.md#dumping-physical-titles-game-cards\">игровых картриджей</a> или <a href=\"https://github.com/ReiKatari/STORM_SWITCH/blob/HEAD/docs/QUICKSTART.md#dumping-digital-titles-eshop\">установленных игр</a>.]]></string>
     <string name="loader_error_encrypted_keys_description"><![CDATA[Пожалуйста, убедитесь, что ваш файл <a href=\"https://github.com/ReiKatari/STORM_SWITCH/blob/HEAD/docs/QUICKSTART.md#dumping-prodkeys-and-titlekeys\">prod.keys</a> установлен, чтобы игры можно было расшифровать.]]></string>
     <string name="loader_error_video_core">Произошла ошибка при инициализации видеоядра.</string>
-    <string name="loader_error_video_core_description">Обычно это вызвано несовместимым драйвером ГПУ. Установка пользовательского драйвера ГПУ может решить эту проблему.</string>
+    <string name="loader_error_video_core_description">Обычно это вызвано несовместимым драйвером GPU. Установка пользовательского драйвера GPU может решить эту проблему.</string>
     <string name="loader_error_file_not_found">Файл ROM не существует</string>
 
     <string name="loader_requires_firmware">Игре требуется прошивка</string>
@@ -911,7 +911,7 @@
     <string name="custom_settings_failed_message">Не удалось применить пользовательские настройки для %1$s: %2$s</string>
     <string name="launch_with_default_settings">Запустить с настройками по умолчанию</string>
     <string name="launch_cancelled">Запуск отменен</string>
-    <string name="custom_settings_failure_reasons">Не удалось применить запрошенные настройки. Это может быть связано с отсутствием драйверов ГПУ или проблемами конфигурации.</string>
+    <string name="custom_settings_failure_reasons">Не удалось применить запрошенные настройки. Это может быть связано с отсутствием драйверов GPU или проблемами конфигурации.</string>
     <string name="custom_settings_applied">Пользовательские настройки применены</string>
     <string name="launching_game">Запуск %1$s...</string>
     <string name="failed_to_initialize_game">Не удалось инициализировать игру</string>
@@ -933,8 +933,8 @@
     <string name="driver_not_found">Необходимый драйвер не установлен: %s</string>
     <string name="invalid_driver_file">Неверный файл драйвера: %s</string>
     <string name="network_unavailable">Сетевое соединение недоступно. Проверьте подключение к интернету и попробуйте снова.</string>
-    <string name="driver_missing_title">Требуется драйвер ГПУ</string>
-    <string name="driver_missing_message">Эта конфигурация игры требует драйвер ГПУ \"%s\" который не установлен на вашем устройстве. \n\nХотите скачать и установить его сейчас\?</string>
+    <string name="driver_missing_title">Требуется драйвер GPU</string>
+    <string name="driver_missing_message">Эта конфигурация игры требует драйвер GPU \"%s\" который не установлен на вашем устройстве. \n\nХотите скачать и установить его сейчас\?</string>
     <string name="driver_download_cancelled">Загрузка драйвера отменена. Игра не может быть запущена без необходимого драйвера.</string>
     <string name="download">Скачать</string>
 
@@ -1056,8 +1056,8 @@
     <string name="renderer_accuracy_normal">Нормальный</string>
     <string name="renderer_accuracy_high">Высокий</string>
     <string name="renderer_accuracy_extreme">Экстремальный</string>
-    <string name="enable_fast_gpu_time">Быстрое время ГПУ</string>
-    <string name="enable_fast_gpu_time_description">Ускоряет запросы таймера ГПУ для повышения производительности в играх с интенсивной синхронизацией ЦПУ-ГПУ, но может вызывать артефакты в некоторых проектах.</string>
+    <string name="enable_fast_gpu_time">Быстрое время GPU</string>
+    <string name="enable_fast_gpu_time_description">Ускоряет запросы таймера GPU для повышения производительности в играх с интенсивной синхронизацией ЦПУ-GPU, но может вызывать артефакты в некоторых проектах.</string>
 
     <!-- DMA Accuracy -->
     <string name="dma_accuracy_default">По умолчанию</string>
@@ -1380,14 +1380,14 @@
 
     <!-- Авто-настройка устройства -->
     <string name="auto_optimization_wizard_title">Авто-настройка</string>
-    <string name="auto_optimization_wizard_description">Анализ ЦП, ГПУ и ОЗУ с автоматической настройкой всех разделов под ваше устройство</string>
+    <string name="auto_optimization_wizard_description">Анализ ЦП, GPU и ОЗУ с автоматической настройкой всех разделов под ваше устройство</string>
     <string name="auto_optimization_device_info">Характеристики устройства</string>
     <string name="auto_optimization_mode_fast">Быстрый</string>
-    <string name="auto_optimization_mode_fast_desc">Максимальный FPS, минимальный нагрев и экономия батареи. 0.75X разрешение, экономный VRAM, быстрые барьеры ГПУ, NCE.</string>
+    <string name="auto_optimization_mode_fast_desc">Максимальный FPS, минимальный нагрев и экономия батареи. 0.75X разрешение, экономный VRAM, быстрые барьеры GPU, NCE.</string>
     <string name="auto_optimization_mode_normal">Нормальный (Рекомендуется)</string>
     <string name="auto_optimization_mode_normal_desc" formatted="false">Идеальный баланс между великолепной графикой, плавностью и стабильностью. 1X (720p/1080p), FSR 85%, FXAA, сбалансированные барьеры.</string>
     <string name="auto_optimization_mode_accurate">Точный</string>
-    <string name="auto_optimization_mode_accurate_desc">Максимальное качество графики, разрешение 1.5X/1X, Безопасный DMA, строгие барьеры ГПУ, SMAA, анизотропия 16x.</string>
+    <string name="auto_optimization_mode_accurate_desc">Максимальное качество графики, разрешение 1.5X/1X, Безопасный DMA, строгие барьеры GPU, SMAA, анизотропия 16x.</string>
     <string name="auto_optimization_apply">Применить режим</string>
     <string name="auto_optimization_applied_toast">Авто-настройка успешно применена: профиль «%1$s»!</string>
     <string name="auto_optimization_summary_title">Примененные настройки</string>
@@ -1396,7 +1396,7 @@
     <string name="auto_optimization_reset_defaults">Сбросить по умолчанию</string>
     <string name="auto_optimization_defaults_restored_toast">Стандартные настройки по умолчанию успешно восстановлены!</string>
     <string name="show_device_load_overlay">Показывать оверлей нагрузки на устройство</string>
-    <string name="show_device_load_overlay_description">Отображает в реальном времени нагрузку на ЦП, ГПУ, ОЗУ и 5-уровневый индикатор температуры устройства.</string>
+    <string name="show_device_load_overlay_description">Отображает в реальном времени нагрузку на ЦП, GPU, ОЗУ и 5-уровневый индикатор температуры устройства.</string>
     <string name="game_fix_issues_header">Известные проблемы и сбои игры</string>
     <string name="game_fix_recommended_header">Рекомендуемые настройки STORM SWITCH</string>
     <string name="game_fix_dont_ask_again">Больше не спрашивать для этой игры</string>
@@ -1492,7 +1492,7 @@
     <string name="profile_preset_balanced_title">Сбалансированный (Рекомендуемый)</string>
     <string name="profile_preset_balanced_desc" formatted="false">1.0X (720p/1080p), FSR 85%, быстрый JIT, асинхронные шейдеры, базовая динамика EDS1, 6 ГБ DRAM.</string>
     <string name="profile_preset_accurate_title">Высокое качество (Точная точность)</string>
-    <string name="profile_preset_accurate_desc">1.0X-1.5X, высокая точность ГПУ, строгая синхронизация, FXAA/SMAA, 8 ГБ DRAM.</string>
+    <string name="profile_preset_accurate_desc">1.0X-1.5X, высокая точность GPU, строгая синхронизация, FXAA/SMAA, 8 ГБ DRAM.</string>
     <string name="profile_preset_saver_title">Энергосбережение и холодный SoC</string>
     <string name="profile_preset_saver_desc" formatted="false">0.75X разрешение, лимит 100% скорости, экономный VRAM, минимальный нагрев аккумулятора.</string>
     <string name="profile_btn_apply">Применить</string>
@@ -1683,7 +1683,7 @@
     <string name="storm_sync_toast_identical">Сохранения полностью идентичны</string>
     <string name="storm_sync_conflict_game_fmt">Игра: %1$s [%2$s]</string>
     <string name="storm_sync_conflict_date_fmt">Дата и время: %1$s</string>
-    <string name="storm_sync_conflict_size_fmt">Размер данных: %1$s • Файлов: %2$d</string>
+    <string name="storm_sync_conflict_size_fmt">Размер данных: %1$s - Файлов: %2$d</string>
     <string name="storm_sync_toast_download_ok">Сохранение успешно загружено!</string>
     <string name="storm_sync_toast_download_err">Ошибка скачивания сохранения</string>
     <string name="storm_sync_toast_upload_ok">Сохранение успешно отправлено на удалённое устройство!</string>
@@ -1763,7 +1763,7 @@
     <string name="storm_dl_connecting_target_fmt">Подключение к серверу загрузки (%1$s)...</string>
     <string name="storm_dl_err_empty_body">Пустой ответ сервера</string>
     <string name="storm_dl_stats_line1_total_fmt">Скачано: %1$s МБ из %2$s МБ (%3$d%%)</string>
-    <string name="storm_dl_stats_line2_eta_fmt">Скорость: %1$s МБ/с • Осталось: %2$d мин %3$d сек</string>
+    <string name="storm_dl_stats_line2_eta_fmt">Скорость: %1$s МБ/с - Осталось: %2$d мин %3$d сек</string>
     <string name="storm_dl_stats_line1_nototal_fmt">Скачано: %1$s МБ</string>
     <string name="storm_dl_stats_line2_speed_fmt">Скорость: %1$s МБ/с</string>
     <string name="storm_dl_reconnecting_fmt">Повторное подключение (%1$s). Попытка %2$d из %3$d...</string>
@@ -1771,7 +1771,7 @@
     <string name="storm_dl_stats_error_long_fmt">Ошибка загрузки: %1$s</string>
     <string name="storm_dl_completed">Игра успешно скачана!</string>
     <string name="storm_dl_interrupted_resume">Загрузка прервана. Нажмите «Возобновить».</string>
-    <string name="storm_dl_subtext_speed_eta_fmt">%1$s МБ/с • Осталось: %2$d мин</string>
+    <string name="storm_dl_subtext_speed_eta_fmt">%1$s МБ/с - Осталось: %2$d мин</string>
     <string name="storm_dl_progress_pct_fmt">Загрузка: %1$d%%</string>
     <string name="storm_dl_game_fallback">Игра</string>
 
@@ -1908,7 +1908,7 @@
     <string name="online_tools_err_all_sources">Не удалось загрузить файл из доступных источников</string>
     <string name="online_tools_err_install_fmt">Ошибка установки: %1$s</string>
     <string name="online_tools_toast_err_fmt">Сбой онлайн-установки: %1$s</string>
-    <string name="online_tools_item_subtitle_fmt">Файл: %1$s • Размер: %2$s</string>
+    <string name="online_tools_item_subtitle_fmt">Файл: %1$s - Размер: %2$s</string>
 
     <string name="translator_quick_subtitle">Быстрое меню управления переводом</string>
     <string name="translator_quick_now_title">Перевести экран сейчас</string>
@@ -1994,25 +1994,25 @@
     <string name="sysinfo_sec_cpu"> ПРОЦЕССОР (CPU / SOC)</string>
     <string name="sysinfo_sec_gpu">ГРАФИКА (GPU и VULKAN)</string>
     <string name="sysinfo_sec_ram">ОПЕРАТИВНАЯ ПАМЯТЬ (RAM)</string>
-    <string name="sysinfo_lbl_manufacturer">• Производитель: </string>
-    <string name="sysinfo_lbl_model">• Модель: </string>
-    <string name="sysinfo_lbl_product">• Продукт: </string>
-    <string name="sysinfo_lbl_abi">• Архитектура ABI: </string>
-    <string name="sysinfo_lbl_android_ver">• Версия Android: </string>
-    <string name="sysinfo_lbl_sec_patch">• Патч безопасности: </string>
-    <string name="sysinfo_lbl_build_id">• Номер сборки: </string>
-    <string name="sysinfo_lbl_soc_platform">• Платформа SoC: </string>
-    <string name="sysinfo_lbl_processor">• Процессор: </string>
-    <string name="sysinfo_lbl_arch_arm64">• Архитектура: ARM64-v8a / 64-bit Core</string>
-    <string name="sysinfo_lbl_gpu_model">• Модель GPU: </string>
-    <string name="sysinfo_lbl_driver_ver">• Версия драйвера: </string>
-    <string name="sysinfo_lbl_frame_gen">• Генерация кадров: </string>
+    <string name="sysinfo_lbl_manufacturer">- Производитель: </string>
+    <string name="sysinfo_lbl_model">- Модель: </string>
+    <string name="sysinfo_lbl_product">- Продукт: </string>
+    <string name="sysinfo_lbl_abi">- Архитектура ABI: </string>
+    <string name="sysinfo_lbl_android_ver">- Версия Android: </string>
+    <string name="sysinfo_lbl_sec_patch">- Патч безопасности: </string>
+    <string name="sysinfo_lbl_build_id">- Номер сборки: </string>
+    <string name="sysinfo_lbl_soc_platform">- Платформа SoC: </string>
+    <string name="sysinfo_lbl_processor">- Процессор: </string>
+    <string name="sysinfo_lbl_arch_arm64">- Архитектура: ARM64-v8a / 64-bit Core</string>
+    <string name="sysinfo_lbl_gpu_model">- Модель GPU: </string>
+    <string name="sysinfo_lbl_driver_ver">- Версия драйвера: </string>
+    <string name="sysinfo_lbl_frame_gen">- Генерация кадров: </string>
     <string name="sysinfo_val_supported">Поддерживается</string>
     <string name="sysinfo_val_not_supported">Не поддерживается</string>
-    <string name="sysinfo_lbl_status">• Статус: </string>
-    <string name="sysinfo_lbl_total_ram">• Общий объем RAM: </string>
-    <string name="sysinfo_lbl_avail_ram">• Доступно RAM: </string>
-    <string name="sysinfo_lbl_low_mem_thresh">• Порог нехватки памяти: </string>
+    <string name="sysinfo_lbl_status">- Статус: </string>
+    <string name="sysinfo_lbl_total_ram">- Общий объем RAM: </string>
+    <string name="sysinfo_lbl_avail_ram">- Доступно RAM: </string>
+    <string name="sysinfo_lbl_low_mem_thresh">- Порог нехватки памяти: </string>
     <string name="emulation_cooling_paused_title">Игра на паузе - идёт охлаждение устройства</string>
     <string name="emulation_cooling_temp_default">Температура: --°C -> Цель: 36.5°C</string>
     <string name="emulation_cooling_chipset_unloaded">Нагрузка на чипсет снята (&lt; 1 Вт)</string>
@@ -2022,10 +2022,10 @@
     <string name="emulation_screenshot_saved_fmt">Скриншот сохранён в Галерею: %1$s</string>
     <string name="emulation_screenshot_err_fmt">Ошибка создания скриншота: %1$s</string>
     <string name="emulation_hud_cpu">ЦП:</string>
-    <string name="emulation_hud_gpu">ГПУ:</string>
+    <string name="emulation_hud_gpu">GPU:</string>
     <string name="emulation_hud_ram">ОЗУ:</string>
     <string name="quick_settings_subtitle">Динамическая настройка графики и производительности</string>
-    <string name="game_badge_update_avail_fmt">%1$s • Есть обновление</string>
+    <string name="game_badge_update_avail_fmt">%1$s - Есть обновление</string>
     <string name="game_badge_dlc_count_fmt">Дополнений: %1$d</string>
     <string name="release_dl_mirror_fmt">Загрузка через зеркало %1$d...</string>
     <string name="release_dl_progress_mb_fmt">Загрузка: %1$s / %2$s МБ</string>
@@ -2199,7 +2199,7 @@
     <string name="fsr2_quality_balanced">Баланс (59% - 1.7x)</string>
     <string name="fsr2_quality_performance">Производительность (50% - 2.0x)</string>
     <string name="fsr2_quality_ultra_performance">Ультра-производительность (33% - 3.0x)</string>
-    <string name="mali_driver_info">Для ГПУ Arm Mali / Immortalis (v7-v12: G31/G52/G57/G78/G610/G710/G615/G715/G620/G720, Android 10+) доступен открытый драйвер Vulkan 1.3 malisx2 наряду с системным драйвером Vulkan. Пакеты Adreno Turnip на Mali/Xclipse предупреждаются во избежание сбоев.</string>
+    <string name="mali_driver_info">Для GPU Arm Mali / Immortalis (v7-v12: G31/G52/G57/G78/G610/G710/G615/G715/G620/G720, Android 10+) доступен открытый драйвер Vulkan 1.3 malisx2 наряду с системным драйвером Vulkan. Пакеты Adreno Turnip на Mali/Xclipse предупреждаются во избежание сбоев.</string>
     <string name="mali_turnip_incompatible_warning">Предупреждение: драйверы Adreno Turnip разработаны исключительно для Qualcomm Adreno. Установка на видеочип Mali/Immortalis приведёт к сбою Vulkan. Продолжить установку?</string>
 
     <string name="auto_opt_dialog_title">Авто-настройка</string>
@@ -2208,7 +2208,7 @@
     <string name="auto_opt_profiles_title">ПРОФИЛИ В 1 КЛИК</string>
     <string name="auto_opt_profile_fast_title">МАКСИМУМ FPS (Киберспорт / 60 FPS)</string>
     <string name="auto_opt_badge_60fps">60 FPS</string>
-    <string name="auto_opt_profile_fast_desc">Упор на минимальную задержку кадра, быстрый таймер ГПУ, NCE и агрессивную разгрузку потоков.</string>
+    <string name="auto_opt_profile_fast_desc">Упор на минимальную задержку кадра, быстрый таймер GPU, NCE и агрессивную разгрузку потоков.</string>
     <string name="auto_opt_profile_balance_title">БАЛАНС (РЕКОМЕНДУЕТСЯ)</string>
     <string name="auto_opt_badge_recommended">РЕКОМЕНДУЕТСЯ</string>
     <string name="auto_opt_profile_balance_desc">Идеальный баланс чёткости изображения, стабильных 30/60 FPS и защиты глифов/текстур.</string>
@@ -2275,7 +2275,7 @@
     <string name="tier_high_midrange">ВЫСОКИЙ КЛАСС</string>
     <string name="tier_midrange">СРЕДНИЙ КЛАСС</string>
     <string name="tier_budget">БЮДЖЕТНЫЙ</string>
-    <string name="auto_opt_hw_summary">Динамическое состояние • NCE • Реактивная очистка • Привязка ядер ЦП • Быстрое время ГПУ</string>
+    <string name="auto_opt_hw_summary">Динамическое состояние - NCE - Реактивная очистка - Привязка ядер ЦП - Быстрое время GPU</string>
     <string name="freedreno_reset_recommended">Сбросить к рекомендуемым</string>
     <string name="freedreno_reset_recommended_desc">Сбросить все отладочные переменные Freedreno к настройкам максимальной производительности</string>
     <string name="freedreno_reset_done_toast">Настройки Freedreno сброшены к рекомендуемым</string>
@@ -2286,11 +2286,11 @@
     <string name="tab_driver_panvk">Mali (malisx2 / PanVK)</string>
     <string name="install_malisx2_driver">Установить malisx2 (Arm Mali)</string>
     <string name="malisx2_active_label">malisx2 (Активен)</string>
-    <string name="adreno_mali_incompatible_warning">Этот драйвер (malisx2 / PanVK) создан исключительно для ГПУ Arm Mali и не подходит для Qualcomm Adreno. Всё равно скачать?</string>
+    <string name="adreno_mali_incompatible_warning">Этот драйвер (malisx2 / PanVK) создан исключительно для GPU Arm Mali и не подходит для Qualcomm Adreno. Всё равно скачать?</string>
     <string name="malisx2_min_api_warning">Для драйвера malisx2 требуется Android 10 (API 29) или новее.</string>
     <string name="tab_driver_qualcomm">Проприетарный Qualcomm</string>
     <string name="install_storm_driver_10">Скачать STORM DRIVER 13.0.0</string>
-    <string name="storm_driver_10_recommendation">ГПУ: %1$s • Рекомендуется: %2$s</string>
+    <string name="storm_driver_10_recommendation">GPU: %1$s - Рекомендуется: %2$s</string>
     <string name="storm_driver_downloading">Загрузка STORM DRIVER 13.0.0...</string>
 
     <!-- UI Design Styles -->
@@ -2305,7 +2305,7 @@
     <string name="storm_folder_picker_empty">Внутри нет подпапок - нажмите «Выбрать эту папку», чтобы использовать текущий каталог.</string>
     <string name="storm_folder_picker_grant_permission">Разрешите доступ ко всем файлам для просмотра всех папок в корне памяти</string>
     <string name="storm_folder_picker_grant_btn">Выдать доступ</string>
-    <string name="storm_folder_picker_stats_games">Папок: %1$d • Игр: %2$d</string>
+    <string name="storm_folder_picker_stats_games">Папок: %1$d - Игр: %2$d</string>
     <string name="storm_folder_picker_stats_folders">Подпапок: %1$d</string>
     <string name="storm_folder_picker_select_multiple">Выбрать папки (%1$d)</string>
     <string name="storm_folder_picker_add_current">+ Текущую</string>
@@ -2340,11 +2340,11 @@
     <string name="auto_60fps_unlock_description">Автоматическая разблокировка 60 кадров/с в поддерживаемых играх</string>
     <string name="auto_aspect_ratio_patch">Автопатч соотношения сторон</string>
     <string name="auto_aspect_ratio_patch_description">Автоматическая адаптация геометрии рендеринга под широкоформатные экраны</string>
-    <string name="storm_prof_presets_count_default">Готовых пресетов: 4 • Пользовательских: 0</string>
+    <string name="storm_prof_presets_count_default">Готовых пресетов: 4 - Пользовательских: 0</string>
     <string name="save_state_slot_restored_success">Слот %1$d успешно восстановлен из резервной копии!</string>
     <string name="save_state_slot_restore_error">Ошибка восстановления слота: %1$s</string>
     <string name="save_state_undo_action">ОТМЕНИТЬ</string>
-    <string name="save_state_slot_empty_undo_available">Пусто • Доступна отмена (удерживайте карточку)</string>
+    <string name="save_state_slot_empty_undo_available">Пусто - Доступна отмена (удерживайте карточку)</string>
     <string name="save_state_restore_slot_title">Восстановление слота %1$d</string>
     <string name="save_state_restore_slot_message">Восстановить сохранение слота %1$d из резервной копии (.undo.bak)?</string>
     <string name="save_state_restore_button">Восстановить</string>
@@ -2512,11 +2512,11 @@
     <string name="impact_vsync">Вертикальная синхронизация кадров для устранения разрывов экрана.</string>
     <string name="impact_frame_gen">Временная генерация кадров Lossless Scaling с интерполяцией оптического потока между соседними кадрами.</string>
     <string name="impact_async_gpu">Асинхронные вычисления для сглаживания фреймтайма.</string>
-    <string name="impact_gpu_accuracy">Управляет точностью эмуляции ГПУ и частотой синхронизации текстур и буферов Maxwell.</string>
+    <string name="impact_gpu_accuracy">Управляет точностью эмуляции GPU и частотой синхронизации текстур и буферов Maxwell.</string>
     <string name="impact_vram_usage">Управляет агрессивностью выделения видеопамяти Vulkan и порогами очистки мусора.</string>
     <string name="impact_astc_decode">Декодирование текстур ASTC на процессоре или видеокарте.</string>
     <string name="impact_optimize_spirv">Оптимизация SPIR-V шейдеров (DCE и удаление тождественных инструкций) для повышения производительности GPU.</string>
-    <string name="impact_fast_gpu_time">Приближенный расчёт временных меток ГПУ по времени хоста вместо последовательного потока команд.</string>
+    <string name="impact_fast_gpu_time">Приближенный расчёт временных меток GPU по времени хоста вместо последовательного потока команд.</string>
     <string name="impact_disk_shader_cache">Сохранение скомпилированных шейдеров на диск для мгновенного запуска.</string>
     <string name="impact_reactive_flushing">Отслеживает чтение кэша текстур гостевым ЦП и выборочно синхронизирует буферы CPU-GPU.</string>
     <string name="impact_eco_thermal">Терморегулятор STORM Eco: ограничивает потоки компиляции, снижает порог разрешения и пики ЦП.</string>
@@ -2537,7 +2537,7 @@
     <string name="conflict_frame_gen_pacing_msg">Генерация кадров активна с выключенной вертикальной синхронизацией или снятым лимитом частоты кадров: нарушается расчёт векторов движения.</string>
     <string name="conflict_high_resolution_mobile_title">Высокая нагрузка на видеопамять</string>
     <string name="conflict_high_resolution_mobile_msg">Масштаб разрешения 3x и выше на мобильном устройстве приводит к перегреву, троттлингу и вылетам из-за нехватки памяти.</string>
-    <string name="auto_opt_preview_astc_bc3">GPU • BC3 сжатие</string>
+    <string name="auto_opt_preview_astc_bc3">GPU - BC3 сжатие</string>
     <string name="auto_opt_preview_astc_hw">GPU (аппаратное)</string>
     <string name="auto_opt_preview_no_aa">Без AA</string>
     <string name="auto_opt_preview_normal">Нормальная</string>
@@ -2575,25 +2575,25 @@
     <string name="time_hours_ago_fmt">%1$d часов назад</string>
     <string name="time_yesterday">Вчера</string>
     <string name="overlay_ram_label">ОЗУ</string>
-    <string name="gamebanana_mod_stats_fmt">Скачиваний: %1$d • Лайков: %2$d • Просмотров: %3$d</string>
-    <string name="game_fix_key_gpu_accuracy">Точность ГПУ</string>
+    <string name="gamebanana_mod_stats_fmt">Скачиваний: %1$d - Лайков: %2$d - Просмотров: %3$d</string>
+    <string name="game_fix_key_gpu_accuracy">Точность GPU</string>
     <string name="game_fix_key_disk_shader_cache">Кэш шейдеров на диске</string>
     <string name="game_fix_key_async_presentation">Асинхронный вывод</string>
-    <string name="game_fix_key_sync_memory_operations">Синхронизация памяти ГПУ</string>
+    <string name="game_fix_key_sync_memory_operations">Синхронизация памяти GPU</string>
     <string name="game_fix_key_early_release_fences">Раннее освобождение барьеров</string>
-    <string name="game_fix_key_async_gpu">Асинхронная эмуляция ГПУ</string>
+    <string name="game_fix_key_async_gpu">Асинхронная эмуляция GPU</string>
     <string name="game_fix_key_reactive_flushing">Реактивная очистка</string>
     <string name="game_fix_key_nvdec_emulation">Декодирование видео NVDEC</string>
     <string name="game_fix_key_astc_recompression">Пересжатие текстур ASTC</string>
     <string name="game_fix_key_barrier_feedback_loops">Обратная связь барьеров</string>
-    <string name="game_fix_key_fast_gpu_time">Быстрое время ГПУ</string>
+    <string name="game_fix_key_fast_gpu_time">Быстрое время GPU</string>
     <string name="game_fix_key_async_shaders">Асинхронные шейдеры</string>
     <string name="game_fix_key_cpu_accuracy">Точность ЦП</string>
     <string name="game_fix_key_resolution_setup">Разрешение рендеринга</string>
     <string name="game_fix_key_vram_usage_mode">Использование видеопамяти (VRAM)</string>
     <string name="game_fix_key_max_anisotropy">Анизотропная фильтрация</string>
     <string name="game_fix_key_docked_mode">Режим док-станции</string>
-    <string name="game_fix_key_force_max_clocks">Максимальные частоты ГПУ</string>
+    <string name="game_fix_key_force_max_clocks">Максимальные частоты GPU</string>
     <string name="game_fix_key_adreno_driver_mode">Режим драйвера Adreno</string>
     <string name="game_fix_key_dma_accuracy">Точность DMA</string>
     <string name="game_fix_key_compute_pipelines">Вычислительные конвейеры</string>
@@ -2613,7 +2613,7 @@
     <string name="game_fix_key_eco_frame_pacing">Эко-режим и охлаждение</string>
     <string name="game_fix_key_frame_gen">Генерация кадров</string>
     <string name="game_fix_key_cpu_clock">Тактовая частота ЦП</string>
-    <string name="game_fix_key_gpu_clock">Тактовая частота ГПУ</string>
+    <string name="game_fix_key_gpu_clock">Тактовая частота GPU</string>
     <string name="game_fix_key_backend">Графический бэкенд (Vulkan)</string>
     <string name="game_fix_key_vertex_input_ds">Динамический ввод вершин</string>
     <string name="game_fix_key_dyn_perf_scaler">Динамическое масштабирование производительности</string>
@@ -2645,7 +2645,7 @@
     <string name="game_fix_val_disabled">Выключено</string>
     <string name="game_fix_val_enabled">Включено</string>
     <string name="game_fix_val_cpu_ffmpeg">Программное (ЦП)</string>
-    <string name="game_fix_val_gpu_hw">Аппаратное (ГПУ)</string>
+    <string name="game_fix_val_gpu_hw">Аппаратное (GPU)</string>
     <string name="game_fix_val_hybrid3">Гибридное 3</string>
     <string name="game_fix_val_uncompressed">Без сжатия</string>
     <string name="game_fix_val_bc1">BC1 (низкое качество / макс. экономия)</string>
@@ -2730,11 +2730,11 @@
     <string name="nx2_dlss_mode_balanced">Баланс (темпоральное)</string>
     <string name="nx2_dlss_mode_performance">Производительность (пространственное)</string>
     <string name="nx2_cpu_topology">Топология ЦП Nintendo Switch 2</string>
-    <string name="nx2_cpu_topology_description">Выбирает число эмулируемых ядер ЦП для игр Switch 1 и Switch 2 (Авто подбирает профиль консоли).</string>
+    <string name="nx2_cpu_topology_description">Выбирает топологию ядер ЦП для игр Switch 1 и Switch 2 (Авто берет профиль консоли; 8 ядер безопасно применяют маску ядер в Switch 1).</string>
     <string name="nx2_cpu_topology_auto">Автоматически</string>
     <string name="nx2_cpu_topology_switch1_4core">Switch 1 (4 ядра)</string>
     <string name="nx2_cpu_topology_switch2_6core">Switch 2 (6 ядер)</string>
-    <string name="nx2_cpu_topology_switch2_8core">Switch 2 (8 ядер)</string>
+    <string name="nx2_cpu_topology_switch2_8core">8 ядер (Switch 1 и Switch 2)</string>
     <string name="button_layout">Раскладка кнопок физического контроллера</string>
     <string name="button_layout_description">Переопределяет автоопределение лицевых кнопок A, B, X и Y в играх без изменения навигации в меню.</string>
     <string name="button_layout_auto">Авто (по модели контроллера)</string>
@@ -2845,8 +2845,8 @@
     <string name="fast_gpu_custom">Пользовательский</string>
     <string name="custom_cpu_clock_mhz">Пользовательская частота ЦП (МГц)</string>
     <string name="custom_cpu_clock_mhz_description">Пользовательская частота эмулируемого ЦП в МГц (510-2600) при выборе режима «Пользовательский».</string>
-    <string name="custom_gpu_clock_mhz">Пользовательская частота ГПУ (МГц)</string>
-    <string name="custom_gpu_clock_mhz_description">Пользовательская частота эмулируемого ГПУ в МГц (153-1600) при выборе режима «Пользовательский».</string>
+    <string name="custom_gpu_clock_mhz">Пользовательская частота GPU (МГц)</string>
+    <string name="custom_gpu_clock_mhz_description">Пользовательская частота эмулируемого GPU в МГц (153-1600) при выборе режима «Пользовательский».</string>
     <string name="bcn_patching_mode">Обработка текстур BCn</string>
     <string name="bcn_patching_mode_description">Управляет обработкой сжатых текстур BC1-BC7. Авто сохраняет нативную поддержку BCn драйвера на PanVK и Mali v9/v10+.</string>
     <string name="bcn_patching_auto">Авто</string>
@@ -2867,4 +2867,25 @@
     <string name="accent_rose">Розовый</string>
     <string name="accent_pink">Пурпурный (Фуксия)</string>
     <string name="accent_platinum">Платиновый серебряный</string>
+    <string name="storm_world_default_download_folder">Загрузки/STORM_SWITCH_GAMES</string>
+    <string name="fast_forward_on">Ускорение (Fast Forward): ВКЛ (200%)</string>
+    <string name="fast_forward_off">Ускорение (Fast Forward): ВЫКЛ</string>
+    <string name="post_proc_width_expand">Широкая</string>
+    <string name="post_proc_width_compact">Компактная</string>
+    <string name="oot_anti_aliasing">Сглаживание Ocarina of Time</string>
+    <string name="oot_anti_aliasing_description">Управляет нативным сглаживанием и четкостью для The Legend of Zelda: Ocarina of Time (рекомендуется Авто).</string>
+    <string name="oot_aa_game">Как в игре</string>
+    <string name="oot_aa_no_sharpening">Без резкости</string>
+    <string name="oot_aa_auto">Авто (рекомендуется)</string>
+    <string name="limit_scene_upload_memory">Ограничение памяти при загрузке сцен</string>
+    <string name="limit_scene_upload_memory_description">Ограничивает буфер загрузки сцен до 256 МиБ с покадровой очисткой при тяжелых переходах.</string>
+    <string name="limit_scene_upload_auto">Авто</string>
+    <string name="limit_scene_upload_off">Выкл</string>
+    <string name="limit_scene_upload_on">Вкл (лимит 256 МиБ)</string>
+    <string name="enable_panvk_gbuffer_fix">Сохранение G-буфера PanVK</string>
+    <string name="enable_panvk_gbuffer_fix_description">Сохраняет операции load и store отложенного G-буфера на драйверах Arm Mali PanVK.</string>
+    <string name="enable_panvk_magenta_fix">Исправление пурпурного копирования PanVK</string>
+    <string name="enable_panvk_magenta_fix_description">Сбрасывает шаг строки копирования текстур для каждого пакета, устраняя пурпурные артефакты на PanVK и Mali.</string>
+    <string name="enable_panvk_foliage_fix">Выравнивание вершин листвы PanVK</string>
+    <string name="enable_panvk_foliage_fix_description">Защищает и переупаковывает вершинные атрибуты листвы для драйверов Arm Mali и PanVK.</string>
 </resources>

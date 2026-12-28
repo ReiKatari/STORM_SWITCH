@@ -124,8 +124,9 @@ EnvironmentInfo DetectEnvironment(const VideoCore::RendererBase& renderer) {
 void LoadOverrides(std::uint64_t program_id, const VideoCore::RendererBase& renderer) {
     const auto env = DetectEnvironment(renderer);
 
-    // Synchronize detected GPU vendor with GameFixDatabase.
+    // Synchronize detected GPU vendor and hardware ASTC capability with GameFixDatabase.
     Core::GameFixDatabase::SetDetectedGpuVendor(env.vendor_string);
+    Core::GameFixDatabase::SetHostOptimalAstcSupported(renderer.SupportsHardwareOptimalAstc());
 
     if (Core::GameFixDatabase::AreFixesEnabled()) {
         // Re-apply GPU-vendor overrides from the shared JSON compatibility database
@@ -137,6 +138,29 @@ void LoadOverrides(std::uint64_t program_id, const VideoCore::RendererBase& rend
             LOG_INFO(Core, "[GameFix] Applied internal renderer override: use_squashed_iterated_blend = true for {:016X}",
                      program_id);
         }
+
+#ifndef __ANDROID__
+        const bool is_switch2_title =
+            Settings::CurrentProgramIsSwitch2() ||
+            ((program_id & 0xFF00000000000000ULL) == 0x0400000000000000ULL);
+        const u64 vram_bytes = renderer.GetDeviceLocalMemoryBytes();
+        if (is_switch2_title && vram_bytes > 0 &&
+            vram_bytes <= (8ULL * 1024ULL * 1024ULL * 1024ULL)) {
+            if (!Core::GameFixDatabase::IsKeyExcluded("Renderer\\vram_budget_governor") &&
+                Settings::values.vram_budget_governor.UsingGlobal()) {
+                Settings::values.vram_budget_governor.SetGlobal(false);
+                Settings::values.vram_budget_governor.SetValue(true);
+                LOG_INFO(Core,
+                         "[GameFix] Enabled Switch 2 Renderer\\vram_budget_governor for GPU VRAM {} MiB <= 8 GiB",
+                         vram_bytes >> 20);
+            }
+            if (!Core::GameFixDatabase::IsKeyExcluded("Renderer\\vram_garbage_collection") &&
+                Settings::values.vram_garbage_collection.UsingGlobal()) {
+                Settings::values.vram_garbage_collection.SetGlobal(false);
+                Settings::values.vram_garbage_collection.SetValue(true);
+            }
+        }
+#endif
     } else {
         LOG_INFO(Core, "[GameFix] Runtime compatibility overrides disabled by user for {:016X}; preserving user settings",
                  program_id);

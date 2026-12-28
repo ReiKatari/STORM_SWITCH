@@ -95,6 +95,7 @@ struct ImageBase {
     u64 guest_size_bytes = 0;
     u64 unswizzled_size_bytes = 0;
     u64 converted_size_bytes = 0;
+    u64 registered_memory_bytes = 0;
     u32 scale_rating = 0;
     u64 scale_tick = 0;
     bool has_scaled = false;

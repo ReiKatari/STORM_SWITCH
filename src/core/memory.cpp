@@ -81,6 +81,13 @@ struct Memory::Impl {
                    GetInteger(target));
         MapPages(page_table, base / YUZU_PAGESIZE, size / YUZU_PAGESIZE, target,
                  Common::PageType::Memory);
+        const u64 base_page = GetInteger(base) >> YUZU_PAGEBITS;
+        const u64 num_pages = size >> YUZU_PAGEBITS;
+        const u64 encoded_perm = static_cast<u64>(perms) | 0x80000000ULL;
+        for (u64 i = 0; i < num_pages; ++i) {
+            page_table.entries[base_page + i].host_perm.store(encoded_perm,
+                                                              std::memory_order_relaxed);
+        }
 
         if (current_page_table->fastmem_arena) {
             host_buffer->Map(GetInteger(base), GetInteger(target) - DramMemoryMap::Base, size, perms, separate_heap);
@@ -93,6 +100,11 @@ struct Memory::Impl {
         ASSERT_MSG((base & YUZU_PAGEMASK) == 0, "non-page aligned base: {:016X}", GetInteger(base));
         MapPages(page_table, base / YUZU_PAGESIZE, size / YUZU_PAGESIZE, 0,
                  Common::PageType::Unmapped);
+        const u64 base_page = GetInteger(base) >> YUZU_PAGEBITS;
+        const u64 num_pages = size >> YUZU_PAGEBITS;
+        for (u64 i = 0; i < num_pages; ++i) {
+            page_table.entries[base_page + i].host_perm.store(0ULL, std::memory_order_relaxed);
+        }
 
         if (current_page_table->fastmem_arena) {
             host_buffer->Unmap(GetInteger(base), size, separate_heap);
@@ -103,6 +115,14 @@ struct Memory::Impl {
                        Common::MemoryPermission perms) {
         ASSERT_MSG((size & YUZU_PAGEMASK) == 0, "non-page aligned size: {:016X}", size);
         ASSERT_MSG((vaddr & YUZU_PAGEMASK) == 0, "non-page aligned base: {:016X}", vaddr);
+
+        const u64 base_page = vaddr >> YUZU_PAGEBITS;
+        const u64 num_pages = size >> YUZU_PAGEBITS;
+        const u64 encoded_perm = static_cast<u64>(perms) | 0x80000000ULL;
+        for (u64 i = 0; i < num_pages; ++i) {
+            page_table.entries[base_page + i].host_perm.store(encoded_perm,
+                                                              std::memory_order_relaxed);
+        }
 
         if (!current_page_table->fastmem_arena) {
             return;
@@ -128,6 +148,19 @@ struct Memory::Impl {
         if (protect_bytes > 0) {
             host_buffer->Protect(protect_begin, protect_bytes, perms);
         }
+    }
+
+    [[nodiscard]] bool IsPageWritable(u64 vaddr) const noexcept {
+        vaddr &= 0xffffffffffffULL;
+        if (!current_page_table || !AddressSpaceContains(*current_page_table, vaddr, 1)) {
+            return false;
+        }
+        const u64 perm_raw = current_page_table->entries[vaddr >> YUZU_PAGEBITS].host_perm.load(
+            std::memory_order_relaxed);
+        if ((perm_raw & 0x80000000ULL) == 0) {
+            return false;
+        }
+        return (perm_raw & static_cast<u64>(Common::MemoryPermission::Write)) != 0;
     }
 
     [[nodiscard]] u8* GetPointerFromRasterizerCachedMemory(u64 vaddr) const {
@@ -1004,7 +1037,8 @@ void Memory::MarkRegionDebug(Common::ProcessAddress vaddr, u64 size, bool debug)
     impl->MarkRegionDebug(GetInteger(vaddr), size, debug);
 }
 
-NCEAccessFaultAction Memory::InvalidateNCE(Common::ProcessAddress vaddr, size_t size) {
+NCEAccessFaultAction Memory::InvalidateNCE(Common::ProcessAddress vaddr, size_t size,
+                                           bool is_write) {
     if (GetInteger(vaddr) == 0 || size == 0) {
         return NCEAccessFaultAction::Unmapped;
     }
@@ -1018,15 +1052,20 @@ NCEAccessFaultAction Memory::InvalidateNCE(Common::ProcessAddress vaddr, size_t 
         },
         [&] { rasterizer = true; });
 
+    bool deferred_mapped = false;
 #ifdef __ANDROID__
     if (!rasterizer && mapped) {
-        impl->host_buffer->DeferredMapSeparateHeap(GetInteger(vaddr));
+        deferred_mapped = impl->host_buffer->DeferredMapSeparateHeap(GetInteger(vaddr));
     }
 #endif
 
     if (rasterizer) {
         if (!impl->TryInvalidateGPUMemory(ptr, size)) {
             return NCEAccessFaultAction::Instruction;
+        }
+    } else if (mapped && !deferred_mapped && is_write) {
+        if (!impl->IsPageWritable(GetInteger(vaddr))) {
+            return NCEAccessFaultAction::Unmapped;
         }
     }
     return mapped && ptr != nullptr ? NCEAccessFaultAction::Retry : NCEAccessFaultAction::Unmapped;

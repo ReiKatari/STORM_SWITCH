@@ -816,6 +816,35 @@ struct Values {
                                                  Specialization::Default,
                                                  true,
                                                  true};
+    SwitchableSetting<SceneUploadMemoryLimit> limit_scene_upload_memory{
+        linkage,
+        SceneUploadMemoryLimit::Auto,
+        "limit_scene_upload_memory",
+        Category::RendererAdvanced,
+        Specialization::Default,
+        true,
+        true};
+    SwitchableSetting<bool> enable_panvk_magenta_fix{linkage,
+                                                     true,
+                                                     "enable_panvk_magenta_fix",
+                                                     Category::RendererAdvanced,
+                                                     Specialization::Default,
+                                                     true,
+                                                     true};
+    SwitchableSetting<bool> enable_panvk_gbuffer_fix{linkage,
+                                                     false,
+                                                     "enable_panvk_gbuffer_fix",
+                                                     Category::RendererAdvanced,
+                                                     Specialization::Default,
+                                                     true,
+                                                     true};
+    SwitchableSetting<bool> enable_panvk_foliage_fix{linkage,
+                                                     false,
+                                                     "enable_panvk_foliage_fix",
+                                                     Category::RendererAdvanced,
+                                                     Specialization::Default,
+                                                     true,
+                                                     true};
     SwitchableSetting<bool> storm_lowend_turbo{linkage,
                                                false,
                                                "storm_lowend_turbo",

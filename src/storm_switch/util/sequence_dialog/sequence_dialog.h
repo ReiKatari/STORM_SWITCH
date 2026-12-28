@@ -20,4 +20,5 @@ public:
 private:
     QKeySequenceEdit* key_sequence;
     bool focusNextPrevChild(bool next) override;
+    bool eventFilter(QObject* obj, QEvent* event) override;
 };

@@ -4,7 +4,9 @@
 // SPDX-FileCopyrightText: Copyright 2023 yuzu Emulator Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 
+#include <atomic>
 #include <cinttypes>
+#include <cstring>
 #include <memory>
 
 #include "common/settings.h"
@@ -52,6 +54,51 @@ fpsimd_context* GetFloatingPointState(mcontext_t& host_ctx) {
         header = reinterpret_cast<_aarch64_ctx*>(reinterpret_cast<char*>(header) + header->size);
     }
     return reinterpret_cast<fpsimd_context*>(header);
+}
+
+bool IsWriteAccessFault(const mcontext_t& host_ctx, const Memory::Memory& memory, u64 fastmem_base) {
+#ifdef ESR_MAGIC
+    const auto* header = reinterpret_cast<const _aarch64_ctx*>(&host_ctx.__reserved);
+    while (header->magic != 0 && header->size >= sizeof(_aarch64_ctx)) {
+        if (header->magic == ESR_MAGIC && header->size >= sizeof(esr_context)) {
+            const auto* esr_ctx = reinterpret_cast<const esr_context*>(header);
+            // Bit 6 (WnR) of ESR_EL1 Data Abort ISS is 1 for writes, 0 for reads.
+            return (esr_ctx->esr & (1ULL << 6)) != 0;
+        }
+        header = reinterpret_cast<const _aarch64_ctx*>(reinterpret_cast<const char*>(header) +
+                                                       header->size);
+    }
+#endif
+    const u64 pc = host_ctx.pc;
+    const bool valid_pc =
+        memory.IsValidVirtualAddressRange(pc, sizeof(u32)) ||
+        (pc >= fastmem_base && memory.IsValidVirtualAddressRange(pc - fastmem_base, sizeof(u32))) ||
+        (pc < fastmem_base && memory.IsValidVirtualAddressRange(pc + fastmem_base, sizeof(u32)));
+    if (!valid_pc) {
+        return false;
+    }
+    u32 inst = 0;
+    std::memcpy(&inst, reinterpret_cast<const void*>(pc), sizeof(inst));
+    // DC ZVA / STR / STRB / STRH / STUR / STP / STNP / STLR / STXR / STLXR / atomics
+    if ((inst & 0xFFFFFFE0U) == 0xD50B7420U) { // DC ZVA
+        return true;
+    }
+    if ((inst & 0x3B400000U) == 0x39000000U) { // STR/STRB/STRH immediate
+        return true;
+    }
+    if ((inst & 0x3B600C00U) == 0x38000000U) { // STUR/STR register offset
+        return true;
+    }
+    if ((inst & 0x3F400000U) == 0x29000000U || (inst & 0x3F400000U) == 0x28000000U) { // STP/STNP
+        return true;
+    }
+    if ((inst & 0x3F000000U) == 0x08000000U && (inst & 0x00400000U) == 0U) { // STXR/STLR
+        return true;
+    }
+    if ((inst & 0x3F200C00U) == 0x38200000U) { // LSE atomics (LDADD/SWP/CAS)
+        return true;
+    }
+    return false;
 }
 
 using namespace Common::Literals;
@@ -264,16 +311,45 @@ bool ArmNce::HandleGuestAlignmentFault(GuestContext* guest_ctx, void* raw_info, 
 
 bool ArmNce::HandleGuestAccessFault(GuestContext* guest_ctx, void* raw_info, void* raw_context) {
     auto* info = static_cast<siginfo_t*>(raw_info);
+    auto& host_ctx = static_cast<ucontext_t*>(raw_context)->uc_mcontext;
 
     const u64 fault_addr = reinterpret_cast<u64>(info->si_addr);
     const Common::ProcessAddress addr = (fault_addr & ~Memory::YUZU_PAGEMASK);
     auto& memory = guest_ctx->parent->m_running_thread->GetOwnerProcess()->GetMemory();
+    const u64 fastmem_base =
+        reinterpret_cast<u64>(guest_ctx->system->DeviceMemory().buffer.VirtualBasePointer());
 
-    const auto action = memory.InvalidateNCE(addr, Memory::YUZU_PAGESIZE);
+    struct RepeatFaultState {
+        u64 last_pc{0};
+        u64 last_fault_addr{0};
+        u32 repeat_count{0};
+    };
+    thread_local RepeatFaultState t_repeat_fault{};
+    const u64 cur_pc = static_cast<u64>(host_ctx.pc);
+    if (t_repeat_fault.last_pc == cur_pc && t_repeat_fault.last_fault_addr == fault_addr) {
+        if (++t_repeat_fault.repeat_count > 1024U) {
+            static std::atomic<u32> circuit_breaker_logs{0};
+            if (circuit_breaker_logs.fetch_add(1, std::memory_order_relaxed) < 16) {
+                LOG_ERROR(Core_ARM,
+                          "NCE repeat-fault circuit breaker tripped at pc={:#x}, fault_addr={:#x}, si_code={} after {} consecutive retries",
+                          cur_pc, fault_addr, info->si_code, t_repeat_fault.repeat_count);
+            }
+            t_repeat_fault.repeat_count = 0;
+            return HandleFailedGuestFault(guest_ctx, raw_info, raw_context);
+        }
+    } else {
+        t_repeat_fault.last_pc = cur_pc;
+        t_repeat_fault.last_fault_addr = fault_addr;
+        t_repeat_fault.repeat_count = 1;
+    }
+
+    const bool is_write = IsWriteAccessFault(host_ctx, memory, fastmem_base);
+    const auto action = memory.InvalidateNCE(addr, Memory::YUZU_PAGESIZE, is_write);
     auto next_action = Memory::NCEAccessFaultAction::Unmapped;
     // Handle accesses which split a page boundary (e.g. unaligned 128-bit vector, STP Qn, or 64-byte DC ZVA)
     if ((fault_addr + 64) > (addr + Memory::YUZU_PAGESIZE)) {
-        next_action = memory.InvalidateNCE(addr + Memory::YUZU_PAGESIZE, Memory::YUZU_PAGESIZE);
+        next_action =
+            memory.InvalidateNCE(addr + Memory::YUZU_PAGESIZE, Memory::YUZU_PAGESIZE, is_write);
     }
 
     if (action == Memory::NCEAccessFaultAction::Instruction ||

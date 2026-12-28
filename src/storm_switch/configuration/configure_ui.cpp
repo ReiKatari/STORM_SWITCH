@@ -728,8 +728,8 @@ void ConfigureUi::UpdateAppearancePreview() {
 
     if (m_preview_title) {
         m_preview_title->setText(StormLang(
-            QStringLiteral("Предпросмотр оформления - STORM HYPER VELVET 2.0.0"),
-            QStringLiteral("Appearance Preview - STORM HYPER VELVET 2.0.0")));
+            QStringLiteral("Предпросмотр оформления - STORM HYPERION 2026 (3.0.0)"),
+            QStringLiteral("Appearance Preview - STORM HYPERION 2026 (3.0.0)")));
         m_preview_title->setStyleSheet(QStringLiteral(
             "color: %1; font-family: '%2', sans-serif; font-weight: 700; font-size: 9.5pt; border: none; background: transparent;")
             .arg(pal.textPrimary, font_fam));

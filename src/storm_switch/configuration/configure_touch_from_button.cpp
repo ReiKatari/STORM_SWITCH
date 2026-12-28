@@ -12,6 +12,7 @@
 #include "core/frontend/framebuffer_layout.h"
 #include "input_common/main.h"
 #include "ui_configure_touch_from_button.h"
+#include "storm_switch/common/storm_physical_key.h"
 #include "storm_switch/configuration/configure_touch_from_button.h"
 #include "storm_switch/configuration/configure_touch_widget.h"
 
@@ -383,8 +384,9 @@ void ConfigureTouchFromButton::keyPressEvent(QKeyEvent* event) {
         return QDialog::keyPressEvent(event);
     }
 
-    if (event->key() != Qt::Key_Escape) {
-        SetPollingResult(Common::ParamPackage{InputCommon::GenerateKeyboardParam(event->key())},
+    const int canonical_key = StormInput::ResolveCanonicalPhysicalQtKey(event);
+    if (canonical_key != Qt::Key_Escape) {
+        SetPollingResult(Common::ParamPackage{InputCommon::GenerateKeyboardParam(canonical_key)},
                          false);
     } else {
         SetPollingResult({}, true);

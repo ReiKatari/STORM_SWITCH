@@ -16,6 +16,7 @@ import android.view.WindowInsets
 import android.view.inputmethod.InputMethodManager
 import androidx.annotation.Keep
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import java.io.Serializable
 import org.yuzu.yuzu_emu.NativeLibrary
 import org.yuzu.yuzu_emu.R
@@ -26,6 +27,17 @@ object SoftwareKeyboard {
     lateinit var data: KeyboardData
     val dataLock = Object()
 
+    @Volatile
+    private var inlineKeyboardActive: Boolean = false
+
+    @JvmStatic
+    fun isInlineKeyboardActive(): Boolean = inlineKeyboardActive
+
+    @JvmStatic
+    fun markInlineKeyboardInactive() {
+        inlineKeyboardActive = false
+    }
+
     private fun executeNormalImpl(config: KeyboardConfig) {
         val emulationActivity = NativeLibrary.sEmulationActivity.get()
         data = KeyboardData(SwkbdResult.Cancel.ordinal, "")
@@ -34,9 +46,10 @@ object SoftwareKeyboard {
     }
 
     private fun executeInlineImpl(config: KeyboardConfig) {
-        val emulationActivity = NativeLibrary.sEmulationActivity.get()
+        val emulationActivity = NativeLibrary.sEmulationActivity.get() ?: return
 
-        val overlayView = emulationActivity!!.findViewById<View>(R.id.surface_input_overlay)
+        val overlayView = emulationActivity.findViewById<View>(R.id.surface_input_overlay) ?: return
+        inlineKeyboardActive = true
         overlayView.requestFocus()
         val im =
             overlayView.context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
@@ -44,19 +57,23 @@ object SoftwareKeyboard {
         im.showSoftInput(overlayView, InputMethodManager.SHOW_FORCED)
 
         // There isn't a good way to know that the IMM is dismissed, so poll every 500ms to submit inline keyboard result.
-        val handler = Handler(Looper.myLooper()!!)
+        val handler = Handler(Looper.myLooper() ?: Looper.getMainLooper())
         val delayMs = 500
         handler.postDelayed(
             object : Runnable {
                 override fun run() {
+                    if (!inlineKeyboardActive) {
+                        return
+                    }
                     val insets = ViewCompat.getRootWindowInsets(overlayView)
-                    val isKeyboardVisible = insets!!.isVisible(WindowInsets.Type.ime())
+                    val isKeyboardVisible = insets?.isVisible(WindowInsetsCompat.Type.ime()) == true
                     if (isKeyboardVisible) {
                         handler.postDelayed(this, delayMs.toLong())
                         return
                     }
 
                     // No longer visible, submit the result.
+                    inlineKeyboardActive = false
                     NativeLibrary.submitInlineKeyboardInput(KeyEvent.KEYCODE_ENTER)
                 }
             },

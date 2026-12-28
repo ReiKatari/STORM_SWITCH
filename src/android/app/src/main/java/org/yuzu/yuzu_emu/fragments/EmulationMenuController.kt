@@ -176,9 +176,8 @@ internal class EmulationMenuController(
             R.array.rendererScalingFilterValues,
             R.drawable.ic_filter
         ) {
-            val filterVal = IntSetting.RENDERER_SCALING_FILTER.getInt(needsGlobal = false)
             fsrSliderView?.visibility = View.VISIBLE
-            fsr2QualityView?.visibility = if (filterVal in setOf(6, 17, 18)) View.VISIBLE else View.GONE
+            fsr2QualityView?.visibility = View.VISIBLE
             try {
                 NativeLibrary.applySettings()
             } catch (err: Exception) {
@@ -209,7 +208,7 @@ internal class EmulationMenuController(
                 Log.warning("[EmulationMenuController] ${err.message ?: "error"}")
             }
         }
-        fsr2QualityView.visibility = if (isFsr2FilterSelected) View.VISIBLE else View.GONE
+        fsr2QualityView.visibility = View.VISIBLE
 
         // 1-tap FPS Limit / Turbo / Slow selector
         val limitEnabled = BooleanSetting.RENDERER_USE_SPEED_LIMIT.getBoolean(false)

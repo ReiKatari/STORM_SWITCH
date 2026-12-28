@@ -27,6 +27,7 @@
 #include "qt_common/config/uisettings.h"
 #include "ui_configure_input_player.h"
 #include "storm_switch/bootmanager.h"
+#include "storm_switch/common/storm_physical_key.h"
 #include "storm_switch/configuration/configure_input_player.h"
 #include "storm_switch/configuration/configure_input_player_s2.h"
 #include "storm_switch/configuration/configure_input_player_widget.h"
@@ -355,7 +356,7 @@ ConfigureInputPlayer::ConfigureInputPlayer(QWidget* parent, std::size_t player_i
         nullptr,
     };
     const auto s2_widgets =
-        StormSwitch2InputUI::AttachSwitch2ExtraButtons(this, ui->bottomMiddleLayout, button_map);
+        StormSwitch2InputUI::AttachSwitch2ExtraButtons(this, ui->bottomRightLayout, button_map);
     switch2_row_container = s2_widgets.row_container;
     switch2_gl_group = s2_widgets.gl_group;
     switch2_c_group = s2_widgets.c_group;
@@ -497,7 +498,8 @@ ConfigureInputPlayer::ConfigureInputPlayer(QWidget* parent, std::size_t player_i
         hint_3d->setWordWrap(true);
         hint_3d->setAlignment(Qt::AlignCenter);
         hint_3d->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
-        hint_3d->setStyleSheet(QStringLiteral("background: transparent; color: #FFFFFF; font-size: 11px; padding: 2px 6px;"));
+        hint_3d->setContentsMargins(0, 8, 0, 2);
+        hint_3d->setStyleSheet(QStringLiteral("background: transparent; color: #FFFFFF; font-size: 11px; padding: 8px 6px 2px 6px;"));
 
         const QString compact_btn_style = QStringLiteral("padding: 3px 8px; font-size: 11px;");
 
@@ -582,8 +584,12 @@ ConfigureInputPlayer::ConfigureInputPlayer(QWidget* parent, std::size_t player_i
         top_toolbar->addWidget(btn_reset_view);
 
         ui->bottomMiddleLayout->insertLayout(1, top_toolbar);
-        ui->bottomMiddleLayout->insertWidget(3, hint_3d);
+        ui->bottomMiddleLayout->addWidget(hint_3d);
+        ui->bottomMiddleLayout->setStretch(0, 0);
+        ui->bottomMiddleLayout->setStretch(1, 0);
         ui->bottomMiddleLayout->setStretch(2, 1);
+        ui->bottomMiddleLayout->setStretch(3, 0);
+        ui->bottomMiddleLayout->setStretch(4, 0);
     }
 
     ui->_2->setStretch(0, 0);
@@ -591,6 +597,9 @@ ConfigureInputPlayer::ConfigureInputPlayer(QWidget* parent, std::size_t player_i
     ui->_2->setStretch(2, 0);
 
     for (auto* btn : findChildren<QPushButton*>()) {
+        if (btn->property("stormS2Btn").toBool()) {
+            continue;
+        }
         if (btn->maximumWidth() <= 75) {
             btn->setMinimumWidth(68);
             btn->setMaximumWidth(16777215);
@@ -1809,6 +1818,9 @@ void ConfigureInputPlayer::SetPollingResult(const Common::ParamPackage& params, 
 
     QWidget::releaseMouse();
     QWidget::releaseKeyboard();
+    if (input_subsystem && input_subsystem->GetKeyboard()) {
+        input_subsystem->GetKeyboard()->ReleaseAllKeys();
+    }
 
     if (!abort) {
         (*input_setter)(params);
@@ -1872,8 +1884,22 @@ void ConfigureInputPlayer::keyPressEvent(QKeyEvent* event) {
         return;
     }
     event->ignore();
-    if (event->key() != Qt::Key_Escape) {
-        input_subsystem->GetKeyboard()->PressKey(event->key());
+    if (event->isAutoRepeat()) {
+        return;
+    }
+    const int canonical_key = StormInput::ResolveCanonicalPhysicalQtKey(event);
+    if (canonical_key != Qt::Key_Escape) {
+        input_subsystem->GetKeyboard()->PressKey(canonical_key);
+    }
+}
+
+void ConfigureInputPlayer::keyReleaseEvent(QKeyEvent* event) {
+    if (!event || event->isAutoRepeat()) {
+        return;
+    }
+    if (input_subsystem && input_subsystem->GetKeyboard()) {
+        const int canonical_key = StormInput::ResolveCanonicalPhysicalQtKey(event);
+        input_subsystem->GetKeyboard()->ReleaseKey(canonical_key);
     }
 }
 

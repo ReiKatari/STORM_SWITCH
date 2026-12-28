@@ -274,6 +274,10 @@ public:
 
     void DeserializeMeshMetadata(std::istream& file);
 
+    void Serialize(std::ostream& file) const;
+
+    void SerializeMeshMetadata(std::ostream& file) const;
+
     [[nodiscard]] u64 ReadInstruction(u32 address) override;
 
     [[nodiscard]] u32 TranslateProgramAddress(u32 address) const override;
@@ -386,6 +390,10 @@ void LoadPipelines(std::stop_token stop_loading, const std::filesystem::path& fi
 
 void LoadMeshPipelines(std::stop_token stop_loading, const std::filesystem::path& filename, u32 expected_cache_version,
     Common::UniqueFunction<void, std::istream&, std::vector<FileEnvironment>> load_graphics);
+
+void MigrateSwitch2PipelinesFile(const std::filesystem::path& filename, u32 expected_cache_version,
+                                 u32 expected_abi, bool include_mesh_metadata,
+                                 size_t compute_key_size, size_t graphics_key_size);
 
 [[nodiscard]] inline NativeEnvExtra CaptureNativeEnvExtra(const Shader::Environment& env,
                                                        bool is_file_env = false) {

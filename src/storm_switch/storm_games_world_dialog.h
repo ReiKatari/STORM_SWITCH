@@ -220,7 +220,8 @@ private:
     QHash<QString, QVector<QTreeWidgetItem*>> row_items_by_icon_key;
     struct PendingRowIconFetch {
         QString key;
-        QString url;
+        QStringList urls;
+        int url_index{0};
         QString cache_file;
     };
     std::deque<PendingRowIconFetch> pending_row_icon_fetches;

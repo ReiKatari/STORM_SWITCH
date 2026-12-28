@@ -37,6 +37,7 @@
 #include "video_core/engines/maxwell_3d.h"
 #include "video_core/memory_manager.h"
 #include "video_core/nx2.h"
+#include "video_core/oot_network.h"
 #include "video_core/renderer_vulkan/async_draw_policy.h"
 #include "video_core/renderer_vulkan/fixed_pipeline_state.h"
 #include "video_core/renderer_vulkan/maxwell_to_vk.h"
@@ -1283,6 +1284,7 @@ void PipelineCache::LoadDiskResources(u64 title_id, std::stop_token stop_loading
         size_t sync_done{};
         std::atomic_bool has_loaded{false};
         std::atomic_bool is_background{false};
+        std::atomic_bool migration_compaction_queued{false};
         std::atomic<size_t> nx2_relowered{0};
         std::atomic<size_t> nx2_skipped_legacy{0};
         VideoCore::DiskResourceLoadCallback callback;
@@ -1292,6 +1294,40 @@ void PipelineCache::LoadDiskResources(u64 title_id, std::stop_token stop_loading
     auto state = std::make_shared<LoadingState>();
     state->callback = callback;
     state->stop_loading = stop_loading;
+    const auto maybe_queue_migration_compaction = [this, is_switch2_title](
+                                                      const std::shared_ptr<LoadingState>& st) {
+        if (!is_switch2_title || !st || !st->has_loaded.load(std::memory_order_acquire) ||
+            st->stop_loading.stop_requested()) {
+            return;
+        }
+        if (st->built < st->total) {
+            return;
+        }
+        if (st->nx2_relowered.load(std::memory_order_relaxed) == 0 &&
+            st->nx2_skipped_legacy.load(std::memory_order_relaxed) == 0) {
+            return;
+        }
+        if (st->migration_compaction_queued.exchange(true, std::memory_order_acq_rel)) {
+            return;
+        }
+        const auto p_file = pipeline_cache_filename;
+        const auto m_file = mesh_pipeline_cache_filename;
+        serialization_thread.QueueWork([p_file, m_file]() {
+            try {
+                VideoCommon::MigrateSwitch2PipelinesFile(
+                    p_file, CACHE_VERSION, CURRENT_NX2_CACHE_VER, false,
+                    sizeof(ComputePipelineCacheKey), sizeof(GraphicsPipelineCacheKey));
+                if (!m_file.empty()) {
+                    VideoCommon::MigrateSwitch2PipelinesFile(
+                        m_file, CACHE_VERSION, CURRENT_NX2_CACHE_VER, true,
+                        sizeof(ComputePipelineCacheKey), sizeof(GraphicsPipelineCacheKey));
+                }
+            } catch (const std::exception& e) {
+                LOG_WARNING(Render_Vulkan, "Switch 2 cache migration compaction failed: {}",
+                            e.what());
+            }
+        });
+    };
 
     if (device.IsKhrPipelineExecutablePropertiesEnabled()) {
         state->statistics = std::make_unique<PipelineStatistics>(device);
@@ -1356,11 +1392,13 @@ void PipelineCache::LoadDiskResources(u64 title_id, std::stop_token stop_loading
                                          : Common::ThreadWorker::Priority::Preload)
                        : Common::ThreadWorker::Priority::Background;
     };
-    const auto finish_worker_item = [this](const std::shared_ptr<LoadingState>& st, bool is_sync) {
+    const auto finish_worker_item = [this, maybe_queue_migration_compaction](
+                                        const std::shared_ptr<LoadingState>& st, bool is_sync) {
         if (!st) {
             return;
         }
         bool trigger_bg_flush = false;
+        bool check_compaction = false;
         {
             std::scoped_lock lock{st->mutex};
             if (is_sync) {
@@ -1376,8 +1414,14 @@ void PipelineCache::LoadDiskResources(u64 title_id, std::stop_token stop_loading
                     st->built >= st->total && st->total > 0) {
                     trigger_bg_flush = true;
                 }
+                if (st->has_loaded.load(std::memory_order_acquire) && st->built >= st->total) {
+                    check_compaction = true;
+                }
             }
             st->cv.notify_all();
+        }
+        if (check_compaction) {
+            maybe_queue_migration_compaction(st);
         }
         if (trigger_bg_flush && use_vulkan_pipeline_cache &&
             pipeline_cache_dirty.load(std::memory_order_acquire) &&
@@ -1635,6 +1679,7 @@ void PipelineCache::LoadDiskResources(u64 title_id, std::stop_token stop_loading
             callback(VideoCore::LoadCallbackStage::Build, state->total, state->total);
         }
     }
+    maybe_queue_migration_compaction(state);
 
     if (use_vulkan_pipeline_cache && state->total > 0 && !has_warm_driver_cache &&
         !flush_in_flight.exchange(true, std::memory_order_acq_rel)) {
@@ -1805,9 +1850,12 @@ GraphicsPipeline* PipelineCache::BuiltPipeline(GraphicsPipeline* pipeline, u32 d
             rt0_blended && color_history && !is_fullscreen_quad && rt0.width >= 640 &&
             rt0.height >= 360 && rt0.depth <= 1 && rt0.width != rt0.height;
         const bool optional_overlay_skip = shader_compat.allow_async_screen_overlay_skip && screen_sized_overlay;
+        const bool oot_scene_load = VideoCommon::OotNetwork::IsProfileActive();
+        const bool few_pending = shader_notify.InFlightCount() <= 2;
+        const bool allow_discard_native = !oot_scene_load && !few_pending;
         const bool can_discard = CanDiscardPendingDraw(
             true, depth_tested || optional_overlay_skip,
-            draw_state.index_buffer.count, draw_state.vertex_buffer.count, true);
+            draw_state.index_buffer.count, draw_state.vertex_buffer.count, allow_discard_native);
         switch (DecideNativePending(NativePendingMode::Bounded, can_discard,
                                     native_wait_budget_us)) {
         case NativeDrawAction::Wait:
@@ -1871,6 +1919,10 @@ GraphicsPipeline* PipelineCache::BuiltPipeline(GraphicsPipeline* pipeline, u32 d
     const bool is_switch2_title = Settings::IsCurrentProgramSwitch2();
     if (is_2d_ui_or_font &&
         (!has_presented_native_frame || is_switch2_title || frame_mandatory_wait_budget_us > 0)) {
+        return wait_mandatory();
+    }
+    if ((VideoCommon::OotNetwork::IsProfileActive() || shader_notify.InFlightCount() <= 2) &&
+        frame_mandatory_wait_budget_us > 0) {
         return wait_mandatory();
     }
     return nullptr;

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "storm_switch/main_window_internal.h"
+#include "storm_switch/common/storm_ecosystem_profile.h"
 #include "storm_switch/common/storm_icons.h"
 #ifdef _WIN32
 #include <QWinEventNotifier>
@@ -113,11 +114,10 @@ void MainWindow::LoadFooterSettings() {
             w->setVisible(false);
         } else if (w == firmware_label && firmware_label->text().isEmpty()) {
             w->setVisible(false);
-        } else {
-            w->setVisible(!user_hidden);
-        }
+    } else { w->setVisible(!user_hidden); }
     }
     UpdateStatusBarResponsiveVisibility();
+    if (statusBar()) statusBar()->updateGeometry();
 }
 
 void MainWindow::ShowMenuAtWidget(QMenu& menu, QWidget* widget) {
@@ -185,6 +185,7 @@ void MainWindow::UpdateStatusButtons() {
         StormDesign::EnsureButtonTextFit(multiplayer_state->GetStatusButton());
     }
     UpdateStatusBarResponsiveVisibility();
+    if (statusBar()) statusBar()->updateGeometry();
 }
 
 // TODO(crueter): Use this for game list stuff
@@ -1086,6 +1087,7 @@ void MainWindow::resizeEvent(QResizeEvent* event) {
         in_game_notification->RepositionToParent();
     }
     UpdateStatusBarResponsiveVisibility();
+    if (statusBar()) statusBar()->updateGeometry();
     emit sizeChanged(event->size());
 }
 
@@ -1260,20 +1262,9 @@ static void AdjustLinkColor() {
 
 void MainWindow::UpdateUITheme() {
     const QString default_theme = QString::fromUtf8(UISettings::themes[size_t(UISettings::default_theme)].second);
-    QString current_theme = QString::fromStdString(UISettings::values.theme);
-
-    if (current_theme.isEmpty())
-        current_theme = default_theme;
-
-    // Backward compatibility mappings to canonical 9 STORM HYPER VELVET 2.0.0 themes
-    if (current_theme == QStringLiteral("storm_aurora")) {
-        current_theme = QStringLiteral("storm_flagship");
-    } else if (current_theme == QStringLiteral("storm_warhammer_40k") ||
-               current_theme == QStringLiteral("storm_gothic")) {
-        current_theme = QStringLiteral("storm_warhammer40k");
-    } else if (current_theme == QStringLiteral("storm_matrix")) {
-        current_theme = QStringLiteral("storm_midnight");
-    }
+    QString current_theme = QString::fromStdString(
+        StormEcosystemProfile::CanonicalizeThemeId(UISettings::values.theme));
+    if (current_theme.isEmpty()) current_theme = default_theme;
 
     // Gate QIcon::setThemeName behind a static cache check to prevent CPU SVG cache purging
     static QString s_last_icon_theme;
@@ -1287,30 +1278,32 @@ void MainWindow::UpdateUITheme() {
     }
     AdjustLinkColor();
 
-    if (current_theme != default_theme) {
-        QString theme_uri{QStringLiteral(":%1/style.qss").arg(current_theme)};
-        QFile f(theme_uri);
-        if (!f.open(QFile::ReadOnly | QFile::Text)) {
-            LOG_ERROR(Frontend, "Unable to open style \"{}\", fallback to the default theme",
-                      UISettings::values.theme);
-            current_theme = default_theme;
-        }
-    }
+    auto resolve_qrc_theme = [](const QString& t) -> QString {
+        if (QFile::exists(QStringLiteral(":%1/style.qss").arg(t))) return t;
+        if (t == QStringLiteral("storm_dream") || t == QStringLiteral("storm_elements") || t == QStringLiteral("storm_city"))
+            return QStringLiteral("storm_day");
+        if (t == QStringLiteral("storm_cyberpunk_2077")) return QStringLiteral("storm_cyberpunk");
+        if (t == QStringLiteral("storm_warhammer_40k")) return QStringLiteral("storm_warhammer40k");
+        if (t == QStringLiteral("storm_energy") || t == QStringLiteral("storm_electro")) return QStringLiteral("storm_elemental");
+        if (t == QStringLiteral("storm_blade")) return QStringLiteral("storm_dark");
+        return QStringLiteral("storm_midnight");
+    };
+    const QString qrc_theme = resolve_qrc_theme(current_theme);
 
     // In-memory cache for raw QSS stylesheets to eliminate redundant QRC file I/O
     static std::unordered_map<std::string, QString> s_qss_raw_cache;
     const std::string theme_key = current_theme.toStdString();
-    auto it = s_qss_raw_cache.find(theme_key);
+    const std::string qrc_key = qrc_theme.toStdString();
+    auto it = s_qss_raw_cache.find(qrc_key);
     QString raw_stylesheet;
     if (it != s_qss_raw_cache.end()) {
         raw_stylesheet = it->second;
     } else {
-        QString theme_uri{QStringLiteral(":%1/style.qss").arg(current_theme)};
-        QFile f(theme_uri);
+        QFile f(QStringLiteral(":%1/style.qss").arg(qrc_theme));
         if (f.open(QFile::ReadOnly | QFile::Text)) {
             QTextStream ts(&f);
             raw_stylesheet = ts.readAll();
-            s_qss_raw_cache[theme_key] = raw_stylesheet;
+            s_qss_raw_cache[qrc_key] = raw_stylesheet;
         } else {
             LOG_ERROR(Frontend, "Unable to set style \"{}\", stylesheet file not found",
                       UISettings::values.theme);
@@ -1487,4 +1480,5 @@ void MainWindow::UpdateUITheme() {
     // global stylesheet above; only propagate font changes to the popup if it exists.
     UpdateVolumePopupStyle();
     ScheduleStatusBarResponsiveUpdate();
+    if (statusBar()) statusBar()->updateGeometry();
 }

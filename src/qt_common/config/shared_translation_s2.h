@@ -726,6 +726,114 @@ inline void AppendSwitch2SettingTranslations(TranslationMap* translations, QObje
          "Sovrappone sottili scanline CRT orizzontali.",
          "Sobrepõe linhas de varredura CRT horizontais.",
          "हल्की CRT क्षैतिज स्कैनलाइन जोड़ता है।"});
+
+    auto put = [&](u32 id, const S2LocText& label, const S2LocText& tooltip) {
+        translations->insert_or_assign(id, std::pair<QString, QString>{S2Lang12(label), S2Lang12(tooltip)});
+    };
+
+    put(Settings::values.limit_scene_upload_memory.Id(),
+        {"Limit Memory During Scene Loads:",
+         "Ограничение памяти при загрузке сцен:",
+         "تحديد الذاكرة أثناء تحميل المشاهد:",
+         "Speicher beim Laden von Szenen begrenzen:",
+         "Limiter la mémoire lors du chargement de scènes :",
+         "场景加载期间限制显存上传：",
+         "シーン読み込み時のメモリ制限:",
+         "Limitar memoria al cargar escenas:",
+         "장면 로딩 중 메모리 제한:",
+         "Limita memoria durante il caricamento scene:",
+         "Limitar memória ao carregar cenas:",
+         "दृश्य लोड के दौरान मेमोरी सीमित करें:"},
+        {"Caps GPU staging upload buffers at 256 MiB and frees large upload buffers every frame during heavy scene transitions.",
+         "Ограничивает буферы загрузки GPU до 256 МиБ и очищает крупные буферы каждый кадр при смене сцен для защиты от нехватки ОЗУ/VRAM.",
+         "يحد من مخازن التحميل المؤقتة عند 256 ميجابايت ويفرغها كل إطار أثناء الانتقالات.",
+         "Begrenzt GPU-Upload-Puffer auf 256 MiB und gibt große Puffer bei Szenenwechseln frei.",
+         "Plafonne les tampons de transfert GPU à 256 Mio et libère les grands tampons à chaque image.",
+         "将 GPU 上传缓冲区限制在 256 MiB 并在场景切换时逐帧释放，防止内存溢出。",
+         "シーン切り替え時にGPUアップロードバッファを256 MiBに制限し毎フレーム解放します。",
+         "Limita los búferes de carga de GPU a 256 MiB y los libera cada fotograma al cambiar de escena.",
+         "장면 전환 시 GPU 업로드 버퍼를 256 MiB로 제한하고 매 프레임 해제합니다.",
+         "Limita i buffer di caricamento GPU a 256 MiB e li libera a ogni fotogramma nei cambi scena.",
+         "Limita buffers de upload da GPU em 256 MiB e libera buffers grandes a cada quadro.",
+         "दृश्य बदलने के दौरान GPU अपलोड बफर को 256 MiB पर सीमित करता है।"});
+
+    put(Settings::values.enable_panvk_magenta_fix.Id(),
+        {"PanVK/Mali Magenta Texture Fix",
+         "Исправление пурпурных текстур PanVK/Mali",
+         "إصلاح نسيج PanVK/Mali الأرجواني",
+         "PanVK/Mali Magenta-Textur-Fix",
+         "Correctif textures magenta PanVK/Mali",
+         "PanVK/Mali 品红纹理修复",
+         "PanVK/Mali マゼンタテクスチャ修正",
+         "Corrección de texturas magenta PanVK/Mali",
+         "PanVK/Mali 마젠타 텍스처 수정",
+         "Fix texture magenta PanVK/Mali",
+         "Correção de texturas magenta PanVK/Mali",
+         "PanVK/Mali मैजेंटा टेक्सचर सुधार"},
+        {"Resets per-batch texture copy row parameters to prevent magenta texture corruption on PanVK and Mali drivers.",
+         "Сбрасывает параметры строк копирования текстур для каждого пакета, устраняя пурпурные/битые текстуры на драйверах PanVK и Mali.",
+         "يعيد ضبط معلمات نسخ الأنسجة لمنع التلف الأرجواني على PanVK وMali.",
+         "Setzt Zeilenparameter beim Texturkopieren zurück, um Magenta-Artefakte auf PanVK/Mali zu verhindern.",
+         "Réinitialise les paramètres de copie de texture par lot pour éviter les textures magenta sur PanVK/Mali.",
+         "重置每批纹理拷贝行参数，防止 PanVK/Mali 驱动出现品红纹理错误。",
+         "バッチ毎にテクスチャコピーの行パラメータを初期化し PanVK/Mali のマゼンタ化を防ぎます。",
+         "Restablece los parámetros de fila en copias de texturas para evitar texturas magenta en PanVK/Mali.",
+         "배치별 텍스처 복사 행 파라미터를 초기화해 PanVK/Mali 마젠타 오류를 방지합니다.",
+         "Reimposta i parametri di riga copia texture per evitare texture magenta su PanVK/Mali.",
+         "Redefine parâmetros de linha ao copiar texturas para evitar texturas magenta no PanVK/Mali.",
+         "PanVK/Mali पर मैजेंटा टेक्सचर त्रुटि रोकने के लिए कॉपी पंक्ति पैरामीटर रीसेट करता है।"});
+
+    put(Settings::values.enable_panvk_gbuffer_fix.Id(),
+        {"PanVK/Mali G-Buffer Preservation Fix",
+         "Сохранение G-Buffer для PanVK/Mali",
+         "إصلاح الحفاظ على G-Buffer لـ PanVK/Mali",
+         "PanVK/Mali G-Buffer-Erhaltung",
+         "Préservation du G-Buffer PanVK/Mali",
+         "PanVK/Mali G-Buffer 保留修复",
+         "PanVK/Mali G-Buffer 保持修正",
+         "Conservación de G-Buffer PanVK/Mali",
+         "PanVK/Mali G-Buffer 보존 수정",
+         "Conservazione G-Buffer PanVK/Mali",
+         "Preservação de G-Buffer PanVK/Mali",
+         "PanVK/Mali G-Buffer संरक्षण सुधार"},
+        {"Preserves deferred G-buffer attachments instead of discarding them on PanVK and Mali tile GPUs.",
+         "Сохраняет буферы отложенного освещения (G-Buffer) вместо их сброса на тайловых GPU Mali/PanVK, устраняя сбои освещения и зависания.",
+         "يحافظ على مخازن G-Buffer بدلاً من تجاهلها على معالجات Mali/PanVK.",
+         "Erhält G-Buffer-Anhänge auf Mali/PanVK-Tile-GPUs statt sie zu verwerfen.",
+         "Préserve les tampons G-Buffer sur GPU Mali/PanVK pour éviter les corruptions d'éclairage.",
+         "在 PanVK/Mali 瓦片 GPU 上保留延迟渲染 G-Buffer 附件，防止光照错误和驱动挂起。",
+         "PanVK/Mali タイルGPUで G-Buffer アタッチメント破棄を防ぎライティング崩れを抑えます。",
+         "Preserva los búferes G-Buffer en GPUs Mali/PanVK para evitar fallos de iluminación.",
+         "PanVK/Mali 타일 GPU에서 G-Buffer 폐기를 방지해 조명 깨짐과 드라이버 멈춤을 예방합니다.",
+         "Preserva gli allegati G-Buffer su GPU Mali/PanVK evitando glitch di illuminazione.",
+         "Preserva anexos G-Buffer em GPUs Mali/PanVK evitando falhas de iluminação.",
+         "PanVK/Mali टाइल GPU पर G-Buffer को सुरक्षित रखता है।"});
+
+    put(Settings::values.enable_panvk_foliage_fix.Id(),
+        {"PanVK/Mali Foliage Vertex Alignment Fix",
+         "Выравнивание вершин растительности PanVK/Mali",
+         "إصلاح محاذاة رؤوس النباتات PanVK/Mali",
+         "PanVK/Mali Vegetations-Vertex-Ausrichtung",
+         "Alignement des sommets végétation PanVK/Mali",
+         "PanVK/Mali 植被顶点对齐修复",
+         "PanVK/Mali 植生頂点アライメント修正",
+         "Alineación de vértices de vegetación PanVK/Mali",
+         "PanVK/Mali 식생 정점 정렬 수정",
+         "Allineamento vertici vegetazione PanVK/Mali",
+         "Alinhamento de vértices de folhagem PanVK/Mali",
+         "PanVK/Mali वनस्पति वर्टेक्स संरेखण सुधार"},
+        {"Normalizes vertex attribute layout and prunes unused bindings on PanVK/Mali to prevent flickering foliage.",
+         "Выравнивает атрибуты вершин и удаляет неиспользуемые привязки на PanVK/Mali для устранения мерцания и пропажи травы/листвы.",
+         "يوحد تخطيط سمات الرؤوس على PanVK/Mali لمنع وميض أو اختفاء النباتات.",
+         "Normalisiert Vertex-Attribute auf PanVK/Mali gegen flackernde oder fehlende Vegetation.",
+         "Normalise les attributs de sommets sur PanVK/Mali pour éviter le scintillement de la végétation.",
+         "在 PanVK/Mali 上规范化顶点属性对齐并裁剪无效绑定，消除草木闪烁或消失。",
+         "PanVK/Mali で頂点属性ストライドを正規化し草木のちらつき・消失を防ぎます。",
+         "Normaliza los atributos de vértices en PanVK/Mali para evitar parpadeo de follaje.",
+         "PanVK/Mali에서 정점 속성을 정규화해 풀과 나뭇잎 깜박임 및 소실을 방지합니다.",
+         "Normalizza gli attributi dei vertici su PanVK/Mali per evitare sfarfallio della vegetazione.",
+         "Normaliza atributos de vértices no PanVK/Mali para evitar folhagem piscando ou sumindo.",
+         "PanVK/Mali पर पत्तियों और घास की झिलमिलाहट रोकने के लिए वर्टेक्स संरेखण सुधारता है।"});
 }
 
 inline void AppendSwitch2ComboboxTranslations(ComboboxTranslationMap* translations, QObject*) {
@@ -921,6 +1029,36 @@ inline void AppendSwitch2ComboboxTranslations(ComboboxTranslationMap* translatio
             "Joy-Con 2 光学マウス", "Ratón óptico Joy-Con 2", "Joy-Con 2 광학 마우스",
             "Mouse ottico Joy-Con 2", "Mouse óptico Joy-Con 2", "Joy-Con 2 ऑप्टिकल माउस"})},
     }});
+
+    translations->insert_or_assign(EnumMetadata<OotAntiAliasing>::Index(), ComboboxTranslations{
+        {static_cast<u32>(OotAntiAliasing::Game), S2Lang12({
+            "Game default", "Как в игре", "افتراضي اللعبة", "Spielstandard",
+            "Par défaut du jeu", "游戏默认", "ゲーム標準", "Predeterminado del juego",
+            "게임 기본값", "Predefinito del gioco", "Padrão do jogo", "गेम डिफ़ॉल्ट"})},
+        {static_cast<u32>(OotAntiAliasing::NoSharpening), S2Lang12({
+            "No sharpening", "Без резкости (обход AA)", "بدون حدة (تجاوز AA)", "Ohne Nachschärfen",
+            "Sans netteté", "无锐化（跳过AA）", "シャープ化なし", "Sin nitidez",
+            "샤프닝 없음", "Senza nitidezza", "Sem nitidez", "बिना शार्पनिंग"})},
+        {static_cast<u32>(OotAntiAliasing::Auto), S2Lang12({
+            "Auto (Recommended)", "Авто (рекомендуется)", "تلقائي (موصى به)", "Automatisch (Empfohlen)",
+            "Automatique (Recommandé)", "自动（推荐）", "自動（推奨）", "Automático (Recomendado)",
+            "자동 (권장)", "Automatico (Consigliato)", "Automático (Recomendado)", "ऑटो (अनुशंसित)"})},
+    });
+
+    translations->insert_or_assign(EnumMetadata<SceneUploadMemoryLimit>::Index(), ComboboxTranslations{
+        {static_cast<u32>(SceneUploadMemoryLimit::Auto), S2Lang12({
+            "Auto (Recommended)", "Авто (рекомендуется)", "تلقائي (موصى به)", "Automatisch (Empfohlen)",
+            "Automatique (Recommandé)", "自动（推荐）", "自動（推奨）", "Automático (Recomendado)",
+            "자동 (권장)", "Automatico (Consigliato)", "Automático (Recomendado)", "ऑटो (अनुशंसित)"})},
+        {static_cast<u32>(SceneUploadMemoryLimit::Off), S2Lang12({
+            "Off", "Выключено", "إيقاف", "Aus", "Désactivé", "关闭", "オフ",
+            "Desactivado", "끄기", "Disattivato", "Desativado", "बंद"})},
+        {static_cast<u32>(SceneUploadMemoryLimit::On), S2Lang12({
+            "On (256 MiB Cap)", "Включено (лимит 256 МиБ)", "تشغيل (حد 256 ميجابايت)",
+            "Ein (256 MiB Limit)", "Activé (Limite 256 Mio)", "开启（256 MiB 上限）",
+            "オン（256 MiB 上限）", "Activado (Límite 256 MiB)", "켜기 (256 MiB 제한)",
+            "Attivo (Limite 256 MiB)", "Ativado (Limite 256 MiB)", "चालू (256 MiB सीमा)"})},
+    });
 
 }
 

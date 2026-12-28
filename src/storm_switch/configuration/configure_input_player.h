@@ -125,6 +125,9 @@ private:
     /// Handle key press events.
     void keyPressEvent(QKeyEvent* event) override;
 
+    /// Handle key release events.
+    void keyReleaseEvent(QKeyEvent* event) override;
+
     /// Handle combobox list refresh
     bool eventFilter(QObject* object, QEvent* event) override;
 

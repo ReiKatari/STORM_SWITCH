@@ -10,7 +10,8 @@
 namespace StormImage {
 
 /// Decodes PNG/JPEG/GIF/BMP/ICO via Qt and WebP (RIFF....WEBP: VP8 via bundled FFmpeg
-/// libavcodec + libswscale, with Windows WIC fallback for VP8L/VP8X) into a QImage.
+/// libavcodec + libswscale, built-in VP8L lossless decoder, VP8X + ALPH alpha combiner,
+/// with Windows WIC fallback) into a QImage.
 QImage DecodeImageBytes(const QByteArray& data);
 
 /// Convenience wrapper returning a QPixmap decoded via DecodeImageBytes().

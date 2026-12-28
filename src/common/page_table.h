@@ -137,7 +137,7 @@ struct PageTable {
         PageInfo ptr;
         u64 block;
         u64 addr;
-        u64 padding;
+        std::atomic<u64> host_perm;
     };
     VirtualBuffer<PageEntryData> entries;
     static_assert(sizeof(PageEntryData) == 32);

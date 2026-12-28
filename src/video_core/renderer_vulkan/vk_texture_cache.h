@@ -6,6 +6,8 @@
 
 #pragma once
 
+#include <atomic>
+#include <functional>
 #include <span>
 
 #include "video_core/texture_cache/texture_cache_base.h"
@@ -81,6 +83,14 @@ public:
     u32 MemoryPressureEvents() const noexcept {
         return memory_allocator.MemoryPressureEvents();
     }
+
+    [[nodiscard]] u64 SparseCommittedMemoryBytes() const noexcept;
+
+    void SetSparseOomGcCallback(std::function<void()> callback) {
+        sparse_oom_gc_callback = std::move(callback);
+    }
+
+    void RecoverFromSparseOom();
 
     bool CanReportMemoryUsage() const;
 
@@ -244,6 +254,7 @@ public:
     std::vector<PendingDownloadBarrier> async_download_batch_images;
     ankerl::unordered_dense::map<VkImage, ResolveShadow> resolve_shadows;
     std::vector<DeferredShadow> deferred_resolve_shadows;
+    std::function<void()> sparse_oom_gc_callback;
 };
 
 class Framebuffer {
@@ -421,6 +432,14 @@ public:
         return descriptor_generation;
     }
 
+    [[nodiscard]] u32 CurrentImageGeneration() const noexcept {
+        return image_generation;
+    }
+
+    [[nodiscard]] u64 SparseCommittedBytes() const noexcept {
+        return sparse_committed_bytes;
+    }
+
     u64 allocation_tick;
 
     friend class BlockLinearUnswizzle3DPass;
@@ -450,6 +469,8 @@ private:
     std::vector<vk::ImageView> storage_image_views;
     VkImageAspectFlags aspect_mask = 0;
     u64 descriptor_generation{NextDescriptorResourceGeneration()};
+    u32 image_generation{1};
+    u64 sparse_committed_bytes{0};
     bool initialized = false;
 
     std::optional<Framebuffer> scale_framebuffer;
@@ -540,7 +561,11 @@ public:
         return gen;
     }
 
+    void SyncWithImage(Image& image);
+
 private:
+    void RebuildViews(Image& image);
+
     struct StorageViews {
         std::array<vk::ImageView, Shader::NUM_TEXTURE_TYPES> signeds;
         std::array<vk::ImageView, Shader::NUM_TEXTURE_TYPES> unsigneds;
@@ -550,7 +575,10 @@ private:
                                          std::optional<Shader::TextureType> texture_type = std::nullopt);
 
     const Device* device = nullptr;
+    TextureCacheRuntime* runtime_ptr = nullptr;
     const SlotVector<Image>* slot_images = nullptr;
+    VideoCommon::ImageViewInfo cached_view_info{};
+    u32 cached_image_generation{0};
 
     std::array<vk::ImageView, Shader::NUM_TEXTURE_TYPES> image_views;
     std::optional<StorageViews> storage_views;

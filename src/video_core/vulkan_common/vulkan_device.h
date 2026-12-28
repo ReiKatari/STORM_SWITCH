@@ -1121,6 +1121,12 @@ FN_MAX_LIMIT_LIST
                std::string_view(properties.properties.deviceName).find("Immortalis") != std::string_view::npos;
     }
 
+    [[nodiscard]] bool IsPanvk() const noexcept {
+        return properties.driver.driverID == VK_DRIVER_ID_MESA_PANVK ||
+               std::string_view(properties.driver.driverName).find("panvk") != std::string_view::npos ||
+               std::string_view(properties.driver.driverInfo).find("panvk") != std::string_view::npos;
+    }
+
     /// Returns true when running on the open-source malisx2 (Mesa kraid/Bifrost) Vulkan driver
     /// for Arm Mali kbase, which reports VK_DRIVER_ID_ARM_PROPRIETARY with "malisx2" in driverInfo.
     [[nodiscard]] bool IsMalisx2() const noexcept {

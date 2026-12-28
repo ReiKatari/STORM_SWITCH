@@ -4,6 +4,7 @@
 #pragma once
 
 #include <array>
+#include <cmath>
 #include <cstdint>
 #include <vector>
 
@@ -104,6 +105,51 @@ struct Vec3 {
     float z = 0.0f;
 };
 
+struct Mat3 {
+    float m[9]{1, 0, 0, 0, 1, 0, 0, 0, 1};
+
+    Vec3 Mul(const Vec3& v) const {
+        return {
+            m[0] * v.x + m[1] * v.y + m[2] * v.z,
+            m[3] * v.x + m[4] * v.y + m[5] * v.z,
+            m[6] * v.x + m[7] * v.y + m[8] * v.z,
+        };
+    }
+
+    static Mat3 Identity() { return {}; }
+
+    static Mat3 RotX(float a) {
+        const float c = std::cos(a);
+        const float s = std::sin(a);
+        return {{1, 0, 0, 0, c, -s, 0, s, c}};
+    }
+
+    static Mat3 RotY(float a) {
+        const float c = std::cos(a);
+        const float s = std::sin(a);
+        return {{c, 0, s, 0, 1, 0, -s, 0, c}};
+    }
+
+    static Mat3 RotZ(float a) {
+        const float c = std::cos(a);
+        const float s = std::sin(a);
+        return {{c, -s, 0, s, c, 0, 0, 0, 1}};
+    }
+
+    Mat3 operator*(const Mat3& o) const {
+        Mat3 r{};
+        for (int row = 0; row < 3; ++row) {
+            for (int col = 0; col < 3; ++col) {
+                r.m[row * 3 + col] =
+                    m[row * 3 + 0] * o.m[0 * 3 + col] +
+                    m[row * 3 + 1] * o.m[1 * 3 + col] +
+                    m[row * 3 + 2] * o.m[2 * 3 + col];
+            }
+        }
+        return r;
+    }
+};
+
 enum class PartId : u8 {
     Body = 0,
     BtnA,
@@ -169,8 +215,12 @@ enum class RegionId : u8 {
 struct Vertex {
     Vec3 pos{};
     Vec3 normal{};
+    Vec3 tangent{};
+    float u = 0.0f;
+    float v = 0.0f;
     PartId part = PartId::Body;
     RegionId region = RegionId::Shell;
+    float ao = 1.0f;
 };
 
 struct Triangle {
@@ -180,6 +230,13 @@ struct Triangle {
     PartId part = PartId::Body;
     RegionId region = RegionId::Shell;
     bool translucent = false;
+};
+
+struct PartTransform {
+    Mat3 rot = Mat3::Identity();
+    Vec3 pivot{};
+    Vec3 translate{};
+    bool identity = true;
 };
 
 struct ControllerMesh {
@@ -216,8 +273,8 @@ struct EditionPalette {
     Vec3 accent_secondary{};
     Vec3 home_led{};
     float shell_opacity = 1.0f;
-    float shell_roughness = 0.42f;
-    float grip_roughness = 0.68f;
+    float shell_roughness = 0.34f;
+    float grip_roughness = 0.66f;
     float shell_metallic = 0.04f;
     bool translucent_shell = false;
     bool glossy_body = false;
@@ -236,8 +293,19 @@ public:
                 float zoom,
                 const ControllerAnimState& anim);
 
+    const ControllerMesh& GetMesh(Core::HID::NpadStyleIndex style);
+
     static EditionPalette GetPalette(ControllerEdition edition,
                                      Core::HID::NpadStyleIndex style);
+
+    static void ComputePartTransforms(
+        const ControllerMesh& mesh, const ControllerAnimState& anim,
+        std::array<PartTransform, static_cast<size_t>(PartId::Count)>& out_tf);
+
+    static float PartPressedAmount(PartId part, const ControllerAnimState& anim);
+    static bool IsPartMappingHighlighted(PartId part, const ControllerAnimState& anim);
+    static bool IsSwitch2Style(Core::HID::NpadStyleIndex style);
+    static size_t StyleToCacheSlot(Core::HID::NpadStyleIndex style);
 
 private:
     const ControllerMesh& GetOrBuildMesh(Core::HID::NpadStyleIndex style);

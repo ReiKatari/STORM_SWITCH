@@ -72,7 +72,7 @@ static inline void EnsureModalDialogScalableAndStyled(QWidget* w) {
             "\nQCheckBox::indicator:hover, QGroupBox::indicator:hover, QRadioButton::indicator:hover, QTreeView::indicator:hover, QListView::indicator:hover, QTableView::indicator:hover {"
             " border: 1px solid %1; }"
             "\nQCheckBox::indicator:checked, QGroupBox::indicator:checked, QRadioButton::indicator:checked, QTreeView::indicator:checked, QListView::indicator:checked, QTableView::indicator:checked {"
-            " background: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 %1, stop:1 %2); border: 1px solid %1; image: none; }"
+            " background: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 %1, stop:1 %2); border: 1px solid %1; image: url(:/icons/check_white.png); }"
             "\nQCheckBox::indicator:unchecked, QGroupBox::indicator:unchecked, QRadioButton::indicator:unchecked, QTreeView::indicator:unchecked, QListView::indicator:unchecked, QTableView::indicator:unchecked {"
             " background: %3; border: 1px solid %4; image: none; }").arg(accent_color, accent_dark, indicator_bg, indicator_border) + StormCancelButtonQssRule());
     }

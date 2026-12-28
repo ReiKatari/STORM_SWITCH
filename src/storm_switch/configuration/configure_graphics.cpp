@@ -415,12 +415,12 @@ void ConfigureGraphics::UpdateFsrSliderState() {
             }
         }
     }
-    // Issue #120: Independent sharpening slider is available for all window adapting filters.
+    // Issue #120 / GH-139: Independent sharpening slider & FSR2 quality mode are available across scaling filters.
     fsr_sharpening_widget->setVisible(true);
     fsr_sharpening_widget->setEnabled(true);
     if (fsr2_quality_widget) {
-        fsr2_quality_widget->setVisible(is_fsr);
-        fsr2_quality_widget->setEnabled(is_fsr);
+        fsr2_quality_widget->setVisible(true);
+        fsr2_quality_widget->setEnabled(true);
     }
 }
 

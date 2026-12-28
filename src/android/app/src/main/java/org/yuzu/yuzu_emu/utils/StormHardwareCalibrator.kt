@@ -24,12 +24,14 @@ object StormHardwareCalibrator {
     private const val PREF_HARDWARE_CALIBRATED = "storm_hardware_calibrated"
     const val PREF_LAST_CONFIGURED_VERSION = "storm_last_configured_version"
 
+    // Ordered strictly ascending (BUDGET < MIDRANGE < HIGH_MIDRANGE < FLAGSHIP < FLAGSHIP_ELITE)
+    // so ordinal comparisons like `profile.tier >= HardwareTier.FLAGSHIP` work as intended.
     enum class HardwareTier {
-        FLAGSHIP_ELITE,
-        FLAGSHIP,
-        HIGH_MIDRANGE,
+        BUDGET,
         MIDRANGE,
-        BUDGET
+        HIGH_MIDRANGE,
+        FLAGSHIP,
+        FLAGSHIP_ELITE
     }
 
     enum class StormPreset {
@@ -399,11 +401,11 @@ object StormHardwareCalibrator {
         val currentVersion = org.yuzu.yuzu_emu.BuildConfig.VERSION_NAME
 
         if (!force && prefs.getBoolean(PREF_HARDWARE_CALIBRATED, false)) {
-            if (prefs.getString(PREF_LAST_CONFIGURED_VERSION, null) != currentVersion) {
-                sanitizeSettingsForHardware(context)
+            val prevVersion = prefs.getString(PREF_LAST_CONFIGURED_VERSION, null)
+            val isVersionUpgrade = prevVersion != currentVersion
+            sanitizeSettingsForHardware(context, isVersionUpgrade = isVersionUpgrade)
+            if (isVersionUpgrade) {
                 prefs.edit().putString(PREF_LAST_CONFIGURED_VERSION, currentVersion).apply()
-            } else {
-                sanitizeSettingsForHardware(context)
             }
             return
         }
@@ -444,7 +446,10 @@ object StormHardwareCalibrator {
      * Adreno / Mali / Xclipse / stock Qualcomm system drivers, uncompressed ASTC on <=4GB RAM
      * devices, excessive parallel shader workers on low-RAM or Mali devices).
      */
-    fun sanitizeSettingsForHardware(context: Context = org.yuzu.yuzu_emu.YuzuApplication.appContext) {
+    fun sanitizeSettingsForHardware(
+        context: Context = org.yuzu.yuzu_emu.YuzuApplication.appContext,
+        isVersionUpgrade: Boolean = false
+    ) {
         try {
             val profile = detectHardware(context)
             val isTurnip = GpuDriverHelper.isTurnipDriverActive()
@@ -489,10 +494,55 @@ object StormHardwareCalibrator {
                 IntSetting.ASTC_RECOMPRESSION.setInt(2) // BC3 recompression on low-RAM Adreno/BCn-capable GPUs
                 changed = true
             }
-            if (profile.isMaliLowEnd && IntSetting.RENDERER_SCALING_FILTER.getInt() == 6) {
-                // Replace heavy 2-pass AMD FSR with lightweight 1-pass SGSR mobile upscaler on 2-core Mali-G57 MC2
-                IntSetting.RENDERER_SCALING_FILTER.setInt(13)
-                changed = true
+            if (profile.isMaliLowEnd) {
+                // Replace heavy multi-pass scaling filters (FSR/FSR3/FSR3.1/MMPX/OmniScale) with
+                // lightweight 1-pass SGSR mobile upscaler on 2-core Mali-G57 MC2 / low-end Mali.
+                val curFilter = IntSetting.RENDERER_SCALING_FILTER.getInt()
+                if (curFilter == 6 || curFilter == 12 || curFilter == 16 || curFilter == 17 || curFilter == 18) {
+                    IntSetting.RENDERER_SCALING_FILTER.setInt(13)
+                    changed = true
+                }
+            }
+
+            // 2b. One-time upgrade migration for existing users on old/budget/Mali-G57 devices
+            // so updating over an older version immediately applies the low-end FPS/RAM optimizations
+            // without requiring a full app-data wipe.
+            if (isVersionUpgrade && (profile.isMaliLowEnd || profile.totalRamGb < 5.2 || profile.tier == HardwareTier.BUDGET)) {
+                if (IntSetting.RENDERER_VSYNC.getInt() == 2) {
+                    // Switch strict FIFO (60->30->15 FPS halving cliff) to FifoRelaxed (3)
+                    IntSetting.RENDERER_VSYNC.setInt(3)
+                    changed = true
+                }
+                if (profile.isMaliLowEnd && IntSetting.GPU_FENCE_BEHAVIOR.getInt() != 1) {
+                    // Immediate GPU fence eliminates stall bubbles on 2-core Mali GPUs
+                    IntSetting.GPU_FENCE_BEHAVIOR.setInt(1)
+                    changed = true
+                }
+                if (!BooleanSetting.VRAM_GARBAGE_COLLECTION.getBoolean()) {
+                    BooleanSetting.VRAM_GARBAGE_COLLECTION.setBoolean(true)
+                    changed = true
+                }
+                if (!BooleanSetting.RENDERER_ASYNCHRONOUS_SHADERS.getBoolean()) {
+                    BooleanSetting.RENDERER_ASYNCHRONOUS_SHADERS.setBoolean(true)
+                    changed = true
+                }
+                if (!BooleanSetting.RENDERER_ASYNC_PRESENTATION.getBoolean()) {
+                    BooleanSetting.RENDERER_ASYNC_PRESENTATION.setBoolean(true)
+                    changed = true
+                }
+                if (!BooleanSetting.RENDERER_USE_DISK_SHADER_CACHE.getBoolean()) {
+                    BooleanSetting.RENDERER_USE_DISK_SHADER_CACHE.setBoolean(true)
+                    changed = true
+                }
+                if (IntSetting.RENDERER_ANTI_ALIASING.getInt() != 0) {
+                    IntSetting.RENDERER_ANTI_ALIASING.setInt(0)
+                    changed = true
+                }
+                if (profile.totalRamGb < 5.2 && IntSetting.RENDERER_RESOLUTION.getInt() >= 3) {
+                    // Lower 1.0X+ to 0.75X on <=4GB RAM budget phones upgraded from inverted-tier configs
+                    IntSetting.RENDERER_RESOLUTION.setInt(2)
+                    changed = true
+                }
             }
 
             // 3. Extended Dynamic State (EDS) & Vertex Input Dynamic State Hardware/Driver Guard

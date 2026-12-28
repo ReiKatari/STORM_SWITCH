@@ -402,7 +402,7 @@ private:
     bool last_dynamic_fb_rescaled = false;
     u8 last_logic_op_enable = 2;
     VideoCommon::OotNetwork::BypassState oot_network_bypass;
-    bool oot_network_bypass_active{false};
+    std::atomic<bool> oot_network_bypass_active{false};
 #if STORM_ENABLE_GPU_CALL_LOGGING
     bool log_vulkan_calls_active{false};
 #endif

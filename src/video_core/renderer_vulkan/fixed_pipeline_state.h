@@ -134,6 +134,12 @@ struct FixedPipelineState {
         Maxwell::VertexAttribute::Size Size() const noexcept {
             return static_cast<Maxwell::VertexAttribute::Size>(size.Value());
         }
+
+        u32 SizeInBytes() const noexcept {
+            Maxwell::VertexAttribute attr{};
+            attr.size.Assign(Size());
+            return attr.SizeInBytes();
+        }
     };
 
     template <size_t Position>
