@@ -30,18 +30,20 @@ AppLoader_XCI::AppLoader_XCI(FileSys::VirtualFile file_,
     : AppLoader(file_), xci(std::make_unique<FileSys::XCI>(file_, program_id, program_index)),
       nca_loader(std::make_unique<AppLoader_NCA>(xci->GetProgramNCAFile())) {
 
+    const bool xci_valid = xci != nullptr && xci->GetStatus() == ResultStatus::Success;
+
     u64 target_program_id = program_id;
-    if (target_program_id == 0 && xci) {
+    if (target_program_id == 0 && xci_valid) {
         target_program_id = xci->GetProgramTitleID();
     }
 
-    const auto control_nca = xci ? xci->GetNCAByType(FileSys::NCAContentType::Control) : nullptr;
+    const auto control_nca = xci_valid ? xci->GetNCAByType(FileSys::NCAContentType::Control) : nullptr;
     if (control_nca != nullptr && control_nca->GetStatus() == ResultStatus::Success) {
         std::tie(nacp_file, icon_file) = [&content_provider, &control_nca, &fsc, target_program_id] {
             const FileSys::PatchManager pm{target_program_id, fsc, content_provider};
             return pm.ParseControlNCA(*control_nca);
         }();
-    } else if (xci && xci->GetSecurePartitionNSP() != nullptr) {
+    } else if (xci_valid && xci->GetSecurePartitionNSP() != nullptr) {
         auto nca_file = xci->GetSecurePartitionNSP()->GetNCA(target_program_id, FileSys::ContentRecordType::Control);
         if (nca_file == nullptr || nca_file->GetStatus() != ResultStatus::Success) {
             for (const auto& nca_item : xci->GetSecurePartitionNSP()->GetNCAsCollapsed()) {

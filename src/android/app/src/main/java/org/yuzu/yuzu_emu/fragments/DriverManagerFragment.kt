@@ -355,7 +355,6 @@ class DriverManagerFragment : Fragment() {
                 GpuDriverHelper.savePerGameDriver(targetGame, driverPath)
                 driverViewModel.wipeGameShaders(targetGame)
                 NativeConfig.savePerGameConfig()
-                org.yuzu.yuzu_emu.model.GameFixDatabase.markConfigAsUserCustom(targetGame)
             } else {
                 PreferenceManager.getDefaultSharedPreferences(requireContext()).edit {
                     putBoolean(GpuDriverHelper.PREF_USER_EXPLICIT_SYSTEM_DRIVER, isUsingSystemDefault)

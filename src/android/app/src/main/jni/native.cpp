@@ -633,10 +633,12 @@ void EmulationSession::ConfigureFilesystemProviderWithFile(const FileSys::Virtua
                                                              Loader::AppLoader* preloaded_loader,
                                                              const std::string& filepath) {
     try {
-        if (!file) return;
+        if (!file || file->GetSize() == 0) return;
+        auto* manual_provider = GetContentProvider();
+        if (!manual_provider) return;
         const auto extension =
             Common::ToLower(std::string(Common::FS::GetExtensionFromFilename(file->GetName())));
-        if (extension != "edenpack" && extension != "epk" && m_manual_provider->AddEntriesFromContainer(file)) {
+        if (extension != "edenpack" && extension != "epk" && manual_provider->AddEntriesFromContainer(file)) {
             return;
         }
         std::unique_ptr<Loader::AppLoader> owned_loader;
@@ -650,9 +652,9 @@ void EmulationSession::ConfigureFilesystemProviderWithFile(const FileSys::Virtua
         if (file_type == Loader::FileType::Unknown || file_type == Loader::FileType::Error) return;
         u64 program_id = 0;
         if (loader->ReadProgramId(program_id) == Loader::ResultStatus::Success && file_type == Loader::FileType::NCA) {
-            m_manual_provider->AddEntry(FileSys::TitleType::Application,
-                                        FileSys::GetCRTypeFromNCAType(FileSys::NCA{file}.GetType()),
-                                        program_id, file);
+            manual_provider->AddEntry(FileSys::TitleType::Application,
+                                      FileSys::GetCRTypeFromNCAType(FileSys::NCA{file}.GetType()),
+                                      program_id, file);
         }
     } catch (const std::exception& e) {
         LOG_WARNING(Frontend, "Failed to configure filesystem provider for {}: {}", filepath, e.what());
@@ -688,9 +690,17 @@ void EmulationSession::InitializeSystem(bool reload) {
     std::scoped_lock lock{s_session_fs_mutex};
     m_system.SetFilesystem(m_vfs);
     m_system.GetUserChannel().clear();
-    if (reload || !m_manual_provider) {
+    // Keep existing ContentProvider instances alive across reloads: background metadata queries may
+    // hold raw pointers or references obtained outside s_session_fs_mutex. ClearAllEntries() is
+    // internally synchronized by entries_mutex, avoiding use-after-free on provider replacement.
+    if (!m_manual_provider) {
         m_manual_provider = std::make_unique<FileSys::ManualContentProvider>();
-        m_system.SetContentProvider(std::make_unique<FileSys::ContentProviderUnion>());
+    } else if (reload) {
+        m_manual_provider->ClearAllEntries();
+    }
+    auto& union_provider = m_system.GetContentProviderUnion();
+    if (union_provider.GetSlotProvider(FileSys::ContentProviderUnionSlot::FrontendManual) !=
+        m_manual_provider.get()) {
         m_system.RegisterContentProvider(FileSys::ContentProviderUnionSlot::FrontendManual,
                                          m_manual_provider.get());
     }

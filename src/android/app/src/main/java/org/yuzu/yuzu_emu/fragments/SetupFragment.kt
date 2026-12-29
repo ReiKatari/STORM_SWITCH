@@ -71,6 +71,7 @@ class SetupFragment : Fragment() {
     private lateinit var pageButtonCallback: SetupCallback
 
     companion object {
+        private val firmwareInitTriggered = java.util.concurrent.atomic.AtomicBoolean(false)
         const val KEY_NEXT_VISIBILITY = "NextButtonVisibility"
         const val KEY_BACK_VISIBILITY = "BackButtonVisibility"
         const val KEY_HAS_BEEN_WARNED = "HasBeenWarned"
@@ -595,9 +596,6 @@ class SetupFragment : Fragment() {
     @Volatile
     private var keysReloadTriggered = false
 
-    @Volatile
-    private var firmwareInitTriggered = false
-
     private fun triggerBackgroundKeysReload() {
         if (keysReloadTriggered) return
         keysReloadTriggered = true
@@ -617,9 +615,9 @@ class SetupFragment : Fragment() {
     }
 
     private fun triggerBackgroundFirmwareInit() {
-        if (firmwareInitTriggered) return
-        firmwareInitTriggered = true
+        if (firmwareInitTriggered.get()) return
         val owner = runCatching { viewLifecycleOwner }.getOrNull() ?: return
+        if (!firmwareInitTriggered.compareAndSet(false, true)) return
         owner.lifecycleScope.launch(Dispatchers.IO) {
             try {
                 NativeLibrary.initializeSystem(true)
