@@ -9,6 +9,7 @@
 
 #include "common/common_types.h"
 #include "common/settings_enums.h"
+#include "common/thermal_governor.h"
 
 namespace Core {
 
@@ -23,13 +24,13 @@ namespace Core {
 /// immediately on the next frame.
 ///
 /// Design principles:
-///  • Hysteresis: scale down quickly (5 overbudget frames), recover slowly
+///  - Hysteresis: scale down quickly (5 overbudget frames), recover slowly
 ///    (30 underbudget frames) to avoid oscillation.
-///  • EMA smoothing: frame-time spikes are dampened via an exponential
+///  - EMA smoothing: frame-time spikes are dampened via an exponential
 ///    moving average (alpha = 0.1).
-///  • Discrete levels: uses the existing ResolutionSetup enum steps,
+///  - Discrete levels: uses the existing ResolutionSetup enum steps,
 ///    ordered from lowest to highest quality.
-///  • Thread-safe: all mutable state is atomic or mutex-protected.
+///  - Thread-safe: all mutable state is atomic or mutex-protected.
 class DynamicPerformanceScaler final {
 public:
     DynamicPerformanceScaler();
@@ -46,6 +47,21 @@ public:
     /// Returns true if the resolution was changed (caller should call
     /// Settings::UpdateRescalingInfo()).
     bool ReportFrameTime(double frame_time_ms);
+
+    /// Thermal-aware wrapper that incorporates Common::ThermalGovernor pressure so
+    /// Moderate/Severe thermals proactively scale down before SoC frequency collapse.
+    bool ReportFrameTimeWithThermal(double frame_time_ms) {
+        auto& governor = Common::ThermalGovernor::Instance();
+        governor.Poll();
+        const auto level = governor.Level();
+        double adjusted_ms = frame_time_ms;
+        if (level == Common::ThermalLevel::Severe) {
+            adjusted_ms = frame_time_ms * 1.22;
+        } else if (level == Common::ThermalLevel::Moderate) {
+            adjusted_ms = frame_time_ms * 1.10;
+        }
+        return ReportFrameTime(adjusted_ms);
+    }
 
     /// Returns the current effective ResolutionSetup level.
     [[nodiscard]] Settings::ResolutionSetup GetCurrentLevel() const;

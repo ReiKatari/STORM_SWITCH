@@ -325,7 +325,7 @@
 | `TD-SHDR-A2631C4C` | `TODO` | `shader_recompiler` | `src/shader_recompiler/ir_opt/texture_pass.cpp:743` | Read this from TIC |
 | `TD-SHDR-120D62DF` | `TODO` | `shader_recompiler` | `src/shader_recompiler/ir_opt/texture_pass.cpp:765` | Handle arrays |
 | `TD-SHDR-059AA084` | `TODO` | `shader_recompiler` | `src/shader_recompiler/ir_opt/texture_pass.cpp:886` | Handle arrays |
-| `TD-VID-511AC5EE` | `TODO` | `video_core` | `src/video_core/buffer_cache/buffer_cache.h:1798` | Analyze stride and number of vertices |
+| `TD-VID-511AC5EE` | `TODO` | `video_core` | `src/video_core/buffer_cache/buffer_cache.h:2013` | Analyze stride and number of vertices |
 | `TD-VID-309C9396` | `TODO` | `video_core` | `src/video_core/compatible_formats.cpp:38` | How should we handle 48 bits? |
 | `TD-VID-2A6E8001` | `TODO` | `video_core` | `src/video_core/compatible_formats.cpp:59` | How should we handle 24 bits? |
 | `TD-VID-75812D63` | `TODO` | `video_core` | `src/video_core/engines/maxwell_3d.cpp:121` | (Rodrigo) Most games do not set a point size. I think this is a case of a |
@@ -354,21 +354,21 @@
 | `TD-VID-2EBD1CDC` | `TODO` | `video_core` | `src/video_core/renderer_opengl/gl_texture_cache.cpp:803` | Move this to its own API |
 | `TD-VID-B4B533DC` | `TODO` | `video_core` | `src/video_core/renderer_opengl/gl_texture_cache.cpp:1050` | (ameerj): Investigate other GL states that affect blitting. |
 | `TD-VID-727F993C` | `TODO` | `video_core` | `src/video_core/renderer_opengl/gl_texture_cache.cpp:1411` | (no description) |
-| `TD-VID-8307A466` | `TODO` | `video_core` | `src/video_core/renderer_opengl/present/layer.cpp:163` | (Rodrigo) Read this from HLE |
+| `TD-VID-8307A466` | `TODO` | `video_core` | `src/video_core/renderer_opengl/present/layer.cpp:179` | (Rodrigo) Read this from HLE |
 | `TD-VID-D61C5B6A` | `TODO` | `video_core` | `src/video_core/renderer_vulkan/blit_image.cpp:483` | Support scissored blits |
 | `TD-VID-AA9B59DB` | `TODO` | `video_core` | `src/video_core/renderer_vulkan/blit_image.cpp:1538` | programmable blending |
 | `TD-VID-3220E362` | `TODO` | `video_core` | `src/video_core/renderer_vulkan/fixed_pipeline_state.cpp:306` | C++20 Use templated lambda to deduplicate code |
 | `TD-VID-68BBCB01` | `TODO` | `video_core` | `src/video_core/renderer_vulkan/maxwell_to_vk.cpp:399` | Use VK_PRIMITIVE_TOPOLOGY_QUAD_LIST_EXT/VK_PRIMITIVE_TOPOLOGY_QUAD_STRIP_EXT |
-| `TD-VID-2B281DF0` | `TODO` | `video_core` | `src/video_core/renderer_vulkan/present/layer.cpp:543` | (Rodrigo) Read this from HLE |
-| `TD-VID-9A1E3DF6` | `TODO` | `video_core` | `src/video_core/renderer_vulkan/vk_graphics_pipeline.cpp:392` | (crueter) This is the worst-formatted code I have EVER seen |
-| `TD-VID-297C6CE2` | `TODO` | `video_core` | `src/video_core/renderer_vulkan/vk_graphics_pipeline.cpp:1294` | (alekpop) Transfer from regs |
-| `TD-VID-7D5E74DF` | `TODO` | `video_core` | `src/video_core/renderer_vulkan/vk_rasterizer.cpp:1589` | Implementing tiled barriers requires rewriting a good chunk of the Vulkan backend |
-| `TD-VID-D19C9184` | `TODO` | `video_core` | `src/video_core/renderer_vulkan/vk_texture_cache.cpp:710` | Move this to another API |
-| `TD-VID-B303DA26` | `TODO` | `video_core` | `src/video_core/renderer_vulkan/vk_texture_cache.cpp:3065` | Move this to another API |
-| `TD-VID-8F86928A` | `TODO` | `video_core` | `src/video_core/renderer_vulkan/vk_update_descriptor.h:201` | should these be separate classes instead? |
+| `TD-VID-2B281DF0` | `TODO` | `video_core` | `src/video_core/renderer_vulkan/present/layer.cpp:586` | (Rodrigo) Read this from HLE |
+| `TD-VID-9A1E3DF6` | `TODO` | `video_core` | `src/video_core/renderer_vulkan/vk_graphics_pipeline.cpp:430` | (crueter) This is the worst-formatted code I have EVER seen |
+| `TD-VID-297C6CE2` | `TODO` | `video_core` | `src/video_core/renderer_vulkan/vk_graphics_pipeline.cpp:1397` | (alekpop) Transfer from regs |
+| `TD-VID-7D5E74DF` | `TODO` | `video_core` | `src/video_core/renderer_vulkan/vk_rasterizer.cpp:1594` | Implementing tiled barriers requires rewriting a good chunk of the Vulkan backend |
+| `TD-VID-D19C9184` | `TODO` | `video_core` | `src/video_core/renderer_vulkan/vk_texture_cache.cpp:736` | Move this to another API |
+| `TD-VID-B303DA26` | `TODO` | `video_core` | `src/video_core/renderer_vulkan/vk_texture_cache.cpp:3215` | Move this to another API |
+| `TD-VID-8F86928A` | `TODO` | `video_core` | `src/video_core/renderer_vulkan/vk_update_descriptor.h:206` | should these be separate classes instead? |
 | `TD-VID-1DF86810` | `TODO` | `video_core` | `src/video_core/surface.cpp:286` | (Subv) Implement the other formats |
 | `TD-VID-0C707252` | `TODO` | `video_core` | `src/video_core/texture_cache/image_base.cpp:102` | Consider using binary_search after a threshold |
-| `TD-VID-05A53346` | `TODO` | `video_core` | `src/video_core/texture_cache/texture_cache.h:3842` | Only upload what we need |
+| `TD-VID-05A53346` | `TODO` | `video_core` | `src/video_core/texture_cache/texture_cache.h:3952` | Only upload what we need |
 | `TD-VID-C3280CCA` | `TODO` | `video_core` | `src/video_core/texture_cache/texture_cache_base.h:19` | find out which don't require stable iters |
 | `TD-VID-EB9EFF53` | `TODO` | `video_core` | `src/video_core/texture_cache/texture_cache_base.h:101` | still relies on bad iterators :( |
 | `TD-VID-1C7199F4` | `TODO` | `video_core` | `src/video_core/texture_cache/texture_cache_base.h:592` | This data structure is not optimal and it should be reworked |
@@ -385,12 +385,12 @@
 | `TD-AND-0F1AF110` | `TODO` | `android` | `src/android/app/src/main/java/org/yuzu/yuzu_emu/dialogs/NetPlayDialog.kt:366` | (alekpop, crueter) Properly handle getting banned (both during and in future connects) |
 | `TD-AND-E8153AB8` | `TODO` | `android` | `src/android/app/src/main/java/org/yuzu/yuzu_emu/dialogs/NetPlayDialog.kt:527` | (alekpop, crueter) Lobby descriptions |
 | `TD-AND-04A8B7F1` | `TODO` | `android` | `src/android/app/src/main/java/org/yuzu/yuzu_emu/dialogs/NetPlayDialog.kt:528` | (alekpop, crueter) Preview preferred games |
-| `TD-AND-D00DCEFE` | `TODO` | `android` | `src/android/app/src/main/java/org/yuzu/yuzu_emu/features/settings/ui/SettingsFragmentPresenter.kt:393` | (crueter) Nested menus? |
-| `TD-AND-52F2A272` | `TODO` | `android` | `src/android/app/src/main/java/org/yuzu/yuzu_emu/fragments/HomeSettingsFragment.kt:510` | Make the click action for this notification lead to a help article |
+| `TD-AND-D00DCEFE` | `TODO` | `android` | `src/android/app/src/main/java/org/yuzu/yuzu_emu/features/settings/ui/SettingsFragmentPresenter.kt:385` | (crueter) Nested menus? |
+| `TD-AND-52F2A272` | `TODO` | `android` | `src/android/app/src/main/java/org/yuzu/yuzu_emu/fragments/HomeSettingsFragment.kt:491` | Make the click action for this notification lead to a help article |
 | `TD-AND-0D38CF44` | `TODO` | `android` | `src/android/app/src/main/java/org/yuzu/yuzu_emu/network/NetPlayManager.kt:203` | (alekpop, crueter) Improve this, potentially a drawer at the top? |
 | `TD-AND-9DC6B8BC` | `TODO` | `android` | `src/android/app/src/main/java/org/yuzu/yuzu_emu/overlay/InputOverlayDrawableJoystick.kt:77` | Add button support |
-| `TD-AND-54DF8657` | `TODO` | `android` | `src/android/app/src/main/jni/native.cpp:2772` | Pass in a selected user once we get the relevant UI working |
-| `TD-AND-4F0C413D` | `TODO` | `android` | `src/android/app/src/main/jni/native.cpp:2790` | Pass in a selected user once we get the relevant UI working |
+| `TD-AND-54DF8657` | `TODO` | `android` | `src/android/app/src/main/jni/native.cpp:2760` | Pass in a selected user once we get the relevant UI working |
+| `TD-AND-4F0C413D` | `TODO` | `android` | `src/android/app/src/main/jni/native.cpp:2778` | Pass in a selected user once we get the relevant UI working |
 | `TD-CMN-7826F499` | `TODO` | `common` | `src/common/android/multiplayer/multiplayer.cpp:207` | (alekpop) properly handle the compile definition, it's not working right |
 | `TD-CMN-F1A910BA` | `TODO` | `common` | `src/common/bit_field.h:85` | (neobrain) Confirm that this is a proper fix and not just masking |
 | `TD-CMN-2AF970C4` | `TODO` | `common` | `src/common/fs/fs.cpp:374` | (Morph): Replace this with recursive_directory_iterator once it's fixed in MSVC. |
@@ -454,9 +454,9 @@
 | `TD-QT-1D7CBC20` | `TODO` | `qt_common` | `src/qt_common/util/rom.cpp:12` | (crueter) (no description) |
 | `TD-QT-899E193C` | `TODO` | `qt_common` | `src/qt_common/util/vk.h:75` | (crueter) Port some configure_graphics.cpp stuff |
 | `TD-UI-9551809C` | `TODO` | `storm_switch` | `src/storm_switch/applets/qt_software_keyboard.cpp:424` | (Morph): Remove this when InputInterpreter no longer relies on the HID backend |
-| `TD-UI-F5C8F3DE` | `TODO` | `storm_switch` | `src/storm_switch/bootmanager.cpp:475` | These keys can't be obtained with Qt::KeyboardModifier |
-| `TD-UI-811494FC` | `TODO` | `storm_switch` | `src/storm_switch/bootmanager.cpp:851` | Capture directly in the format and resolution needed |
-| `TD-UI-5AD04AF1` | `TODO` | `storm_switch` | `src/storm_switch/bootmanager.cpp:1171` | One of these flags might be interesting: WA_OpaquePaintEvent, WA_NoBackground, |
+| `TD-UI-F5C8F3DE` | `TODO` | `storm_switch` | `src/storm_switch/bootmanager.cpp:480` | These keys can't be obtained with Qt::KeyboardModifier |
+| `TD-UI-811494FC` | `TODO` | `storm_switch` | `src/storm_switch/bootmanager.cpp:856` | Capture directly in the format and resolution needed |
+| `TD-UI-5AD04AF1` | `TODO` | `storm_switch` | `src/storm_switch/bootmanager.cpp:1176` | One of these flags might be interesting: WA_OpaquePaintEvent, WA_NoBackground, |
 | `TD-UI-4AC8939A` | `TODO` | `storm_switch` | `src/storm_switch/breakpad.cpp:73` | If we switch to MinGW builds for Windows, this needs to be wrapped in a C API. |
 | `TD-UI-EAA253F7` | `TODO` | `storm_switch` | `src/storm_switch/configuration/configure_audio.cpp:85` | (lat9nq): Let the system manage sink_id |
 | `TD-UI-8051833C` | `TODO` | `storm_switch` | `src/storm_switch/configuration/configure_graphics_extensions.cpp:51` | (crueter) should support this natively perhaps? |
@@ -469,7 +469,7 @@
 | `TD-UI-D5A20C7C` | `TODO` | `storm_switch` | `src/storm_switch/game/carousel.cpp:71` | (crueter) get rid of this nonsense |
 | `TD-UI-77042C86` | `TODO` | `storm_switch` | `src/storm_switch/main.cpp:326` | This should be common to all frontends. |
 | `TD-UI-7FA7F277` | `TODO` | `storm_switch` | `src/storm_switch/main.cpp:365` | (lat9nq): Find a better solution for AppImages to start external applications |
-| `TD-UI-AFDBBA7D` | `TODO` | `storm_switch` | `src/storm_switch/main_window.cpp:389` | (crueter) carboxyl does this, is it needed in qml? |
+| `TD-UI-AFDBBA7D` | `TODO` | `storm_switch` | `src/storm_switch/main_window.cpp:372` | (crueter) carboxyl does this, is it needed in qml? |
 | `TD-UI-70B106C9` | `TODO` | `storm_switch` | `src/storm_switch/main_window_applets.cpp:335` | (Morph): Remove this |
 | `TD-UI-E0FE1C9D` | `TODO` | `storm_switch` | `src/storm_switch/main_window_boot.cpp:1322` | (crueter) make this common as well (frontend_common?) |
 | `TD-UI-05E5969E` | `TODO` | `storm_switch` | `src/storm_switch/main_window_boot.cpp:1373` | (crueter) Common profile selector |
@@ -478,7 +478,7 @@
 | `TD-UI-C5F29927` | `TODO` | `storm_switch` | `src/storm_switch/main_window_gamelist_actions.cpp:163` | (crueter) All this can be transfered to qt_common |
 | `TD-UI-BC0FEB49` | `TODO` | `storm_switch` | `src/storm_switch/main_window_gamelist_actions.cpp:186` | (crueter) Move removal dispatch to QtCommon (game list refreshes in background below) |
 | `TD-UI-D9931F1E` | `TODO` | `storm_switch` | `src/storm_switch/main_window_gamelist_actions.cpp:422` | (crueter) QtCommon |
-| `TD-UI-D261EA4F` | `TODO` | `storm_switch` | `src/storm_switch/main_window_theme_tray.cpp:191` | (crueter) Use this for game list stuff |
+| `TD-UI-D261EA4F` | `TODO` | `storm_switch` | `src/storm_switch/main_window_theme_tray.cpp:193` | (crueter) Use this for game list stuff |
 | `TD-UI-FC8A8A59` | `TODO` | `storm_switch` | `src/storm_switch/migration_worker.cpp:27` | (crueter) Make these constexpr since they're defaulted |
 | `TD-UI-DCF0051E` | `TODO` | `storm_switch` | `src/storm_switch/multiplayer/chat_room.cpp:383` | (B3N30) Remember which row is selected |
 | `TD-UI-EF6F0C40` | `TODO` | `storm_switch` | `src/storm_switch/multiplayer/chat_room.cpp:426` | (B3N30) Restore row selection |

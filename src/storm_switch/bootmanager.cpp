@@ -47,6 +47,7 @@
 #include "core/cpu_manager.h"
 #include "core/frontend/framebuffer_layout.h"
 #include "core/frontend/graphics_context.h"
+#include "core/hle/service/vi/conductor.h"
 #include "input_common/drivers/keyboard.h"
 #include "input_common/drivers/mouse.h"
 #include "input_common/drivers/tas_input.h"
@@ -204,6 +205,10 @@ void GRenderWindow::OnFramebufferSizeChanged() {
     const u32 width = static_cast<u32>((std::max)(std::round(this->width() * pixel_ratio), qreal{1.0}));
     const u32 height = static_cast<u32>((std::max)(std::round(this->height() * pixel_ratio), qreal{1.0}));
     UpdateCurrentFramebufferLayout(width, height);
+    if (QScreen* active_screen = screen() ? screen() : QGuiApplication::primaryScreen();
+        active_screen != nullptr && active_screen->refreshRate() >= 30.0) {
+        Service::VI::Conductor::SetActiveRefreshRateHz(static_cast<f32>(active_screen->refreshRate()));
+    }
     if (QtCommon::system && QtCommon::system->IsPoweredOn()) {
         QtCommon::system->GPU().RefreshPresent();
     }

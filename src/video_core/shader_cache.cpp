@@ -224,7 +224,11 @@ const ShaderInfo* ShaderCache::ComputeShader() {
         return nullptr;
     }
     const bool native = kepler_compute->IsNativeMode();
-    static const char* const fe_option = Settings::GetDebugOverride("EDEN_NX2_FE_SPATIAL_UPSCALE");
+    const char* fe_option = Settings::GetDebugOverride("EDEN_NX2_FE_SPATIAL_UPSCALE");
+    if (fe_option == nullptr &&
+        Settings::values.nx2_dlss_mode.GetValue() != Settings::Nx2DlssMode::Off) {
+        fe_option = Settings::GetDebugOverride("EDEN_NX2_DLSS_REPLACEMENT");
+    }
     const u64 current_program_id = Settings::GetCurrentProgramID();
     if (native) {
         u64 known_key{};

@@ -231,7 +231,8 @@ void CpuManager::RunThread(std::stop_token token, std::size_t core) {
     std::string name = is_multicore ? ("CPUCore_" + std::to_string(core)) : std::string{"CPUThread"};
     Common::SetCurrentThreadName(name.c_str());
     Common::SetCurrentThreadPriority(Common::ThreadPriority::High);
-    Common::SetCurrentThreadToPerformanceCores();
+    Common::SetCurrentThreadTier((!is_multicore || core == 0) ? Common::ThreadTier::PrimaryBig
+                                                              : Common::ThreadTier::BalancedAll);
     auto& data = core_data[core];
     data.host_context = Common::Fiber::ThreadToFiber();
 

@@ -518,51 +518,9 @@
         <item>16</item>
     </integer-array>
 
-    <string-array name="windowAdaptingFilterNames">
-        <item>@string/scaling_filter_nearest_neighbor</item>
-        <item>@string/scaling_filter_bilinear</item>
-        <item>@string/scaling_filter_bicubic</item>
-        <item>@string/scaling_filter_gaussian</item>
-        <item>@string/scaling_filter_lanczos</item>
-        <item>@string/scaling_filter_scale_force</item>
-        <item>@string/scaling_filter_fsr</item>
-        <item>@string/scaling_filter_fsr3</item>
-        <item>@string/scaling_filter_fsr31</item>
-        <item>@string/scaling_filter_area</item>
-        <item>@string/scaling_filter_zero_tangent</item>
-        <item>@string/scaling_filter_bspline</item>
-        <item>@string/scaling_filter_mitchell</item>
-        <item>@string/scaling_filter_spline1</item>
-        <item>@string/scaling_filter_mmpx</item>
-        <item>@string/scaling_filter_sgsr</item>
-        <item>@string/scaling_filter_sgsr_edge</item>
-        <item>@string/scaling_filter_cas</item>
-        <item>@string/scaling_filter_omniscale</item>
-    </string-array>
 
-    <integer-array name="windowAdaptingFilterValues">
-        <item>0</item>
-        <item>1</item>
-        <item>2</item>
-        <item>3</item>
-        <item>4</item>
-        <item>5</item>
-        <item>6</item>
-        <item>17</item>
-        <item>18</item>
-        <item>7</item>
-        <item>8</item>
-        <item>9</item>
-        <item>10</item>
-        <item>11</item>
-        <item>12</item>
-        <item>13</item>
-        <item>14</item>
-        <item>15</item>
-        <item>16</item>
-    </integer-array>
 
-    <string-array name="ootAntiAliasingNames">
+<string-array name="ootAntiAliasingNames">
         <item>@string/oot_aa_game</item>
         <item>@string/oot_aa_no_sharpening</item>
         <item>@string/oot_aa_auto</item>
@@ -1369,5 +1327,22 @@
         <item>0</item>
         <item>1</item>
         <item>2</item>
+    </integer-array>
+
+    <string-array name="bgColorNames">
+        <item>@string/bg_color_black</item>
+        <item>@string/bg_color_charcoal</item>
+        <item>@string/bg_color_midnight</item>
+        <item>@string/bg_color_navy</item>
+        <item>@string/bg_color_slate</item>
+        <item>@string/bg_color_white</item>
+    </string-array>
+    <integer-array name="bgColorValues">
+        <item>0</item>
+        <item>1</item>
+        <item>2</item>
+        <item>3</item>
+        <item>4</item>
+        <item>5</item>
     </integer-array>
 </resources>

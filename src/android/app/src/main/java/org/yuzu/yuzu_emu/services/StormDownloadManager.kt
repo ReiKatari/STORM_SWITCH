@@ -276,11 +276,8 @@ object StormDownloadManager {
         }
 
         context?.let { ctx ->
-            val serviceIntent = Intent(ctx, StormDownloadService::class.java).apply {
-                action = StormDownloadService.ACTION_STOP
-            }
             try {
-                ctx.startService(serviceIntent)
+                ctx.stopService(Intent(ctx, StormDownloadService::class.java))
             } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[StormDownloadManager] ${err.message ?: "error"}") }
         }
     }
@@ -723,12 +720,8 @@ object StormDownloadManager {
                 statsText = appContext.getString(R.string.storm_dl_completed)
             )
 
-            val serviceIntent = Intent(appContext, StormDownloadService::class.java).apply {
-                action = StormDownloadService.ACTION_COMPLETE
-                putExtra(StormDownloadService.EXTRA_GAME_TITLE, game.finalTitle.ifEmpty { game.title })
-            }
             try {
-                appContext.startService(serviceIntent)
+                appContext.stopService(Intent(appContext, StormDownloadService::class.java))
             } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[StormDownloadManager] ${err.message ?: "error"}") }
 
             val nextQueued = synchronized(queueLock) {

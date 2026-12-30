@@ -92,8 +92,9 @@ void CoreTiming::Initialize(std::function<void()>&& on_thread_init_) {
         timer_thread = std::jthread([this](std::stop_token stop_token) {
             Common::SetCurrentThreadName("HostTiming");
             // Single Critical-priority timer thread (sleep-bound; drives audio/VSync/kernel wakeups).
+            // Place on Efficiency tier so narrow 2-big-core SoCs keep both big cores for CPU0 + GPU.
             Common::SetCurrentThreadPriority(Common::ThreadPriority::Critical);
-            Common::SetCurrentThreadToPerformanceCores();
+            Common::SetCurrentThreadTier(Common::ThreadTier::Efficiency);
             on_thread_init();
             has_started = true;
 

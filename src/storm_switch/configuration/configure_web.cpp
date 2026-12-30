@@ -21,6 +21,7 @@
 #include <QSpinBox>
 #include <QTcpSocket>
 #include <QVBoxLayout>
+#include "storm_switch/common/storm_design_engine.h"
 #include "storm_switch/common/storm_lang.h"
 #include "storm_switch/common/storm_network_manager.h"
 #include "storm_switch/configuration/configure_web.h"
@@ -94,7 +95,7 @@ void ConfigureWeb::BuildAdvancedWebControls() {
     m_nx2_redirect_enabled = new QCheckBox(ui->groupBoxNx2Online);
     m_nx2_validation_lbl = new QLabel(ui->groupBoxNx2Online);
     m_nx2_validation_lbl->setWordWrap(true);
-    m_nx2_validation_lbl->setStyleSheet(QStringLiteral("color: #94A3B8; font-size: 11px;"));
+    StormDesign::ApplyDynamicProperty(m_nx2_validation_lbl, "stormTone", QStringLiteral("muted"));
     ui->verticalLayoutNx2Online->insertWidget(0, m_nx2_redirect_enabled);
     ui->verticalLayoutNx2Online->addWidget(m_nx2_validation_lbl);
 
@@ -128,7 +129,7 @@ void ConfigureWeb::BuildAdvancedWebControls() {
 
     m_mirrors_status_lbl = new QLabel(m_mirrors_group);
     m_mirrors_status_lbl->setWordWrap(true);
-    m_mirrors_status_lbl->setStyleSheet(QStringLiteral("color: #94A3B8; font-size: 11px;"));
+    StormDesign::ApplyDynamicProperty(m_mirrors_status_lbl, "stormTone", QStringLiteral("muted"));
 
     grid->addWidget(m_mirror_lbl, 0, 0);
     grid->addWidget(m_mirror_combo, 0, 1);
@@ -156,7 +157,7 @@ void ConfigureWeb::ValidateNx2OnlineRedirect() {
     ui->edit_nx2_online_hosts->setEnabled(enabled);
 
     if (!enabled) {
-        m_nx2_validation_lbl->setStyleSheet(QStringLiteral("color: #94A3B8; font-size: 11px;"));
+        StormDesign::ApplyDynamicProperty(m_nx2_validation_lbl, "stormTone", QStringLiteral("muted"));
         m_nx2_validation_lbl->setText(StormLang(
             QStringLiteral("Перенаправление онлайн-хостов отключено."),
             QStringLiteral("Online host redirection is disabled."),
@@ -170,8 +171,7 @@ void ConfigureWeb::ValidateNx2OnlineRedirect() {
     const std::string server_str = ui->edit_nx2_online_server->text().trimmed().toStdString();
     const auto parsed_ip = Common::OnlineHostWhitelist::ParseOnlineServerIPv4(server_str);
     if (!parsed_ip.has_value()) {
-        m_nx2_validation_lbl->setStyleSheet(
-            QStringLiteral("color: #F87171; font-size: 11px; font-weight: 600;"));
+        StormDesign::ApplyDynamicProperty(m_nx2_validation_lbl, "stormTone", QStringLiteral("danger"));
         m_nx2_validation_lbl->setText(StormLang(
             QStringLiteral("Укажите корректный IPv4-адрес сервера (например 127.0.0.1 или 192.168.1.10)."),
             QStringLiteral("Enter a valid unicast IPv4 server address (for example 127.0.0.1 or 192.168.1.10)."),
@@ -186,8 +186,7 @@ void ConfigureWeb::ValidateNx2OnlineRedirect() {
     const auto valid_hosts = Common::OnlineHostWhitelist::ParseOnlineHostWhitelist(
         ui->edit_nx2_online_hosts->text().toStdString(), &rejected);
     if (valid_hosts.empty()) {
-        m_nx2_validation_lbl->setStyleSheet(
-            QStringLiteral("color: #F87171; font-size: 11px; font-weight: 600;"));
+        StormDesign::ApplyDynamicProperty(m_nx2_validation_lbl, "stormTone", QStringLiteral("danger"));
         m_nx2_validation_lbl->setText(StormLang(
             QStringLiteral("Белый список не содержит допустимых доменов (пример: *.srv.nintendo.net; маска * запрещена)."),
             QStringLiteral("Whitelist has no valid domains (example: *.srv.nintendo.net; bare * is forbidden)."),
@@ -205,8 +204,7 @@ void ConfigureWeb::ValidateNx2OnlineRedirect() {
                                 .arg((*parsed_ip)[3]);
 
     if (!rejected.empty()) {
-        m_nx2_validation_lbl->setStyleSheet(
-            QStringLiteral("color: #FBBF24; font-size: 11px; font-weight: 600;"));
+        StormDesign::ApplyDynamicProperty(m_nx2_validation_lbl, "stormTone", QStringLiteral("warning"));
         m_nx2_validation_lbl->setText(
             StormLang(
                 QStringLiteral("Активных правил белого списка: %1. Недопустимых масок (%2, например %3) не будет сохранено."),
@@ -222,8 +220,7 @@ void ConfigureWeb::ValidateNx2OnlineRedirect() {
     }
 
     if (!Common::OnlineHostWhitelist::IsLocalOrPrivateIPv4(*parsed_ip)) {
-        m_nx2_validation_lbl->setStyleSheet(
-            QStringLiteral("color: #FBBF24; font-size: 11px; font-weight: 600;"));
+        StormDesign::ApplyDynamicProperty(m_nx2_validation_lbl, "stormTone", QStringLiteral("warning"));
         m_nx2_validation_lbl->setText(
             StormLang(
                 QStringLiteral("Внешний IPv4 %1 (правил в белом списке: %2). Перенаправление ограничено указанными доменами."),
@@ -237,8 +234,7 @@ void ConfigureWeb::ValidateNx2OnlineRedirect() {
         return;
     }
 
-    m_nx2_validation_lbl->setStyleSheet(
-        QStringLiteral("color: #34D399; font-size: 11px; font-weight: 600;"));
+    StormDesign::ApplyDynamicProperty(m_nx2_validation_lbl, "stormTone", QStringLiteral("success"));
     m_nx2_validation_lbl->setText(
         StormLang(
             QStringLiteral("Локальный сервер %1 (правил в белом списке: %2)."),
@@ -266,8 +262,7 @@ void ConfigureWeb::ClearWebCache() {
     }
     StormNetwork::ClearCaches();
     if (m_mirrors_status_lbl) {
-        m_mirrors_status_lbl->setStyleSheet(
-            QStringLiteral("color: #34D399; font-size: 11px; font-weight: 600;"));
+        StormDesign::ApplyDynamicProperty(m_mirrors_status_lbl, "stormTone", QStringLiteral("success"));
         m_mirrors_status_lbl->setText(
             StormLang(QStringLiteral("Кэш веба и каталогов очищен (объектов удалено: %1)."),
                       QStringLiteral("Web and catalog cache cleared (removed entries: %1)."))
@@ -328,8 +323,7 @@ void ConfigureWeb::TestMirrorsLatency() {
                     self->m_test_mirrors_btn->setEnabled(true);
                 }
                 if (self->m_mirrors_status_lbl) {
-                    self->m_mirrors_status_lbl->setStyleSheet(
-                        QStringLiteral("color: #38BDF8; font-size: 11px; font-weight: 600;"));
+                    StormDesign::ApplyDynamicProperty(self->m_mirrors_status_lbl, "stormTone", QStringLiteral("accent"));
                     self->m_mirrors_status_lbl->setText(text);
                 }
             },

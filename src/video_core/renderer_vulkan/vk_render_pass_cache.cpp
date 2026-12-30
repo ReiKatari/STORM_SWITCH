@@ -47,12 +47,17 @@ using VideoCore::Surface::SurfaceType;
         VkAttachmentDescription AttachmentDescription(const Device& device, PixelFormat format,
                                                       VkSampleCountFlagBits samples,
                                                       VkAttachmentLoadOp load_op,
-                                                      VkAttachmentStoreOp store_op) {
+                                                      VkAttachmentStoreOp store_op,
+                                                      bool allow_undefined_initial = false) {
             using MaxwellToVK::SurfaceFormat;
 
             const SurfaceType surface_type = GetSurfaceType(format);
             const bool has_stencil = surface_type == SurfaceType::DepthStencil ||
                                      surface_type == SurfaceType::Stencil;
+            const VkImageLayout initial_layout =
+                (allow_undefined_initial && load_op == VK_ATTACHMENT_LOAD_OP_CLEAR)
+                    ? VK_IMAGE_LAYOUT_UNDEFINED
+                    : VK_IMAGE_LAYOUT_GENERAL;
 
             return {
                 .flags = {},
@@ -62,13 +67,61 @@ using VideoCore::Surface::SurfaceType;
                 .storeOp = store_op,
                 .stencilLoadOp = has_stencil ? load_op : VK_ATTACHMENT_LOAD_OP_DONT_CARE,
                 .stencilStoreOp = has_stencil ? store_op : VK_ATTACHMENT_STORE_OP_DONT_CARE,
-                .initialLayout = VK_IMAGE_LAYOUT_GENERAL,
+                .initialLayout = initial_layout,
                 .finalLayout = VK_IMAGE_LAYOUT_GENERAL,
             };
         }
     } // Anonymous namespace
 
 RenderPassCache::RenderPassCache(const Device& device_) : device{&device_} {}
+
+void RenderPassCache::NotifyDepthImageRead(VkImage image) {
+    if (image == VK_NULL_HANDLE || device == nullptr || !device->IsTileBasedGpu()) {
+        return;
+    }
+    std::scoped_lock lock{mutex};
+    auto& entry = depth_history[image];
+    entry.persistent = true;
+    entry.consecutive_clears = 0;
+}
+
+void RenderPassCache::NotifyDepthLoadedWithoutClear(VkImage image) {
+    if (image == VK_NULL_HANDLE || device == nullptr || !device->IsTileBasedGpu()) {
+        return;
+    }
+    std::scoped_lock lock{mutex};
+    auto& entry = depth_history[image];
+    entry.persistent = true;
+    entry.consecutive_clears = 0;
+}
+
+void RenderPassCache::NotifyImageDestroyed(VkImage image) {
+    if (image == VK_NULL_HANDLE) {
+        return;
+    }
+    std::scoped_lock lock{mutex};
+    depth_history.erase(image);
+}
+
+bool RenderPassCache::PredictDepthDiscardOnClear(VkImage depth_image) {
+    if (depth_image == VK_NULL_HANDLE || device == nullptr || !device->IsTileBasedGpu()) {
+        return false;
+    }
+    if (Settings::values.enable_panvk_gbuffer_fix.GetValue() || device->IsPanvk() ||
+        Settings::IsGPULevelHigh() || Settings::IsGPULevelExtreme()) {
+        return false;
+    }
+    std::scoped_lock lock{mutex};
+    auto& entry = depth_history[depth_image];
+    if (entry.persistent) {
+        return false;
+    }
+    if (entry.consecutive_clears < 4U) {
+        ++entry.consecutive_clears;
+    }
+    // Require >= 2 clean clear-only passes without intervening loads/samples before discarding.
+    return entry.consecutive_clears >= 2U;
+}
 
 VkRenderPass RenderPassCache::Get(const RenderPassKey& key) {
     std::scoped_lock lock{mutex};
@@ -78,7 +131,18 @@ VkRenderPass RenderPassCache::Get(const RenderPassKey& key) {
     }
     const bool preserve_gbuffer =
         Settings::values.enable_panvk_gbuffer_fix.GetValue() || device->IsPanvk();
-    boost::container::static_vector<VkAttachmentDescription, 9> descriptions;
+    // On mobile TBDR GPUs (Mali/Adreno/Xclipse) when feedback loops are handled outside the
+    // render pass, use optimal subpass attachment layouts to unlock ARM AFBC / Qualcomm UBWC
+    // tile compression while keeping finalLayout=GENERAL for seamless external image tracking.
+    const bool use_optimal_layouts =
+        device->IsTileBasedGpu() && !preserve_gbuffer && !device->UseInPassFeedbackLoopBarrier();
+    const VkImageLayout color_subpass_layout =
+        use_optimal_layouts ? VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL : VK_IMAGE_LAYOUT_GENERAL;
+    const VkImageLayout depth_subpass_layout =
+        use_optimal_layouts ? VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL
+                            : VK_IMAGE_LAYOUT_GENERAL;
+
+    boost::container::static_vector<VkAttachmentDescription, 17> descriptions;
     std::array<VkAttachmentReference, 8> references{};
     u32 num_attachments{};
     u32 num_colors{};
@@ -87,7 +151,7 @@ VkRenderPass RenderPassCache::Get(const RenderPassKey& key) {
         const bool is_valid{format != PixelFormat::Invalid};
         references[index] = VkAttachmentReference{
             .attachment = is_valid ? num_colors : VK_ATTACHMENT_UNUSED,
-            .layout = VK_IMAGE_LAYOUT_GENERAL,
+            .layout = color_subpass_layout,
         };
         if (is_valid) {
             const VkAttachmentLoadOp load_op = (key.color_clear_mask & (1u << index)) != 0
@@ -97,8 +161,8 @@ VkRenderPass RenderPassCache::Get(const RenderPassKey& key) {
                 (!preserve_gbuffer && (key.color_discard_mask & (1u << index)) != 0)
                     ? VK_ATTACHMENT_STORE_OP_DONT_CARE
                     : VK_ATTACHMENT_STORE_OP_STORE;
-            descriptions.push_back(
-                AttachmentDescription(*device, format, key.samples, load_op, store_op));
+            descriptions.push_back(AttachmentDescription(
+                *device, format, key.samples, load_op, store_op, use_optimal_layouts));
             num_attachments = static_cast<u32>(index + 1);
             ++num_colors;
         }
@@ -108,7 +172,7 @@ VkRenderPass RenderPassCache::Get(const RenderPassKey& key) {
     if (key.depth_format != PixelFormat::Invalid) {
         depth_reference = VkAttachmentReference{
             .attachment = num_colors,
-            .layout = VK_IMAGE_LAYOUT_GENERAL,
+            .layout = depth_subpass_layout,
         };
         const VkAttachmentLoadOp depth_load_op = key.depth_stencil_clear
                                                      ? VK_ATTACHMENT_LOAD_OP_CLEAR
@@ -117,8 +181,9 @@ VkRenderPass RenderPassCache::Get(const RenderPassKey& key) {
             (!preserve_gbuffer && key.depth_stencil_discard)
                 ? VK_ATTACHMENT_STORE_OP_DONT_CARE
                 : VK_ATTACHMENT_STORE_OP_STORE;
-        descriptions.push_back(AttachmentDescription(*device, key.depth_format, key.samples,
-                                                     depth_load_op, depth_store_op));
+        descriptions.push_back(AttachmentDescription(
+            *device, key.depth_format, key.samples, depth_load_op, depth_store_op,
+            use_optimal_layouts));
     }
     std::array<VkAttachmentReference, 8> resolve_references{};
     const bool do_resolve_color =
@@ -129,7 +194,7 @@ VkRenderPass RenderPassCache::Get(const RenderPassKey& key) {
             const bool is_valid{format != PixelFormat::Invalid};
             resolve_references[index] = VkAttachmentReference{
                 .attachment = is_valid ? static_cast<u32>(descriptions.size()) : VK_ATTACHMENT_UNUSED,
-                .layout = VK_IMAGE_LAYOUT_GENERAL,
+                .layout = color_subpass_layout,
             };
             if (is_valid) {
                 VkAttachmentDescription resolve_desc =

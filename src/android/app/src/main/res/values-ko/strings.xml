@@ -2791,4 +2791,12 @@ Atmosphere DMNT VM 치트 엔진: 활성화됨 (60Hz / I-Cache 동기화)</strin
     <string name="enable_panvk_magenta_fix_description">배치마다 텍스처 복사 행 보폭을 초기화하여 PanVK 및 Mali의 마젠타 깨짐을 방지합니다.</string>
     <string name="enable_panvk_foliage_fix">PanVK 식생 정점 정렬</string>
     <string name="enable_panvk_foliage_fix_description">Arm Mali 및 PanVK 드라이버용 식생 정점 속성을 보호하고 재패킹합니다.</string>
+    <string name="renderer_bg_color">배경색</string>
+    <string name="renderer_bg_color_description">게임 화면 뒤의 배경 채우기 색상을 설정합니다.</string>
+    <string name="bg_color_black">검정</string>
+    <string name="bg_color_charcoal">차콜</string>
+    <string name="bg_color_midnight">미드나이트</string>
+    <string name="bg_color_navy">딥 네이비</string>
+    <string name="bg_color_slate">슬레이트</string>
+    <string name="bg_color_white">흰색</string>
 </resources>

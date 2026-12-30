@@ -8807,8 +8807,8 @@
       "game_name": "Fire Emblem: Fortune's Weave",
       "issues_ru": "• Черный экран и падение до 0-2 FPS при появлении PLAYER PHASE / ENEMY PHASE (Switch 2)\n• Треск звука в ресемплере и вытеснение GPU-текстур меню без обратной записи",
       "issues_en": "• Black screen and 0-2 FPS collapse on PLAYER PHASE / ENEMY PHASE overlays (Switch 2)\n• Audio crackle in resampler and dropped GPU-written textures during menu transitions",
-      "fixes_ru": "✓ Точность ГПУ: Обычная (Normal) для максимального FPS и стабильности Switch 2\n✓ Нативная эмуляция Tensor Core (HMMA) без артефактов на геометрии\n✓ Асинхронные шейдеры и динамическое состояние вершин: Включено\n✓ Очистка и лимит VRAM: Включено\n✓ Декодирование ASTC: ГПУ",
-      "fixes_en": "✓ GPU Accuracy: Normal for maximum FPS and Switch 2 stability\n✓ Native Tensor Core (HMMA) emulation enabled without geometry line artifacts\n✓ Asynchronous Shaders & Dynamic Vertex Input: Enabled\n✓ VRAM Garbage Collection & Budget Governor: Enabled\n✓ ASTC Decode: GPU",
+      "fixes_ru": "✓ Точность ГПУ: Обычная (Normal) для максимального FPS и стабильности Switch 2\n✓ Нативная эмуляция Tensor Core (HMMA) без артефактов на геометрии\n✓ Асинхронные шейдеры, барьеры обратной связи и запрет пропуска compute-проходов: Включено\n✓ Очистка VRAM: Включено (лимит бюджета VRAM отключен для десктопных ГПУ)\n✓ Декодирование ASTC: ГПУ",
+      "fixes_en": "✓ GPU Accuracy: Normal for maximum FPS and Switch 2 stability\n✓ Native Tensor Core (HMMA) emulation enabled without geometry line artifacts\n✓ Asynchronous Shaders, Feedback Loop Barriers & No Async Compute Skip: Enabled\n✓ VRAM Garbage Collection: Enabled (Budget Governor disabled on desktop GPUs)\n✓ ASTC Decode: GPU",
       "ini_settings": {
         "System\\eco_thermal_mode": "false",
         "Renderer\\gpu_accuracy": "1",
@@ -8820,7 +8820,7 @@
         "Renderer\\smart_shader_throttle": "false",
         "Renderer\\sync_memory_operations": "false",
         "Renderer\\vram_garbage_collection": "true",
-        "Renderer\\vram_budget_governor": "true",
+        "Renderer\\vram_budget_governor": "false",
         "Renderer\\use_reactive_flushing": "true",
         "Renderer\\use_asynchronous_shaders": "true",
         "Renderer\\use_disk_shader_cache": "true",
@@ -8830,6 +8830,8 @@
         "Cpu\\cpu_accuracy": "0",
         "Cpu\\cpuopt_fastmem": "true",
         "Cpu\\cpuopt_ignore_memory_aborts": "true",
+        "Renderer\\shader_forbid_async_compute_skip": "true",
+        "Renderer\\barrier_feedback_loops": "true",
         "Renderer\\shader_allow_async_screen_overlay_skip": "false",
         "Renderer\\nx2_sparse_texture_mode": "0"
       },

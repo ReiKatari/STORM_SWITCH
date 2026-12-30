@@ -187,6 +187,10 @@ QLabel* Widget::CreateLabel(const QString& text) {
     qt_label->setMinimumWidth(0);
     qt_label->setMinimumHeight(24);
     qt_label->setAttribute(Qt::WA_TranslucentBackground, true);
+    qt_label->setProperty("hvFieldLabel", true);
+    QFont lf = qt_label->font();
+    lf.setBold(true);
+    qt_label->setFont(lf);
     return qt_label;
 }
 
@@ -434,9 +438,12 @@ static void CreateIntSlider(Settings::BasicSetting& setting, bool reversed, floa
                             std::function<void()>& restore_func,
                             std::function<void()>& reload_func) {
     const int max_val = std::strtol(setting.MaxVal().c_str(), nullptr, 0);
+    const bool is_fsr = (setting.GetLabel() == "fsr_sharpening_slider");
+    const bool eff_reversed = is_fsr ? false : reversed;
+    const float eff_mult = is_fsr ? ((max_val > 100) ? 0.5f : 1.0f) : multiplier;
 
     const auto update_feedback = [=](int value) {
-        int present = (reversed ? max_val - value : value) * multiplier + 0.5f;
+        int present = (eff_reversed ? max_val - value : value) * eff_mult + 0.5f;
         feedback->setText(use_format.arg(QVariant::fromValue(present).value<QString>()));
     };
 
@@ -527,7 +534,9 @@ QWidget* Widget::CreateSlider(bool reversed, float multiplier, const QString& gi
 
     container->setObjectName(QStringLiteral("StormSliderContainer"));
     container->setAttribute(Qt::WA_TranslucentBackground, true);
-    slider->setProperty("stormReversed", reversed);
+    const bool eff_reversed =
+        (setting.GetLabel() == "fsr_sharpening_slider") ? false : reversed;
+    slider->setProperty("stormReversed", eff_reversed);
     feedback->setMinimumWidth(44);
     feedback->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
     feedback->setAttribute(Qt::WA_TranslucentBackground, true);
@@ -553,7 +562,7 @@ QWidget* Widget::CreateSlider(bool reversed, float multiplier, const QString& gi
                           restore_func, reload_func);
     }
 
-    slider->setInvertedAppearance(reversed);
+    slider->setInvertedAppearance(eff_reversed);
 
     if (!Settings::IsConfiguringGlobal()) {
         slider->connect(slider, &QAbstractSlider::actionTriggered, [touch]() { touch(); });
@@ -990,6 +999,11 @@ void Widget::SetupComponent(const QString& label, std::function<void()>& load_fu
     }
 
     if (type_id == "bool") {
+        if (!require_checkbox) {
+            setProperty("stormBoolCard", true);
+            setAttribute(Qt::WA_StyledBackground, true);
+            layout->setContentsMargins(10, 4, 10, 4);
+        }
         data_component = CreateCheckBox(&setting, display_label, serializer, restore_func, touch);
     } else if (type_id == "string") {
         switch (request) {
@@ -1013,10 +1027,13 @@ void Widget::SetupComponent(const QString& label, std::function<void()>& load_fu
     } else if (setting.IsIntegral()) {
         switch (request) {
         case RequestType::Slider:
-        case RequestType::ReverseSlider:
-            data_component = CreateSlider(request == RequestType::ReverseSlider, multiplier, suffix,
+        case RequestType::ReverseSlider: {
+            const bool rev = (request == RequestType::ReverseSlider) &&
+                             (setting.Id() != Settings::values.fsr_sharpening_slider.Id());
+            data_component = CreateSlider(rev, multiplier, suffix,
                                           serializer, restore_func, touch);
             break;
+        }
         case RequestType::Default:
         case RequestType::LineEdit:
             data_component = CreateLineEdit(serializer, restore_func, touch);
@@ -1045,10 +1062,13 @@ void Widget::SetupComponent(const QString& label, std::function<void()>& load_fu
             data_component = CreateDoubleSpinBox(suffix, serializer, restore_func, touch);
             break;
         case RequestType::Slider:
-        case RequestType::ReverseSlider:
-            data_component = CreateSlider(request == RequestType::ReverseSlider, multiplier, suffix,
+        case RequestType::ReverseSlider: {
+            const bool rev = (request == RequestType::ReverseSlider) &&
+                             (setting.Id() != Settings::values.fsr_sharpening_slider.Id());
+            data_component = CreateSlider(rev, multiplier, suffix,
                                           serializer, restore_func, touch);
             break;
+        }
         default:
             data_component = nullptr;
             break;
@@ -1317,7 +1337,11 @@ Builder::~Builder() = default;
 
 static bool IsAndroidOnly(const Settings::BasicSetting& setting) {
     const std::string& label = setting.GetLabel();
-    return label == "emulate_bgr565";
+    return label == "emulate_bgr565" ||
+           label == "enable_panvk_magenta_fix" ||
+           label == "enable_panvk_gbuffer_fix" ||
+           label == "enable_panvk_foliage_fix" ||
+           label == "enable_flush_memory";
 }
 
 Widget* Builder::BuildWidget(Settings::BasicSetting* setting,

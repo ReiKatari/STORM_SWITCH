@@ -47,6 +47,8 @@
 #include <filesystem>
 #include "common/fs/fs_paths.h"
 #include "common/fs/path_util.h"
+#include "storm_switch/common/storm_design_engine.h"
+#include "storm_switch/common/storm_icons.h"
 #include "storm_switch/common/storm_theme.h"
 #include "storm_switch/configuration/configure_graphics.h"
 #include "storm_switch/post_processing_dialog.h"
@@ -347,11 +349,13 @@ void ConfigureGraphics::UpdateDriverDetails(int device) {
             QStringLiteral("Core Vulkan extensions"));
     }
 
+    const auto drv_pal = StormTheme::GetThemePalette();
+    const QString ext_color = drv_pal.is_light ? QStringLiteral("#047857") : QStringLiteral("#34D399");
     QString text = QStringLiteral(
         "<div style='line-height: 135%;'>"
         "<b>%1:</b> <span style='color: %8; font-weight: bold;'>%2</span><br>"
         "<b>%3:</b> %4 (Vulkan API %5)<br>"
-        "<b>%6:</b> <span style='color: #98c379;'>%7</span>"
+        "<b>%6:</b> <span style='color: %9;'>%7</span>"
         "</div>"
     ).arg(
         StormLang(QStringLiteral("Семейство драйвера"), QStringLiteral("Driver Family")),
@@ -361,7 +365,8 @@ void ConfigureGraphics::UpdateDriverDetails(int device) {
         vk_ver,
         StormLang(QStringLiteral("Ключевые расширения"), QStringLiteral("Key Extensions")),
         exts_str,
-        StormTheme::GetThemePalette().accent
+        drv_pal.accent,
+        ext_color
     );
 
     m_driver_details_label->setText(text);
@@ -415,12 +420,14 @@ void ConfigureGraphics::UpdateFsrSliderState() {
             }
         }
     }
-    // Issue #120 / GH-139: Independent sharpening slider & FSR2 quality mode are available across scaling filters.
+    // Issue #120 / GH-139: Independent sharpening slider is available across scaling filters;
+    // FSR2 quality mode requires the Vulkan backend.
     fsr_sharpening_widget->setVisible(true);
     fsr_sharpening_widget->setEnabled(true);
     if (fsr2_quality_widget) {
+        const bool is_vulkan = GetCurrentGraphicsBackend() == Settings::RendererBackend::Vulkan;
         fsr2_quality_widget->setVisible(true);
-        fsr2_quality_widget->setEnabled(true);
+        fsr2_quality_widget->setEnabled(is_vulkan);
     }
 }
 
@@ -456,148 +463,60 @@ void ConfigureGraphics::Setup(const ConfigurationShared::Builder& builder) {
     api_grid_layout->setSpacing(6);
     api_layout->addWidget(api_grid_widget);
 
-    // 1-Click Performance Presets Bar
-    const auto presets_pal = StormTheme::GetThemePalette();
-    const QColor presets_acc(presets_pal.accent);
-    auto* presets_frame = new QFrame(api_grid_widget);
-    presets_frame->setStyleSheet(QStringLiteral(
-        "QFrame {"
-        "    background-color: %1;"
-        "    border: none;"
-        "    border-radius: 8px;"
-        "}"
-    ).arg(presets_pal.card));
-    auto* presets_vbox = new QVBoxLayout(presets_frame);
-    presets_vbox->setContentsMargins(10, 8, 10, 8);
-    presets_vbox->setSpacing(8);
+    // Compact single-row link to unified SettingsProfilesDialog (replaces duplicate 4-preset strip)
+    {
+        auto* profiles_row = new QWidget(api_grid_widget);
+        auto* profiles_lay = new QHBoxLayout(profiles_row);
+        profiles_lay->setContentsMargins(0, 0, 0, 2);
+        profiles_lay->setSpacing(8);
 
-    auto* presets_title = new QLabel(StormLang(
-        QStringLiteral("<b>Быстрые профили графики и производительности (в 1 клик):</b>"),
-        QStringLiteral("<b>1-Click Graphics and Performance Presets:</b>")), presets_frame);
-    presets_title->setObjectName(QStringLiteral("presetsTitleLabel"));
-    presets_title->setWordWrap(false);
-    presets_title->setStyleSheet(QStringLiteral("color: %1; font-size: 11.5px; border: none; background: transparent;").arg(presets_pal.accent));
-    presets_vbox->addWidget(presets_title);
+        auto* profiles_lbl = new QLabel(StormLang(
+            QStringLiteral("Профили графики и производительности:"),
+            QStringLiteral("Graphics and Performance Profiles:")), profiles_row);
+        profiles_lbl->setObjectName(QStringLiteral("presetsTitleLabel"));
+        profiles_lbl->setProperty("hvFieldLabel", true);
 
-    auto* presets_hbox = new QHBoxLayout();
-    presets_hbox->setSpacing(8);
-
-    const auto make_preset_btn = [&](const QString& obj_name, const QString& text, const QString& tip, auto apply_fn) {
-        auto* btn = new QPushButton(text, presets_frame);
-        btn->setObjectName(obj_name);
-        btn->setToolTip(tip);
-        btn->setCursor(Qt::PointingHandCursor);
-        btn->setStyleSheet(QStringLiteral(
-            "QPushButton {"
-            "    background: %1;"
-            "    color: %2;"
-            "    font-weight: 600;"
-            "    font-size: 11.5px;"
-            "    padding: 6px 12px;"
-            "    border-radius: 6px;"
-            "    border: none;"
-            "}"
-            "QPushButton:hover {"
-            "    background: %3;"
-            "    color: %4;"
-            "    border: none;"
-            "}"
-            "QPushButton:pressed {"
-            "    background: %5;"
-            "    border: none;"
-            "}"
-        ).arg(presets_pal.cardAlt, presets_pal.textPrimary, presets_pal.surface, presets_pal.accent, presets_pal.bg));
-        connect(btn, &QPushButton::clicked, this, [this, apply_fn]() {
-            apply_fn();
-            Settings::UpdateGPUAccuracy();
-            if (system.IsPoweredOn()) {
-                Settings::RequestResolutionUpdate();
-            } else {
-                Settings::UpdateRescalingInfo();
-            }
+        auto* open_profiles_btn = new QPushButton(StormLang(
+            QStringLiteral("Открыть профили настроек..."),
+            QStringLiteral("Open Settings Profiles...")), profiles_row);
+        open_profiles_btn->setObjectName(QStringLiteral("openProfilesLinkBtn"));
+        open_profiles_btn->setIcon(StormIcons::Get(StormIcons::IconId::TabProfiles, 16));
+        open_profiles_btn->setCursor(Qt::PointingHandCursor);
+        StormDesign::ApplyDynamicProperty(open_profiles_btn, "stormVariant", QStringLiteral("secondary"));
+        connect(open_profiles_btn, &QPushButton::clicked, this, [this]() {
+            SettingsProfilesDialog dlg(this, const_cast<Core::System*>(&system));
+            dlg.exec();
             SetConfiguration();
             ConfigurationShared::ReloadAllActiveWidgets();
             ConfigurationShared::NotifyGlobalSettingChanged();
         });
-        presets_hbox->addWidget(btn);
-    };
 
-    const auto set_preset = [](auto& setting, auto val) {
-        setting.SetGlobal(Settings::IsConfiguringGlobal());
-        setting.SetValue(val);
-    };
-
-    make_preset_btn(
-        QStringLiteral("presetBtnMaxFps"),
-        StormLang(QStringLiteral("Максимум FPS"), QStringLiteral("Maximum FPS")),
-        StormLang(QStringLiteral("Максимальная скорость: точность ГП «Низкая», асинхронные шейдеры"),
-                  QStringLiteral("Maximum speed: Low GPU accuracy, async shaders")),
-        [set_preset]() {
-            set_preset(Settings::values.gpu_accuracy, Settings::GpuAccuracy::Low);
-            set_preset(Settings::values.astc_recompression, Settings::AstcRecompression::Uncompressed);
-            set_preset(Settings::values.use_asynchronous_shaders, true);
-            set_preset(Settings::values.async_presentation, true);
-            set_preset(Settings::values.use_reactive_flushing, false);
-            set_preset(Settings::values.storm_lowend_turbo, true);
-        });
-
-    make_preset_btn(
-        QStringLiteral("presetBtnBalanced"),
-        StormLang(QStringLiteral("Сбалансированный"), QStringLiteral("Balanced")),
-        StormLang(QStringLiteral("Рекомендуемый баланс качества и 60 FPS для большинства игр Switch"),
-                  QStringLiteral("Recommended balance of quality and 60 FPS for most Switch games")),
-        [set_preset]() {
-            set_preset(Settings::values.gpu_accuracy, Settings::GpuAccuracy::Normal);
-            set_preset(Settings::values.resolution_setup, Settings::ResolutionSetup::Res1X);
-            set_preset(Settings::values.astc_recompression, Settings::AstcRecompression::Uncompressed);
-            set_preset(Settings::values.use_asynchronous_shaders, true);
-            set_preset(Settings::values.async_presentation, true);
-            set_preset(Settings::values.use_reactive_flushing, true);
-            set_preset(Settings::values.anti_aliasing, Settings::AntiAliasing::Fxaa);
-            set_preset(Settings::values.scaling_filter, Settings::ScalingFilter::Fsr);
-            set_preset(Settings::values.storm_lowend_turbo, false);
-        });
-
-    make_preset_btn(
-        QStringLiteral("presetBtnUltra"),
-        StormLang(QStringLiteral("Ультра 2K/4K"), QStringLiteral("Ultra 2K/4K")),
-        StormLang(QStringLiteral("Максимальная графика: 2X разрешение, SMAA, анизотропная фильтрация 16x"),
-                  QStringLiteral("Ultra graphics: 2X resolution, SMAA, 16x anisotropic filtering")),
-        [set_preset]() {
-            set_preset(Settings::values.gpu_accuracy, Settings::GpuAccuracy::High);
-            set_preset(Settings::values.resolution_setup, Settings::ResolutionSetup::Res2X);
-            set_preset(Settings::values.scaling_filter, Settings::ScalingFilter::Fsr);
-            set_preset(Settings::values.anti_aliasing, Settings::AntiAliasing::Smaa);
-            set_preset(Settings::values.max_anisotropy, Settings::AnisotropyMode::X16);
-            set_preset(Settings::values.astc_recompression, Settings::AstcRecompression::Uncompressed);
-            set_preset(Settings::values.use_reactive_flushing, true);
-            set_preset(Settings::values.storm_lowend_turbo, false);
-        });
-
-    make_preset_btn(
-        QStringLiteral("presetBtnEco"),
-        StormLang(QStringLiteral("Тихий / Эко-режим"), QStringLiteral("Quiet / Eco Mode")),
-        StormLang(QStringLiteral("Для тихой работы и ноутбуков: экономия видеопамяти и термоконтроль"),
-                  QStringLiteral("For quiet operation and laptops: VRAM saving and thermal control")),
-        [set_preset]() {
-            set_preset(Settings::values.gpu_accuracy, Settings::GpuAccuracy::Low);
-            set_preset(Settings::values.resolution_setup, Settings::ResolutionSetup::Res1X);
-            set_preset(Settings::values.astc_recompression, Settings::AstcRecompression::Bc3);
-            set_preset(Settings::values.eco_thermal_mode, true);
-            set_preset(Settings::values.eco_frame_pacing, true);
-            set_preset(Settings::values.smart_shader_throttle, true);
-            set_preset(Settings::values.storm_lowend_turbo, true);
-        });
-
-    presets_vbox->addLayout(presets_hbox);
-    api_grid_layout->addWidget(presets_frame);
+        profiles_lay->addWidget(profiles_lbl, 1);
+        profiles_lay->addWidget(open_profiles_btn, 0);
+        api_grid_layout->addWidget(profiles_row);
+    }
 
     QLayout& graphics_layout = *ui->graphics_widget->layout();
 
     std::map<u32, QWidget*> hold_graphics;
+    std::map<u32, QWidget*> hold_display_sync;
+    std::map<u32, QWidget*> hold_auto_patches;
     std::map<u32, QWidget*> hold_frame_gen;
     std::map<u32, QWidget*> hold_depth_3d;
     std::vector<QWidget*> hold_api;
+
+    const auto is_display_sync_setting = [](u32 id) {
+        return id == Settings::values.fullscreen_mode.Id() ||
+               id == Settings::values.vsync_mode.Id() ||
+               id == Settings::values.enable_hdr10.Id() ||
+               id == Settings::values.enable_vrr.Id() ||
+               id == Settings::values.eco_frame_pacing.Id();
+    };
+
+    const auto is_auto_patch_setting = [](u32 id) {
+        return id == Settings::values.auto_aspect_ratio_patch.Id() ||
+               id == Settings::values.auto_60fps_unlock.Id();
+    };
 
     const auto is_depth_3d_setting = [](u32 id) {
         return id == Settings::values.depth_3d_mode.Id() ||
@@ -638,12 +557,17 @@ void ConfigureGraphics::Setup(const ConfigurationShared::Builder& builder) {
             is_post_proc_setting(setting->Id())) {
             continue;
         }
+        // P0-22: Hide single-game OoT AA setting on global Graphics tab (visible in Per-Game Properties)
+        if (setting->Id() == Settings::values.oot_anti_aliasing.Id() &&
+            Settings::IsConfiguringGlobal()) {
+            continue;
+        }
         ConfigurationShared::Widget* widget = [&]() {
             if (setting->Id() == Settings::values.fsr_sharpening_slider.Id()) {
-                // FSR needs a reversed slider and a 0.5 multiplier
+                // Direct 0..100 scale (0 = OFF, 100 = MAX; matches Track 2 unified shader scale)
                 return builder.BuildWidget(
-                    setting, apply_funcs, ConfigurationShared::RequestType::ReverseSlider, true,
-                    0.5f, nullptr, tr("%", "FSR/SGSR sharpening percentage (e.g. 50%)"));
+                    setting, apply_funcs, ConfigurationShared::RequestType::Slider, true,
+                    1.0f, nullptr, QStringLiteral("%"));
             } else if (setting->Id() == Settings::values.depth_3d_strength.Id() ||
                        setting->Id() == Settings::values.depth_3d_convergence.Id()) {
                 return builder.BuildWidget(
@@ -739,7 +663,16 @@ void ConfigureGraphics::Setup(const ConfigurationShared::Builder& builder) {
                                           [set_non_global]() { set_non_global(); });
                 vsync_restore_global_button = restore_button;
             }
-            hold_graphics.emplace(setting->Id(), widget);
+            hold_display_sync.emplace(setting->Id(), widget);
+        } else if (is_display_sync_setting(setting->Id())) {
+            if (setting->Id() == Settings::values.enable_hdr10.Id()) {
+                widget->setObjectName(QStringLiteral("vulkanOnly_enable_hdr10"));
+            } else if (setting->Id() == Settings::values.enable_vrr.Id()) {
+                widget->setObjectName(QStringLiteral("vulkanOnly_enable_vrr"));
+            }
+            hold_display_sync.emplace(setting->Id(), widget);
+        } else if (is_auto_patch_setting(setting->Id())) {
+            hold_auto_patches.emplace(setting->Id(), widget);
         } else if (setting->Id() == Settings::values.aspect_ratio.Id()) {
             // Keep track of the aspect ratio combobox to update other UI tabs that need it
             aspect_ratio_combobox = widget->combobox;
@@ -775,9 +708,16 @@ void ConfigureGraphics::Setup(const ConfigurationShared::Builder& builder) {
         }
     }
 
+    // Card 1: Core Graphics Settings (inputs/selectors first, then GPU core checkboxes)
     for (const auto& [id, widget] : hold_graphics) {
         auto* w = qobject_cast<ConfigurationShared::Widget*>(widget);
         if (w && w->IsInputOrSelectionControl()) {
+            graphics_layout.addWidget(widget);
+        }
+    }
+    for (const auto& [id, widget] : hold_graphics) {
+        auto* w = qobject_cast<ConfigurationShared::Widget*>(widget);
+        if (!w || !w->IsInputOrSelectionControl()) {
             graphics_layout.addWidget(widget);
         }
     }
@@ -788,9 +728,77 @@ void ConfigureGraphics::Setup(const ConfigurationShared::Builder& builder) {
     }
     UpdateFsrSliderState();
 
-    // Add RetroArch Shaders Selector Row with grouped categories & fast search at top of dropdown
+    // Card 2: Display and Synchronization (VSync, Fullscreen, HDR10, VRR, Eco Pacing, Background Color)
     {
-        auto* shader_row = new QWidget(ui->graphics_widget);
+        auto* disp_group = new QGroupBox(ui->scrollAreaWidgetContents ? ui->scrollAreaWidgetContents : this);
+        disp_group->setObjectName(QStringLiteral("displaySyncGroupBox"));
+        disp_group->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Maximum);
+        disp_group->setTitle(StormLang(
+            QStringLiteral("Дисплей и синхронизация"),
+            QStringLiteral("Display and Synchronization"),
+            QStringLiteral("Anzeige und Synchronisation"),
+            QStringLiteral("Affichage et synchronisation"),
+            QStringLiteral("显示与同步"),
+            QStringLiteral("ディスプレイと同期")));
+        auto* disp_lay = new QVBoxLayout(disp_group);
+        disp_lay->setContentsMargins(10, 16, 10, 10);
+        disp_lay->setSpacing(6);
+        for (const auto& [id, widget] : hold_display_sync) {
+            auto* w = qobject_cast<ConfigurationShared::Widget*>(widget);
+            if (w && w->IsInputOrSelectionControl()) disp_lay->addWidget(widget);
+        }
+        for (const auto& [id, widget] : hold_display_sync) {
+            auto* w = qobject_cast<ConfigurationShared::Widget*>(widget);
+            if (!w || !w->IsInputOrSelectionControl()) disp_lay->addWidget(widget);
+        }
+        if (ui->bg_widget) {
+            if (ui->verticalLayout_4) ui->verticalLayout_4->removeWidget(ui->bg_widget);
+            ui->bg_widget->setParent(disp_group);
+            ui->bg_widget->setMinimumHeight(38);
+            disp_lay->addWidget(ui->bg_widget);
+        }
+        if (ui->verticalLayout_2) ui->verticalLayout_2->addWidget(disp_group);
+    }
+
+    // Card 3: Auto Game Patches (Aspect Ratio Patch, 60 FPS Unlock)
+    if (!hold_auto_patches.empty()) {
+        auto* patch_group = new QGroupBox(ui->scrollAreaWidgetContents ? ui->scrollAreaWidgetContents : this);
+        patch_group->setObjectName(QStringLiteral("autoPatchesGroupBox"));
+        patch_group->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Maximum);
+        patch_group->setTitle(StormLang(
+            QStringLiteral("Авто-патчи игры"),
+            QStringLiteral("Auto Game Patches"),
+            QStringLiteral("Automatische Spiel-Patches"),
+            QStringLiteral("Patchs de jeu automatiques"),
+            QStringLiteral("游戏自动补丁"),
+            QStringLiteral("自動ゲームパッチ")));
+        auto* patch_lay = new QVBoxLayout(patch_group);
+        patch_lay->setContentsMargins(10, 16, 10, 10);
+        patch_lay->setSpacing(6);
+        for (const auto& [id, widget] : hold_auto_patches) {
+            patch_lay->addWidget(widget);
+        }
+        if (ui->verticalLayout_2) ui->verticalLayout_2->addWidget(patch_group);
+    }
+
+    // Card 4: Post-Processing and Shaders (RetroArch Shader Preset + 12 Stackable Effects)
+    {
+        auto* pp_group = new QGroupBox(ui->scrollAreaWidgetContents ? ui->scrollAreaWidgetContents : this);
+        pp_group->setObjectName(QStringLiteral("postProcGroupBox"));
+        pp_group->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Maximum);
+        pp_group->setTitle(StormLang(
+            QStringLiteral("Постобработка и шейдеры"),
+            QStringLiteral("Post-Processing and Shaders"),
+            QStringLiteral("Nachbearbeitung und Shader"),
+            QStringLiteral("Post-traitement et shaders"),
+            QStringLiteral("后处理与着色器"),
+            QStringLiteral("ポストプロセスとシェーダー")));
+        auto* pp_group_lay = new QVBoxLayout(pp_group);
+        pp_group_lay->setContentsMargins(10, 16, 10, 10);
+        pp_group_lay->setSpacing(6);
+
+        // RetroArch Shaders Selector Row
+        auto* shader_row = new QWidget(pp_group);
         shader_row->setObjectName(QStringLiteral("StormSettingRow"));
         shader_row->setMinimumHeight(38);
         shader_row->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Minimum);
@@ -799,6 +807,7 @@ void ConfigureGraphics::Setup(const ConfigurationShared::Builder& builder) {
 
         auto* shader_label = new QLabel(shader_row);
         shader_label->setObjectName(QStringLiteral("retroarchShaderLabel"));
+        shader_label->setProperty("hvFieldLabel", true);
         shader_label->setMinimumWidth(0);
         shader_label->setMinimumHeight(24);
         shader_label->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
@@ -865,12 +874,10 @@ void ConfigureGraphics::Setup(const ConfigurationShared::Builder& builder) {
         if (shader_restore_btn) {
             shader_row_layout->addWidget(shader_restore_btn);
         }
-        graphics_layout.addWidget(shader_row);
-    }
+        pp_group_lay->addWidget(shader_row);
 
-    // Unified Single-Pass Stackable Post-Processing Manager row (Issue #114)
-    {
-        auto* pp_row = new QWidget(ui->graphics_widget);
+        // Unified Single-Pass Stackable Post-Processing Manager row
+        auto* pp_row = new QWidget(pp_group);
         pp_row->setObjectName(QStringLiteral("StormSettingRow"));
         pp_row->setMinimumHeight(38);
         pp_row->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Minimum);
@@ -878,8 +885,10 @@ void ConfigureGraphics::Setup(const ConfigurationShared::Builder& builder) {
         pp_layout->setContentsMargins(2, 3, 4, 3);
         pp_layout->setSpacing(8);
 
-        post_proc_manager_label = new QLabel(tr("Post-Processing Effects:"), pp_row);
+        post_proc_manager_label = new QLabel(StormLang(
+            QStringLiteral("Эффекты постобработки:"), QStringLiteral("Post-Processing Effects:")), pp_row);
         post_proc_manager_label->setObjectName(QStringLiteral("postProcManagerLabel"));
+        post_proc_manager_label->setProperty("hvFieldLabel", true);
         post_proc_manager_label->setMinimumHeight(24);
         post_proc_manager_label->setAttribute(Qt::WA_TranslucentBackground, true);
 
@@ -887,7 +896,8 @@ void ConfigureGraphics::Setup(const ConfigurationShared::Builder& builder) {
         post_proc_status_label->setObjectName(QStringLiteral("postProcStatusBadge"));
         post_proc_status_label->setMinimumHeight(24);
 
-        post_proc_manager_btn = new QPushButton(tr("Manage Effects..."), pp_row);
+        post_proc_manager_btn = new QPushButton(StormLang(
+            QStringLiteral("Настроить эффекты..."), QStringLiteral("Manage Effects...")), pp_row);
         post_proc_manager_btn->setObjectName(QStringLiteral("postProcManagerBtn"));
         post_proc_manager_btn->setCursor(Qt::PointingHandCursor);
         StormDesign::ApplyDynamicProperty(post_proc_manager_btn, "stormVariant",
@@ -907,14 +917,10 @@ void ConfigureGraphics::Setup(const ConfigurationShared::Builder& builder) {
         pp_layout->addWidget(post_proc_manager_label, 1);
         pp_layout->addWidget(post_proc_status_label);
         pp_layout->addWidget(post_proc_manager_btn);
-        graphics_layout.addWidget(pp_row);
+        pp_group_lay->addWidget(pp_row);
         UpdatePostProcessingStatus();
-    }
-    for (const auto& [id, widget] : hold_graphics) {
-        auto* w = qobject_cast<ConfigurationShared::Widget*>(widget);
-        if (!w || !w->IsInputOrSelectionControl()) {
-            graphics_layout.addWidget(widget);
-        }
+
+        if (ui->verticalLayout_2) ui->verticalLayout_2->addWidget(pp_group);
     }
 
     graphics_layout.setSpacing(6);
@@ -924,11 +930,8 @@ void ConfigureGraphics::Setup(const ConfigurationShared::Builder& builder) {
     if (ui->verticalLayout_2) {
         ui->verticalLayout_2->setSpacing(10);
     }
-    if (ui->bg_widget) {
-        ui->bg_widget->setMinimumHeight(38);
-    }
     if (ui->bg_button) {
-        ui->bg_button->setMinimumHeight(32);
+        ui->bg_button->setMinimumSize(96, 28);
     }
     if (ui->scrollArea) {
         ui->scrollArea->setWidgetResizable(true);
@@ -1071,10 +1074,21 @@ void ConfigureGraphics::Setup(const ConfigurationShared::Builder& builder) {
                 QStringLiteral("Dynamic Link Library (*.dll);;All Files (*.*)"));
 
             if (!selected_file.isEmpty()) {
+                const std::filesystem::path src_path(selected_file.toStdWString());
+                const auto validation = VideoCore::FrameGen::ValidateLosslessDll(src_path);
+                if (validation != VideoCore::FrameGen::LosslessStatus::Ok) {
+                    QMessageBox::warning(
+                        this,
+                        StormLang(QStringLiteral("Некорректный Lossless.dll"), QStringLiteral("Invalid Lossless.dll")),
+                        StormLang(
+                            QStringLiteral("Выбранный файл не прошёл проверку Lossless.dll (отсутствуют встроенные шейдеры LSFG или повреждён PE-заголовок). Укажите подлинную библиотеку Lossless.dll из Lossless Scaling."),
+                            QStringLiteral("The selected file failed Lossless.dll validation (missing LSFG shaders or invalid PE image). Please select a valid Lossless.dll from Lossless Scaling.")));
+                    return;
+                }
                 std::error_code ec;
                 std::filesystem::create_directories(lossless_dir, ec);
                 std::filesystem::copy_file(
-                    std::filesystem::path(selected_file.toStdWString()),
+                    src_path,
                     lossless_file,
                     std::filesystem::copy_options::overwrite_existing,
                     ec);
@@ -1085,8 +1099,8 @@ void ConfigureGraphics::Setup(const ConfigurationShared::Builder& builder) {
                         this,
                         StormLang(QStringLiteral("Генерация кадров LSFG"), QStringLiteral("LSFG Frame Generation")),
                         StormLang(
-                            QStringLiteral("Lossless.dll успешно подключён и скопирован в каталог эмулятора!"),
-                            QStringLiteral("Lossless.dll successfully linked and copied to emulator directory!")));
+                            QStringLiteral("Lossless.dll проверен, успешно подключён и скопирован в каталог эмулятора!"),
+                            QStringLiteral("Lossless.dll validated, linked, and copied to the emulator directory!")));
                 } else {
                     QMessageBox::warning(
                         this,
@@ -1097,6 +1111,13 @@ void ConfigureGraphics::Setup(const ConfigurationShared::Builder& builder) {
                 }
             }
         });
+
+        auto* vk_only_lbl = new QLabel(fg_group);
+        vk_only_lbl->setObjectName(QStringLiteral("frameGenVulkanOnlyLabel"));
+        vk_only_lbl->setWordWrap(true);
+        vk_only_lbl->setVisible(false);
+        StormDesign::ApplyDynamicProperty(vk_only_lbl, "stormTone", QStringLiteral("warning"));
+        fg_layout->addWidget(vk_only_lbl);
 
         badge_layout->addWidget(status_badge, 1);
         badge_layout->addWidget(locate_btn);
@@ -1192,7 +1213,7 @@ void ConfigureGraphics::Setup(const ConfigurationShared::Builder& builder) {
 
         m_driver_details_widget->setStyleSheet(QStringLiteral(
             "QWidget#VulkanDriverDetailsWidget { background: rgba(0, 180, 255, 0.08); "
-            "border: 1px solid rgba(0, 180, 255, 0.35); border-radius: 8px; margin-top: 4px; }"));
+            "border: 1px solid rgba(0, 180, 255, 0.35); border-radius: 6px; margin-top: 4px; }"));
 
         api_grid_layout->addWidget(m_driver_details_widget);
     }
@@ -1338,8 +1359,13 @@ void ConfigureGraphics::ApplyConfiguration() {
 }
 
 void ConfigureGraphics::changeEvent(QEvent* event) {
-    if (event->type() == QEvent::LanguageChange) {
+    const auto t = event->type();
+    if (t == QEvent::LanguageChange) {
         RetranslateUI();
+    } else if (t == QEvent::PaletteChange || t == QEvent::StyleChange ||
+               t == QEvent::ThemeChange || t == QEvent::ApplicationPaletteChange) {
+        UpdateBackgroundColorButton(bg_color);
+        UpdateDriverDetails(vulkan_device_combobox ? vulkan_device_combobox->currentIndex() : 0);
     }
 
     QWidget::changeEvent(event);
@@ -1402,74 +1428,44 @@ void ConfigureGraphics::RetranslateUI() {
 
     if (auto* presets_title = findChild<QLabel*>(QStringLiteral("presetsTitleLabel"))) {
         presets_title->setText(StormLang(
-            QStringLiteral("<b>Быстрые профили графики и производительности (в 1 клик):</b>"),
-            QStringLiteral("<b>1-Click Graphics and Performance Presets:</b>"),
-            QStringLiteral("<b>1-Klick-Grafik- und Leistungsprofile:</b>"),
-            QStringLiteral("<b>Profils graphiques et performances en 1 clic :</b>"),
-            QStringLiteral("<b>一键图形与性能预设配置：</b>"),
-            QStringLiteral("<b>ワンクリック描画・パフォーマンスプリセット:</b>"),
-            QStringLiteral("<b>ملفات تعريف الرسوميات والأداء بنقرة واحدة:</b>"),
-            QStringLiteral("<b>Perfiles de gráficos y rendimiento en 1 clic:</b>")));
+            QStringLiteral("Профили графики и производительности:"),
+            QStringLiteral("Graphics and Performance Profiles:"),
+            QStringLiteral("Grafik- und Leistungsprofile:"),
+            QStringLiteral("Profils graphiques et de performance :"),
+            QStringLiteral("图形与性能配置文件："),
+            QStringLiteral("描画・パフォーマンスプロファイル:")));
     }
-    if (auto* btn = findChild<QPushButton*>(QStringLiteral("presetBtnMaxFps"))) {
-        btn->setText(StormLang(QStringLiteral("Максимум FPS"), QStringLiteral("Maximum FPS"),
-                               QStringLiteral("Max. FPS"), QStringLiteral("FPS Max"),
-                               QStringLiteral("最高帧率"), QStringLiteral("最大 FPS"),
-                               QStringLiteral("أقصى إطارات"), QStringLiteral("Máx. FPS")));
-        btn->setToolTip(StormLang(
-            QStringLiteral("Максимальная скорость: точность ГП «Низкая», асинхронные шейдеры, быстрый таймер ГП"),
-            QStringLiteral("Maximum speed: Low GPU accuracy, async shaders, fast GPU time"),
-            QStringLiteral("Maximale Geschwindigkeit: Niedrige GPU-Genauigkeit, asynchrone Shader, schnelle GPU-Zeit"),
-            QStringLiteral("Vitesse maximale : Précision GPU basse, shaders asynchrones, temps GPU rapide"),
-            QStringLiteral("最高速度：低 GPU 精度、异步着色器、快速 GPU 时间"),
-            QStringLiteral("最高速度：GPU 精度（低）、非同期シェーダー、高速 GPU 時間"),
-            QStringLiteral("أقصى سرعة: دقة GPU منخفضة، تظليل غير متزامن، وقت GPU سريع"),
-            QStringLiteral("Velocidad máxima: precisión GPU baja, sombreadores asíncronos, tiempo GPU rápido")));
+    if (auto* btn = findChild<QPushButton*>(QStringLiteral("openProfilesLinkBtn"))) {
+        btn->setText(StormLang(
+            QStringLiteral("Открыть профили настроек..."),
+            QStringLiteral("Open Settings Profiles..."),
+            QStringLiteral("Einstellungsprofile öffnen..."),
+            QStringLiteral("Ouvrir les profils de paramètres..."),
+            QStringLiteral("打开设置配置文件..."),
+            QStringLiteral("設定プロファイルを開く...")));
     }
-    if (auto* btn = findChild<QPushButton*>(QStringLiteral("presetBtnBalanced"))) {
-        btn->setText(StormLang(QStringLiteral("Баланс (Рекомендуется)"), QStringLiteral("Balanced (Recommended)"),
-                               QStringLiteral("Ausgewogen (Empfohlen)"), QStringLiteral("Équilibré (Recommandé)"),
-                               QStringLiteral("平衡（推荐）"), QStringLiteral("バランス（推奨）"),
-                               QStringLiteral("متوازن (موصى به)"), QStringLiteral("Equilibrado (Recomendado)")));
-        btn->setToolTip(StormLang(
-            QStringLiteral("Оптимальный баланс качества и FPS: точность ГП «Обычная», 1X, FXAA, FSR, асинхронная презентация"),
-            QStringLiteral("Optimal quality and FPS balance: Normal GPU accuracy, 1X, FXAA, FSR, async presentation"),
-            QStringLiteral("Optimale Balance aus Qualität und FPS: Normale GPU-Genauigkeit, 1X, FXAA, FSR, asynchrone Präsentation"),
-            QStringLiteral("Équilibre optimal qualité et FPS : Précision GPU normale, 1X, FXAA, FSR, présentation asynchrone"),
-            QStringLiteral("画质与帧率最佳平衡：普通 GPU 精度、1X、FXAA、FSR、异步呈现"),
-            QStringLiteral("画質と FPS の最適バランス：GPU 精度（標準）、1X、FXAA、FSR、非同期プレゼンテーション"),
-            QStringLiteral("توازن مثالي بين الجودة والإطارات: دقة GPU عادية، 1X، FXAA، FSR، عرض غير متزامن"),
-            QStringLiteral("Equilibrio óptimo entre calidad y FPS: precisión GPU normal, 1X, FXAA, FSR, presentación asíncrona")));
+    if (auto* gb = findChild<QGroupBox*>(QStringLiteral("displaySyncGroupBox"))) {
+        gb->setTitle(StormLang(
+            QStringLiteral("Дисплей и синхронизация"), QStringLiteral("Display and Synchronization"),
+            QStringLiteral("Anzeige und Synchronisation"), QStringLiteral("Affichage et synchronisation"),
+            QStringLiteral("显示与同步"), QStringLiteral("ディスプレイと同期")));
     }
-    if (auto* btn = findChild<QPushButton*>(QStringLiteral("presetBtnUltra"))) {
-        btn->setText(StormLang(QStringLiteral("4K Качество"), QStringLiteral("4K Quality"),
-                               QStringLiteral("4K-Qualität"), QStringLiteral("Qualité 4K"),
-                               QStringLiteral("4K 极致画质"), QStringLiteral("4K 高画質"),
-                               QStringLiteral("جودة 4K"), QStringLiteral("Calidad 4K")));
-        btn->setToolTip(StormLang(
-            QStringLiteral("Максимальное качество: 2X (4K), фильтр FSR, сглаживание SMAA, анизотропия 16x, ASTC без сжатия"),
-            QStringLiteral("Ultra visual quality: 2X (4K), FSR scaling, SMAA anti-aliasing, 16x AF, Uncompressed ASTC"),
-            QStringLiteral("Maximale Bildqualität: 2X (4K), FSR-Skalierung, SMAA-Kantenglättung, 16x AF, unkomprimiertes ASTC"),
-            QStringLiteral("Qualité visuelle ultra : 2X (4K), mise à l'échelle FSR, anticrénelage SMAA, AF 16x, ASTC non compressé"),
-            QStringLiteral("极致视觉画质：2X (4K)、FSR 缩放、SMAA 抗锯齿、16x 各向异性过滤、未压缩 ASTC"),
-            QStringLiteral("最高画質：2X (4K)、FSR スケーリング、SMAA アンチエイリアス、16x 異方性フィルタリング、非圧縮 ASTC"),
-            QStringLiteral("جودة بصرية فائقة: 2X (4K)، تحجيم FSR، تنعيم SMAA، تصفية 16x، ASTC غير مضغوط"),
-            QStringLiteral("Calidad visual ultra: 2X (4K), escalado FSR, antialiasing SMAA, AF 16x, ASTC sin comprimir")));
+    if (auto* gb = findChild<QGroupBox*>(QStringLiteral("autoPatchesGroupBox"))) {
+        gb->setTitle(StormLang(
+            QStringLiteral("Авто-патчи игры"), QStringLiteral("Auto Game Patches"),
+            QStringLiteral("Automatische Spiel-Patches"), QStringLiteral("Patchs de jeu automatiques"),
+            QStringLiteral("游戏自动补丁"), QStringLiteral("自動ゲームパッチ")));
     }
-    if (auto* btn = findChild<QPushButton*>(QStringLiteral("presetBtnEco"))) {
-        btn->setText(StormLang(QStringLiteral("Эко / Портатив"), QStringLiteral("Eco / Handheld"),
-                               QStringLiteral("Eco / Handheld"), QStringLiteral("Éco / Portable"),
-                               QStringLiteral("节能 / 掌机"), QStringLiteral("エコ / 携帯機"),
-                               QStringLiteral("اقتصادي / محمول"), QStringLiteral("Eco / Portátil")));
-        btn->setToolTip(StormLang(
-            QStringLiteral("Для слабых ПК и портативных консолей: экономия видеопамяти, Турбо для слабых ПК и термоконтроль"),
-            QStringLiteral("For low-end PCs and handhelds: VRAM governor, Low-End Turbo, thermal control"),
-            QStringLiteral("Für schwache PCs und Handhelds: VRAM-Begrenzer, Low-End-Turbo, Temperaturregelung"),
-            QStringLiteral("Pour PC modestes et consoles portables : Économie VRAM, Turbo bas de gamme, contrôle thermique"),
-            QStringLiteral("适用于低配电脑与掌机：显存预算控制、低端设备加速与温度控制"),
-            QStringLiteral("低スペック PC・携帯機向け：VRAM 節約、低スペック高速化、温度管理"),
-            QStringLiteral("للأجهزة الضعيفة والمحمولة: توفير ذاكرة الفيديو، توربو للأجهزة الضعيفة، التحكم الحراري"),
-            QStringLiteral("Para PCs de gama baja y portátiles: ahorro de VRAM, Turbo de gama baja y control térmico")));
+    if (auto* gb = findChild<QGroupBox*>(QStringLiteral("postProcGroupBox"))) {
+        gb->setTitle(StormLang(
+            QStringLiteral("Постобработка и шейдеры"), QStringLiteral("Post-Processing and Shaders"),
+            QStringLiteral("Nachbearbeitung und Shader"), QStringLiteral("Post-traitement et shaders"),
+            QStringLiteral("后处理与着色器"), QStringLiteral("ポストプロセスとシェーダー")));
+    }
+    if (auto* vk_lbl = findChild<QLabel*>(QStringLiteral("frameGenVulkanOnlyLabel"))) {
+        vk_lbl->setText(StormLang(
+            QStringLiteral("Генерация кадров (LSFG / Vulkan) доступна только при выборе графического API Vulkan."),
+            QStringLiteral("Frame Generation (LSFG / Vulkan) is available only when the Vulkan Graphics API is selected.")));
     }
 
     if (auto* fg_group = findChild<QGroupBox*>(QStringLiteral("frameGenGroupBox"))) {
@@ -1563,12 +1559,19 @@ void ConfigureGraphics::RetranslateUI() {
     UpdateFsrSliderState();
     UpdatePostProcessingStatus();
     if (post_proc_manager_label) {
-        post_proc_manager_label->setText(tr("Post-Processing Effects:"));
+        post_proc_manager_label->setText(StormLang(
+            QStringLiteral("Эффекты постобработки:"), QStringLiteral("Post-Processing Effects:"),
+            QStringLiteral("Nachbearbeitungseffekte:"), QStringLiteral("Effets de post-traitement :"),
+            QStringLiteral("后处理效果："), QStringLiteral("ポストプロセス効果:")));
     }
     if (post_proc_manager_btn) {
-        post_proc_manager_btn->setText(tr("Manage Effects..."));
-        post_proc_manager_btn->setToolTip(
-            tr("Open the real-time single-pass post-processing manager with 5 presets and 12 stackable effects."));
+        post_proc_manager_btn->setText(StormLang(
+            QStringLiteral("Настроить эффекты..."), QStringLiteral("Manage Effects..."),
+            QStringLiteral("Effekte verwalten..."), QStringLiteral("Gérer les effets..."),
+            QStringLiteral("管理效果..."), QStringLiteral("効果を管理...")));
+        post_proc_manager_btn->setToolTip(StormLang(
+            QStringLiteral("Открыть менеджер однопроходной постобработки с 5 пресетами и 12 комбинируемыми эффектами."),
+            QStringLiteral("Open the real-time single-pass post-processing manager with 5 presets and 12 stackable effects.")));
     }
 }
 
@@ -1579,11 +1582,17 @@ void ConfigureGraphics::UpdatePostProcessingStatus() {
     const bool enabled = Settings::values.post_proc_enabled.GetValue();
     const int active = PostProcessingDialog::CountActiveEffects();
     if (!enabled) {
-        post_proc_status_label->setText(tr("Disabled"));
+        post_proc_status_label->setText(StormLang(
+            QStringLiteral("Отключено"), QStringLiteral("Disabled"),
+            QStringLiteral("Deaktiviert"), QStringLiteral("Désactivé"),
+            QStringLiteral("已禁用"), QStringLiteral("無効")));
         StormDesign::ApplyDynamicProperty(post_proc_status_label, "stormTone",
                                           QStringLiteral("warning"));
     } else {
-        post_proc_status_label->setText(tr("Active (%1/12)").arg(active));
+        post_proc_status_label->setText(StormLang(
+            QStringLiteral("Активно (%1/12)"), QStringLiteral("Active (%1/12)"),
+            QStringLiteral("Aktiv (%1/12)"), QStringLiteral("Actif (%1/12)"),
+            QStringLiteral("已启用 (%1/12)"), QStringLiteral("有効 (%1/12)")).arg(active));
         StormDesign::ApplyDynamicProperty(post_proc_status_label, "stormTone",
                                           active > 0 ? QStringLiteral("success")
                                                      : QStringLiteral("accent"));
@@ -1617,17 +1626,24 @@ void ConfigureGraphics::UpdateResolutionItems() {
 
 void ConfigureGraphics::UpdateBackgroundColorButton(QColor color) {
     bg_color = color;
-
-    QPixmap pixmap(ui->bg_button->size());
-    pixmap.fill(bg_color);
-
-    const QIcon color_icon(pixmap);
-    ui->bg_button->setIcon(color_icon);
+    const auto pal = StormTheme::GetThemePalette();
+    const QString hex = bg_color.name().toUpper();
+    const double luma = 0.299 * bg_color.red() + 0.587 * bg_color.green() + 0.114 * bg_color.blue();
+    const QString fg = (luma > 140.0) ? QStringLiteral("#000000") : QStringLiteral("#FFFFFF");
+    ui->bg_button->setIcon(QIcon());
+    ui->bg_button->setText(hex);
+    ui->bg_button->setMinimumSize(96, 28);
+    ui->bg_button->setStyleSheet(QStringLiteral(
+        "QPushButton { background-color: %1; color: %2; border: 1.5px solid %3; "
+        "border-radius: 6px; padding: 2px 10px; font-weight: 700; min-width: 96px; min-height: 28px; }"
+        "QPushButton:hover { background-color: %1; color: %2; border: 1.5px solid %4; }")
+        .arg(hex, fg, pal.border, pal.accent));
 }
 
 void ConfigureGraphics::UpdateAPILayout() {
     bool runtime_lock = !system.IsPoweredOn();
-    bool need_global = !(Settings::IsConfiguringGlobal() || api_restore_global_button->isEnabled());
+    bool need_global = !(Settings::IsConfiguringGlobal() ||
+                         (api_restore_global_button && api_restore_global_button->isEnabled()));
     vulkan_device = Settings::values.vulkan_device.GetValue(need_global);
     vulkan_device_widget->setEnabled(!need_global && runtime_lock);
 
@@ -1638,6 +1654,32 @@ void ConfigureGraphics::UpdateAPILayout() {
         vulkan_device_combobox->setCurrentIndex(vulkan_device);
     }
     UpdateDriverDetails(vulkan_device_combobox ? vulkan_device_combobox->currentIndex() : 0);
+
+    // P0-20: Guard Vulkan-only controls cleanly when OpenGL/Null backend is selected
+    const QString vk_tip = is_vulkan
+        ? QString()
+        : StormLang(QStringLiteral("Доступно только с графическим API Vulkan"),
+                    QStringLiteral("Available only with the Vulkan Graphics API"));
+    if (auto* fg_box = findChild<QGroupBox*>(QStringLiteral("frameGenGroupBox"))) {
+        for (auto* child : fg_box->findChildren<QWidget*>(Qt::FindDirectChildrenOnly)) {
+            if (child->objectName() == QStringLiteral("frameGenVulkanOnlyLabel")) {
+                child->setVisible(!is_vulkan);
+            } else {
+                child->setEnabled(is_vulkan);
+            }
+        }
+        fg_box->setToolTip(vk_tip);
+    }
+    for (const QString& obj : {QStringLiteral("vulkanOnly_enable_hdr10"), QStringLiteral("vulkanOnly_enable_vrr")}) {
+        if (auto* w = findChild<QWidget*>(obj)) {
+            w->setEnabled(is_vulkan);
+            w->setToolTip(vk_tip);
+        }
+    }
+    if (fsr2_quality_widget) {
+        fsr2_quality_widget->setEnabled(is_vulkan);
+        fsr2_quality_widget->setToolTip(vk_tip);
+    }
 }
 
 void ConfigureGraphics::RetrieveVulkanDevices() {
@@ -1674,209 +1716,8 @@ Settings::RendererBackend ConfigureGraphics::GetCurrentGraphicsBackend() const {
     return selected_backend;
 }
 
-void ConfigureGraphics::SetupPerformancePresets() {
-    // Redundant duplicate combobox removed in favor of unified 1-Click presets and SettingsProfilesDialog
-    m_preset_combobox = nullptr;
-}
+void ConfigureGraphics::SetupPerformancePresets() { m_preset_combobox = nullptr; }
 
-void ConfigureGraphics::UpdatePresetSelection() {
-    if (!m_preset_combobox) return;
-    const bool blocked = m_preset_combobox->blockSignals(true);
-    if (Settings::values.eco_thermal_mode.GetValue() &&
-        Settings::values.resolution_setup.GetValue() == Settings::ResolutionSetup::Res1X &&
-        Settings::values.gpu_accuracy.GetValue() == Settings::GpuAccuracy::Low) {
-        m_preset_combobox->setCurrentIndex(0);
-    } else if (!Settings::values.eco_thermal_mode.GetValue() &&
-               Settings::values.resolution_setup.GetValue() == Settings::ResolutionSetup::Res1X &&
-               Settings::values.gpu_accuracy.GetValue() == Settings::GpuAccuracy::Normal) {
-        m_preset_combobox->setCurrentIndex(1);
-    } else if (!Settings::values.eco_thermal_mode.GetValue() &&
-               Settings::values.resolution_setup.GetValue() == Settings::ResolutionSetup::Res2X &&
-               Settings::values.gpu_accuracy.GetValue() == Settings::GpuAccuracy::High) {
-        m_preset_combobox->setCurrentIndex(2);
-    } else {
-        m_preset_combobox->setCurrentIndex(3);
-    }
-    m_preset_combobox->blockSignals(blocked);
-}
+void ConfigureGraphics::UpdatePresetSelection() {}
 
-void ConfigureGraphics::ApplyPerformancePreset(int index) {
-    struct TargetPreset {
-        Settings::ResolutionSetup res;
-        Settings::AstcDecodeMode astc;
-        Settings::AstcRecompression astc_recomp;
-        bool async_shaders;
-        bool eco_thermal;
-        Settings::VSyncMode vsync;
-        bool speed_limit_enabled;
-        u16 speed_limit_val;
-        Settings::GpuAccuracy accuracy;
-        QString name;
-    };
-
-    TargetPreset target;
-    if (index == 0) { // Battery Saver
-        target = {
-            Settings::ResolutionSetup::Res1X,
-            Settings::AstcDecodeMode::CpuAsynchronous,
-            Settings::AstcRecompression::Bc3,
-            true,
-            true,
-            Settings::VSyncMode::Fifo,
-            true,
-            100,
-            Settings::GpuAccuracy::Low,
-            StormLang(QStringLiteral("Экономия батареи"), QStringLiteral("Battery Saver"))
-        };
-    } else if (index == 1) { // Balanced
-        target = {
-            Settings::ResolutionSetup::Res1X,
-            Settings::AstcDecodeMode::Gpu,
-            Settings::AstcRecompression::Uncompressed,
-            true,
-            false,
-            Settings::VSyncMode::Fifo,
-            true,
-            100,
-            Settings::GpuAccuracy::Normal,
-            StormLang(QStringLiteral("Баланс"), QStringLiteral("Balanced"))
-        };
-    } else { // Maximum Quality
-        target = {
-            Settings::ResolutionSetup::Res2X,
-            Settings::AstcDecodeMode::Gpu,
-            Settings::AstcRecompression::Uncompressed,
-            true,
-            false,
-            Settings::VSyncMode::Fifo,
-            true,
-            100,
-            Settings::GpuAccuracy::High,
-            StormLang(QStringLiteral("Максимальное качество"), QStringLiteral("Maximum Quality"))
-        };
-    }
-
-    QStringList diffs;
-    if (Settings::values.resolution_setup.GetValue() != target.res) {
-        diffs.append(StormLang(
-            QStringLiteral("• Разрешение: изменено на %1").arg(index == 2 ? QStringLiteral("2x (1440p/4K)") : QStringLiteral("1x (720p/1080p)")),
-            QStringLiteral("• Resolution: changed to %1").arg(index == 2 ? QStringLiteral("2x (1440p/4K)") : QStringLiteral("1x (720p/1080p)"))));
-    }
-    if (Settings::values.gpu_accuracy.GetValue() != target.accuracy) {
-        diffs.append(StormLang(
-            QStringLiteral("• Точность GPU: изменено на %1").arg(index == 0 ? QStringLiteral("Низкая") : (index == 1 ? QStringLiteral("Обычная") : QStringLiteral("Высокая"))),
-            QStringLiteral("• GPU Accuracy: changed to %1").arg(index == 0 ? QStringLiteral("Low") : (index == 1 ? QStringLiteral("Normal") : QStringLiteral("High")))));
-    }
-    if (Settings::values.eco_thermal_mode.GetValue() != target.eco_thermal) {
-        diffs.append(StormLang(
-            QStringLiteral("• Энергосбережение (Eco Thermal): %1").arg(target.eco_thermal ? QStringLiteral("Включено") : QStringLiteral("Выключено")),
-            QStringLiteral("• Eco Thermal Mode: %1").arg(target.eco_thermal ? QStringLiteral("Enabled") : QStringLiteral("Disabled"))));
-    }
-    if (Settings::values.accelerate_astc.GetValue() != target.astc) {
-        diffs.append(StormLang(
-            QStringLiteral("• Декодирование ASTC: %1").arg(index == 0 ? QStringLiteral("CPU (Асинхронно)") : QStringLiteral("GPU")),
-            QStringLiteral("• ASTC Decoding: %1").arg(index == 0 ? QStringLiteral("CPU (Async)") : QStringLiteral("GPU"))));
-    }
-
-    if (!diffs.isEmpty()) {
-        QMessageBox msg(this);
-        msg.setWindowTitle(StormLang11(
-            QStringLiteral("Применить профиль?"),
-            QStringLiteral("Apply Preset?"),
-            QStringLiteral("Profil anwenden?"),
-            QStringLiteral("Appliquer le profil ?"),
-            QStringLiteral("¿Aplicar perfil?"),
-            QStringLiteral("Applicare il profilo?"),
-            QStringLiteral("Aplicar perfil?"),
-            QStringLiteral("应用配置文件？"),
-            QStringLiteral("プロファイルを適用しますか？"),
-            QStringLiteral("프로필을 적용하시겠습니까?"),
-            QStringLiteral("تطبيق الملف التعريفي؟"),
-            QStringLiteral("प्रोफ़ाइल लागू करें?")
-        ));
-        msg.setText(StormLang11(
-            QStringLiteral("<b>Применение профиля: %1</b><br><br>Будут изменены следующие параметры:<br>%2<br>Применить изменения?")
-                .arg(target.name).arg(diffs.join(QStringLiteral("<br>"))),
-            QStringLiteral("<b>Apply preset: %1</b><br><br>The following parameters will be modified:<br>%2<br>Apply changes?")
-                .arg(target.name).arg(diffs.join(QStringLiteral("<br>"))),
-            QStringLiteral("<b>Profil anwenden: %1</b><br><br>Die folgenden Parameter werden geändert:<br>%2<br>Änderungen anwenden?")
-                .arg(target.name).arg(diffs.join(QStringLiteral("<br>"))),
-            QStringLiteral("<b>Application du profil : %1</b><br><br>Les paramètres suivants seront modifiés :<br>%2<br>Appliquer les modifications ?")
-                .arg(target.name).arg(diffs.join(QStringLiteral("<br>"))),
-            QStringLiteral("<b>Aplicar perfil: %1</b><br><br>Se modificarán los siguientes parámetros:<br>%2<br>¿Aplicar cambios?")
-                .arg(target.name).arg(diffs.join(QStringLiteral("<br>"))),
-            QStringLiteral("<b>Applica profilo: %1</b><br><br>I seguenti parametri verranno modificati:<br>%2<br>Applicare le modifiche?")
-                .arg(target.name).arg(diffs.join(QStringLiteral("<br>"))),
-            QStringLiteral("<b>Aplicar perfil: %1</b><br><br>Os seguintes parâmetros serão modificados:<br>%2<br>Aplicar alterações?")
-                .arg(target.name).arg(diffs.join(QStringLiteral("<br>"))),
-            QStringLiteral("<b>应用配置文件：%1</b><br><br>将修改以下参数：<br>%2<br>应用更改？")
-                .arg(target.name).arg(diffs.join(QStringLiteral("<br>"))),
-            QStringLiteral("<b>プロファイル適用：%1</b><br><br>以下のパラメータが変更されます：<br>%2<br>変更を適用しますか？")
-                .arg(target.name).arg(diffs.join(QStringLiteral("<br>"))),
-            QStringLiteral("<b>프로필 적용: %1</b><br><br>다음 매개변수가 수정됩니다:<br>%2<br>변경사항을 적용하시겠습니까?")
-                .arg(target.name).arg(diffs.join(QStringLiteral("<br>"))),
-            QStringLiteral("<b>تطبيق الملف: %1</b><br><br>سيتم تعديل المعلمات التالية:<br>%2<br>هل تريد تطبيق التغييرات؟")
-                .arg(target.name).arg(diffs.join(QStringLiteral("<br>"))),
-            QStringLiteral("<b>प्रोफ़ाइल लागू करें: %1</b><br><br>निम्नलिखित पैरामीटर बदले जाएंगे:<br>%2<br>क्या परिवर्तन लागू करें?")
-                .arg(target.name).arg(diffs.join(QStringLiteral("<br>")))
-        ));
-        msg.setIcon(QMessageBox::Question);
-        auto* ok_btn = msg.addButton(StormLang11(
-            QStringLiteral("Применить"),
-            QStringLiteral("Apply"),
-            QStringLiteral("Anwenden"),
-            QStringLiteral("Appliquer"),
-            QStringLiteral("Aplicar"),
-            QStringLiteral("Applica"),
-            QStringLiteral("Aplicar"),
-            QStringLiteral("应用"),
-            QStringLiteral("適用"),
-            QStringLiteral("적용"),
-            QStringLiteral("تطبيق"),
-            QStringLiteral("लागू करें")
-        ), QMessageBox::AcceptRole);
-        const auto ok_pal = StormTheme::GetThemePalette();
-        const QColor ok_acc(ok_pal.accent);
-        const QColor ok_acc_dark = ok_acc.darker(130);
-        const QColor ok_acc_lighter = ok_acc.lighter(125);
-        ok_btn->setStyleSheet(QStringLiteral(
-            "QPushButton {"
-            "  min-width: 135px; min-height: 36px; padding: 6px 22px;"
-            "  font-weight: 700; font-size: 12px; border-radius: 7px;"
-            "  background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 %1, stop:1 %2);"
-            "  color: #FFFFFF; border: 1px solid %2;"
-            "}"
-            "QPushButton:hover {"
-            "  background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 %3, stop:1 %1);"
-            "}"
-            "QPushButton:pressed {"
-            "  background: %4;"
-            "}").arg(ok_acc.name(), ok_acc_dark.name(), ok_acc_lighter.name(), ok_acc.darker(150).name()));
-
-        auto* cancel_btn = msg.addButton(StormCancelText(), QMessageBox::RejectRole);
-        cancel_btn->setProperty("isCancelButton", true);
-        cancel_btn->setStyleSheet(QStringLiteral(
-            "QPushButton {"
-            "  min-width: 135px; min-height: 36px; padding: 6px 22px;"
-            "} ") + StormCancelButtonStyle());
-
-        msg.exec();
-        if (msg.clickedButton() != ok_btn) {
-            UpdatePresetSelection();
-            return;
-        }
-    }
-
-    Settings::values.resolution_setup.SetValue(target.res);
-    Settings::values.accelerate_astc.SetValue(target.astc);
-    Settings::values.astc_recompression.SetValue(target.astc_recomp);
-    Settings::values.use_asynchronous_shaders.SetValue(target.async_shaders);
-    Settings::values.eco_thermal_mode.SetValue(target.eco_thermal);
-    Settings::values.vsync_mode.SetValue(target.vsync);
-    Settings::values.use_speed_limit.SetValue(target.speed_limit_enabled);
-    Settings::values.speed_limit.SetValue(target.speed_limit_val);
-    Settings::values.gpu_accuracy.SetValue(target.accuracy);
-
-    ConfigurationShared::ReloadAllActiveWidgets();
-    SetConfiguration();
-}
+void ConfigureGraphics::ApplyPerformancePreset(int /*index*/) {}

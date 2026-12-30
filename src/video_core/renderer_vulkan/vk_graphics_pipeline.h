@@ -140,11 +140,26 @@ public:
                                          const GplFragmentOutputKey& key,
                                          const VkGraphicsPipelineCreateInfo& ci);
 
+    void RetireSuperseded(u64 retire_tick, vk::Pipeline old_fast, vk::Pipeline old_pre_rast,
+                          vk::Pipeline old_frag);
+
+    void ReclaimRetired(const Scheduler& scheduler);
+
 private:
+    struct RetiredGplEntry {
+        u64 retire_tick{};
+        // Sub-libraries must outlive fast_pipeline (members destroy in reverse order).
+        vk::Pipeline pre_rast;
+        vk::Pipeline frag;
+        vk::Pipeline fast_pipeline;
+    };
+
     std::mutex vi_mutex;
     ankerl::unordered_dense::map<GplVertexInputKey, vk::Pipeline> vi_cache;
     std::mutex fo_mutex;
     ankerl::unordered_dense::map<GplFragmentOutputKey, vk::Pipeline> fo_cache;
+    std::mutex retired_mutex;
+    std::vector<RetiredGplEntry> retired_pipelines;
 };
 
 class GraphicsPipeline {
@@ -386,6 +401,23 @@ private:
     u64 last_descriptor_resource_signature{};
     u64 last_descriptor_payload_hash{};
     bool has_last_descriptor_payload{false};
+
+    static constexpr size_t DESCRIPTOR_SET_CACHE_SIZE = 16;
+    static constexpr u32 DESCRIPTOR_SET_CACHE_MAX_ENTRIES = 64;
+    struct DescriptorSetCacheEntry {
+        u64 payload_hash{};
+        u64 resource_signature{};
+        VkDescriptorSet set{VK_NULL_HANDLE};
+        std::unique_ptr<DescriptorUpdateEntry[]> payload;
+    };
+    struct DescriptorSetReuseCache {
+        u64 tick{};
+        u64 epoch{};
+        size_t count{};
+        size_t cursor{};
+        std::array<DescriptorSetCacheEntry, DESCRIPTOR_SET_CACHE_SIZE> entries{};
+    };
+    std::unique_ptr<DescriptorSetReuseCache> descriptor_set_cache;
 
     std::condition_variable build_condvar;
     std::mutex build_mutex;

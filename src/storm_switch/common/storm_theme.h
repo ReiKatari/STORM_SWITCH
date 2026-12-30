@@ -427,15 +427,25 @@ inline QString GetFacetedButtonStyle(const Palette& pal = GetThemePalette()) {
     const QString focus_bd = acc_col.isValid()
                                  ? acc_col.lighter(pal.is_light ? 105 : 130).name()
                                  : pal.accent;
+    const QString checked_bg = QStringLiteral("rgba(%1, %2, %3, %4)")
+                                   .arg(acc_col.red())
+                                   .arg(acc_col.green())
+                                   .arg(acc_col.blue())
+                                   .arg(pal.is_light ? QStringLiteral("0.14") : QStringLiteral("0.22"));
+    const QString checked_hover_bg = QStringLiteral("rgba(%1, %2, %3, %4)")
+                                         .arg(acc_col.red())
+                                         .arg(acc_col.green())
+                                         .arg(acc_col.blue())
+                                         .arg(pal.is_light ? QStringLiteral("0.22") : QStringLiteral("0.32"));
     return QStringLiteral(
         "QPushButton, QDialogButtonBox QPushButton, QToolButton, QCommandLinkButton, QWizard QPushButton, QMessageBox QPushButton, QPushButton[flat=\"true\"], QToolButton[flat=\"true\"] {"
         "    background-color: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 %1, stop:1 %5);"
         "    color: %2;"
-        "    border-top: 1px solid %14;"
-        "    border-left: 1px solid %15;"
-        "    border-right: 1px solid %16;"
-        "    border-bottom: 1px solid %17;"
-        "    border-radius: 7px;"
+        "    border-top: 1px solid %12;"
+        "    border-left: 1px solid %13;"
+        "    border-right: 1px solid %14;"
+        "    border-bottom: 1px solid %15;"
+        "    border-radius: 6px;"
         "    padding: 4px 12px;"
         "    font-weight: 600;"
         "    min-height: 26px;"
@@ -453,38 +463,45 @@ inline QString GetFacetedButtonStyle(const Palette& pal = GetThemePalette()) {
         "    color: %2;"
         "}"
         "QPushButton:checked, QDialogButtonBox QPushButton:checked, QToolButton:checked, QCommandLinkButton:checked, QWizard QPushButton:checked, QMessageBox QPushButton:checked, QPushButton[flat=\"true\"]:checked, QToolButton[flat=\"true\"]:checked {"
-        "    background-color: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 %8, stop:1 %9);"
-        "    border: 1px solid %13;"
-        "    color: #FFFFFF;"
+        "    background-color: %16;"
+        "    border: 1.5px solid %4;"
+        "    color: %2;"
+        "    font-weight: 700;"
+        "}"
+        "QPushButton:checked:hover, QDialogButtonBox QPushButton:checked:hover, QToolButton:checked:hover, QCommandLinkButton:checked:hover, QWizard QPushButton:checked:hover, QMessageBox QPushButton:checked:hover, QPushButton[flat=\"true\"]:checked:hover, QToolButton[flat=\"true\"]:checked:hover {"
+        "    background-color: %17;"
+        "    border: 1.5px solid %11;"
+        "    color: %2;"
+        "    font-weight: 700;"
         "}"
         "QPushButton:focus, QDialogButtonBox QPushButton:focus, QToolButton:focus, QCommandLinkButton:focus, QWizard QPushButton:focus, QMessageBox QPushButton:focus {"
-        "    border: 1.5px solid %13;"
+        "    border: 1.5px solid %11;"
         "    outline: none;"
         "}"
         "QPushButton:disabled, QDialogButtonBox QPushButton:disabled, QToolButton:disabled, QCommandLinkButton:disabled, QWizard QPushButton:disabled, QMessageBox QPushButton:disabled, QPushButton[flat=\"true\"]:disabled, QToolButton[flat=\"true\"]:disabled {"
         "    background-color: %6;"
-        "    color: %12;"
-        "    border: 1px solid %11;"
-        "    border-radius: 7px;"
+        "    color: %10;"
+        "    border: 1px solid %9;"
+        "    border-radius: 6px;"
         "    padding: 4px 12px;"
         "}"
         "QPushButton:default, QDialogButtonBox QPushButton:default, QToolButton:default, QCommandLinkButton:default, QWizard QPushButton:default, QMessageBox QPushButton:default, QPushButton[primary=\"true\"], QToolButton[primary=\"true\"] {"
-        "    background-color: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 %8, stop:1 %9);"
+        "    background-color: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 %7, stop:1 %8);"
         "    color: #FFFFFF;"
-        "    border: 1px solid %13;"
-        "    border-radius: 7px;"
+        "    border: 1px solid %11;"
+        "    border-radius: 6px;"
         "    padding: 4px 14px;"
         "    font-weight: 700;"
         "    min-height: 26px;"
         "}"
         "QPushButton:default:hover, QDialogButtonBox QPushButton:default:hover, QToolButton:default:hover, QCommandLinkButton:default:hover, QWizard QPushButton:default:hover, QMessageBox QPushButton:default:hover, QPushButton[primary=\"true\"]:hover, QToolButton[primary=\"true\"]:hover {"
-        "    background-color: %8;"
-        "    border: 1px solid %13;"
+        "    background-color: %7;"
+        "    border: 1px solid %11;"
         "    color: #FFFFFF;"
         "}"
         "QPushButton:default:pressed, QDialogButtonBox QPushButton:default:pressed, QToolButton:default:pressed, QCommandLinkButton:default:pressed, QWizard QPushButton:default:pressed, QMessageBox QPushButton:default:pressed, QPushButton[primary=\"true\"]:pressed, QToolButton[primary=\"true\"]:pressed {"
-        "    background-color: %9;"
-        "    border: 1px solid %13;"
+        "    background-color: %8;"
+        "    border: 1px solid %11;"
         "    padding: 5px 14px 3px 14px;"
         "    color: #FFFFFF;"
         "}"
@@ -503,18 +520,18 @@ inline QString GetFacetedButtonStyle(const Palette& pal = GetThemePalette()) {
         pal.accent,
         pal.surface,
         pal.inputBg,
-        pal.accentHover,
         jewel.top,
-        jewel.bot
+        jewel.bot,
+        dis_border
     ).arg(
-        pal.buttonBorder,
-        dis_border,
         dis_fg,
         focus_bd,
         pal.fTop,
         pal.fLeft,
         pal.fRight,
-        pal.fBot
+        pal.fBot,
+        checked_bg,
+        checked_hover_bg
     );
 }
 

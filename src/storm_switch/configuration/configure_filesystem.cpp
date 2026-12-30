@@ -7,24 +7,88 @@
 #include <atomic>
 #include <filesystem>
 #include <thread>
+#include <QDir>
 #include <QFileDialog>
+#include <QGroupBox>
+#include <QHBoxLayout>
+#include <QLabel>
+#include <QListWidget>
 #include <QMessageBox>
 #include <QMetaObject>
 #include <QPointer>
 #include <QProgressDialog>
+#include <QPushButton>
+#include <QVBoxLayout>
 #include "common/fs/fs.h"
 #include "common/fs/path_util.h"
 #include "common/settings.h"
 #include "qt_common/config/uisettings.h"
 #include "qt_common/qt_compat.h"
 #include "qt_common/util/game.h"
+#include "storm_switch/common/storm_lang.h"
 #include "ui_configure_filesystem.h"
 #include "storm_switch/configuration/configure_filesystem.h"
 
 ConfigureFilesystem::ConfigureFilesystem(QWidget* parent)
     : QWidget(parent), ui(std::make_unique<Ui::ConfigureFilesystem>()) {
     ui->setupUi(this);
+
+    // P0-22: External Content directories belong in Filesystem rather than General
+    auto* ext_group = new QGroupBox(ui->scrollAreaWidgetContents);
+    ext_group->setObjectName(QStringLiteral("fsExternalContentGroup"));
+    auto* ext_vlay = new QVBoxLayout(ext_group);
+    auto* ext_desc = new QLabel(ext_group);
+    ext_desc->setObjectName(QStringLiteral("fsExternalDescLabel"));
+    ext_desc->setWordWrap(true);
+    auto* ext_list = new QListWidget(ext_group);
+    ext_list->setObjectName(QStringLiteral("fsExternalContentList"));
+    ext_list->setSelectionMode(QAbstractItemView::SingleSelection);
+    ext_list->setMaximumHeight(130);
+    auto* ext_btns = new QHBoxLayout();
+    auto* add_btn = new QPushButton(ext_group);
+    add_btn->setObjectName(QStringLiteral("fsAddExternalDirBtn"));
+    auto* rem_btn = new QPushButton(ext_group);
+    rem_btn->setObjectName(QStringLiteral("fsRemoveExternalDirBtn"));
+    rem_btn->setEnabled(false);
+    ext_btns->addWidget(add_btn);
+    ext_btns->addWidget(rem_btn);
+    ext_btns->addStretch(1);
+    ext_vlay->addWidget(ext_desc);
+    ext_vlay->addWidget(ext_list);
+    ext_vlay->addLayout(ext_btns);
+    ui->verticalLayout_3->addWidget(ext_group);
+
+    connect(add_btn, &QPushButton::clicked, this, [this, ext_list]() {
+        const QString dir_path = QFileDialog::getExistingDirectory(
+            this,
+            StormLang(QStringLiteral("Выберите папку внешнего контента..."),
+                      QStringLiteral("Select External Content Directory...")),
+            QString());
+        if (dir_path.isEmpty()) return;
+        QString norm = QDir::toNativeSeparators(dir_path);
+        if (norm.back() != QDir::separator()) norm.append(QDir::separator());
+        for (int i = 0; i < ext_list->count(); ++i) {
+            if (ext_list->item(i)->text() == norm) {
+                QMessageBox::information(
+                    this,
+                    StormLang(QStringLiteral("Каталог уже добавлен"), QStringLiteral("Directory Already Added")),
+                    StormLang(QStringLiteral("Этот каталог уже присутствует в списке."),
+                              QStringLiteral("This directory is already in the list.")));
+                return;
+            }
+        }
+        ext_list->addItem(norm);
+    });
+    connect(rem_btn, &QPushButton::clicked, this, [ext_list]() {
+        auto sel = ext_list->selectedItems();
+        if (!sel.isEmpty()) qDeleteAll(sel);
+    });
+    connect(ext_list, &QListWidget::itemSelectionChanged, this, [ext_list, rem_btn]() {
+        rem_btn->setEnabled(!ext_list->selectedItems().isEmpty());
+    });
+
     SetConfiguration();
+    RetranslateUI();
 
     connect(ui->nand_directory_button, &QToolButton::pressed, this,
             [this] { SetDirectory(DirectoryTarget::NAND, ui->nand_directory_edit); });
@@ -80,6 +144,13 @@ void ConfigureFilesystem::SetConfiguration() {
 
     ui->cache_game_list->setChecked(UISettings::values.cache_game_list.GetValue());
 
+    if (auto* ext_list = findChild<QListWidget*>(QStringLiteral("fsExternalContentList"))) {
+        ext_list->clear();
+        for (const auto& dir : Settings::values.external_content_dirs) {
+            ext_list->addItem(QString::fromStdString(dir));
+        }
+    }
+
     UpdateEnabledControls();
 }
 
@@ -101,6 +172,21 @@ void ConfigureFilesystem::ApplyConfiguration() {
     Settings::values.dump_nso = ui->dump_nso->isChecked();
 
     UISettings::values.cache_game_list = ui->cache_game_list->isChecked();
+
+    if (auto* ext_list = findChild<QListWidget*>(QStringLiteral("fsExternalContentList"))) {
+        std::vector<std::string> new_dirs;
+        new_dirs.reserve(ext_list->count());
+        for (int i = 0; i < ext_list->count(); ++i) {
+            new_dirs.push_back(ext_list->item(i)->text().toStdString());
+        }
+        if (new_dirs != Settings::values.external_content_dirs) {
+            Settings::values.external_content_dirs = std::move(new_dirs);
+            UISettings::values.is_game_list_reload_pending = true;
+            if (QWidget* win = window()) {
+                QMetaObject::invokeMethod(win, "ExternalContentDirsChanged");
+            }
+        }
+    }
 }
 
 void ConfigureFilesystem::SetDirectory(DirectoryTarget target, QLineEdit* edit) {
@@ -392,4 +478,20 @@ void ConfigureFilesystem::UpdateEnabledControls() {
 
 void ConfigureFilesystem::RetranslateUI() {
     ui->retranslateUi(this);
+    if (auto* gb = findChild<QGroupBox*>(QStringLiteral("fsExternalContentGroup"))) {
+        gb->setTitle(StormLang(QStringLiteral("Внешний контент"), QStringLiteral("External Content"),
+                               QStringLiteral("Externe Inhalte"), QStringLiteral("Contenu externe"),
+                               QStringLiteral("外部内容"), QStringLiteral("外部コンテンツ")));
+    }
+    if (auto* lbl = findChild<QLabel*>(QStringLiteral("fsExternalDescLabel"))) {
+        lbl->setText(StormLang(
+            QStringLiteral("Добавьте каталоги для сканирования DLC и обновлений без установки в NAND"),
+            QStringLiteral("Add directories to scan for DLCs and Updates without installing to NAND")));
+    }
+    if (auto* btn = findChild<QPushButton*>(QStringLiteral("fsAddExternalDirBtn"))) {
+        btn->setText(StormLang(QStringLiteral("Добавить папку"), QStringLiteral("Add Directory")));
+    }
+    if (auto* btn = findChild<QPushButton*>(QStringLiteral("fsRemoveExternalDirBtn"))) {
+        btn->setText(StormLang(QStringLiteral("Удалить выбранную"), QStringLiteral("Remove Selected")));
+    }
 }

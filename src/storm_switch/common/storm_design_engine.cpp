@@ -124,6 +124,7 @@ DerivedTokens ComputeTokens(const StormTheme::Palette& pal, Preset preset) {
     const QColor hoverBot = MixColors(btnBot, t.accentDark, pal.is_light ? 0.16 : 0.28);
 
     const QString accentTintSoft = RgbaCss(t.accent, pal.is_light ? 28 : 42);
+    const QString accentSelBg = RgbaCss(t.accent, pal.is_light ? 36 : 56);
     const QString surfGlass = RgbaCss(t.surface, pal.is_light ? 242 : 218);
 
     const QColor inputHoverBg = MixColors(QColor(pal.inputBg), t.accent, pal.is_light ? 0.08 : 0.14);
@@ -132,26 +133,25 @@ DerivedTokens ComputeTokens(const StormTheme::Palette& pal, Preset preset) {
     t.windowBackdrop = pal.bg;
     switch (preset) {
     case Preset::CyberDeck: t.cardRadius = QStringLiteral("6px"); t.btnRadius = t.inputRadius = t.tabRadius = QStringLiteral("5px"); break;
-    case Preset::AuroraQuantum: t.cardRadius = QStringLiteral("12px"); t.btnRadius = t.inputRadius = t.tabRadius = QStringLiteral("8px"); break;
-    case Preset::OrbitalSpatial: t.cardRadius = QStringLiteral("12px"); t.btnRadius = t.inputRadius = t.tabRadius = QStringLiteral("8px"); break;
-    case Preset::ChronoNexus: t.cardRadius = QStringLiteral("8px"); t.btnRadius = t.inputRadius = t.tabRadius = QStringLiteral("6px"); break;
-    case Preset::HyperionGlass: t.cardRadius = QStringLiteral("9px"); t.btnRadius = t.inputRadius = t.tabRadius = QStringLiteral("7px"); break;
+    case Preset::AuroraQuantum:
+    case Preset::OrbitalSpatial:
+    case Preset::ChronoNexus:
+    case Preset::HyperionGlass:
     case Preset::HyperVelvet:
-    default: t.cardRadius = QStringLiteral("9px"); t.btnRadius = t.inputRadius = t.tabRadius = QStringLiteral("7px"); break;
+    default: t.cardRadius = QStringLiteral("8px"); t.btnRadius = t.inputRadius = t.tabRadius = QStringLiteral("6px"); break;
     }
 
     // 3D Volumetric tactile buttons with top specular highlight, subtle bottom bevel, hover glow, pressed state
-    const QColor btnBorderCol = pal.is_light ? t.border : MixColors(t.border, t.accent, 0.34);
     const QColor btnBotRich = pal.is_light ? btnBot : MixColors(btnTop, btnBot, 0.52);
 
     t.btnNormal = QStringLiteral(
         "background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 %1, stop:1 %2);"
-        "border-top: 1px solid %5; border-left: 1px solid %6; border-right: 1px solid %7; border-bottom: 1px solid %8;"
-        "border-radius: %4;"
+        "border-top: 1px solid %4; border-left: 1px solid %5; border-right: 1px solid %6; border-bottom: 1px solid %7;"
+        "border-radius: %3;"
         "padding: 4px 12px;"
         "min-height: 26px;"
         "outline: none;")
-        .arg(btnTop.name(), btnBotRich.name(), btnBorderCol.name(), t.btnRadius,
+        .arg(btnTop.name(), btnBotRich.name(), t.btnRadius,
              pal.fTop, pal.fLeft, pal.fRight, pal.fBot);
 
     t.btnHover = QStringLiteral(
@@ -187,11 +187,11 @@ DerivedTokens ComputeTokens(const StormTheme::Palette& pal, Preset preset) {
 
     t.groupBoxRule = QStringLiteral(
         "background-color: %1;"
-        "border-top: 1px solid %4; border-left: 1px solid %5; border-right: 1px solid %6; border-bottom: 1px solid %7;"
-        "border-radius: %3;"
+        "border-top: 1px solid %3; border-left: 1px solid %4; border-right: 1px solid %5; border-bottom: 1px solid %6;"
+        "border-radius: %2;"
         "margin-top: 14px;"
         "padding: 16px 12px 11px 12px;")
-        .arg(pal.card, pal.border, t.cardRadius, pal.fTop, pal.fLeft, pal.fRight, pal.fBot);
+        .arg(pal.card, t.cardRadius, pal.fTop, pal.fLeft, pal.fRight, pal.fBot);
 
     t.groupTitleRule = QStringLiteral(
         "subcontrol-origin: margin; subcontrol-position: top left; top: 1px; left: 12px;"
@@ -231,33 +231,33 @@ DerivedTokens ComputeTokens(const StormTheme::Palette& pal, Preset preset) {
 
     t.tabRule = QStringLiteral(
         "QTabBar::tab {"
-        "  background-color: %1; color: %2; border: none;"
-        "  border-radius: %3; padding: 7px 16px; margin: 2px 4px 4px 0px; font-weight: 600;"
+        "  background-color: %1; color: %2; border: 1px solid transparent;"
+        "  border-radius: %3; padding: 6px 14px; margin: 2px 4px 4px 0px; font-weight: 600;"
         "}"
         "QTabBar::tab:hover {"
-        "  background-color: %4; color: %5; border: none;"
+        "  background-color: %4; color: %5; border: 1px solid %7;"
         "}"
         "QTabBar::tab:selected {"
-        "  background-color: %6; color: %7; border: none; font-weight: 700;"
+        "  background-color: %6; color: %5; border: 1.5px solid %7; font-weight: 700;"
         "}")
-        .arg(pal.card, pal.textSecondary, t.tabRadius,
-             accentTintSoft, pal.textPrimary, jewel.top, accFg);
+        .arg(pal.card, pal.textPrimary, t.tabRadius,
+             accentTintSoft, pal.textPrimary, accentSelBg, pal.accent);
 
     t.selectorListRule = QStringLiteral(
         "QListWidget#selectorList, QListWidget#perGameSelectorList {"
-        "  background-color: %1; border: none; border-radius: %2; padding: 5px; outline: none;"
+        "  background-color: %1; border: 1px solid %8; border-radius: %2; padding: 5px; outline: none;"
         "}"
         "QListWidget#selectorList::item, QListWidget#perGameSelectorList::item {"
-        "  color: %3; background: transparent; border: none; border-radius: %4;"
-        "  padding: 8px 12px; font-size: 12.5px; font-weight: 600; margin-bottom: 2px;"
+        "  color: %3; background: transparent; border: 1px solid transparent; border-radius: %4;"
+        "  padding: 7px 12px; font-size: 12.5px; font-weight: 600; margin-bottom: 2px;"
         "}"
         "QListWidget#selectorList::item:hover, QListWidget#perGameSelectorList::item:hover {"
-        "  color: %3; background-color: %5; border: none;"
+        "  color: %3; background-color: %5; border: 1px solid %7;"
         "}"
         "QListWidget#selectorList::item:selected, QListWidget#perGameSelectorList::item:selected {"
-        "  color: %7; background-color: %6; border: none; font-weight: 700;"
+        "  color: %3; background-color: %6; border: 1.5px solid %7; font-weight: 700;"
         "}")
-        .arg(surfGlass, t.cardRadius, pal.textPrimary, t.btnRadius, accentTintSoft, jewel.top, accFg);
+        .arg(surfGlass, t.cardRadius, pal.textPrimary, t.btnRadius, accentTintSoft, accentSelBg, pal.accent, pal.border);
 
     return t;
 }
@@ -354,7 +354,10 @@ QString BuildCoreControlsQss(const StormTheme::Palette& pal, const DerivedTokens
     qss += QStringLiteral(
         "QLabel, QCheckBox, QRadioButton { color: %1; background: transparent; background-color: transparent; outline: none; }"
         "QLabel:disabled, QCheckBox:disabled, QRadioButton:disabled { color: %3; }"
+        "QLabel[hvFieldLabel=\"true\"] { font-weight: 700; }"
         "QWidget#StormSettingRow, QGroupBox QLabel, QGroupBox QCheckBox, QGroupBox QRadioButton { background: transparent; background-color: transparent; }"
+        "QWidget#StormSettingRow[stormBoolCard=\"true\"] { background-color: %4; border: 1px solid %5; border-radius: 6px; padding: 2px 8px; }"
+        "QWidget#StormSettingRow[stormBoolCard=\"true\"]:hover { border: 1px solid %6; }"
         "QTabWidget, QTabWidget > QStackedWidget, QTabWidget QStackedWidget, QStackedWidget {"
         "  background: %2; background-color: %2; color: %1;"
         "}"
@@ -362,7 +365,7 @@ QString BuildCoreControlsQss(const StormTheme::Palette& pal, const DerivedTokens
         "QWidget#qt_scrollarea_viewport, QWidget#scrollAreaWidgetContents {"
         "  background: %2; background-color: %2; color: %1; border: none;"
         "}"
-    ).arg(pal.textPrimary, pal.bg, pal.textSecondary);
+    ).arg(pal.textPrimary, pal.bg, pal.textSecondary, pal.card, pal.border, pal.borderHover);
 
     qss += QStringLiteral("QGroupBox { %1 color: %2; font-weight: bold; }")
                .arg(t.groupBoxRule, pal.textPrimary);
@@ -378,10 +381,10 @@ QString BuildCoreControlsQss(const StormTheme::Palette& pal, const DerivedTokens
     const QString dis_fg = RgbaCss(QColor(pal.textSecondary), 165);
     const QString dis_handle_bg = MixColors(QColor(pal.border), QColor(pal.textSecondary), 0.30).name();
     const QString dis_handle_bd = QColor(pal.border).name();
-    const QString acc_hover_fg = StormTheme::ContrastTextForHex(pal.accentHover.isEmpty() ? pal.accent : pal.accentHover);
     const QString acc_dark_fg = StormTheme::ContrastTextForHex(t.accentDark.name());
     const QString focus_ring = pal.is_light ? t.accentDark.name() : t.accentLight.name();
 
+    const QString acc_sel_bg = RgbaCss(t.accent, pal.is_light ? 36 : 56);
     // 3D Recessed Input Fields, SpinBoxes, PlainTextEdit, QTextEdit & Dropdowns
     qss += QStringLiteral(
         "QLineEdit, QSpinBox, QDoubleSpinBox, QComboBox, QDateTimeEdit, QPlainTextEdit, QTextEdit {"
@@ -402,16 +405,16 @@ QString BuildCoreControlsQss(const StormTheme::Palette& pal, const DerivedTokens
         "QComboBox::drop-down:disabled { background-color: transparent; }"
         "QComboBoxPrivateContainer, QComboBox QListView, QComboBox QAbstractItemView {"
         "  background-color: %8; color: %2; border: 1px solid %6; border-radius: %7;"
-        "  selection-background-color: %3; selection-color: %9; outline: none; padding: 4px;"
+        "  selection-background-color: %13; selection-color: %2; outline: none; padding: 4px;"
         "}"
         "QComboBox QAbstractItemView::item {"
-        "  min-height: 26px; padding: 4px 10px; border-radius: 5px; color: %2; border: none; background: transparent;"
+        "  min-height: 26px; padding: 4px 10px; border-radius: 5px; color: %2; border: 1px solid transparent; background: transparent;"
         "}"
         "QComboBox QAbstractItemView::item:selected, QComboBox QAbstractItemView::item:hover {"
-        "  background-color: %3; color: %9; border: none;"
+        "  background-color: %13; color: %2; border: 1.5px solid %3;"
         "}")
         .arg(t.inputNormal, pal.textPrimary, pal.accent, t.inputHover, t.inputFocus,
-             pal.border, t.inputRadius, pal.card, acc_fg, dis_input_bg, dis_input_bd, dis_fg);
+             pal.border, t.inputRadius, pal.card, acc_fg, dis_input_bg, dis_input_bd, dis_fg, acc_sel_bg);
     qss += BuildInputSubcontrolsQss(pal, t);
 
     // Clean Sliders & Indicators (Zero harsh border glow)
@@ -448,7 +451,7 @@ QString BuildCoreControlsQss(const StormTheme::Palette& pal, const DerivedTokens
         "}"
         "QSlider::handle:horizontal {"
         "  background: #FFFFFF;"
-        "  border: 2px solid %3; width: 14px; height: 14px; margin: -6px 0px; border-radius: 9px;"
+        "  border: 2px solid %3; width: 14px; height: 14px; margin: -6px 0px; border-radius: 7px;"
         "}"
         "QSlider::handle:horizontal:hover { background: %4; border: 2px solid %7; }"
         "QSlider::handle:horizontal:focus { background: %4; border: 2px solid %7; }"
@@ -470,36 +473,42 @@ QString BuildCoreControlsQss(const StormTheme::Palette& pal, const DerivedTokens
         .arg(focus_ring, dis_fg, dis_input_bg, pal.accent, pal.border, pal.surface);
 
     // Cards, Volumetric Sections & Frames across all 13 themes
+    const QString dis_menu_fg = RgbaCss(QColor(pal.textPrimary), pal.is_light ? 105 : 108);
     qss += QStringLiteral(
         "QFrame#StormCard, QFrame[stormCard=\"true\"] {"
         "  background-color: %1; border: 1px solid %2; border-radius: %3;"
         "}"
         "QMenu {"
-        "  background-color: %1; color: %4; border: 1px solid %2; border-radius: 6px; padding: 4px;"
+        "  background-color: %1; color: %4; border: 1px solid %2; border-radius: 8px; padding: 4px;"
         "}"
         "QMenu::item {"
-        "  padding: 5px 18px 5px 12px; border-radius: 4px; color: %4;"
+        "  padding: 5px 18px 5px 12px; border-radius: 5px; border: 1px solid transparent; color: %4;"
         "}"
         "QMenu::item:selected {"
-        "  background-color: %5; color: %6;"
+        "  background-color: %6; color: %4; border: 1.5px solid %5; font-weight: 600;"
         "}"
+        "QMenu::item:disabled { color: %7; background-color: transparent; }"
+        "QMenu::item:disabled:selected { color: %7; background-color: transparent; border: 1px solid transparent; font-weight: normal; }"
         "QMenu::separator {"
         "  height: 1px; background: %2; margin: 4px 6px;"
         "}"
         "QToolTip {"
-        "  background-color: %1; color: %4; border: 1px solid %2; border-radius: 5px; padding: 5px 9px; font-size: 11px;"
+        "  background-color: %1; color: %4; border: 1px solid %2; border-radius: 6px; padding: 5px 9px; font-size: 11px;"
         "}")
-        .arg(pal.card, pal.border, t.cardRadius, pal.textPrimary, pal.accent, acc_fg);
+        .arg(pal.card, pal.border, t.cardRadius, pal.textPrimary, pal.accent, acc_sel_bg, dis_menu_fg);
 
-    // Tables, Headers & Lists (No viewport-clipping border-radius or glowing outlines)
+    // Tables, Headers & Lists (Soft translucent active selection keeping icons visible)
     qss += QStringLiteral(
         "QTableWidget, QTableView, QTreeWidget, QTreeView, QListWidget {"
         "  background-color: %1; alternate-background-color: %2; color: %3;"
         "  border: 1px solid %4; gridline-color: %4; outline: none;"
-        "  selection-background-color: %5; selection-color: %7;"
+        "  selection-background-color: %7; selection-color: %3;"
         "}"
         "QTableWidget::item, QTableView::item, QTreeWidget::item, QTreeView::item, QListWidget::item {"
         "  border: none; outline: none; padding: 4px 6px;"
+        "}"
+        "QTableWidget::item:selected, QTableView::item:selected, QTreeWidget::item:selected, QTreeView::item:selected, QListWidget::item:selected {"
+        "  background-color: %7; color: %3; border: 1px solid %5;"
         "}"
         "QHeaderView::section {"
         "  background-color: %6;"
@@ -509,7 +518,7 @@ QString BuildCoreControlsQss(const StormTheme::Palette& pal, const DerivedTokens
         "QTableCornerButton::section, QTableView QTableCornerButton::section, QTableWidget QTableCornerButton::section {"
         "  background-color: %6; border: none; border-right: 1px solid %4; border-bottom: 1px solid %4;"
         "}")
-        .arg(pal.inputBg, pal.card, pal.textPrimary, pal.border, pal.accent, pal.surface, acc_fg);
+        .arg(pal.inputBg, pal.card, pal.textPrimary, pal.border, pal.accent, pal.surface, acc_sel_bg);
 
     // Themed ScrollBars (opaque theme surface track + margin: 0px so table/tree text never bleeds behind)
     qss += QStringLiteral(
@@ -566,48 +575,27 @@ QString BuildCoreControlsQss(const StormTheme::Palette& pal, const DerivedTokens
     const QString pri_dis_bd = RgbaCss(t.accent, 85);
     const QString chip_hover_bg = RgbaCss(t.accent, pal.is_light ? 28 : 44);
     const QString chip_press_bg = RgbaCss(t.accent, pal.is_light ? 48 : 74);
+    const QString btn_checked = QStringLiteral("background: %1; background-color: %1; color: %2; border: 1.5px solid %3; border-radius: %4; padding: 4px 12px; font-weight: 700;").arg(acc_sel_bg, pal.textPrimary, pal.accent, t.btnRadius);
+    const QString btn_checked_hover = QStringLiteral("background: %1; background-color: %1; color: %2; border: 1.5px solid %3; border-radius: %4; padding: 4px 12px; font-weight: 700;").arg(RgbaCss(t.accent, pal.is_light ? 56 : 82), pal.textPrimary, t.accentLight.name(), t.btnRadius);
 
     qss += QStringLiteral(
-        "QPushButton, QDialogButtonBox QPushButton, QToolButton, QCommandLinkButton, QWizard QPushButton, QMessageBox QPushButton, QPushButton[flat=\"true\"], QToolButton[flat=\"true\"] {"
-        "  %1 color: %2; font-weight: 600; min-height: 24px;"
-        "}"
-        "QPushButton:hover, QDialogButtonBox QPushButton:hover, QToolButton:hover, QCommandLinkButton:hover, QWizard QPushButton:hover, QMessageBox QPushButton:hover, QPushButton[flat=\"true\"]:hover, QToolButton[flat=\"true\"]:hover {"
-        "  %3 color: %2;"
-        "}"
-        "QPushButton:pressed, QDialogButtonBox QPushButton:pressed, QToolButton:pressed, QCommandLinkButton:pressed, QWizard QPushButton:pressed, QMessageBox QPushButton:pressed, QPushButton[flat=\"true\"]:pressed, QToolButton[flat=\"true\"]:pressed {"
-        "  %4 color: %2;"
-        "}"
-        "QPushButton:focus, QDialogButtonBox QPushButton:focus, QToolButton:focus, QCommandLinkButton:focus, QWizard QPushButton:focus, QMessageBox QPushButton:focus {"
-        "  border: 1.5px solid %11; outline: none;"
-        "}"
-        "QPushButton:checked, QDialogButtonBox QPushButton:checked, QToolButton:checked, QCommandLinkButton:checked {"
-        "  %5"
-        "}"
-        "QPushButton:checked:hover, QDialogButtonBox QPushButton:checked:hover, QToolButton:checked:hover, QCommandLinkButton:checked:hover {"
-        "  %9"
-        "}"
-        "QPushButton:disabled, QDialogButtonBox QPushButton:disabled, QToolButton:disabled {"
-        "  background-color: %6; color: %7; border: 1px solid %12; border-radius: %8; padding: 6px 16px;"
-        "}"
-        "QPushButton:default, QDialogButtonBox QPushButton:default, QWizard QPushButton:default, QMessageBox QPushButton:default, QPushButton[primary=\"true\"], QToolButton[primary=\"true\"] {"
-        "  %5"
-        "}"
-        "QPushButton:default:hover, QDialogButtonBox QPushButton:default:hover, QWizard QPushButton:default:hover, QMessageBox QPushButton:default:hover, QPushButton[primary=\"true\"]:hover, QToolButton[primary=\"true\"]:hover {"
-        "  %9"
-        "}"
-        "QPushButton:default:pressed, QDialogButtonBox QPushButton:default:pressed, QWizard QPushButton:default:pressed, QMessageBox QPushButton:default:pressed, QPushButton[primary=\"true\"]:pressed, QToolButton[primary=\"true\"]:pressed {"
-        "  %10"
-        "}"
-        "QPushButton:default:focus, QDialogButtonBox QPushButton:default:focus, QPushButton[primary=\"true\"]:focus {"
-        "  border: 1.5px solid %11;"
-        "}"
+        "QPushButton, QDialogButtonBox QPushButton, QToolButton, QCommandLinkButton, QWizard QPushButton, QMessageBox QPushButton, QPushButton[flat=\"true\"], QToolButton[flat=\"true\"] { %1 color: %2; font-weight: 600; min-height: 24px; }"
+        "QPushButton:hover, QDialogButtonBox QPushButton:hover, QToolButton:hover, QCommandLinkButton:hover, QWizard QPushButton:hover, QMessageBox QPushButton:hover, QPushButton[flat=\"true\"]:hover, QToolButton[flat=\"true\"]:hover { %3 color: %2; }"
+        "QPushButton:pressed, QDialogButtonBox QPushButton:pressed, QToolButton:pressed, QCommandLinkButton:pressed, QWizard QPushButton:pressed, QMessageBox QPushButton:pressed, QPushButton[flat=\"true\"]:pressed, QToolButton[flat=\"true\"]:pressed { %4 color: %2; }"
+        "QPushButton:focus, QDialogButtonBox QPushButton:focus, QToolButton:focus, QCommandLinkButton:focus, QWizard QPushButton:focus, QMessageBox QPushButton:focus { border: 1.5px solid %11; outline: none; }"
+        "QPushButton:checked, QDialogButtonBox QPushButton:checked, QToolButton:checked, QCommandLinkButton:checked { %13 }"
+        "QPushButton:checked:hover, QDialogButtonBox QPushButton:checked:hover, QToolButton:checked:hover, QCommandLinkButton:checked:hover { %14 }"
+        "QPushButton:disabled, QDialogButtonBox QPushButton:disabled, QToolButton:disabled { background-color: %6; color: %7; border: 1px solid %12; border-radius: %8; padding: 6px 16px; }"
+        "QPushButton:default, QDialogButtonBox QPushButton:default, QWizard QPushButton:default, QMessageBox QPushButton:default, QPushButton[primary=\"true\"], QToolButton[primary=\"true\"] { %5 }"
+        "QPushButton:default:hover, QDialogButtonBox QPushButton:default:hover, QWizard QPushButton:default:hover, QMessageBox QPushButton:default:hover, QPushButton[primary=\"true\"]:hover, QToolButton[primary=\"true\"]:hover { %9 }"
+        "QPushButton:default:pressed, QDialogButtonBox QPushButton:default:pressed, QWizard QPushButton:default:pressed, QMessageBox QPushButton:default:pressed, QPushButton[primary=\"true\"]:pressed, QToolButton[primary=\"true\"]:pressed { %10 }"
+        "QPushButton:default:focus, QDialogButtonBox QPushButton:default:focus, QPushButton[primary=\"true\"]:focus { border: 1.5px solid %11; }"
         "QDialogButtonBox QPushButton { min-width: 84px; }"
-        "QLineEdit QToolButton, QLineEdit QToolButton:hover, QLineEdit QToolButton:pressed, QLineEdit QToolButton:focus, QLineEdit QToolButton[flat=\"true\"] {"
-        "  padding: 0px; margin: 0px; min-height: 0px; min-width: 0px; border: none; background: transparent;"
-        "}")
+        "QLineEdit QToolButton, QLineEdit QToolButton:hover, QLineEdit QToolButton:pressed, QLineEdit QToolButton:focus, QLineEdit QToolButton[flat=\"true\"] { padding: 0px; margin: 0px; min-height: 0px; min-width: 0px; border: none; background: transparent; }")
         .arg(t.btnNormal, pal.textPrimary, t.btnHover, t.btnPressed, t.btnPrimaryNormal,
              dis_input_bg, dis_fg, t.btnRadius,
-             t.btnPrimaryHover, t.btnPrimaryPressed, focus_ring, dis_input_bd);
+             t.btnPrimaryHover, t.btnPrimaryPressed, focus_ring, dis_input_bd,
+             btn_checked, btn_checked_hover);
 
     // Semantic button variants: primary, secondary, success, danger, chip
     qss += QStringLiteral(
@@ -709,9 +697,10 @@ QString BuildCoreControlsQss(const StormTheme::Palette& pal, const DerivedTokens
         .arg(dng_soft_bg, dng_soft_fg, dng_col.name(), t.btnRadius, dng_hover_fg,
              dng_focus_bd, dng_press_col.name(), dng_press_fg, dng_dis_bg, dis_fg, dng_dis_bd);
 
+    const QString chip_acc_hover = pal.accentHover.isEmpty() ? pal.accent : pal.accentHover;
     qss += QStringLiteral(
         "QPushButton[stormVariant=\"chip\"], QToolButton[stormVariant=\"chip\"] {"
-        "  background: %1; color: %2; border: 1px solid %3; border-radius: 12px;"
+        "  background: %1; color: %2; border: 1px solid %3; border-radius: 6px;"
         "  padding: 4px 12px; font-weight: 600; font-size: 8.5pt; min-height: 22px;"
         "}"
         "QPushButton[stormVariant=\"chip\"]:hover, QToolButton[stormVariant=\"chip\"]:hover {"
@@ -724,17 +713,16 @@ QString BuildCoreControlsQss(const StormTheme::Palette& pal, const DerivedTokens
         "  border: 1.5px solid %8;"
         "}"
         "QPushButton[stormVariant=\"chip\"]:checked, QToolButton[stormVariant=\"chip\"]:checked {"
-        "  background: %6; color: %9; border: 1px solid %8; font-weight: 700;"
+        "  background: %4; color: %5; border: 1.5px solid %6; font-weight: 700;"
         "}"
         "QPushButton[stormVariant=\"chip\"]:checked:hover, QToolButton[stormVariant=\"chip\"]:checked:hover {"
-        "  background: %10; color: %11; border: 1px solid %8;"
+        "  background: %7; color: %5; border: 1.5px solid %9;"
         "}"
         "QPushButton[stormVariant=\"chip\"]:disabled, QToolButton[stormVariant=\"chip\"]:disabled {"
-        "  background: %12; color: %13; border: 1px solid %14; border-radius: 12px; padding: 4px 12px;"
+        "  background: %10; color: %11; border: 1px solid %12; border-radius: 6px; padding: 4px 12px;"
         "}")
-        .arg(pal.surface, pal.textSecondary, pal.border, chip_hover_bg, pal.textPrimary, pal.accent,
-             chip_press_bg, focus_ring, acc_fg, pal.accentHover, acc_hover_fg)
-        .arg(dis_input_bg, dis_fg, dis_input_bd);
+        .arg(pal.surface, pal.textPrimary, pal.border, chip_hover_bg, pal.textPrimary, pal.accent,
+             chip_press_bg, focus_ring, chip_acc_hover, dis_input_bg, dis_fg, dis_input_bd);
 
     // Themed Progress Bars & ComboBox Dropdown Popups
     qss += QStringLiteral(
@@ -797,7 +785,13 @@ private:
                 StopPageFadeAnim(prev_page);
             }
         }
-        if (!page || page->inherits("GRenderWindow") || page->property("isGameView").toBool()) {
+        if (!page || page->inherits("GRenderWindow") || page->property("isGameView").toBool() ||
+            page->inherits("ConfigureInput") || page->inherits("ConfigureInputPlayer") ||
+            page->objectName() == QLatin1String("controllerFrame") ||
+            page->findChild<QWidget*>(QStringLiteral("controllerFrame")) != nullptr ||
+            page->findChild<QWidget*>(QStringLiteral("ConfigureInput")) != nullptr ||
+            page->findChild<QWidget*>(QStringLiteral("ConfigureInputPlayer")) != nullptr) {
+            if (page) { StopPageFadeAnim(page); }
             return;
         }
         // W-12: stop any running animation and reset opacity to 1.0 before starting a new fade.
@@ -1025,30 +1019,30 @@ QString BuildSharedStructureQss(const StormTheme::Palette& pal) {
         "  color: %4; font-weight: bold; background: transparent; border: none;"
         "}"
         "QPushButton#StormGamePill, QPushButton[stormGamePill=\"true\"] {"
-        "  background: %5; border: 1px solid %6; color: %4; border-radius: 12px;"
+        "  background: %5; border: 1px solid %6; color: %4; border-radius: 6px;"
         "  padding: 3px 10px; font-weight: 600; font-size: 8.5pt;"
         "}"
         "QPushButton#StormGamePill:hover, QPushButton[stormGamePill=\"true\"]:hover {"
-        "  background: %7; border-color: %2; color: %2;"
+        "  background: %7; border-color: %2; color: %4;"
         "}"
         "QLineEdit#SettingsSearchEdit, QLineEdit#HotkeysSearchEdit, QLineEdit[stormSearchBox=\"true\"] {"
-        "  background-color: %8; border: 1px solid %9; border-radius: 8px;"
+        "  background-color: %8; border: 1px solid %9; border-radius: 6px;"
         "  padding: 4px 12px; color: %4; font-size: 12.5px; min-height: 32px;"
         "}"
         "QLineEdit#SettingsSearchEdit:focus, QLineEdit#HotkeysSearchEdit:focus, QLineEdit[stormSearchBox=\"true\"]:focus {"
         "  border: 1.5px solid %2; background-color: %10;"
         "}"
         "QListWidget#SettingsSearchResultsList {"
-        "  background-color: %10; color: %4; border: 1.5px solid %2; border-radius: 7px; padding: 4px; outline: none;"
+        "  background-color: %10; color: %4; border: 1.5px solid %2; border-radius: 6px; padding: 4px; outline: none;"
         "}"
         "QListWidget#SettingsSearchResultsList::item {"
-        "  padding: 6px 10px; border-radius: 5px; margin: 1px 0px; color: %4;"
+        "  padding: 6px 10px; border-radius: 5px; border: 1px solid transparent; margin: 1px 0px; color: %4;"
         "}"
         "QListWidget#SettingsSearchResultsList::item:hover, QListWidget#SettingsSearchResultsList::item:selected {"
-        "  background-color: %2; color: %11;"
+        "  background-color: %7; color: %4; border: 1.5px solid %2;"
         "}")
         .arg(accentRgba15, accentHex, pal.textSecondary, pal.textPrimary, pillBg, pillBorder,
-             accentRgba22, pal.inputBg, pal.border, pal.surface, accFg);
+             accentRgba22, pal.inputBg, pal.border, pal.surface);
 
     out += QStringLiteral(
         "QListWidget#PerGameSelectorList, QListWidget[stormList=\"true\"] {"
@@ -1064,7 +1058,7 @@ QString BuildSharedStructureQss(const StormTheme::Palette& pal) {
         "  background-color: %6; border-left: 3px solid %7; color: %5; font-weight: 700;"
         "}"
         "QGroupBox[stormCard=\"true\"], QGroupBox#groupBox[stormHeroCard=\"true\"], QGroupBox#BentoGameHeaderCard {"
-        "  background-color: %8; border: 1px solid %2; border-radius: 9px; margin-top: 10px; padding: 18px 10px 10px 10px;"
+        "  background-color: %8; border: 1px solid %2; border-radius: 8px; margin-top: 10px; padding: 18px 10px 10px 10px;"
         "}"
         "QGroupBox[stormCard=\"true\"]::title, QGroupBox#groupBox[stormHeroCard=\"true\"]::title, QGroupBox#BentoGameHeaderCard::title {"
         "  subcontrol-origin: margin; subcontrol-position: top left; left: 14px; padding: 2px 10px;"
@@ -1075,7 +1069,7 @@ QString BuildSharedStructureQss(const StormTheme::Palette& pal) {
         "}"
         "QLabel#ShaderBuildingLabel[compiling=\"true\"] {"
         "  background-color: %9; color: %10; border: 1px solid %11;"
-        "  border-radius: 7px; padding: 2px 8px; min-height: 22px; max-height: 28px; font-size: 7.4pt; font-weight: 700;"
+        "  border-radius: 6px; padding: 2px 8px; min-height: 24px; max-height: 28px; font-size: 8pt; font-weight: 700;"
         "}")
         .arg(pal.surface, pal.border, pal.textPrimary, accentRgba15, listHoverFg,
              accentRgba22, accentHex, pal.card, shaderBg, shaderFg, shaderBorder);
@@ -1275,7 +1269,7 @@ QString BuildConfigDialogStylesheet(const StormTheme::Palette& pal, bool is_per_
         "}"
         "QPushButton#RestoreDefaultsButton {"
         "  background-color: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 %4, stop:1 %5);"
-        "  color: %2; border: 1px solid %1; border-radius: 7px; padding: 6px 16px; font-weight: 600;"
+        "  color: %2; border: 1px solid %1; border-radius: 6px; padding: 6px 16px; font-weight: 600;"
         "}"
         "QPushButton#RestoreDefaultsButton:hover {"
         "  background-color: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #dc2626, stop:1 #991b1b);"
@@ -1293,7 +1287,7 @@ QString BuildConfigDialogStylesheet(const StormTheme::Palette& pal, bool is_per_
         "}"
         "QPushButton#ConflictBannerFixBtn {"
         "  background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #b45309, stop:1 #92400e);"
-        "  color: #FFFFFF; font-weight: 700; padding: 4px 12px; min-height: 26px; border-radius: 7px;"
+        "  color: #FFFFFF; font-weight: 700; padding: 4px 12px; min-height: 26px; border-radius: 6px;"
         "  border: 1px solid rgba(255,255,255,0.22); font-size: 8.5pt;"
         "}"
         "QPushButton#ConflictBannerFixBtn:hover { background: #b45309; color: #FFFFFF; }"
@@ -1347,34 +1341,31 @@ QString BuildMainWindowDesignOverlay(const StormTheme::Palette& pal, const std::
     const QString acc_hover = pal.accentHover.isEmpty() ? acc : pal.accentHover;
     const QColor acc_col(acc);
     const QString acc_fg = StormTheme::ContrastTextForHex(acc);
-    const QString dis_menu_fg = RgbaCss(QColor(pal.textSecondary), 140);
+    const QString dis_menu_fg = RgbaCss(QColor(pal.textPrimary), pal.is_light ? 105 : 108);
+    const QString alt_row_bg = MixColors(QColor(pal.inputBg), QColor(pal.card), pal.is_light ? 0.55 : 0.48).name();
+    const QString sel_tint_bg = RgbaCss(acc_col, pal.is_light ? 36 : 56);
 
     QString qss = QStringLiteral(
         "\n/* === STORM HYPERION 2026 (3.0.0) UI ARCHITECTURE OVERLAY === */\n"
-        "QMainWindow, QWidget#centralwidget {"
-        "  background: %1; background-color: %2; color: %3;"
-        "}"
-        "QMenuBar {"
-        "  background-color: %4; color: %3; border-bottom: 1.5px solid %5; padding: 2px 6px;"
-        "}"
-        "QMenuBar::item {"
-        "  padding: 5px 11px; border-radius: %6; background: transparent; font-weight: 600;"
-        "}"
-        "QMenuBar::item:selected { background-color: %7; color: %13; }"
-        "QToolBar {"
-        "  background-color: %4; border: none; border-bottom: 2px solid %8; spacing: 6px; padding: 4px 8px;"
-        "}"
+        "QWidget { color: %3; }"
+        "QMainWindow, QDialog, QStackedWidget, QWidget#centralwidget { background: %1; background-color: %2; color: %3; }"
+        "QMenuBar { background-color: %4; color: %3; border-bottom: 1.5px solid %5; padding: 2px 6px; }"
+        "QMenuBar::item { padding: 5px 11px; border-radius: %6; border: 1px solid transparent; background: transparent; color: %3; font-weight: 600; }"
+        "QMenuBar::item:selected, QMenuBar::item:pressed { background-color: %17; color: %3; border: 1.5px solid %7; }"
+        "QMenu { background-color: %12; color: %3; border: 1px solid %5; border-radius: 8px; padding: 4px; }"
+        "QMenu::item { padding: 5px 18px 5px 12px; border-radius: 5px; border: 1px solid transparent; color: %3; }"
+        "QMenu::item:selected { background-color: %17; color: %3; border: 1.5px solid %7; font-weight: 600; }"
+        "QMenu::item:disabled { color: %13; background-color: transparent; }"
+        "QMenu::item:disabled:selected { color: %13; background-color: transparent; border: 1px solid transparent; font-weight: normal; }"
+        "QMenu::separator { height: 1px; background-color: %5; margin: 4px 6px; }"
+        "QToolBar { background-color: %4; border: none; border-bottom: 2px solid %8; spacing: 6px; padding: 4px 8px; }"
         "QToolBar QToolButton { %9 color: %3; }"
         "QToolBar QToolButton:hover { %10 color: %3; }"
         "QToolBar QToolButton:pressed { %11 color: %3; }"
-        "QTreeView, QListView, QTableView, QTreeWidget, QTableWidget {"
-        "  background-color: %15; alternate-background-color: %12; color: %3;"
-        "  border: 1px solid %5; gridline-color: %5;"
-        "}"
-        "QTreeView::item:hover, QListView::item:hover, QTableView::item:hover, QTreeWidget::item:hover, QTableWidget::item:hover {"
-        "  background-color: %16; color: %3;"
-        "}"
-        "QStatusBar { background-color: %4; color: %3; border-top: 1px solid %5; min-height: 36px; padding: 0px; }"
+        "QTreeView, QListView, QTableView, QTreeWidget, QTableWidget { background-color: %14; alternate-background-color: %15; color: %3; border: 1px solid %5; gridline-color: %5; selection-background-color: %17; selection-color: %3; }"
+        "QTreeView::item:hover, QListView::item:hover, QTableView::item:hover, QTreeWidget::item:hover, QTableWidget::item:hover { background-color: %16; color: %3; }"
+        "QTreeView::item:selected, QListView::item:selected, QTableView::item:selected, QTreeWidget::item:selected, QTableWidget::item:selected { background-color: %17; color: %3; border: 1px solid %7; }"
+        "QStatusBar { background-color: %4; color: %3; border-top: 1px solid %5; min-height: 42px; padding: 0px; }"
         "QStatusBar::item { border: none; }"
         "QScrollBar:vertical { background-color: %4; width: 9px; margin: 0px; border: none; }"
         "QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical { background: %4; }"
@@ -1382,21 +1373,14 @@ QString BuildMainWindowDesignOverlay(const StormTheme::Palette& pal, const std::
         "QScrollBar::add-page:horizontal, QScrollBar::sub-page:horizontal { background: %4; }"
         "QAbstractScrollArea::corner { background-color: %4; border: none; }"
         "QLabel[hvFieldLabel=\"true\"], QLabel[ovRole=\"fieldLabel\"] { font-weight: 700; }"
-        "QHeaderView::section {"
-        "  background-color: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 %12, stop:1 %4);"
-        "  color: %3; border: none; border-right: 1px solid %5; border-bottom: 1px solid %5;"
-        "  padding: 6px 10px; font-weight: 800; text-align: center; qproperty-alignment: AlignCenter;"
-        "}"
-        "QTableCornerButton::section, QTableView QTableCornerButton::section, QTableWidget QTableCornerButton::section {"
-        "  background-color: %4; border: none; border-right: 1px solid %5; border-bottom: 1px solid %5;"
-        "}"
-        "QMenu::item:disabled { color: %14; background-color: transparent; }"
-        "QGroupBox { margin-top: 14px; padding-top: 10px; }"
+        "QHeaderView::section { background-color: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 %12, stop:1 %4); color: %3; border: none; border-right: 1px solid %5; border-bottom: 1px solid %5; padding: 6px 10px; font-weight: 800; text-align: center; qproperty-alignment: AlignCenter; }"
+        "QTableCornerButton::section, QTableView QTableCornerButton::section, QTableWidget QTableCornerButton::section { background-color: %4; border: none; border-right: 1px solid %5; border-bottom: 1px solid %5; }"
+        "QGroupBox { background-color: %12; color: %3; border: 1px solid %5; border-radius: 8px; margin-top: 14px; padding-top: 10px; }"
         "QGroupBox::title { subcontrol-origin: margin; subcontrol-position: top left; left: 10px; top: 2px; padding: 0px 6px; }\n")
         .arg(t.windowBackdrop, pal.bg, pal.textPrimary, pal.surface, pal.border,
              t.btnRadius, acc, t.deepShadow.name(),
-             t.btnNormal, t.btnHover, t.btnPressed, pal.card, acc_fg, dis_menu_fg)
-        .arg(pal.inputBg, pal.itemHover);
+             t.btnNormal, t.btnHover, t.btnPressed, pal.card, dis_menu_fg,
+             pal.inputBg, alt_row_bg, pal.itemHover, sel_tint_bg);
 
     qss += BuildInputSubcontrolsQss(pal, t);
     qss += BuildIndicatorControlsQss(pal);
@@ -1413,47 +1397,37 @@ QString BuildMainWindowDesignOverlay(const StormTheme::Palette& pal, const std::
     const QString pill_chk_hover_bg = RgbaCss(acc_col, pal.is_light ? 52 : 84);
     const QString lbl_hover_bg = RgbaCss(acc_col, pal.is_light ? 24 : 40);
 
+    auto pill_sel = [](const QString& st) {
+        return QStringLiteral(
+            "QStatusBar QPushButton[stormStatusPill=\"true\"]%1, QStatusBar QToolButton[stormStatusPill=\"true\"]%1,"
+            "QStatusBar QPushButton#RefreshButton%1, QStatusBar QPushButton#RendererStatusBarButton%1,"
+            "QStatusBar QPushButton#GPUStatusBarButton%1, QStatusBar QPushButton#DockingStatusBarButton%1,"
+            "QStatusBar QPushButton#TogglableStatusBarButton%1, QStatusBar QPushButton#FirmwareButton%1,"
+            "QStatusBar QPushButton#NetworkStatusButton%1, QStatusBar QPushButton#VolumeButton%1").arg(st);
+    };
     qss += QStringLiteral(
-        "QPushButton#FooterCustomizeButton {"
-        "  background-color: %1; color: %2; border: 1px solid %3; border-radius: 6px;"
-        "  font-size: 11pt; font-weight: bold; padding: 0px;"
-        "  min-width: 26px; max-width: 26px; min-height: 26px; max-height: 26px;"
-        "}"
+        "QPushButton#FooterCustomizeButton { background-color: %1; color: %2; border: 1px solid %13; border-radius: 6px; font-size: 11pt; font-weight: bold; padding: 0px; min-width: 26px; max-width: 26px; min-height: 26px; max-height: 26px; }"
         "QPushButton#FooterCustomizeButton:hover { background-color: %4; color: %5; border-color: %4; }"
-        "QWidget#StatusBarGroup {"
-        "  background-color: %6; border: 1px solid %3; border-radius: 8px; margin: 0px 2px; padding: 0px;"
-        "}"
+        "QWidget#StatusBarGroup { background-color: %6; border: 1px solid %3; border-radius: 8px; margin: 0px 2px; padding: 0px; }"
         "QWidget#StatusBarGroup:hover { background-color: %7; border: 1px solid %8; }"
         "QWidget#StatusBarBtnRow { background: transparent; border: none; }"
-        "QToolButton[stormSectionIcon=\"true\"] {"
-        "  min-width: 24px; max-width: 24px; min-height: 24px; max-height: 24px;"
-        "  border-radius: 6px; padding: 2px; border: 1px solid transparent; background: transparent; color: %2;"
-        "}"
+        "QToolButton[stormSectionIcon=\"true\"] { min-width: 26px; max-width: 26px; min-height: 26px; max-height: 26px; border-radius: 6px; padding: 0px; margin: 0px; border: 1px solid transparent; background: transparent; color: %2; }"
         "QToolButton[stormSectionIcon=\"true\"]:hover { background-color: %9; border: 1px solid %10; }"
         "QToolButton[stormSectionIcon=\"true\"]:pressed { background-color: %11; border: 1px solid %4; }"
-        "QPushButton[stormStatusPill=\"true\"], QToolButton[stormStatusPill=\"true\"], QWidget#StatusBarGroup QPushButton#TogglableStatusBarButton, QWidget#StatusBarGroup QPushButton#FirmwareButton, QWidget#StatusBarGroup QPushButton#NetworkStatusButton {"
-        "  background-color: %12; color: %2; border: 1px solid %3; border-radius: 7px;"
-        "  padding: 1px 8px; font-size: 8pt; font-weight: 600; min-height: 22px; max-height: 24px;"
-        "}"
-        "QPushButton[stormStatusPill=\"true\"]:hover, QToolButton[stormStatusPill=\"true\"]:hover, QWidget#StatusBarGroup QPushButton#TogglableStatusBarButton:hover, QWidget#StatusBarGroup QPushButton#FirmwareButton:hover, QWidget#StatusBarGroup QPushButton#NetworkStatusButton:hover {"
-        "  background-color: %13; color: %2; border: 1px solid %4;"
-        "}"
-        "QPushButton[stormStatusPill=\"true\"]:pressed, QToolButton[stormStatusPill=\"true\"]:pressed, QWidget#StatusBarGroup QPushButton#TogglableStatusBarButton:pressed, QWidget#StatusBarGroup QPushButton#FirmwareButton:pressed, QWidget#StatusBarGroup QPushButton#NetworkStatusButton:pressed {"
-        "  background-color: %4; color: %5; border: 1px solid %4;"
-        "}"
-        "QPushButton[stormStatusPill=\"true\"]:checked, QToolButton[stormStatusPill=\"true\"]:checked, QWidget#StatusBarGroup QPushButton#TogglableStatusBarButton:checked, QWidget#StatusBarGroup QPushButton#FirmwareButton:checked, QWidget#StatusBarGroup QPushButton#NetworkStatusButton:checked {"
-        "  background-color: %14; color: %2; border: 1px solid %4;"
-        "}"
-        "QPushButton[stormStatusPill=\"true\"]:checked:hover, QToolButton[stormStatusPill=\"true\"]:checked:hover, QWidget#StatusBarGroup QPushButton#TogglableStatusBarButton:checked:hover, QWidget#StatusBarGroup QPushButton#FirmwareButton:checked:hover, QWidget#StatusBarGroup QPushButton#NetworkStatusButton:checked:hover {"
-        "  background-color: %15; color: %2; border: 1px solid %16;"
-        "}"
-        "QWidget#StatusBarGroup QLabel {"
-        "  color: %2; background: transparent; border: none; font-size: 8pt; font-weight: 700; padding: 0px 6px;"
-        "}"
-        "QWidget#StatusBarGroup QLabel:hover { background-color: %17; border-radius: 4px; }\n")
+        "QWidget#StatusBarGroup QLabel { color: %2; background: transparent; border: none; font-size: 8.5pt; font-weight: 700; padding: 0px 6px; }"
+        "QWidget#StatusBarGroup QLabel:hover { background-color: %12; border-radius: 4px; }\n")
         .arg(pal.card, pal.textPrimary, pal.border, acc, acc_fg, grp_bg, grp_hover_bg,
-             pal.borderHover, sec_hover_bg, sec_hover_bd, sec_press_bg, pal.surface,
-             pill_hover_bg, pill_chk_bg, pill_chk_hover_bg, acc_hover, lbl_hover_bg);
+             pal.borderHover, sec_hover_bg, sec_hover_bd, sec_press_bg, lbl_hover_bg, pal.buttonBorder);
+    qss += QStringLiteral("%1 { background-color: %2; color: %3; border: 1px solid %4; border-radius: 6px; padding: 2px 9px; font-size: 8.5pt; font-weight: 600; min-height: 24px; max-height: 28px; }"
+                          "%5 { background-color: %6; color: %3; border: 1px solid %7; padding: 2px 9px; }"
+                          "%8 { background-color: %9; color: %3; border: 1px solid %7; padding: 2px 9px; }"
+                          "%10 { background-color: %11; color: %3; border: 1px solid %7; padding: 2px 9px; }"
+                          "%12 { background-color: %9; color: %3; border: 1px solid %13; padding: 2px 9px; }\n")
+        .arg(pill_sel(QString{}), pal.surface, pal.textPrimary, pal.buttonBorder,
+             pill_sel(QStringLiteral(":hover")), pill_hover_bg, acc,
+             pill_sel(QStringLiteral(":pressed")), pill_chk_hover_bg,
+             pill_sel(QStringLiteral(":checked")), pill_chk_bg,
+             pill_sel(QStringLiteral(":checked:hover")), acc_hover);
 
     // Dynamic status button states (Add-ons & Auto-Fix) derived from pal.is_light
     const QString ok_bg = pal.is_light ? QStringLiteral("rgba(16, 185, 129, 36)") : QStringLiteral("rgba(16, 185, 129, 38)");
@@ -1464,27 +1438,15 @@ QString BuildMainWindowDesignOverlay(const StormTheme::Palette& pal, const std::
     const QString miss_bd = pal.is_light ? QStringLiteral("#DC2626") : QStringLiteral("#EF4444");
     const QString act_bg = RgbaCss(acc_col, pal.is_light ? 34 : 52);
     const QString act_fg = pal.is_light ? acc_col.darker(135).name() : pal.textPrimary;
-
-    qss += QStringLiteral(
-        "QWidget#StatusBarGroup QPushButton[stormStatusState=\"ok\"], QPushButton[stormStatusPill=\"true\"][stormStatusState=\"ok\"], QToolButton[stormStatusPill=\"true\"][stormStatusState=\"ok\"] {"
-        "  background-color: %1; color: %2; border: 1px solid %3; font-weight: 700;"
-        "}"
-        "QWidget#StatusBarGroup QPushButton[stormStatusState=\"ok\"]:hover, QPushButton[stormStatusPill=\"true\"][stormStatusState=\"ok\"]:hover, QToolButton[stormStatusPill=\"true\"][stormStatusState=\"ok\"]:hover {"
-        "  background-color: %3; color: #FFFFFF; border: 1px solid %3;"
-        "}"
-        "QWidget#StatusBarGroup QPushButton[stormStatusState=\"missing\"], QPushButton[stormStatusPill=\"true\"][stormStatusState=\"missing\"], QToolButton[stormStatusPill=\"true\"][stormStatusState=\"missing\"] {"
-        "  background-color: %4; color: %5; border: 1px solid %6; font-weight: 700;"
-        "}"
-        "QWidget#StatusBarGroup QPushButton[stormStatusState=\"missing\"]:hover, QPushButton[stormStatusPill=\"true\"][stormStatusState=\"missing\"]:hover, QToolButton[stormStatusPill=\"true\"][stormStatusState=\"missing\"]:hover {"
-        "  background-color: %6; color: #FFFFFF; border: 1px solid %6;"
-        "}"
-        "QWidget#StatusBarGroup QPushButton[stormStatusState=\"active\"], QPushButton[stormStatusPill=\"true\"][stormStatusState=\"active\"], QToolButton[stormStatusPill=\"true\"][stormStatusState=\"active\"] {"
-        "  background-color: %7; color: %8; border: 1px solid %9; font-weight: 700;"
-        "}"
-        "QWidget#StatusBarGroup QPushButton[stormStatusState=\"active\"]:hover, QPushButton[stormStatusPill=\"true\"][stormStatusState=\"active\"]:hover, QToolButton[stormStatusPill=\"true\"][stormStatusState=\"active\"]:hover {"
-        "  background-color: %9; color: %10; border: 1px solid %9;"
-        "}\n")
-        .arg(ok_bg, ok_fg, ok_bd, miss_bg, miss_fg, miss_bd, act_bg, act_fg, acc, acc_fg);
+    auto state_rule = [](const QString& st, const QString& bg, const QString& fg, const QString& bd, const QString& hfg) {
+        return QStringLiteral(
+            "QStatusBar QPushButton[stormStatusState=\"%1\"], QStatusBar QToolButton[stormStatusState=\"%1\"] { background-color: %2; color: %3; border: 1px solid %4; font-weight: 700; }"
+            "QStatusBar QPushButton[stormStatusState=\"%1\"]:hover, QStatusBar QToolButton[stormStatusState=\"%1\"]:hover { background-color: %4; color: %5; border: 1px solid %4; }\n")
+            .arg(st, bg, fg, bd, hfg);
+    };
+    qss += state_rule(QStringLiteral("ok"), ok_bg, ok_fg, ok_bd, QStringLiteral("#FFFFFF"));
+    qss += state_rule(QStringLiteral("missing"), miss_bg, miss_fg, miss_bd, QStringLiteral("#FFFFFF"));
+    qss += state_rule(QStringLiteral("active"), act_bg, act_fg, acc, acc_fg);
 
     // V-02: Telemetry badges (Speed, FPS, Frametime, RAM) parameterized for Light/Dark contrast
     const QString spd_bg = pal.is_light ? QStringLiteral("rgba(4, 120, 87, 24)") : QStringLiteral("rgba(52, 211, 153, 30)");
@@ -1501,16 +1463,16 @@ QString BuildMainWindowDesignOverlay(const StormTheme::Palette& pal, const std::
     const QString ram_bd = pal.is_light ? QStringLiteral("rgba(109, 40, 217, 96)") : QStringLiteral("rgba(192, 132, 252, 85)");
 
     qss += QStringLiteral(
-        "QLabel#EmuSpeedLabel { background-color: %2; color: %3; border: 1px solid %4; border-radius: 7px; padding: 2px 8px; min-height: 22px; max-height: 28px; font-family: \"%1\", \"Segoe UI\", sans-serif; font-size: 7.4pt; font-weight: 700; }"
-        "QLabel#GameFpsLabel, QLabel#EmuFpsLabel { background-color: %5; color: %6; border: 1px solid %7; border-radius: 7px; padding: 2px 8px; min-height: 22px; max-height: 28px; font-family: \"%1\", \"Segoe UI\", sans-serif; font-size: 7.4pt; font-weight: 700; }"
-        "QLabel#EmuFrametimeLabel { background-color: %8; color: %9; border: 1px solid %10; border-radius: 7px; padding: 2px 8px; min-height: 22px; max-height: 28px; font-family: \"%1\", \"Segoe UI\", sans-serif; font-size: 7.4pt; font-weight: 700; }"
-        "QLabel#EmuRamLabel { background-color: %11; color: %12; border: 1px solid %13; border-radius: 7px; padding: 2px 8px; min-height: 22px; max-height: 28px; font-family: \"%1\", \"Segoe UI\", sans-serif; font-size: 7.4pt; font-weight: 700; }\n")
+        "QLabel#EmuSpeedLabel { background-color: %2; color: %3; border: 1px solid %4; border-radius: 6px; padding: 2px 8px; min-height: 24px; max-height: 28px; font-family: \"%1\", \"Segoe UI\", sans-serif; font-size: 8pt; font-weight: 700; }"
+        "QLabel#GameFpsLabel, QLabel#EmuFpsLabel { background-color: %5; color: %6; border: 1px solid %7; border-radius: 6px; padding: 2px 8px; min-height: 24px; max-height: 28px; font-family: \"%1\", \"Segoe UI\", sans-serif; font-size: 8pt; font-weight: 700; }"
+        "QLabel#EmuFrametimeLabel { background-color: %8; color: %9; border: 1px solid %10; border-radius: 6px; padding: 2px 8px; min-height: 24px; max-height: 28px; font-family: \"%1\", \"Segoe UI\", sans-serif; font-size: 8pt; font-weight: 700; }"
+        "QLabel#EmuRamLabel { background-color: %11; color: %12; border: 1px solid %13; border-radius: 6px; padding: 2px 8px; min-height: 24px; max-height: 28px; font-family: \"%1\", \"Segoe UI\", sans-serif; font-size: 8pt; font-weight: 700; }\n")
         .arg(ui_font, spd_bg, spd_fg, spd_bd, fps_bg, fps_fg, fps_bd, ft_bg, ft_fg, ft_bd, ram_bg, ram_fg, ram_bd);
 
     qss += QStringLiteral(
         "QLabel#TASlabel, QLabel#TASlabel:hover {"
-        "  background-color: %2; color: %3; border: 1px solid %4; border-radius: 7px;"
-        "  padding: 2px 8px; min-height: 22px; max-height: 28px; font-family: \"%1\", \"Segoe UI\", sans-serif; font-size: 7.4pt; font-weight: 700;"
+        "  background-color: %2; color: %3; border: 1px solid %4; border-radius: 6px;"
+        "  padding: 2px 8px; min-height: 24px; max-height: 28px; font-family: \"%1\", \"Segoe UI\", sans-serif; font-size: 8pt; font-weight: 700;"
         "}\n")
         .arg(ui_font, pal.surface, pal.textPrimary, pal.border);
 
@@ -1520,26 +1482,28 @@ QString BuildMainWindowDesignOverlay(const StormTheme::Palette& pal, const std::
         "  background-color: %1; color: %2; border: 1px solid %3; padding: 4px 0px;"
         "  font-family: \"%4\", \"Segoe UI\", sans-serif; font-size: 9pt; border-radius: 8px;"
         "}"
-        "QMenu#StormSystemTrayMenu::item { background-color: transparent; color: %2; padding: 6px 20px 6px 14px; margin: 0px; }"
-        "QMenu#StormSystemTrayMenu::item:disabled { color: %5; font-weight: 600; }"
-        "QMenu#StormSystemTrayMenu::item:selected { background-color: %3; color: %6; }"
-        "QMenu#StormSystemTrayMenu::separator { height: 1px; background: %8; margin: 4px 8px; }"
+        "QMenu#StormSystemTrayMenu::item { background-color: transparent; color: %2; padding: 6px 20px 6px 14px; margin: 0px; border: 1px solid transparent; }"
+        "QMenu#StormSystemTrayMenu::item:disabled { color: %10; background-color: transparent; font-weight: 600; }"
+        "QMenu#StormSystemTrayMenu::item:disabled:selected { color: %10; background-color: transparent; border: 1px solid transparent; font-weight: 600; }"
+        "QMenu#StormSystemTrayMenu::item:selected { background-color: %9; color: %2; border: 1.5px solid %3; font-weight: 600; }"
+        "QMenu#StormSystemTrayMenu::separator { height: 1px; background: %7; margin: 4px 8px; }"
         "QMenu#StormSystemTrayMenu::icon { width: 0px; padding: 0px; margin: 0px; }"
         "QWidget#StormVolumePopup {"
         "  background-color: %1; color: %2; font-family: \"%4\", \"Segoe UI\", sans-serif;"
         "  border: 1.5px solid %3; border-radius: 8px;"
         "}"
-        "QWidget#StormVolumePopup QSlider::groove:horizontal { height: 6px; background: %7; border-radius: 3px; border: 1px solid %8; }"
+        "QWidget#StormVolumePopup QSlider::groove:horizontal { height: 6px; background: %6; border-radius: 3px; border: 1px solid %7; }"
         "QWidget#StormVolumePopup QSlider::sub-page:horizontal { background: %3; border-radius: 3px; }"
         "QWidget#StormVolumePopup QSlider::handle:horizontal { background: %3; border: 1px solid %1; width: 14px; margin-top: -5px; margin-bottom: -5px; border-radius: 7px; }"
-        "QWidget#StormVolumePopup QSlider::handle:horizontal:hover { background: %9; }"
+        "QWidget#StormVolumePopup QSlider::handle:horizontal:hover { background: %8; }"
         "QWidget#StormVolumePopup QPushButton {"
-        "  background-color: %7; color: %2; border: 1px solid %8; border-radius: 4px; padding: 2px 8px; font-size: 8pt; font-weight: bold;"
+        "  background-color: %6; color: %2; border: 1px solid %7; border-radius: 5px; padding: 2px 8px; font-size: 8pt; font-weight: bold;"
         "}"
-        "QWidget#StormVolumePopup QPushButton:hover { background-color: %3; color: %6; border-color: %3; }"
+        "QWidget#StormVolumePopup QPushButton:hover { background-color: %9; color: %2; border-color: %3; }"
         "QLabel#StormVolumeValLabel { font-family: \"%4\", \"Segoe UI\", sans-serif; font-weight: bold; color: %3; font-size: 9.5pt; border: none; background: transparent; }"
         "QLabel#StormVolumeTickLabel { color: %5; font-size: 7.5pt; border: none; background: transparent; }\n")
-        .arg(pal.surface, pal.textPrimary, acc, ui_font, pal.textSecondary, acc_fg, pal.inputBg, pal.border, acc_hover);
+        .arg(pal.surface, pal.textPrimary, acc, ui_font, pal.textSecondary, pal.inputBg, pal.border, acc_hover, sel_tint_bg)
+        .arg(dis_menu_fg);
 
     qss += StormCancelButtonQssRule();
 
@@ -1581,18 +1545,30 @@ void PrepareDialog(QDialog* dialog) {
         QPointer<QDialog> safe_dlg(dialog);
         QObject::connect(nav, &ControllerNavigation::TriggerKeyboardEvent, dialog,
                          [safe_dlg](Qt::Key key) {
-                             if (!safe_dlg || !safe_dlg->isActiveWindow()) {
+                             if (!safe_dlg || !safe_dlg->isActiveWindow() ||
+                                 safe_dlg->property("_stormNoControllerNav").toBool() ||
+                                 QWidget::keyboardGrabber() != nullptr ||
+                                 safe_dlg->findChild<QWidget*>(QStringLiteral("ConfigureInput")) != nullptr) {
                                  return;
                              }
-                             QWidget* target = safe_dlg->focusWidget();
-                             if (!target) {
-                                 target = safe_dlg.data();
+                             if (auto* f = safe_dlg->findChild<QWidget*>(QStringLiteral("controllerFrame")); f && f->isVisible()) {
+                                 return;
                              }
-                             QCoreApplication::postEvent(
-                                 target, new QKeyEvent(QEvent::KeyPress, key, Qt::NoModifier));
+                             QWidget* target = safe_dlg->focusWidget() ? safe_dlg->focusWidget() : safe_dlg.data();
+                             QCoreApplication::postEvent(target, new QKeyEvent(QEvent::KeyPress, key, Qt::NoModifier));
                          });
     }
     dialog->setProperty("_stormDialogThemed", true);
+}
+
+void ApplyDialogDesign(QDialog* dialog) {
+    if (!dialog || !dialog->isWindow() || IsNativeSystemDialog(dialog)) { return; }
+    PrepareDialog(dialog);
+    const QString cur_qss = dialog->styleSheet();
+    if (!cur_qss.isEmpty() && !cur_qss.contains(QStringLiteral("isCancelButton"))) {
+        SetStyleSheetIfChanged(dialog, cur_qss + QStringLiteral("\n") + StormCancelButtonQssRule());
+    }
+    EnsureDialogButtonsFit(dialog);
 }
 
 void InstallGlobalAnimator() {
@@ -1787,12 +1763,12 @@ void EnsureButtonTextFit(QAbstractButton* btn) {
     if (!btn->icon().isNull() && btn->style()) {
         const int sz = btn->iconSize().isValid() && btn->iconSize().width() > 0
                            ? btn->iconSize().width() : btn->style()->pixelMetric(QStyle::PM_ButtonIconSize, nullptr, btn);
-        icon_w = std::max(sz, 16) + 10;
+        icon_w = is_compact ? (sz + 6) : (std::max(sz, 16) + 10);
         icon_h = btn->iconSize().isValid() && btn->iconSize().height() > 0 ? btn->iconSize().height() : sz;
     }
 
-    int chrome_w = is_compact ? 18 : 34, chrome_h = is_compact ? 8 : 14;
-    if (pb && pb->style()) {
+    int chrome_w = is_compact ? 20 : 34, chrome_h = is_compact ? 6 : 14;
+    if (!is_compact && pb && pb->style()) {
         QStyleOptionButton opt;
         opt.initFrom(pb);
         opt.state |= QStyle::State_Enabled;
@@ -1805,7 +1781,7 @@ void EnsureButtonTextFit(QAbstractButton* btn) {
         if (cr.isValid() && cr.height() > 0 && cr.height() < kProbeH) { chrome_h = std::max(chrome_h, kProbeH - cr.height()); }
     }
 
-    int needed_w = text_w + icon_w + chrome_w + (is_compact ? 8 : 14);
+    int needed_w = text_w + icon_w + chrome_w + (is_compact ? 4 : 14);
     if (qobject_cast<const QDialogButtonBox*>(parent_w) != nullptr) { needed_w = std::max(needed_w, 84); }
     const int needed_h = std::max(text_h, icon_h) + chrome_h + (is_compact ? 2 : 4);
 

@@ -2665,4 +2665,12 @@
     <string name="enable_panvk_magenta_fix_description">PanVK ও Mali-তে ম্যাজেন্টা ত্রুটি ঠেকাতে প্রতি ব্যাচে টেক্সচার কপি রো স্ট্রাইড রিসেট করে।</string>
     <string name="enable_panvk_foliage_fix">PanVK ফলিয়েজ ভার্টেক্স সারিবদ্ধকরণ</string>
     <string name="enable_panvk_foliage_fix_description">Arm Mali এবং PanVK ড্রাইভারের জন্য ফলিয়েজ ভার্টেক্স অ্যাট্রিবিউট সুরক্ষিত ও রিপ্যাক করে।</string>
+    <string name="renderer_bg_color">পটভূমির রঙ</string>
+    <string name="renderer_bg_color_description">গেম স্ক্রিনের পেছনের পটভূমির রঙ নির্ধারণ করে।</string>
+    <string name="bg_color_black">কালো</string>
+    <string name="bg_color_charcoal">চারকোল</string>
+    <string name="bg_color_midnight">মিডনাইট</string>
+    <string name="bg_color_navy">গাঢ় নীল</string>
+    <string name="bg_color_slate">স্লেট</string>
+    <string name="bg_color_white">সাদা</string>
 </resources>

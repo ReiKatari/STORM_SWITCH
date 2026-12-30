@@ -10,9 +10,12 @@ package org.yuzu.yuzu_emu.utils
 import android.app.PendingIntent
 import android.app.Service
 import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.app.ServiceCompat
 import org.yuzu.yuzu_emu.R
 import org.yuzu.yuzu_emu.activities.EmulationActivity
 
@@ -45,7 +48,21 @@ class ForegroundService : Service() {
                 .setVibrate(null)
                 .setSound(null)
                 .setContentIntent(contentIntent)
-        startForeground(EMULATION_RUNNING_NOTIFICATION, builder.build())
+        val fgsType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
+        } else {
+            0
+        }
+        try {
+            ServiceCompat.startForeground(
+                this,
+                EMULATION_RUNNING_NOTIFICATION,
+                builder.build(),
+                fgsType
+            )
+        } catch (e: Exception) {
+            Log.warning("[ForegroundService] startForeground failed: ${e.message}")
+        }
     }
 
     override fun onBind(intent: Intent): IBinder? {
@@ -60,20 +77,22 @@ class ForegroundService : Service() {
         if (intent?.action == ACTION_STOP) {
             try {
                 NotificationManagerCompat.from(this).cancel(EMULATION_RUNNING_NOTIFICATION)
-                stopForeground(STOP_FOREGROUND_REMOVE)
+                ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
             } catch (e: Exception) {
-                Log.error("Failed to stop foreground service")
+                Log.error("Failed to stop foreground service: ${e.message}")
             }
             stopSelfResult(startId)
             return START_NOT_STICKY
         }
 
-        if (intent != null) {
-            showRunningNotification()
-        }
+        showRunningNotification()
         return START_STICKY
     }
 
-    override fun onDestroy() =
-        NotificationManagerCompat.from(this).cancel(EMULATION_RUNNING_NOTIFICATION)
+    override fun onDestroy() {
+        runCatching {
+            ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+            NotificationManagerCompat.from(this).cancel(EMULATION_RUNNING_NOTIFICATION)
+        }
+    }
 }

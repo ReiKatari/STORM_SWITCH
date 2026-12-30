@@ -36,12 +36,14 @@ public:
 
     void Draw(const Device& device, RasterizerVulkan& rasterizer, Scheduler& scheduler, size_t image_index,
               std::list<Layer>& layers, std::span<const Tegra::FramebufferConfig> configs,
-              const Layout::FramebufferLayout& layout, Frame* dst);
+              const Layout::FramebufferLayout& layout, Frame* dst,
+              u32 output_colorspace = 0, f32 single_pass_cas_sharpness = 0.0f);
 
     void Draw(const Device& device, RasterizerVulkan& rasterizer, Scheduler& scheduler, size_t image_index,
               std::list<Layer>& layers, std::span<const Tegra::FramebufferConfig> configs,
               const Layout::FramebufferLayout& layout, VkFramebuffer host_framebuffer,
-              VkExtent2D render_area);
+              VkExtent2D render_area, u32 output_colorspace = 0,
+              f32 single_pass_cas_sharpness = 0.0f);
 
     VkDescriptorSetLayout GetDescriptorSetLayout();
     VkRenderPass GetRenderPass();

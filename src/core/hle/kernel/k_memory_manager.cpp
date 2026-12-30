@@ -8,6 +8,7 @@
 
 #include "common/alignment.h"
 #include "common/assert.h"
+#include "common/memory_detect.h"
 #include "common/scope_exit.h"
 #include "core/core.h"
 #include "core/device_memory.h"
@@ -449,14 +450,91 @@ size_t KMemoryManager::Impl::Initialize(KPhysicalAddress address, size_t size,
     // Setup region.
     m_pool = p;
     m_management_region = management;
-    m_page_reference_counts.resize(
-        Kernel::Board::Nintendo::Nx::KSystemControl::Init::GetIntendedMemorySize() / PageSize);
+    m_page_reference_counts.resize(size / PageSize);
     ASSERT(Common::IsAligned(GetInteger(m_management_region), PageSize));
 
     // Initialize the manager's KPageHeap.
     m_heap.Initialize(address, size, management + manager_size, page_heap_size);
 
     return total_management_size;
+}
+
+void KMemoryManager::Close(KPhysicalAddress address, size_t num_pages) {
+    static const size_t reclaim_threshold_pages = [] {
+        const u64 host_ram = Common::GetMemInfo().TotalPhysicalMemory;
+        return (host_ram > 0 && host_ram <= (4608ULL * 1024ULL * 1024ULL)) ? size_t{4}
+                                                                          : size_t{16};
+    }();
+    auto& device_memory = m_system.DeviceMemory();
+
+    // Repeatedly close references until we've done so for all pages.
+    while (num_pages) {
+        auto& manager = this->GetManager(address);
+        const size_t cur_pages = (std::min)(num_pages, manager.GetPageOffsetToEnd(address));
+
+        {
+            KScopedLightLock lk(m_pool_locks[static_cast<size_t>(manager.GetPool())]);
+            manager.Close(address, cur_pages, &device_memory, reclaim_threshold_pages);
+        }
+
+        num_pages -= cur_pages;
+        address += cur_pages * PageSize;
+    }
+}
+
+void KMemoryManager::Impl::Close(KPhysicalAddress address, size_t num_pages,
+                                 Core::DeviceMemory* device_memory,
+                                 size_t reclaim_threshold_pages) {
+    size_t index = this->GetPageOffset(address);
+    const size_t end = index + num_pages;
+
+    const auto reclaim_and_free = [this, device_memory, reclaim_threshold_pages](size_t start_idx,
+                                                                                 size_t count) {
+        const KPhysicalAddress free_addr = m_heap.GetAddress() + start_idx * PageSize;
+        if (device_memory != nullptr && count >= reclaim_threshold_pages) {
+            const u64 phys = GetInteger(free_addr);
+            if (phys >= Core::DramMemoryMap::Base) {
+                const size_t backing_offset = static_cast<size_t>(phys - Core::DramMemoryMap::Base);
+                const size_t reclaim_bytes = count * PageSize;
+                const size_t backing_size = device_memory->buffer.BackingSize();
+                if (backing_offset < backing_size &&
+                    reclaim_bytes <= backing_size - backing_offset) {
+                    // Punch/decommit zero-refcount guest DRAM pages before returning them to
+                    // the page heap so no concurrent allocator can race with the zero-clear.
+                    device_memory->buffer.ClearBackingRegion(backing_offset, reclaim_bytes, 0);
+                }
+            }
+        }
+        this->Free(free_addr, count);
+    };
+
+    size_t free_start = 0;
+    size_t free_count = 0;
+    while (index < end) {
+        ASSERT(m_page_reference_counts[index] > 0);
+        const RefCount ref_count = (--m_page_reference_counts[index]);
+
+        // Keep track of how many zero refcounts we see in a row, to minimize calls to free.
+        if (ref_count == 0) {
+            if (free_count > 0) {
+                free_count++;
+            } else {
+                free_start = index;
+                free_count = 1;
+            }
+        } else {
+            if (free_count > 0) {
+                reclaim_and_free(free_start, free_count);
+                free_count = 0;
+            }
+        }
+
+        index++;
+    }
+
+    if (free_count > 0) {
+        reclaim_and_free(free_start, free_count);
+    }
 }
 
 void KMemoryManager::Impl::InitializeOptimizedMemory(KernelCore& kernel) {

@@ -161,6 +161,34 @@ public:
         return present_family;
     }
 
+    /// Returns the async transfer queue (falls back to graphics queue if unavailable).
+    vk::Queue GetTransferQueue() const {
+        return transfer_queue;
+    }
+
+    /// Returns the async transfer queue family index.
+    u32 GetTransferFamily() const {
+        return transfer_family;
+    }
+
+    bool HasDedicatedTransferQueue() const noexcept {
+        return has_dedicated_transfer_queue;
+    }
+
+    /// Returns the async compute queue (falls back to graphics queue if unavailable).
+    vk::Queue GetComputeQueue() const {
+        return compute_queue;
+    }
+
+    /// Returns the async compute queue family index.
+    u32 GetComputeFamily() const {
+        return compute_family;
+    }
+
+    bool HasDedicatedComputeQueue() const noexcept {
+        return has_dedicated_compute_queue;
+    }
+
     /// Returns the current Vulkan API version provided in Vulkan-formatted version numbers.
     u32 ApiVersion() const {
         return properties.properties.apiVersion;
@@ -282,6 +310,16 @@ FN_MAX_LIMIT_LIST
     /// Returns true if ETC2 is natively supported.
     bool IsOptimalEtc2Supported() const {
         return features.features.textureCompressionETC2;
+    }
+
+    /// Returns true when BC1-BC5 textures should be transcoded to native hardware ETC2/EAC.
+    bool UseEtc2BcnTranscode() const noexcept {
+        return use_etc2_bcn_transcode;
+    }
+
+    /// Returns true on low-RAM Android devices (<= 4.5 GiB physical RAM).
+    bool IsLowRamAndroid() const noexcept {
+        return is_low_ram_android;
     }
 
     bool IsSamplerAnisotropySupported() const noexcept {
@@ -419,6 +457,11 @@ FN_MAX_LIMIT_LIST
     /// Returns true if formatless image load is supported.
     bool IsFormatlessImageLoadSupported() const {
         return features.features.shaderStorageImageReadWithoutFormat;
+    }
+
+    /// Returns true if formatless image write is supported.
+    bool IsFormatlessImageWriteSupported() const noexcept {
+        return features.features.shaderStorageImageWriteWithoutFormat != VK_FALSE;
     }
 
     /// Returns true if shader int64 is supported.
@@ -1121,6 +1164,10 @@ FN_MAX_LIMIT_LIST
                std::string_view(properties.properties.deviceName).find("Immortalis") != std::string_view::npos;
     }
 
+    /// Returns true for Arm Mali Valhall / 5th-Gen GPUs (G57/G68/G77/G78/G310..G925/Immortalis)
+    /// that support fast native FP16 arithmetic, excluding legacy Midgard/Bifrost (T*, G31..G76).
+    [[nodiscard]] bool IsMaliValhallOrNewer() const noexcept;
+
     [[nodiscard]] bool IsPanvk() const noexcept {
         return properties.driver.driverID == VK_DRIVER_ID_MESA_PANVK ||
                std::string_view(properties.driver.driverName).find("panvk") != std::string_view::npos ||
@@ -1270,12 +1317,20 @@ private:
     vk::Device logical;          ///< Logical device.
     vk::Queue graphics_queue;    ///< Main graphics queue.
     vk::Queue present_queue;     ///< Main present queue.
+    vk::Queue transfer_queue;    ///< Async transfer queue (or graphics fallback).
+    vk::Queue compute_queue;     ///< Async compute queue (or graphics fallback).
     vk::PipelineCache static_pipeline_cache;
     bool owns_static_pipeline_cache{};
     u32 instance_version{};      ///< Vulkan instance version.
     u32 graphics_family{};       ///< Main graphics queue family index.
     bool graphics_queue_supports_sparse{}; ///< Graphics queue supports VK_QUEUE_SPARSE_BINDING_BIT.
     u32 present_family{};        ///< Main present queue family index.
+    u32 transfer_family{};       ///< Async transfer queue family index.
+    u32 compute_family{};        ///< Async compute queue family index.
+    bool has_dedicated_transfer_queue{};
+    bool has_dedicated_compute_queue{};
+    bool is_low_ram_android{};
+    bool use_etc2_bcn_transcode{};
 
     struct Extensions {
 #define EXTENSION(prefix, macro_name, var_name) bool var_name{};

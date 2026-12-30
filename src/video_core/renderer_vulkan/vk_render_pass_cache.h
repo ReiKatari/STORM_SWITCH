@@ -58,9 +58,21 @@ public:
 
     VkRenderPass Get(const RenderPassKey& key);
 
+    /// Self-correcting transient depth/stencil STORE_OP_DONT_CARE predictor for TBDR GPUs.
+    void NotifyDepthImageRead(VkImage image);
+    void NotifyDepthLoadedWithoutClear(VkImage image);
+    void NotifyImageDestroyed(VkImage image);
+    [[nodiscard]] bool PredictDepthDiscardOnClear(VkImage depth_image);
+
 private:
+    struct DepthHistory {
+        u32 consecutive_clears{0};
+        bool persistent{false};
+    };
+
     const Device* device{};
     ankerl::unordered_dense::map<RenderPassKey, vk::RenderPass> cache;
+    ankerl::unordered_dense::map<VkImage, DepthHistory> depth_history;
     std::mutex mutex;
 };
 

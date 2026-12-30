@@ -29,6 +29,9 @@
 #include "video_core/vulkan_common/vulkan_device.h"
 #include <dlfcn.h>
 #include <unistd.h>
+#ifdef __ANDROID__
+#include <malloc.h>
+#endif
 
 #include <iostream>
 #ifdef ARCHITECTURE_arm64
@@ -705,19 +708,27 @@ void EmulationSession::SetAppletId(int applet_id) {
 
 static void ApplyGameSpecificSafetyOverrides(u64 title_id, u64 host_ram_bytes,
                                               std::string_view hint_text = {}) {
-    const u64 effective_tid =
-        title_id != 0 ? title_id : Common::Compat::ExtractBaseTitleIdFromHint(hint_text);
+    constexpr u64 LOW_RAM_THRESHOLD_BYTES = 4608ULL << 20; // 4.5 GiB
+    const bool is_low_ram_host = (host_ram_bytes > 0 && host_ram_bytes <= LOW_RAM_THRESHOLD_BYTES);
+    auto set_local = [](auto& s, auto v) { s.SetGlobal(false); s.SetValue(v); };
+    auto apply_low_ram_floor = [&]() {
+        if (!is_low_ram_host) return;
+        if (Settings::values.memory_layout_mode.GetValue() != Settings::MemoryLayout::Memory_4Gb)
+            set_local(Settings::values.memory_layout_mode, Settings::MemoryLayout::Memory_4Gb);
+        set_local(Settings::values.vram_garbage_collection, true);
+        set_local(Settings::values.vram_budget_governor, true);
+        set_local(Settings::values.smart_shader_throttle, true);
+    };
+    const u64 effective_tid = title_id != 0 ? title_id : Common::Compat::ExtractBaseTitleIdFromHint(hint_text);
     std::string lower_hint{hint_text};
     std::transform(lower_hint.begin(), lower_hint.end(), lower_hint.begin(),
                    [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
     const bool is_wonder_match =
         Common::Compat::HasQuirk(effective_tid, Common::Compat::Quirk::SafetyOverrideWonder) ||
-        (lower_hint.find("wonder") != std::string::npos &&
-         lower_hint.find("mario") != std::string::npos &&
-         lower_hint.find("0400") == std::string::npos &&
-         lower_hint.find("ns2") == std::string::npos);
+        (lower_hint.find("wonder") != std::string::npos && lower_hint.find("mario") != std::string::npos &&
+         lower_hint.find("0400") == std::string::npos && lower_hint.find("ns2") == std::string::npos);
 
-    if (effective_tid == 0 && !is_wonder_match) return;
+    if (effective_tid == 0 && !is_wonder_match) { apply_low_ram_floor(); return; }
 
     // 1) Super Mario Bros. Wonder Golden 60 FPS Lunchpack Matrix
     if (is_wonder_match) {
@@ -742,18 +753,18 @@ static void ApplyGameSpecificSafetyOverrides(u64 title_id, u64 host_ram_bytes,
         Settings::values.enable_frame_skipping.SetGlobal(false);
         Settings::values.enable_frame_skipping.SetValue(false);
         Settings::values.vram_budget_governor.SetGlobal(false);
-        Settings::values.vram_budget_governor.SetValue(false);
+        Settings::values.vram_budget_governor.SetValue(is_low_ram_host);
         Settings::values.dynamic_performance_scaler.SetGlobal(false);
         Settings::values.dynamic_performance_scaler.SetValue(false);
         Settings::values.smart_shader_throttle.SetGlobal(false);
-        Settings::values.smart_shader_throttle.SetValue(false);
+        Settings::values.smart_shader_throttle.SetValue(is_low_ram_host);
         Settings::values.use_video_framerate.SetGlobal(false);
         Settings::values.use_video_framerate.SetValue(false);
         Settings::values.enable_gpu_buffer_readback.SetGlobal(false);
         Settings::values.enable_gpu_buffer_readback.SetValue(false);
         Settings::values.cpuopt_ignore_memory_aborts.SetGlobal(false);
         Settings::values.cpuopt_ignore_memory_aborts.SetValue(true);
-        LOG_INFO(Frontend, "Guaranteed Super Mario Bros. Wonder Golden Matrix (4GB, Normal GPU, Async Shaders OFF, Barrier Feedback ON, Early Fences OFF, Fast GPU Time ON)");
+        LOG_INFO(Frontend, "Guaranteed Super Mario Bros. Wonder Golden Matrix (4GB, Normal GPU, low_ram_guard={})", is_low_ram_host);
     }
 
     // 2) Diablo II: Resurrected
@@ -762,7 +773,9 @@ static void ApplyGameSpecificSafetyOverrides(u64 title_id, u64 host_ram_bytes,
             setting.SetGlobal(false);
             setting.SetValue(val);
         };
-        force_d2r(Settings::values.memory_layout_mode, Settings::MemoryLayout::Memory_6Gb);
+        force_d2r(Settings::values.memory_layout_mode,
+                  is_low_ram_host ? Settings::MemoryLayout::Memory_4Gb
+                                  : Settings::MemoryLayout::Memory_6Gb);
         force_d2r(Settings::values.gpu_accuracy, Settings::GpuAccuracy::Normal);
         force_d2r(Settings::values.dyna_state, Settings::ExtendedDynamicState::EDS1);
         force_d2r(Settings::values.fix_bloom_effects, false);
@@ -771,8 +784,8 @@ static void ApplyGameSpecificSafetyOverrides(u64 title_id, u64 host_ram_bytes,
         force_d2r(Settings::values.use_vulkan_driver_pipeline_cache, true);
         force_d2r(Settings::values.use_reactive_flushing, true);
         force_d2r(Settings::values.use_fast_gpu_time, true);
-        force_d2r(Settings::values.vram_budget_governor, false);
-        force_d2r(Settings::values.vram_garbage_collection, false);
+        force_d2r(Settings::values.vram_budget_governor, is_low_ram_host);
+        force_d2r(Settings::values.vram_garbage_collection, is_low_ram_host);
         force_d2r(Settings::values.early_release_fences, false);
         force_d2r(Settings::values.enable_frame_skipping, false);
         force_d2r(Settings::values.barrier_feedback_loops, true);
@@ -781,7 +794,11 @@ static void ApplyGameSpecificSafetyOverrides(u64 title_id, u64 host_ram_bytes,
         force_d2r(Settings::values.enable_gpu_buffer_readback, false);
         force_d2r(Settings::values.disable_buffer_reorder, true);
         force_d2r(Settings::values.dma_accuracy, Settings::DmaAccuracy::Normal);
-        LOG_INFO(Frontend, "Guaranteed Diablo II: Resurrected fast & glyph-safe overrides (6GB DRAM, GPU Normal, EDS1, DMA Normal, SyncMem/ReactiveFlush/VkPipelineCache/FastGpuTime/FeedbackLoops ON, AsyncShaders/EarlyFences/VRAM_GC/Readback OFF)");
+        if (is_low_ram_host) {
+            force_d2r(Settings::values.smart_shader_throttle, true);
+        }
+        LOG_INFO(Frontend, "Guaranteed Diablo II: Resurrected overrides (DRAM={}, low_ram_guard={})",
+                 is_low_ram_host ? "4GB" : "6GB", is_low_ram_host);
     }
 
     // 3) Unravel Two
@@ -845,12 +862,12 @@ static void ApplyGameSpecificSafetyOverrides(u64 title_id, u64 host_ram_bytes,
         force_soh(Settings::values.use_fast_gpu_time, false);
         force_soh(Settings::values.barrier_feedback_loops, true);
         force_soh(Settings::values.use_reactive_flushing, true);
-        force_soh(Settings::values.vram_garbage_collection, false);
-        force_soh(Settings::values.vram_budget_governor, false);
+        force_soh(Settings::values.vram_garbage_collection, is_low_ram_host);
+        force_soh(Settings::values.vram_budget_governor, is_low_ram_host);
         force_soh(Settings::values.early_release_fences, false);
         force_soh(Settings::values.enable_frame_skipping, false);
-        force_soh(Settings::values.smart_shader_throttle, false);
-        LOG_INFO(Frontend, "Guaranteed Mario + Rabbids: Sparks of Hope Snowdrop overrides (4GB DRAM, FixBloom ON, Airplane ON, GPU High, DMA Safe, Async OFF, Readback/Sync ON)");
+        force_soh(Settings::values.smart_shader_throttle, is_low_ram_host);
+        LOG_INFO(Frontend, "Guaranteed Mario + Rabbids: Sparks of Hope overrides (4GB DRAM, low_ram_guard={})", is_low_ram_host);
     }
 
     // 6) Absolum
@@ -877,6 +894,9 @@ static void ApplyGameSpecificSafetyOverrides(u64 title_id, u64 host_ram_bytes,
         force_abs(Settings::values.airplane_mode, true);
         LOG_INFO(Frontend, "Guaranteed Absolum golden overrides (4GB DRAM, GPU High, FixBloom ON, NVDEC GPU, AsyncPresent & FastGpuTime OFF, DMA Safe, Readback/Sync ON)");
     }
+
+    // Universal <= 4.5 GiB LMKD safety floor: never permit >4GB DRAM or disabled VRAM/shader guards
+    apply_low_ram_floor();
 }
 
 Core::SystemResultStatus EmulationSession::InitializeEmulation(const std::string& filepath,
@@ -1198,6 +1218,15 @@ u64 EmulationSession::GetProgramId(JNIEnv* env, jstring jprogramId) {
 
 static std::atomic<pid_t> s_emu_tid{0};
 static std::atomic<pid_t> s_render_tid{0};
+
+namespace AndroidRuntimeTids {
+pid_t GetEmulationTid() {
+    return s_emu_tid.load(std::memory_order_relaxed);
+}
+pid_t GetRenderTid() {
+    return s_render_tid.load(std::memory_order_relaxed);
+}
+} // namespace AndroidRuntimeTids
 
 extern "C" void SetRenderThreadTid(pid_t tid) {
     s_render_tid.store(tid, std::memory_order_relaxed);
@@ -1539,39 +1568,6 @@ void Java_org_yuzu_yuzu_1emu_NativeLibrary_surfaceDestroyed(JNIEnv* env, jobject
 void Java_org_yuzu_yuzu_1emu_NativeLibrary_setAppDirectory(JNIEnv* env, jobject instance,
                                                            [[maybe_unused]] jstring j_directory) {
     Common::FS::SetAppDirectory(Common::Android::GetJString(env, j_directory));
-}
-
-void Java_org_yuzu_yuzu_1emu_NativeLibrary_setThermalThrottle(JNIEnv* env, jclass clazz, jboolean throttle) {
-    const bool should_throttle = static_cast<bool>(throttle);
-    Settings::values.eco_thermal_mode.SetValue(should_throttle);
-    Settings::values.eco_frame_pacing.SetValue(should_throttle);
-    // NOTE: Never mutate Settings::values.resolution_setup or call Settings::UpdateRescalingInfo()
-    // mid-game! Changing resolution_setup while a game is running causes newly created or
-    // re-evaluated render targets to use 0.75x dimensions while existing VkImages/viewports stay
-    // at 1.0x, zooming in the image by 1.33x and cropping the right/bottom of the screen.
-    if (should_throttle) {
-        LOG_INFO(Frontend, "Thermal Governor: Throttling ACTIVATED (eco mode ON)");
-    } else {
-        LOG_INFO(Frontend, "Thermal Governor: Throttling DEACTIVATED (normal mode restored)");
-    }
-}
-
-extern "C" JNIEXPORT jintArray JNICALL
-Java_org_yuzu_yuzu_1emu_NativeLibrary_getEmulationTids(JNIEnv* env, jclass clazz) {
-    std::vector<jint> tids;
-    pid_t emu = s_emu_tid.load(std::memory_order_relaxed);
-    if (emu > 0) {
-        tids.push_back(static_cast<jint>(emu));
-    }
-    pid_t render = s_render_tid.load(std::memory_order_relaxed);
-    if (render > 0 && render != emu) {
-        tids.push_back(static_cast<jint>(render));
-    }
-    jintArray result = env->NewIntArray(static_cast<jsize>(tids.size()));
-    if (result && !tids.empty()) {
-        env->SetIntArrayRegion(result, 0, static_cast<jsize>(tids.size()), tids.data());
-    }
-    return result;
 }
 
 int Java_org_yuzu_yuzu_1emu_NativeLibrary_installFileToNand(JNIEnv* env, jobject instance,
@@ -2367,14 +2363,6 @@ void Java_org_yuzu_yuzu_1emu_NativeLibrary_logSettings(JNIEnv* env, jobject jobj
 
 void Java_org_yuzu_yuzu_1emu_NativeLibrary_refreshThreadPolicies(JNIEnv* env, jobject jobj) {
     Common::RefreshThreadPolicies();
-}
-
-void Java_org_yuzu_yuzu_1emu_NativeLibrary_flushMemoryCaches(JNIEnv* env, jobject jobj) {
-    auto& system = EmulationSession::GetInstance().System();
-    if (!system.IsPoweredOn()) {
-        return;
-    }
-    system.GPU().Renderer().RequestMemoryFlush();
 }
 
 jboolean Java_org_yuzu_yuzu_1emu_NativeLibrary_getDebugKnobAt(JNIEnv* env, jobject jobj, jint index) {

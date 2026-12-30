@@ -9,12 +9,33 @@
 
 #include "common/assert.h"
 #include "common/logging.h"
+#include "common/memory_detect.h"
 #include "video_core/renderer_vulkan/vk_scheduler.h"
 #include "video_core/renderer_vulkan/vk_update_descriptor.h"
 #include "video_core/vulkan_common/vulkan_device.h"
 #include "video_core/vulkan_common/vulkan_wrapper.h"
 
 namespace Vulkan {
+
+namespace {
+[[nodiscard]] bool IsLowRamDescriptorHost(const Device& device) noexcept {
+    if (device.IsLowRamAndroid()) {
+        return true;
+    }
+    const u64 host_ram = Common::GetMemInfo().TotalPhysicalMemory;
+    return host_ram > 0 && host_ram <= (4608ULL * 1024ULL * 1024ULL);
+}
+} // Anonymous namespace
+
+size_t UpdateDescriptorQueue::GuestFramePayloadSize(const Device& device) noexcept {
+    return IsLowRamDescriptorHost(device) ? LOW_RAM_GUEST_FRAME_PAYLOAD_SIZE
+                                          : GUEST_FRAME_PAYLOAD_SIZE;
+}
+
+size_t UpdateDescriptorQueue::ComputeFramePayloadSize(const Device& device) noexcept {
+    return IsLowRamDescriptorHost(device) ? LOW_RAM_COMPUTE_FRAME_PAYLOAD_SIZE
+                                          : COMPUTE_FRAME_PAYLOAD_SIZE;
+}
 
 UpdateDescriptorQueue::UpdateDescriptorQueue(const Device& device_, size_t frame_payload_size_,
                                              bool supports_descriptor_buffer_)
@@ -32,9 +53,10 @@ UpdateDescriptorQueue::UpdateDescriptorQueue(const Device& device_, size_t frame
 UpdateDescriptorQueue::~UpdateDescriptorQueue() = default;
 
 void UpdateDescriptorQueue::TickFrame() {
+    const u32 trim_quiet_frames = IsLowRamDescriptorHost(device) ? 30U : 120U;
     auto& prev_slot = frame_slots[frame_index];
     if (prev_slot.chunk_index == 0 && prev_slot.chunks.size() > 1) {
-        if (++prev_slot.quiet_frames >= 120U) {
+        if (++prev_slot.quiet_frames >= trim_quiet_frames) {
             prev_slot.chunks.resize(1);
             prev_slot.quiet_frames = 0;
         }

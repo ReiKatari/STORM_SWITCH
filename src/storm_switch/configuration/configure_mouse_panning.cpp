@@ -14,6 +14,7 @@ ConfigureMousePanning::ConfigureMousePanning(QWidget* parent,
     : QDialog(parent), input_subsystem{input_subsystem_},
       ui(std::make_unique<Ui::ConfigureMousePanning>()) {
     ui->setupUi(this);
+    setProperty("_stormNoControllerNav", true);
     SetConfiguration(right_stick_deadzone, right_stick_range);
     ConnectEvents();
 }

@@ -58,7 +58,12 @@ class GameIconFetcher(
         }
         val iconFile = File(iconDir, "$cacheKey.png")
         if (iconFile.exists() && iconFile.length() > 0) {
-            val cachedBmp = BitmapFactory.decodeFile(iconFile.absolutePath)
+            val opts = BitmapFactory.Options().apply {
+                if (GameIconUtils.isLowRamDevice) {
+                    inPreferredConfig = Bitmap.Config.RGB_565
+                }
+            }
+            val cachedBmp = BitmapFactory.decodeFile(iconFile.absolutePath, opts)
             if (cachedBmp != null) {
                 return cachedBmp
             }
@@ -82,11 +87,16 @@ class GameIconFetcher(
     private fun decodeGameIcon(uri: String): Bitmap? {
         val data = GameMetadata.getIcon(uri)
         if (data.isEmpty()) return null
+        val opts = BitmapFactory.Options().apply {
+            if (GameIconUtils.isLowRamDevice) {
+                inPreferredConfig = Bitmap.Config.RGB_565
+            }
+        }
         return BitmapFactory.decodeByteArray(
             data,
             0,
             data.size,
-            BitmapFactory.Options()
+            opts
         )
     }
 
@@ -101,12 +111,12 @@ class GameIconKeyer : Keyer<Game> {
 }
 
 object GameIconUtils {
-    private val isLowRamDevice: Boolean by lazy {
+    internal val isLowRamDevice: Boolean by lazy {
         try {
             val am = YuzuApplication.appContext.getSystemService(android.content.Context.ACTIVITY_SERVICE) as android.app.ActivityManager
             val memInfo = android.app.ActivityManager.MemoryInfo()
             am.getMemoryInfo(memInfo)
-            memInfo.totalMem <= 4L * 1024L * 1024L * 1024L
+            memInfo.totalMem <= (4608L * 1024L * 1024L)
         } catch (_: Exception) {
             true
         }
@@ -179,12 +189,14 @@ object GameIconUtils {
     suspend fun getGameIcon(lifecycleOwner: LifecycleOwner, game: Game): Bitmap {
         val request = ImageRequest.Builder(YuzuApplication.appContext)
             .data(game)
+            .allowRgb565(isLowRamDevice)
             .lifecycle(lifecycleOwner)
             .error(R.drawable.default_icon)
             .build()
         val drawable = imageLoader.execute(request).drawable
             ?: androidx.core.content.ContextCompat.getDrawable(YuzuApplication.appContext, R.drawable.default_icon)!!
-        return drawable.toBitmap(config = Bitmap.Config.ARGB_8888)
+        val config = if (isLowRamDevice) Bitmap.Config.RGB_565 else Bitmap.Config.ARGB_8888
+        return drawable.toBitmap(config = config)
     }
 
     suspend fun getShortcutIcon(lifecycleOwner: LifecycleOwner, game: Game): IconCompat {

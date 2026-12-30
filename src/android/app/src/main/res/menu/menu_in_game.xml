@@ -14,16 +14,6 @@
                 android:id="@+id/menu_save_state_manager"
                 android:icon="@drawable/ic_menu_save_slots"
                 android:title="@string/menu_save_state_manager" />
-
-            <item
-                android:id="@+id/menu_quick_save"
-                android:icon="@drawable/ic_save"
-                android:title="@string/menu_quick_save" />
-
-            <item
-                android:id="@+id/menu_quick_load"
-                android:icon="@drawable/ic_menu_quick_load"
-                android:title="@string/menu_quick_load" />
         </menu>
     </item>
 
@@ -32,24 +22,9 @@
         android:title="@string/menu_section_tools_content">
         <menu>
             <item
-                android:id="@+id/menu_load_amiibo"
-                android:icon="@drawable/ic_nfc"
-                android:title="@string/load_amiibo" />
-
-            <item
                 android:id="@+id/menu_cheats"
                 android:icon="@drawable/ic_menu_cheats"
                 android:title="@string/cheats" />
-
-            <item
-                android:id="@+id/menu_translate_screen"
-                android:icon="@drawable/ic_languages"
-                android:title="@string/translator_translate_screen" />
-
-            <item
-                android:id="@+id/menu_post_processing"
-                android:icon="@drawable/ic_menu_post_fx"
-                android:title="@string/menu_post_processing" />
 
             <item
                 android:id="@+id/menu_multiplayer"

@@ -10,11 +10,11 @@
     android:layout_marginVertical="4dp"
     android:clickable="true"
     android:focusable="true"
-    app:cardCornerRadius="16dp"
+    app:cardCornerRadius="8dp"
     app:cardBackgroundColor="?attr/colorSurfaceVariant"
     app:cardElevation="2dp"
     app:strokeColor="?attr/colorOutline"
-    app:strokeWidth="0dp">
+    app:strokeWidth="1dp">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -129,7 +129,7 @@
             android:paddingHorizontal="10dp"
             android:layout_marginTop="8dp"
             android:text="@string/use_global_setting"
-            app:cornerRadius="8dp"
+            app:cornerRadius="6dp"
             app:icon="@drawable/ic_undo"
             app:iconSize="14dp"
             android:visibility="gone"

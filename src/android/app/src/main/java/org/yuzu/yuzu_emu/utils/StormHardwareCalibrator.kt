@@ -522,6 +522,22 @@ object StormHardwareCalibrator {
                     BooleanSetting.VRAM_GARBAGE_COLLECTION.setBoolean(true)
                     changed = true
                 }
+                if (!BooleanSetting.VRAM_BUDGET_GOVERNOR.getBoolean()) {
+                    BooleanSetting.VRAM_BUDGET_GOVERNOR.setBoolean(true)
+                    changed = true
+                }
+                if (!BooleanSetting.USE_LRU_CACHE.getBoolean()) {
+                    BooleanSetting.USE_LRU_CACHE.setBoolean(true)
+                    changed = true
+                }
+                if (!BooleanSetting.SMART_SHADER_THROTTLE.getBoolean()) {
+                    BooleanSetting.SMART_SHADER_THROTTLE.setBoolean(true)
+                    changed = true
+                }
+                if (profile.totalRamGb < 5.2 && IntSetting.LIMIT_SCENE_UPLOAD_MEMORY.getInt() == 1) {
+                    IntSetting.LIMIT_SCENE_UPLOAD_MEMORY.setInt(2)
+                    changed = true
+                }
                 if (!BooleanSetting.RENDERER_ASYNCHRONOUS_SHADERS.getBoolean()) {
                     BooleanSetting.RENDERER_ASYNCHRONOUS_SHADERS.setBoolean(true)
                     changed = true
@@ -538,8 +554,8 @@ object StormHardwareCalibrator {
                     IntSetting.RENDERER_ANTI_ALIASING.setInt(0)
                     changed = true
                 }
-                if (profile.totalRamGb < 5.2 && IntSetting.RENDERER_RESOLUTION.getInt() >= 3) {
-                    // Lower 1.0X+ to 0.75X on <=4GB RAM budget phones upgraded from inverted-tier configs
+                if (profile.totalRamGb < 5.2 && IntSetting.RENDERER_RESOLUTION.getInt() != 2) {
+                    // Use crisp 0.75X + single-pass SGSR/CAS on <= 4.5 GB RAM devices
                     IntSetting.RENDERER_RESOLUTION.setInt(2)
                     changed = true
                 }
@@ -682,9 +698,9 @@ object StormHardwareCalibrator {
         IntSetting.RENDERER_BACKEND.setInt(1) // Vulkan
         IntSetting.RENDERER_ACCURACY.setInt(1) // Normal
 
-        // Resolution: 1.0X (3) for Flagships & High-Midrange with >=8GB RAM, 0.75X (2) for Midrange/Adreno 6xx, 0.5X (1) for <5GB Budget
+        // Resolution: 1.0X (3) for Flagships & High-Midrange with >=8GB RAM, high-clarity 0.75X (2) for <=4.5GB / Midrange / Adreno 6xx
         val defaultRes = when {
-            profile.totalRamGb < 5.0 -> 1 // 0.5X for 4GB RAM budget phones
+            profile.totalRamGb < 5.0 -> 2 // High-clarity 0.75X + SGSR/CAS for 4GB RAM devices
             profile.tier >= HardwareTier.FLAGSHIP -> 3 // 1.0X
             profile.tier == HardwareTier.HIGH_MIDRANGE && profile.totalRamGb >= 7.5 && !profile.isAdreno6xx -> 3 // 1.0X
             else -> 2 // 0.75X
@@ -700,9 +716,9 @@ object StormHardwareCalibrator {
         IntSetting.RENDERER_VSYNC.setInt(defaultVsync)
         IntSetting.RENDERER_ANTI_ALIASING.setInt(0) // None
 
-        // Scaling filter: 1-pass SGSR (13) on budget/low-end Mali-G57 MC2, AMD FSR (6) on mid/flagship GPUs
+        // Scaling filter: 1-pass SGSR (13) on budget/low-end/4GB RAM devices, AMD FSR (6) on mid/flagship GPUs
         IntSetting.RENDERER_SCALING_FILTER.setInt(if (profile.isMaliLowEnd || profile.totalRamGb < 5.2) 13 else 6)
-        IntSetting.FSR_SHARPENING_SLIDER.setInt(if (profile.isMaliLowEnd) 50 else 80)
+        IntSetting.FSR_SHARPENING_SLIDER.setInt(if (profile.isMaliLowEnd || profile.totalRamGb < 5.2) 45 else 0)
 
         // ASTC Decode: Native hardware ASTC (recompression=0) on ARM Mali; BC3 (2) only on <5.5GB non-Mali GPUs
         val maliNativeAstc = profile.isMali && !GpuDriverHelper.isMalisx2DriverActive()
@@ -768,13 +784,18 @@ object StormHardwareCalibrator {
         BooleanSetting.RENDERER_FRAME_GEN_FP16.setBoolean(true)
         BooleanSetting.RENDERER_FRAME_GEN_FLOW_SCALE_AUTO.setBoolean(true)
 
-        // 6. Thermal & Pacing Flags
-        BooleanSetting.ECO_THERMAL_MODE.setBoolean(false)
+        // 6. Thermal, Memory & Pacing Flags (4 GB RAM breakthrough + eco thermal awareness)
+        val isLowRamProfile = profile.totalRamGb < 5.2 || profile.tier == HardwareTier.BUDGET
+        BooleanSetting.ECO_THERMAL_MODE.setBoolean(isLowRamProfile && !profile.isGamingDevice)
         BooleanSetting.ECO_FRAME_PACING.setBoolean(false)
-        BooleanSetting.SMART_SHADER_THROTTLE.setBoolean(false)
+        BooleanSetting.STORM_THERMAL_GOVERNOR.setBoolean(true)
+        BooleanSetting.SMART_SHADER_THROTTLE.setBoolean(isLowRamProfile || profile.isMaliLowEnd)
         BooleanSetting.CPU_AFFINITY_PINNING.setBoolean(true)
         BooleanSetting.VULKAN_PIPELINE_CACHE.setBoolean(true)
         BooleanSetting.VRAM_GARBAGE_COLLECTION.setBoolean(true)
+        BooleanSetting.VRAM_BUDGET_GOVERNOR.setBoolean(isLowRamProfile || profile.totalRamGb < 8.0)
+        BooleanSetting.USE_LRU_CACHE.setBoolean(isLowRamProfile || profile.totalRamGb < 6.5)
+        IntSetting.LIMIT_SCENE_UPLOAD_MEMORY.setInt(if (isLowRamProfile) 2 else 0)
         IntSetting.NX2_FRAMES_AHEAD.setInt(0)
         IntSetting.NX2_SPARSE_TEXTURE_MODE.setInt(if (profile.totalRamGb < 7.5) 2 else 0)
     }
@@ -787,7 +808,7 @@ object StormHardwareCalibrator {
         val canUseVids = isVidsWhitelistedForHardware(profile)
 
         IntSetting.RENDERER_BACKEND.setInt(1)
-        val res = if (profile.isAdreno830) 3 else if (profile.tier >= HardwareTier.MIDRANGE && !profile.isAdreno6xx && profile.totalRamGb >= 6.0) 2 else 1
+        val res = if (profile.isAdreno830) 3 else 2 // Crisp 0.75X minimum with SGSR/CAS (never blurry 0.5X)
         IntSetting.RENDERER_RESOLUTION.setInt(res)
         IntSetting.RENDERER_ACCURACY.setInt(if (profile.totalRamGb < 4.5) 0 else 1)
         IntSetting.DMA_ACCURACY.setInt(1)
@@ -795,8 +816,8 @@ object StormHardwareCalibrator {
         IntSetting.RENDERER_VRAM_USAGE_MODE.setInt(0) // Conservative
         IntSetting.GPU_FENCE_BEHAVIOR.setInt(1) // Immediate (Fast)
         IntSetting.RENDERER_ANTI_ALIASING.setInt(0)
-        IntSetting.RENDERER_SCALING_FILTER.setInt(if (profile.isMaliLowEnd || profile.totalRamGb < 5.2) 1 else 6) // Bilinear on 2-core Mali for max FPS
-        IntSetting.FSR_SHARPENING_SLIDER.setInt(if (profile.isMaliLowEnd) 40 else 80)
+        IntSetting.RENDERER_SCALING_FILTER.setInt(if (profile.isMaliLowEnd || profile.totalRamGb < 5.2) 13 else 6) // 1-pass SGSR on Mali/4GB
+        IntSetting.FSR_SHARPENING_SLIDER.setInt(if (profile.isMaliLowEnd || profile.totalRamGb < 5.2) 45 else 0)
         val maliNativeAstcFast = profile.isMali && !GpuDriverHelper.isMalisx2DriverActive()
         IntSetting.RENDERER_ASTC_DECODE_METHOD.setInt(1) // GPU
         IntSetting.ASTC_RECOMPRESSION.setInt(if (!maliNativeAstcFast && (profile.isAdreno6xx || profile.totalRamGb < 6.5)) 2 else 0)
@@ -829,12 +850,17 @@ object StormHardwareCalibrator {
         BooleanSetting.RENDERER_FRAME_GEN_FP16.setBoolean(true)
         BooleanSetting.RENDERER_FRAME_GEN_FLOW_SCALE_AUTO.setBoolean(true)
 
-        BooleanSetting.ECO_THERMAL_MODE.setBoolean(false)
+        val isLowRamFast = profile.totalRamGb < 5.2 || profile.tier == HardwareTier.BUDGET
+        BooleanSetting.ECO_THERMAL_MODE.setBoolean(isLowRamFast && !profile.isGamingDevice)
         BooleanSetting.ECO_FRAME_PACING.setBoolean(false)
-        BooleanSetting.SMART_SHADER_THROTTLE.setBoolean(false)
+        BooleanSetting.STORM_THERMAL_GOVERNOR.setBoolean(true)
+        BooleanSetting.SMART_SHADER_THROTTLE.setBoolean(isLowRamFast || profile.isMaliLowEnd)
         BooleanSetting.CPU_AFFINITY_PINNING.setBoolean(true)
         BooleanSetting.VULKAN_PIPELINE_CACHE.setBoolean(true)
         BooleanSetting.VRAM_GARBAGE_COLLECTION.setBoolean(true)
+        BooleanSetting.VRAM_BUDGET_GOVERNOR.setBoolean(isLowRamFast || profile.totalRamGb < 8.0)
+        BooleanSetting.USE_LRU_CACHE.setBoolean(isLowRamFast || profile.totalRamGb < 6.5)
+        IntSetting.LIMIT_SCENE_UPLOAD_MEMORY.setInt(if (isLowRamFast) 2 else 0)
         IntSetting.NX2_FRAMES_AHEAD.setInt(0)
         IntSetting.NX2_SPARSE_TEXTURE_MODE.setInt(if (profile.totalRamGb < 7.5) 2 else 0)
     }
@@ -847,16 +873,16 @@ object StormHardwareCalibrator {
         val canUseVids = isVidsWhitelistedForHardware(profile)
 
         IntSetting.RENDERER_BACKEND.setInt(1)
-        val res = if (profile.totalRamGb < 5.0) 1 else if (profile.isDimensity9400 || profile.isDimensity9300Or9200 || profile.isAdreno6xx || (profile.tier <= HardwareTier.MIDRANGE)) 2 else 3
+        val res = if (profile.totalRamGb < 5.0 || profile.isDimensity9400 || profile.isDimensity9300Or9200 || profile.isAdreno6xx || (profile.tier <= HardwareTier.MIDRANGE)) 2 else 3
         IntSetting.RENDERER_RESOLUTION.setInt(res)
         IntSetting.RENDERER_ACCURACY.setInt(1) // Normal
         IntSetting.DMA_ACCURACY.setInt(1)
-        IntSetting.RENDERER_VSYNC.setInt(if (profile.isAdreno && profile.tier >= HardwareTier.FLAGSHIP) 1 else 2)
+        IntSetting.RENDERER_VSYNC.setInt(if (profile.isAdreno && profile.tier >= HardwareTier.FLAGSHIP) 1 else if (profile.isMaliLowEnd || profile.totalRamGb < 5.2) 3 else 2)
         IntSetting.RENDERER_VRAM_USAGE_MODE.setInt(if (profile.totalRamGb < 8.0 || !profile.isAdreno || profile.isAdreno6xx) 0 else 1)
-        IntSetting.GPU_FENCE_BEHAVIOR.setInt(2) // Balanced
+        IntSetting.GPU_FENCE_BEHAVIOR.setInt(if (profile.isMaliLowEnd) 1 else 2) // Immediate on 2-core Mali, Balanced otherwise
         IntSetting.RENDERER_ANTI_ALIASING.setInt(0)
         IntSetting.RENDERER_SCALING_FILTER.setInt(if (profile.isMaliLowEnd || profile.totalRamGb < 5.2) 13 else 6)
-        IntSetting.FSR_SHARPENING_SLIDER.setInt(if (profile.isMaliLowEnd) 50 else 80)
+        IntSetting.FSR_SHARPENING_SLIDER.setInt(if (profile.isMaliLowEnd || profile.totalRamGb < 5.2) 45 else 0)
         val maliNativeAstcNorm = profile.isMali && !GpuDriverHelper.isMalisx2DriverActive()
         IntSetting.RENDERER_ASTC_DECODE_METHOD.setInt(1) // GPU
         IntSetting.ASTC_RECOMPRESSION.setInt(if (!maliNativeAstcNorm && profile.totalRamGb < 5.5) 2 else 0)
@@ -889,12 +915,17 @@ object StormHardwareCalibrator {
         BooleanSetting.RENDERER_FRAME_GEN_FP16.setBoolean(true)
         BooleanSetting.RENDERER_FRAME_GEN_FLOW_SCALE_AUTO.setBoolean(true)
 
-        BooleanSetting.ECO_THERMAL_MODE.setBoolean(false)
+        val isLowRamNorm = profile.totalRamGb < 5.2 || profile.tier == HardwareTier.BUDGET
+        BooleanSetting.ECO_THERMAL_MODE.setBoolean(isLowRamNorm && !profile.isGamingDevice)
         BooleanSetting.ECO_FRAME_PACING.setBoolean(false)
-        BooleanSetting.SMART_SHADER_THROTTLE.setBoolean(false)
+        BooleanSetting.STORM_THERMAL_GOVERNOR.setBoolean(true)
+        BooleanSetting.SMART_SHADER_THROTTLE.setBoolean(isLowRamNorm || profile.isMaliLowEnd)
         BooleanSetting.CPU_AFFINITY_PINNING.setBoolean(true)
         BooleanSetting.VULKAN_PIPELINE_CACHE.setBoolean(true)
         BooleanSetting.VRAM_GARBAGE_COLLECTION.setBoolean(true)
+        BooleanSetting.VRAM_BUDGET_GOVERNOR.setBoolean(isLowRamNorm || profile.totalRamGb < 8.0)
+        BooleanSetting.USE_LRU_CACHE.setBoolean(isLowRamNorm || profile.totalRamGb < 6.5)
+        IntSetting.LIMIT_SCENE_UPLOAD_MEMORY.setInt(if (isLowRamNorm) 2 else 0)
         IntSetting.NX2_FRAMES_AHEAD.setInt(0)
         IntSetting.NX2_SPARSE_TEXTURE_MODE.setInt(if (profile.totalRamGb < 7.5) 2 else 0)
     }
@@ -908,11 +939,12 @@ object StormHardwareCalibrator {
         IntSetting.RENDERER_RESOLUTION.setInt(res)
         IntSetting.RENDERER_ACCURACY.setInt(1) // Normal
         IntSetting.DMA_ACCURACY.setInt(1)
+        IntSetting.RENDERER_VSYNC.setInt(if (profile.isMaliLowEnd || profile.totalRamGb < 5.2) 3 else 2)
         IntSetting.RENDERER_VRAM_USAGE_MODE.setInt(0)
         IntSetting.GPU_FENCE_BEHAVIOR.setInt(1)
         IntSetting.RENDERER_ANTI_ALIASING.setInt(0)
-        IntSetting.RENDERER_SCALING_FILTER.setInt(if (profile.isMaliLowEnd || profile.totalRamGb < 5.2) 1 else 6)
-        IntSetting.FSR_SHARPENING_SLIDER.setInt(if (profile.isMaliLowEnd) 40 else 80)
+        IntSetting.RENDERER_SCALING_FILTER.setInt(if (profile.isMaliLowEnd || profile.totalRamGb < 5.2) 13 else 6)
+        IntSetting.FSR_SHARPENING_SLIDER.setInt(if (profile.isMaliLowEnd || profile.totalRamGb < 5.2) 45 else 0)
         val maliNativeAstcBat = profile.isMali && !GpuDriverHelper.isMalisx2DriverActive()
         IntSetting.RENDERER_ASTC_DECODE_METHOD.setInt(1)
         IntSetting.ASTC_RECOMPRESSION.setInt(if (!maliNativeAstcBat && profile.totalRamGb < 5.5) 2 else 0)
@@ -944,10 +976,14 @@ object StormHardwareCalibrator {
 
         BooleanSetting.ECO_THERMAL_MODE.setBoolean(true)
         BooleanSetting.ECO_FRAME_PACING.setBoolean(true)
+        BooleanSetting.STORM_THERMAL_GOVERNOR.setBoolean(true)
         BooleanSetting.SMART_SHADER_THROTTLE.setBoolean(true)
         BooleanSetting.CPU_AFFINITY_PINNING.setBoolean(true)
         BooleanSetting.VULKAN_PIPELINE_CACHE.setBoolean(true)
         BooleanSetting.VRAM_GARBAGE_COLLECTION.setBoolean(true)
+        BooleanSetting.VRAM_BUDGET_GOVERNOR.setBoolean(true)
+        BooleanSetting.USE_LRU_CACHE.setBoolean(true)
+        IntSetting.LIMIT_SCENE_UPLOAD_MEMORY.setInt(if (profile.totalRamGb < 6.5) 2 else 0)
     }
 
     /**
@@ -997,12 +1033,17 @@ object StormHardwareCalibrator {
         BooleanSetting.ENABLE_GPU_BUFFER_READBACK.setBoolean(false)
         BooleanSetting.RENDERER_VERTEX_INPUT_DYNAMIC_STATE.setBoolean(canUseVids)
 
+        val isLowRamAcc = profile.totalRamGb < 5.2
         BooleanSetting.ECO_THERMAL_MODE.setBoolean(false)
         BooleanSetting.ECO_FRAME_PACING.setBoolean(false)
-        BooleanSetting.SMART_SHADER_THROTTLE.setBoolean(false)
+        BooleanSetting.STORM_THERMAL_GOVERNOR.setBoolean(true)
+        BooleanSetting.SMART_SHADER_THROTTLE.setBoolean(isLowRamAcc)
         BooleanSetting.CPU_AFFINITY_PINNING.setBoolean(true)
         BooleanSetting.VULKAN_PIPELINE_CACHE.setBoolean(true)
         BooleanSetting.VRAM_GARBAGE_COLLECTION.setBoolean(true)
+        BooleanSetting.VRAM_BUDGET_GOVERNOR.setBoolean(isLowRamAcc || profile.totalRamGb < 8.0)
+        BooleanSetting.USE_LRU_CACHE.setBoolean(isLowRamAcc)
+        IntSetting.LIMIT_SCENE_UPLOAD_MEMORY.setInt(if (isLowRamAcc) 2 else 0)
         IntSetting.NX2_FRAMES_AHEAD.setInt(0)
         IntSetting.NX2_SPARSE_TEXTURE_MODE.setInt(if (profile.totalRamGb < 7.5) 2 else 0)
     }
@@ -1021,16 +1062,23 @@ object StormHardwareCalibrator {
         val asyncSmooth = s(R.string.auto_opt_preview_async_smooth)
         val astcBc3 = s(R.string.auto_opt_preview_astc_bc3)
         val astcHw = s(R.string.auto_opt_preview_astc_hw)
+        val maliNativeAstc = profile.isMali && !GpuDriverHelper.isMalisx2DriverActive()
+        val isMobileSgsr = profile.isMaliLowEnd || profile.totalRamGb < 5.2
+        val scalingLabel = if (isMobileSgsr) "SGSR (45%)" else "AMD FSR"
+        val vsyncLabel = when {
+            profile.isAdreno && profile.tier >= HardwareTier.FLAGSHIP -> "Mailbox"
+            isMobileSgsr -> "FifoRelaxed"
+            else -> "FIFO"
+        }
 
         return when (preset) {
             StormPreset.FAST -> {
-                val resStr = if (profile.isAdreno830) "1.0X (720p / 1080p)" else if (profile.tier >= HardwareTier.MIDRANGE && !profile.isAdreno6xx && profile.totalRamGb >= 6.0) "0.75X (540p / 810p)" else "0.5X (360p / 540p)"
-                val vsyncStr = if (profile.isAdreno && profile.tier >= HardwareTier.FLAGSHIP) "Mailbox" else "FIFO"
-                val astcStr = if (profile.isAdreno6xx || profile.totalRamGb < 6.5) astcBc3 else astcHw
+                val resStr = if (profile.isAdreno830) "1.0X (720p / 1080p)" else "0.75X (540p / 810p)"
+                val astcStr = if (!maliNativeAstc && (profile.isAdreno6xx || profile.totalRamGb < 6.5)) astcBc3 else astcHw
                 AutoOptPreviewData(
                     resolution = resStr,
-                    scaling = "AMD FSR (80%) • $noAa",
-                    gpuAccuracy = "$normal • $vsyncStr",
+                    scaling = "$scalingLabel - $noAa",
+                    gpuAccuracy = "$normal - $vsyncLabel",
                     astc = astcStr,
                     cpuBackend = nceNative,
                     cpuAccuracy = autoAcc,
@@ -1041,13 +1089,12 @@ object StormHardwareCalibrator {
                 )
             }
             StormPreset.NORMAL -> {
-                val resStr = if (profile.totalRamGb < 5.0) "0.5X (360p / 540p)" else if (profile.isDimensity9400 || profile.isDimensity9300Or9200 || profile.isAdreno6xx || (profile.tier <= HardwareTier.MIDRANGE)) "0.75X (540p / 810p)" else "1.0X (720p / 1080p)"
-                val vsyncStr = if (profile.isAdreno && profile.tier >= HardwareTier.FLAGSHIP) "Mailbox" else "FIFO"
-                val astcStr = if (profile.totalRamGb < 5.5) astcBc3 else astcHw
+                val resStr = if (profile.totalRamGb < 5.0 || profile.isDimensity9400 || profile.isDimensity9300Or9200 || profile.isAdreno6xx || (profile.tier <= HardwareTier.MIDRANGE)) "0.75X (540p / 810p)" else "1.0X (720p / 1080p)"
+                val astcStr = if (!maliNativeAstc && profile.totalRamGb < 5.5) astcBc3 else astcHw
                 AutoOptPreviewData(
                     resolution = resStr,
-                    scaling = "AMD FSR (80%) • $noAa",
-                    gpuAccuracy = "$normal • $vsyncStr",
+                    scaling = "$scalingLabel - $noAa",
+                    gpuAccuracy = "$normal - $vsyncLabel",
                     astc = astcStr,
                     cpuBackend = nceNative,
                     cpuAccuracy = autoAcc,
@@ -1061,11 +1108,12 @@ object StormHardwareCalibrator {
                 val resStr = if (profile.isAdreno6xx || profile.totalRamGb < 6.5) "0.75X (540p / 810p)" else if (profile.tier >= HardwareTier.FLAGSHIP && profile.isAdreno && profile.totalRamGb >= 11.0) "1.5X (1080p / 1620p)" else "1.0X (720p / 1080p)"
                 val aaStr = if (profile.isAdreno6xx || profile.totalRamGb < 7.0) noAa else if (profile.tier >= HardwareTier.FLAGSHIP) "SMAA" else "FXAA"
                 val dramStr = if (profile.isAdreno6xx || profile.totalRamGb < 5.5) dram4 else if (profile.tier >= HardwareTier.FLAGSHIP && profile.totalRamGb >= 11.0) dram8 else dram6
-                val astcStr = if (profile.totalRamGb < 5.5) astcBc3 else astcHw
+                val astcStr = if (!maliNativeAstc && profile.totalRamGb < 5.5) astcBc3 else astcHw
+                val accScaling = if (profile.isMaliLowEnd) "SGSR" else "AMD FSR"
                 AutoOptPreviewData(
                     resolution = resStr,
-                    scaling = "AMD FSR (90%) • $aaStr",
-                    gpuAccuracy = (if (profile.isDimensity9400) normal else high) + " • Safe DMA",
+                    scaling = "$accScaling - $aaStr",
+                    gpuAccuracy = (if (profile.isDimensity9400) normal else high) + " - Safe DMA",
                     astc = astcStr,
                     cpuBackend = nceNative,
                     cpuAccuracy = if (profile.isDimensity9400) autoAcc else accurate,
@@ -1077,11 +1125,12 @@ object StormHardwareCalibrator {
             }
             StormPreset.BATTERY -> {
                 val resStr = if (profile.totalRamGb < 6.5) "0.75X (540p / 810p)" else "1.0X (720p / 1080p)"
-                val astcStr = if (profile.totalRamGb < 5.5) astcBc3 else astcHw
+                val astcStr = if (!maliNativeAstc && profile.totalRamGb < 5.5) astcBc3 else astcHw
+                val batVsync = if (isMobileSgsr) "FifoRelaxed" else "FIFO"
                 AutoOptPreviewData(
                     resolution = resStr,
-                    scaling = "AMD FSR (80%) • $noAa",
-                    gpuAccuracy = "$normal • ${s(R.string.auto_opt_preview_eco_vram)}",
+                    scaling = "$scalingLabel - $noAa",
+                    gpuAccuracy = "$normal - $batVsync - ${s(R.string.auto_opt_preview_eco_vram)}",
                     astc = astcStr,
                     cpuBackend = nceNative,
                     cpuAccuracy = s(R.string.auto_opt_preview_power_saver),
@@ -1092,11 +1141,18 @@ object StormHardwareCalibrator {
                 )
             }
             StormPreset.DEFAULT -> {
+                val resStr = when {
+                    profile.totalRamGb < 5.0 -> "0.75X (540p / 810p)"
+                    profile.tier >= HardwareTier.FLAGSHIP -> "1.0X (720p / 1080p)"
+                    profile.tier == HardwareTier.HIGH_MIDRANGE && profile.totalRamGb >= 7.5 && !profile.isAdreno6xx -> "1.0X (720p / 1080p)"
+                    else -> "0.75X (540p / 810p)"
+                }
+                val astcStr = if (!maliNativeAstc && profile.totalRamGb < 5.5) astcBc3 else astcHw
                 AutoOptPreviewData(
-                    resolution = "1.0X (720p / 1080p)",
-                    scaling = "AMD FSR (80%)",
-                    gpuAccuracy = normal,
-                    astc = astcHw,
+                    resolution = resStr,
+                    scaling = "$scalingLabel - $noAa",
+                    gpuAccuracy = "$normal - $vsyncLabel",
+                    astc = astcStr,
                     cpuBackend = "NCE",
                     cpuAccuracy = autoAcc,
                     dram = dram4,

@@ -5,7 +5,7 @@
     <!-- Synthwave / Legacy Base (aligned to STORM HYPER VELVET 2.0.0) -->
     <color name="synthwave_background">#0D0B18</color>
     <color name="synthwave_surface">#141026</color>
-    <color name="synthwave_text_primary">#F8FAFC</color>
+    <color name="synthwave_text_primary">#FFFFFF</color>
     <color name="synthwave_text_secondary">#B5A9D8</color>
     <color name="synthwave_neon_cyan">#06B6D4</color>
     <color name="synthwave_neon_pink">#EC4899</color>
@@ -19,7 +19,7 @@
     <color name="storm_midnight_background">#0D0B18</color>
     <color name="storm_midnight_surface">#141026</color>
     <color name="storm_midnight_surface_variant">#191330</color>
-    <color name="storm_midnight_on_surface">#F8FAFC</color>
+    <color name="storm_midnight_on_surface">#FFFFFF</color>
     <color name="storm_midnight_outline">#392F63</color>
 
     <!-- 2. NIGHT -->
@@ -29,7 +29,7 @@
     <color name="storm_night_background">#040508</color>
     <color name="storm_night_surface">#0A0D14</color>
     <color name="storm_night_surface_variant">#101520</color>
-    <color name="storm_night_on_surface">#EEF2FA</color>
+    <color name="storm_night_on_surface">#FFFFFF</color>
     <color name="storm_night_outline">#26334D</color>
 
     <!-- 3. DARK -->
@@ -39,7 +39,7 @@
     <color name="storm_dark_background">#111318</color>
     <color name="storm_dark_surface">#191C22</color>
     <color name="storm_dark_surface_variant">#1D2028</color>
-    <color name="storm_dark_on_surface">#F4F4F6</color>
+    <color name="storm_dark_on_surface">#FFFFFF</color>
     <color name="storm_dark_outline">#363B48</color>
 
     <!-- 4. DAY -->
@@ -49,8 +49,8 @@
     <color name="storm_day_background">#F4F6FB</color>
     <color name="storm_day_surface">#E9EEF7</color>
     <color name="storm_day_surface_variant">#FFFFFF</color>
-    <color name="storm_day_on_surface">#0F172A</color>
-    <color name="storm_day_on_surface_variant">#334155</color>
+    <color name="storm_day_on_surface">#000000</color>
+    <color name="storm_day_on_surface_variant">#1E293B</color>
     <color name="storm_day_text_hint">#475569</color>
     <color name="storm_day_outline">#CBD5E1</color>
 
@@ -61,7 +61,7 @@
     <color name="storm_fantasy_background">#0E1324</color>
     <color name="storm_fantasy_surface">#1A1530</color>
     <color name="storm_fantasy_surface_variant">#1C1836</color>
-    <color name="storm_fantasy_on_surface">#FEF9C3</color>
+    <color name="storm_fantasy_on_surface">#FFFFFF</color>
     <color name="storm_fantasy_outline">#44356E</color>
 
     <!-- 6. CYBERPUNK 2077 (STORM HYPERION 2026) -->
@@ -101,7 +101,7 @@
     <color name="storm_flagship_background">#070B1A</color>
     <color name="storm_flagship_surface">#101936</color>
     <color name="storm_flagship_surface_variant">#111E40</color>
-    <color name="storm_flagship_on_surface">#F1F5FF</color>
+    <color name="storm_flagship_on_surface">#FFFFFF</color>
     <color name="storm_flagship_outline">#293E73</color>
 
     <!-- 10. STORM DREAM (Light) -->
@@ -161,7 +161,7 @@
     <color name="storm_matrix_background">#0D0B18</color>
     <color name="storm_matrix_surface">#141026</color>
     <color name="storm_matrix_surface_variant">#191330</color>
-    <color name="storm_matrix_on_surface">#F8FAFC</color>
+    <color name="storm_matrix_on_surface">#FFFFFF</color>
     <color name="storm_matrix_outline">#392F63</color>
 
     <color name="storm_gothic_primary">#7C3AED</color>
@@ -180,7 +180,7 @@
     <color name="storm_neon_background">#091318</color>
     <color name="storm_neon_surface">#102028</color>
     <color name="storm_neon_surface_variant">#11242D</color>
-    <color name="storm_neon_on_surface">#EFFAFD</color>
+    <color name="storm_neon_on_surface">#FFFFFF</color>
     <color name="storm_neon_outline">#254A5C</color>
 
     <color name="storm_crimson_primary">#DC2626</color>
@@ -216,7 +216,7 @@
     <color name="storm_amethyst_background">#0D0B18</color>
     <color name="storm_amethyst_surface">#141026</color>
     <color name="storm_amethyst_surface_variant">#191330</color>
-    <color name="storm_amethyst_on_surface">#F8FAFC</color>
+    <color name="storm_amethyst_on_surface">#FFFFFF</color>
     <color name="storm_amethyst_outline">#392F63</color>
 
     <!-- Core Palette -->
@@ -228,7 +228,7 @@
     <color name="storm_neon_green">#10B981</color>
     <color name="storm_neon_orange">#F97316</color>
     <color name="storm_neon_purple">#8B5CF6</color>
-    <color name="storm_text_primary">#F8FAFC</color>
+    <color name="storm_text_primary">#FFFFFF</color>
     <color name="storm_text_secondary">#B5A9D8</color>
 
     <!-- 13 CANONICAL STORM ACCENT COLORS -->

@@ -8,11 +8,14 @@
 #include <array>
 #include <atomic>
 #include <span>
+#include <thread>
 #include <bc_decoder.h>
 
 #include "common/common_types.h"
 #include "common/logging.h"
+#include "common/thread_worker.h"
 #include "video_core/texture_cache/decode_bc.h"
+#include "video_core/textures/workers.h"
 
 namespace VideoCommon {
 
@@ -99,20 +102,51 @@ void DecompressBlocks(std::span<const u8> input, std::span<u8> output, BufferIma
     };
 
     if (max_input_end <= input.size() && max_output_end <= output.size()) {
-        size_t input_offset = 0;
-        size_t output_offset = 0;
-        for (u32 slice = 0; slice < depth; ++slice) {
-            for (u32 y = 0; y < height; y += block_height) {
-                size_t src_offset = input_offset;
-                size_t dst_offset = output_offset;
+        const auto decode_slice_rows = [&](u32 slice, size_t block_row_begin, size_t block_row_end) {
+            const size_t slice_in_base = static_cast<size_t>(slice) * num_blocks_y * input_row_stride;
+            const size_t slice_out_base = static_cast<size_t>(slice) * slice_output_stride;
+            for (size_t by = block_row_begin; by < block_row_end; ++by) {
+                const u32 y = static_cast<u32>(by * block_height);
+                size_t src_offset = slice_in_base + by * input_row_stride;
+                size_t dst_offset = slice_out_base + by * static_cast<size_t>(block_height) * pitch;
                 for (u32 x = 0; x < width; x += block_width) {
                     decode_one(input.data() + src_offset, output.data() + dst_offset, x, y);
                     src_offset += block_size;
                     dst_offset += static_cast<size_t>(block_width) * out_bpp;
                 }
-                input_offset += input_row_stride;
-                output_offset += static_cast<size_t>(block_height) * pitch;
             }
+        };
+
+        auto& workers = Tegra::Texture::GetThreadWorkers();
+        const size_t active_workers = workers.MaxActiveWorkers();
+        if (width >= 256U && height >= 256U && num_blocks_y >= 16ULL && active_workers > 1ULL) {
+            const size_t num_stripes =
+                (std::min<size_t>)(active_workers, (std::min<size_t>)(4ULL, num_blocks_y / 4ULL));
+            const size_t rows_per_stripe = (num_blocks_y + num_stripes - 1ULL) / num_stripes;
+            for (u32 slice = 0; slice < depth; ++slice) {
+                std::atomic<size_t> remaining{num_stripes - 1ULL};
+                for (size_t s = 1; s < num_stripes; ++s) {
+                    const size_t by0 = s * rows_per_stripe;
+                    const size_t by1 = (std::min)(by0 + rows_per_stripe, num_blocks_y);
+                    workers.QueueWork(
+                        [&decode_slice_rows, slice, by0, by1, &remaining] {
+                            decode_slice_rows(slice, by0, by1);
+                            remaining.fetch_sub(1ULL, std::memory_order_release);
+                        },
+                        Common::ThreadWorker::Priority::High);
+                }
+                decode_slice_rows(slice, 0, (std::min)(rows_per_stripe, num_blocks_y));
+                while (remaining.load(std::memory_order_acquire) > 0ULL) {
+                    if (!workers.RunOneTask(Common::ThreadWorker::Priority::High)) {
+                        std::this_thread::yield();
+                    }
+                }
+            }
+            return;
+        }
+
+        for (u32 slice = 0; slice < depth; ++slice) {
+            decode_slice_rows(slice, 0, num_blocks_y);
         }
         return;
     }

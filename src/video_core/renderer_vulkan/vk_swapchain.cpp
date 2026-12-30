@@ -52,17 +52,29 @@ VkSurfaceFormatKHR ChooseSwapSurfaceFormat(vk::Span<VkSurfaceFormatKHR> formats)
         return format;
     }
 
-    const bool allow_hdr10 = Settings::values.enable_hdr10.GetValue() &&
-                             (Settings::IsDockedMode() || Settings::IsCurrentProgramSwitch2());
+    const bool allow_hdr10 = Settings::values.enable_hdr10.GetValue();
     if (allow_hdr10) {
-        const auto& hdr10 = std::find_if(formats.begin(), formats.end(), [](const auto& format) {
-            return (format.format == VK_FORMAT_A2B10G10R10_UNORM_PACK32 ||
-                    format.format == VK_FORMAT_R16G16B16A16_SFLOAT) &&
-                   (format.colorSpace == VK_COLOR_SPACE_HDR10_ST2084_EXT ||
-                    format.colorSpace == VK_COLOR_SPACE_EXTENDED_SRGB_LINEAR_EXT);
-        });
-        if (hdr10 != formats.end()) {
-            return *hdr10;
+        // Prefer BT.2020 ST.2084 PQ (10-bit first, then FP16), then scRGB extended linear FP16.
+        const auto find_fmt = [&](VkFormat fmt, VkColorSpaceKHR cs) {
+            return std::find_if(formats.begin(), formats.end(), [fmt, cs](const auto& f) {
+                return f.format == fmt && f.colorSpace == cs;
+            });
+        };
+        if (const auto it = find_fmt(VK_FORMAT_A2B10G10R10_UNORM_PACK32, VK_COLOR_SPACE_HDR10_ST2084_EXT);
+            it != formats.end()) {
+            return *it;
+        }
+        if (const auto it = find_fmt(VK_FORMAT_R16G16B16A16_SFLOAT, VK_COLOR_SPACE_HDR10_ST2084_EXT);
+            it != formats.end()) {
+            return *it;
+        }
+        if (const auto it = find_fmt(VK_FORMAT_R16G16B16A16_SFLOAT, VK_COLOR_SPACE_EXTENDED_SRGB_LINEAR_EXT);
+            it != formats.end()) {
+            return *it;
+        }
+        if (const auto it = find_fmt(VK_FORMAT_A2B10G10R10_UNORM_PACK32, VK_COLOR_SPACE_EXTENDED_SRGB_LINEAR_EXT);
+            it != formats.end()) {
+            return *it;
         }
     }
 
@@ -108,44 +120,45 @@ static const char* VSyncModeName(Settings::VSyncMode mode) noexcept {
 static VkPresentModeKHR ChooseSwapPresentMode(bool has_imm, bool has_mailbox,
                                               bool has_fifo_relaxed,
                                               bool has_fifo_latest_ready) {
-    const auto pacing = Settings::values.frame_pacing_mode.GetValue();
-    const bool high_refresh_vrr =
-        Settings::values.enable_vrr.GetValue() &&
-        (Settings::IsCurrentProgramSwitch2() ||
-         pacing == Settings::FramePacingMode::Target_90 ||
-         pacing == Settings::FramePacingMode::Target_120 ||
-         pacing == Settings::FramePacingMode::Target_144 ||
-         pacing == Settings::FramePacingMode::Target_165 ||
-         pacing == Settings::FramePacingMode::Target_240 ||
-         pacing == Settings::FramePacingMode::Target_300 ||
-         (pacing == Settings::FramePacingMode::Target_Custom &&
-          Settings::values.custom_fps_limit.GetValue() > 60U));
+    const bool vrr_enabled = Settings::values.enable_vrr.GetValue();
+    const bool eco_pacing = Settings::values.eco_frame_pacing.GetValue();
+    const bool low_latency = Settings::values.low_latency_display.GetValue();
+
     const auto fifo_mode = [&]() noexcept -> VkPresentModeKHR {
 #ifdef VK_EXT_PRESENT_MODE_FIFO_LATEST_READY_EXTENSION_NAME
-        if (has_fifo_latest_ready &&
-            (high_refresh_vrr || Settings::values.low_latency_display.GetValue())) {
+        if (has_fifo_latest_ready && (vrr_enabled || low_latency)) {
             return VK_PRESENT_MODE_FIFO_LATEST_READY_EXT;
         }
 #else
         (void)has_fifo_latest_ready;
 #endif
-        if (high_refresh_vrr && has_fifo_relaxed) {
-            return VK_PRESENT_MODE_FIFO_RELAXED_KHR;
-        }
+        // Never fall back to tearing FIFO_RELAXED when VRR is enabled.
         return VK_PRESENT_MODE_FIFO_KHR;
     };
 #ifdef __ANDROID__
-    if (Settings::values.low_latency_display.GetValue() && has_mailbox) {
+    if (low_latency && has_mailbox) {
         return VK_PRESENT_MODE_MAILBOX_KHR;
     }
     return fifo_mode();
 #else
-    if (Settings::values.low_latency_display.GetValue() && has_mailbox) {
+    if (low_latency && has_mailbox) {
         return VK_PRESENT_MODE_MAILBOX_KHR;
     }
     Settings::VSyncMode setting = Settings::values.vsync_mode.GetValue();
-    if (Settings::values.frame_gen.GetValue()) {
-        setting = setting == Settings::VSyncMode::FifoRelaxed ? setting : Settings::VSyncMode::Fifo;
+    const bool fg_active = Settings::values.frame_gen.GetValue() ||
+                           Settings::values.enable_frame_interpolation.GetValue();
+    if (fg_active) {
+        setting = (!vrr_enabled && setting == Settings::VSyncMode::FifoRelaxed)
+                      ? setting
+                      : Settings::VSyncMode::Fifo;
+    }
+    if (eco_pacing && !low_latency && setting == Settings::VSyncMode::Mailbox) {
+        // Eco Frame Pacing prefers smooth paced FIFO over Mailbox power burn.
+        setting = Settings::VSyncMode::Fifo;
+    }
+    if (vrr_enabled && setting == Settings::VSyncMode::FifoRelaxed) {
+        // Never tear with FIFO_RELAXED under VRR; use FIFO_LATEST_READY or FIFO.
+        setting = Settings::VSyncMode::Fifo;
     }
     if (setting == Settings::VSyncMode::Immediate && !has_imm) {
         setting = has_mailbox ? Settings::VSyncMode::Mailbox : Settings::VSyncMode::Fifo;
@@ -307,7 +320,7 @@ void Swapchain::Create(
 
     frame_index = 0;
     image_index = 0;
-    image_count = 0;
+    image_count.store(0, std::memory_order_release);
 #ifdef VK_GOOGLE_display_timing
     refresh_duration_ns = 0;
     next_present_time_ns = 0;
@@ -337,11 +350,11 @@ void Swapchain::Create(
     CreateSemaphores();
 
     resource_ticks.clear();
-    resource_ticks.resize(image_count);
+    resource_ticks.resize(image_count.load(std::memory_order_relaxed));
 }
 
 bool Swapchain::AcquireNextImage(bool may_flush) {
-    if (!swapchain || image_count == 0 || images.empty()) {
+    if (!swapchain || image_count.load(std::memory_order_acquire) == 0 || images.empty()) {
         return true;
     }
 #ifdef __ANDROID__
@@ -416,7 +429,7 @@ void Swapchain::WaitPresentIdle() {
 }
 
 void Swapchain::Present(VkSemaphore render_semaphore) {
-    if (!swapchain || image_count == 0 || images.empty()) {
+    if (!swapchain || image_count.load(std::memory_order_acquire) == 0 || images.empty()) {
         return;
     }
     const auto present_queue{device.GetPresentQueue()};
@@ -507,7 +520,7 @@ void Swapchain::Present(VkSemaphore render_semaphore) {
             break;
         }
         ++frame_index;
-        if (frame_index >= image_count) {
+        if (frame_index >= image_count.load(std::memory_order_relaxed)) {
             frame_index = 0;
         }
     }
@@ -543,7 +556,10 @@ void Swapchain::CreateSwapchain(const VkSurfaceCapabilitiesKHR& capabilities) {
 #endif
 
     const VkCompositeAlphaFlagBitsKHR alpha_flags{ChooseAlphaFlags(capabilities)};
+    current_hdr10_enabled = Settings::values.enable_hdr10.GetValue();
+    current_vrr_enabled = Settings::values.enable_vrr.GetValue();
     surface_format = ChooseSwapSurfaceFormat(formats);
+    active_color_space.store(surface_format.colorSpace, std::memory_order_release);
     present_mode = ChooseSwapPresentMode(has_imm, has_mailbox, has_fifo_relaxed, has_fifo_latest_ready);
 
     u32 requested_image_count{capabilities.minImageCount + 1};
@@ -699,17 +715,22 @@ void Swapchain::CreateSwapchain(const VkSurfaceCapabilitiesKHR& capabilities) {
     extent = swapchain_ci.imageExtent;
     width = extent.width;
     height = extent.height;
+    if (width > 0 && height > 0) {
+        Settings::values.active_window_aspect_ratio.store(
+            static_cast<f32>(width) / static_cast<f32>(height), std::memory_order_relaxed);
+    }
 
     images = swapchain.GetImages();
-    image_count = static_cast<u32>(images.size());
+    image_count.store(static_cast<u32>(images.size()), std::memory_order_release);
     image_view_format = ChooseImageViewFormat(surface_format.format, mutable_format_enabled);
 }
 
 void Swapchain::CreateSemaphores() {
-    present_semaphores.resize(image_count);
+    const u32 count = image_count.load(std::memory_order_relaxed);
+    present_semaphores.resize(count);
     std::ranges::generate(present_semaphores,
                           [this] { return device.GetLogical().CreateSemaphore(); });
-    render_semaphores.resize(image_count);
+    render_semaphores.resize(count);
     std::ranges::generate(render_semaphores,
                           [this] { return device.GetLogical().CreateSemaphore(); });
 }
@@ -718,7 +739,8 @@ void Swapchain::Destroy() {
     Settings::values.active_present_mode.store(-1, std::memory_order_relaxed);
     frame_index = 0;
     image_index = 0;
-    image_count = 0;
+    image_count.store(0, std::memory_order_release);
+    active_color_space.store(VK_COLOR_SPACE_SRGB_NONLINEAR_KHR, std::memory_order_release);
 #ifdef VK_GOOGLE_display_timing
     refresh_duration_ns = 0;
     next_present_time_ns = 0;
@@ -737,6 +759,11 @@ void Swapchain::Destroy() {
 bool Swapchain::NeedsPresentModeUpdate() const {
     const auto requested_mode = ChooseSwapPresentMode(has_imm, has_mailbox, has_fifo_relaxed, has_fifo_latest_ready);
     return present_mode != requested_mode;
+}
+
+bool Swapchain::NeedsHdrOrVrrUpdate() const {
+    return current_hdr10_enabled != Settings::values.enable_hdr10.GetValue() ||
+           current_vrr_enabled != Settings::values.enable_vrr.GetValue();
 }
 
 #ifdef VK_GOOGLE_display_timing
@@ -779,6 +806,13 @@ bool Swapchain::ShouldPacePresent() const {
         return false;
     }
     if (Settings::values.low_latency_display.GetValue()) {
+        return false;
+    }
+    if (Settings::values.enable_vrr.GetValue()) {
+        // Bypass fixed-interval display_timing pacing so VRR displays adapt freely.
+        return false;
+    }
+    if (!Settings::values.eco_frame_pacing.GetValue()) {
         return false;
     }
     if (!Settings::values.use_speed_limit.GetValue()) {

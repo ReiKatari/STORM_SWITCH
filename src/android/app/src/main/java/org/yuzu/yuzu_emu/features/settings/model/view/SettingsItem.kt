@@ -16,6 +16,7 @@ import org.yuzu.yuzu_emu.features.input.NativeInput
 import org.yuzu.yuzu_emu.features.input.model.NpadStyleIndex
 import org.yuzu.yuzu_emu.features.settings.model.AbstractBooleanSetting
 import org.yuzu.yuzu_emu.features.settings.model.AbstractSetting
+import org.yuzu.yuzu_emu.features.settings.model.BgColorCombinedSetting
 import org.yuzu.yuzu_emu.features.settings.model.BooleanSetting
 import org.yuzu.yuzu_emu.features.settings.model.ByteSetting
 import org.yuzu.yuzu_emu.features.settings.model.IntSetting
@@ -166,6 +167,7 @@ abstract class SettingsItem(
 
         const val FASTMEM_COMBINED = "fastmem_combined"
         const val GPU_UNSWIZZLE_COMBINED = "gpu_unswizzle_combined"
+        const val BG_COLOR_COMBINED = "bg_color_combined"
 
         val emptySetting = object : AbstractSetting {
             override val key: String = ""
@@ -829,6 +831,8 @@ abstract class SettingsItem(
                     IntSetting.FSR_SHARPENING_SLIDER,
                     titleId = R.string.fsr_sharpness,
                     descriptionId = R.string.fsr_sharpness_description,
+                    min = 0,
+                    max = 100,
                     units = "%"
                 )
             )
@@ -1618,86 +1622,19 @@ abstract class SettingsItem(
                     valuesId = R.array.nx2FramesAheadValues
                 )
             )
-            put(
-                SwitchSetting(
-                    BooleanSetting.VRAM_GARBAGE_COLLECTION,
-                    titleId = R.string.vram_garbage_collection,
-                    descriptionId = R.string.vram_garbage_collection_description
-                )
-            )
-            put(
-                SwitchSetting(
-                    BooleanSetting.THERMAL_EMERGENCY_PROTECTION,
-                    titleId = R.string.thermal_emergency_protection,
-                    descriptionId = R.string.thermal_emergency_protection_description
-                )
-            )
-            put(
-                SingleChoiceSetting(
-                    IntSetting.THERMAL_EMERGENCY_LIMIT,
-                    titleId = R.string.thermal_emergency_limit,
-                    descriptionId = R.string.thermal_emergency_limit_description,
-                    choicesId = R.array.thermalEmergencyLimitEntries,
-                    valuesId = R.array.thermalEmergencyLimitValues
-                )
-            )
-            put(
-                SwitchSetting(
-                    BooleanSetting.RENDERER_EARLY_RELEASE_FENCES,
-                    titleId = R.string.renderer_early_release_fences,
-                    descriptionId = R.string.renderer_early_release_fences_description
-                )
-            )
-            put(
-                SingleChoiceSetting(
-                    IntSetting.RENDERER_OPTIMIZE_SPIRV_OUTPUT,
-                    titleId = R.string.renderer_optimize_spirv_output,
-                    descriptionId = R.string.renderer_optimize_spirv_output_description,
-                    choicesId = R.array.optimizeSpirvOutputEntries,
-                    valuesId = R.array.optimizeSpirvOutputValues
-                )
-            )
+            put(SingleChoiceSetting(BgColorCombinedSetting, titleId = R.string.renderer_bg_color, descriptionId = R.string.renderer_bg_color_description, choicesId = R.array.bgColorNames, valuesId = R.array.bgColorValues))
+            put(SwitchSetting(BooleanSetting.VRAM_GARBAGE_COLLECTION, titleId = R.string.vram_garbage_collection, descriptionId = R.string.vram_garbage_collection_description))
+            put(SwitchSetting(BooleanSetting.VRAM_BUDGET_GOVERNOR, titleId = R.string.vram_garbage_collection, descriptionId = R.string.vram_garbage_collection_description))
+            put(SwitchSetting(BooleanSetting.THERMAL_EMERGENCY_PROTECTION, titleId = R.string.thermal_emergency_protection, descriptionId = R.string.thermal_emergency_protection_description))
+            put(SingleChoiceSetting(IntSetting.THERMAL_EMERGENCY_LIMIT, titleId = R.string.thermal_emergency_limit, descriptionId = R.string.thermal_emergency_limit_description, choicesId = R.array.thermalEmergencyLimitEntries, valuesId = R.array.thermalEmergencyLimitValues))
+            put(SwitchSetting(BooleanSetting.RENDERER_EARLY_RELEASE_FENCES, titleId = R.string.renderer_early_release_fences, descriptionId = R.string.renderer_early_release_fences_description))
+            put(SingleChoiceSetting(IntSetting.RENDERER_OPTIMIZE_SPIRV_OUTPUT, titleId = R.string.renderer_optimize_spirv_output, descriptionId = R.string.renderer_optimize_spirv_output_description, choicesId = R.array.optimizeSpirvOutputEntries, valuesId = R.array.optimizeSpirvOutputValues))
             put(SwitchSetting(BooleanSetting.ENABLE_FRAME_SKIPPING, titleId = R.string.enable_frame_skipping, descriptionId = R.string.enable_frame_skipping_description))
-            put(
-                SingleChoiceSetting(
-                    IntSetting.FRAME_PACING_MODE,
-                    titleId = R.string.frame_pacing_mode,
-                    descriptionId = R.string.frame_pacing_mode_description,
-                    choicesId = R.array.framePacingModeEntries,
-                    valuesId = R.array.framePacingModeValues
-                )
-            )
-            put(
-                SliderSetting(
-                    ShortSetting.CUSTOM_FPS_LIMIT,
-                    titleId = R.string.custom_fps_limit,
-                    descriptionId = R.string.custom_fps_limit_description,
-                    min = 30,
-                    max = 300,
-                    units = " FPS"
-                )
-            )
-            put(
-                SwitchSetting(
-                    BooleanSetting.USE_LRU_CACHE,
-                    titleId = R.string.use_lru_cache,
-                    descriptionId = R.string.use_lru_cache_description
-                )
-            )
-            put(
-                SwitchSetting(
-                    BooleanSetting.ENABLE_FLUSH_MEMORY,
-                    titleId = R.string.enable_flush_memory,
-                    descriptionId = R.string.enable_flush_memory_description
-                )
-            )
-            put(
-                SwitchSetting(
-                    BooleanSetting.POST_PROC_ENABLED,
-                    titleId = R.string.post_proc_enabled_title,
-                    descriptionId = R.string.post_proc_dialog_subtitle
-                )
-            )
+            put(SingleChoiceSetting(IntSetting.FRAME_PACING_MODE, titleId = R.string.frame_pacing_mode, descriptionId = R.string.frame_pacing_mode_description, choicesId = R.array.framePacingModeEntries, valuesId = R.array.framePacingModeValues))
+            put(SliderSetting(ShortSetting.CUSTOM_FPS_LIMIT, titleId = R.string.custom_fps_limit, descriptionId = R.string.custom_fps_limit_description, min = 30, max = 300, units = " FPS"))
+            put(SwitchSetting(BooleanSetting.USE_LRU_CACHE, titleId = R.string.use_lru_cache, descriptionId = R.string.use_lru_cache_description))
+            put(SwitchSetting(BooleanSetting.ENABLE_FLUSH_MEMORY, titleId = R.string.enable_flush_memory, descriptionId = R.string.enable_flush_memory_description))
+            put(SwitchSetting(BooleanSetting.POST_PROC_ENABLED, titleId = R.string.post_proc_enabled_title, descriptionId = R.string.post_proc_dialog_subtitle))
             put(SliderSetting(IntSetting.POST_PROC_SHARPENING, titleId = R.string.post_proc_sharpening, descriptionId = R.string.post_proc_sharpening_description, min = 0, max = 100, units = "%"))
             put(SliderSetting(IntSetting.POST_PROC_VIBRANCE, titleId = R.string.post_proc_vibrance, descriptionId = R.string.post_proc_vibrance_description, min = -50, max = 100, units = "%"))
             put(SliderSetting(IntSetting.POST_PROC_SATURATION, titleId = R.string.post_proc_saturation, descriptionId = R.string.post_proc_saturation_description, min = 0, max = 200, units = "%"))

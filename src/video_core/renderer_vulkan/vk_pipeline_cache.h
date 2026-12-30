@@ -134,6 +134,8 @@ public:
 
     void NotifyFrameTimeMs(double frame_time_ms);
 
+    void TrimMemory();
+
     void ResetNativeWaitBudget() noexcept {
 #ifdef __ANDROID__
         native_wait_budget_us = has_graphics_pipeline_library ? 5000 : 6000;

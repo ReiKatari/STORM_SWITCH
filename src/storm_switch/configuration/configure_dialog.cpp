@@ -46,7 +46,6 @@
 #include "storm_switch/configuration/configure_dialog.h"
 #include "storm_switch/settings_profiles_dialog.h"
 #include "storm_switch/game_fix_dialog.h"
-#include "storm_switch/common/storm_theme.h"
 #include "storm_switch/configuration/configure_filesystem.h"
 #include "storm_switch/configuration/configure_general.h"
 #include "storm_switch/configuration/configure_graphics.h"
@@ -175,6 +174,7 @@ ConfigureDialog::ConfigureDialog(QWidget* parent, HotkeyRegistry& registry_,
 
     ui->setupUi(this);
     setProperty("_stormCustomConfigDialog", true);
+    setProperty("_stormNoControllerNav", true);
     ui->tabWidget->setIconSize(QSize(18, 18));
     ui->selectorList->setIconSize(QSize(18, 18));
 
@@ -917,6 +917,7 @@ void ConfigureDialog::UpdateVisibleTabs() {
             ui->tabWidget->setTabText(i, GetLocalizedTabText(tabs[i]->accessibleName()));
             ui->tabWidget->setTabIcon(i, GetIconForTab(tabs[i]->accessibleName()));
         }
+        CheckConflicts();
         if (was_updates_enabled) {
             setUpdatesEnabled(true);
         }
@@ -936,6 +937,7 @@ void ConfigureDialog::UpdateVisibleTabs() {
         ui->tabWidget->setCurrentIndex(0);
     }
 
+    CheckConflicts();
     if (isVisible() && saved_size.isValid()) {
         resize(saved_size);
     }
@@ -1329,8 +1331,8 @@ void ConfigureDialog::RunSearchFilter() {
                 score = 50;
             }
             const QString disp = entry.value.isEmpty()
-                ? QStringLiteral("• [%1 › %2]  %3").arg(entry.cat_name, entry.tab_name, entry.title)
-                : QStringLiteral("• [%1 › %2]  %3  -  %4").arg(entry.cat_name, entry.tab_name, entry.title, entry.value);
+                ? QStringLiteral("- [%1 > %2]  %3").arg(entry.cat_name, entry.tab_name, entry.title)
+                : QStringLiteral("- [%1 > %2]  %3  -  %4").arg(entry.cat_name, entry.tab_name, entry.title, entry.value);
             candidates.push_back({score, entry.cat_row, entry.tab_idx, disp, entry.tooltip, entry.widget});
         }
     }
@@ -1446,10 +1448,17 @@ void ConfigureDialog::SetupConflictBanner() {
 
 void ConfigureDialog::CheckConflicts() {
     if (!m_conflict_banner || !m_conflict_label) return;
+    int active_cat = 0;
+    if (ui && ui->selectorList) {
+        QListWidgetItem* cur = ui->selectorList->currentItem();
+        if (!cur && !ui->selectorList->selectedItems().isEmpty()) cur = ui->selectorList->selectedItems().first();
+        if (cur) active_cat = cur->data(Qt::UserRole + 11).toInt();
+    }
+    const bool allow_banner = (active_cat == 0 || active_cat == 1 || active_cat == 2);
     const auto conflicts = ConfigurationShared::SettingConflicts::DetectConflicts(false, 0);
-    if (conflicts.empty()) {
+    if (conflicts.empty() || !allow_banner) {
         m_conflict_banner->setVisible(false);
-        m_conflict_current_fix = nullptr;
+        if (conflicts.empty()) m_conflict_current_fix = nullptr;
     } else {
         const auto& c = conflicts.front();
         const bool is_ru = UISettings::values.language.GetValue().rfind("ru", 0) == 0;

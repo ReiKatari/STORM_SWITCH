@@ -21,6 +21,7 @@
 #include "qt_common/config/uisettings.h"
 
 #include "storm_switch/common/storm_lang.h"
+#include "storm_switch/common/storm_theme.h"
 
 ConfigureInputAdvanced::ConfigureInputAdvanced(Core::HID::HIDCore& hid_core_, QWidget* parent)
     : QWidget(parent), ui(std::make_unique<Ui::ConfigureInputAdvanced>()), hid_core{hid_core_} {
@@ -97,29 +98,20 @@ ConfigureInputAdvanced::ConfigureInputAdvanced(Core::HID::HIDCore& hid_core_, QW
     mouse_panning_configure->setObjectName(QStringLiteral("mouse_panning_configure"));
 
     if (auto* grid = qobject_cast<QGridLayout*>(ui->emulatedDevicesGroupBox->layout())) {
+        // P0-22: Hide duplicate mouse_enabled checkbox; combo_mouse_mode is the single source of truth
+        ui->mouse_enabled->setVisible(false);
+        grid->removeWidget(ui->mouse_enabled);
         auto* mouse_row_widget = new QWidget(ui->emulatedDevicesGroupBox);
         auto* mouse_row = new QHBoxLayout(mouse_row_widget);
         mouse_row->setContentsMargins(0, 0, 0, 0);
-        mouse_row->setSpacing(6);
+        mouse_row->setSpacing(8);
+        mouse_mode_label->setProperty("hvFieldLabel", true);
         mouse_row->addWidget(mouse_mode_label);
         mouse_row->addWidget(combo_mouse_mode, 1);
-        grid->addWidget(mouse_row_widget, 1, 1);
+        grid->addWidget(mouse_row_widget, 1, 0, 1, 2);
         grid->addWidget(mouse_panning_configure, 1, 2);
     }
 
-    connect(ui->mouse_enabled, &QCheckBox::STATE_CHANGED, this, [this](int state) {
-        if (combo_mouse_mode) {
-            const QSignalBlocker blocker(combo_mouse_mode);
-            if (state == Qt::Checked) {
-                if (combo_mouse_mode->currentIndex() == 0) {
-                    combo_mouse_mode->setCurrentIndex(1); // MousePanning (WASD + Mouse Camera)
-                }
-            } else {
-                combo_mouse_mode->setCurrentIndex(0); // Off
-            }
-        }
-        UpdateUIEnabled();
-    });
     connect(combo_mouse_mode, qOverload<int>(&QComboBox::currentIndexChanged), this,
             [this](int idx) {
                 const QSignalBlocker blocker(ui->mouse_enabled);
@@ -163,9 +155,11 @@ void ConfigureInputAdvanced::OnControllerButtonClick(std::size_t player_idx,
         return;
     }
     controllers_colors[player_idx][button_idx] = new_bg_color;
+    const auto pal = StormTheme::GetThemePalette();
     controllers_color_buttons[player_idx][button_idx]->setStyleSheet(
-        QStringLiteral("background-color: %1; min-width: 60px;")
-            .arg(controllers_colors[player_idx][button_idx].name()));
+        QStringLiteral("QPushButton { background-color: %1; border: 1.5px solid %2; border-radius: 6px; min-width: 60px; min-height: 26px; }"
+                       "QPushButton:hover { border: 1.5px solid %3; }")
+            .arg(controllers_colors[player_idx][button_idx].name(), pal.border, pal.accent));
 }
 
 void ConfigureInputAdvanced::ApplyConfiguration() {
@@ -184,9 +178,8 @@ void ConfigureInputAdvanced::ApplyConfiguration() {
     }
 
     Settings::values.debug_pad_enabled = ui->debug_enabled->isChecked();
-    const bool mouse_on = ui->mouse_enabled->isChecked();
-    const int mode_idx = combo_mouse_mode ? combo_mouse_mode->currentIndex() : (mouse_on ? 1 : 0);
-    if (!mouse_on || mode_idx == 0) {
+    const int mode_idx = combo_mouse_mode ? combo_mouse_mode->currentIndex() : 0;
+    if (mode_idx == 0) {
         Settings::values.mouse_enabled.SetValue(false);
         Settings::values.mouse_panning.SetValue(false);
         Settings::values.mouse_mode.SetValue(Settings::MouseMode::Off);
@@ -234,10 +227,12 @@ void ConfigureInputAdvanced::LoadConfiguration() {
         std::transform(colors.begin(), colors.end(), controllers_colors[player_idx].begin(),
                        [](u32 rgb) { return QColor::fromRgb(rgb); });
 
+        const auto pal = StormTheme::GetThemePalette();
         for (std::size_t button_idx = 0; button_idx < colors.size(); ++button_idx) {
             controllers_color_buttons[player_idx][button_idx]->setStyleSheet(
-                QStringLiteral("background-color: %1; min-width: 60px;")
-                    .arg(controllers_colors[player_idx][button_idx].name()));
+                QStringLiteral("QPushButton { background-color: %1; border: 1.5px solid %2; border-radius: 6px; min-width: 60px; min-height: 26px; }"
+                               "QPushButton:hover { border: 1.5px solid %3; }")
+                    .arg(controllers_colors[player_idx][button_idx].name(), pal.border, pal.accent));
         }
     }
 
@@ -337,10 +332,10 @@ void ConfigureInputAdvanced::RetranslateUI() {
     ));
     if (mouse_mode_label) {
         mouse_mode_label->setText(StormLangStorm11(
-            QStringLiteral("Режим:"), QStringLiteral("Mode:"), QStringLiteral("Modus:"),
-            QStringLiteral("Mode :"), QStringLiteral("模式:"), QStringLiteral("모드:"),
-            QStringLiteral("モード:"), QStringLiteral("Modo:"), QStringLiteral("Modalità:"),
-            QStringLiteral("Modo:"), QStringLiteral("मोड:")));
+            QStringLiteral("Мышь:"), QStringLiteral("Mouse:"), QStringLiteral("Maus:"),
+            QStringLiteral("Souris :"), QStringLiteral("鼠标:"), QStringLiteral("마우스:"),
+            QStringLiteral("マウス:"), QStringLiteral("Ratón:"), QStringLiteral("Mouse:"),
+            QStringLiteral("Mouse:"), QStringLiteral("माउस:")));
     }
     if (combo_mouse_mode && combo_mouse_mode->count() >= 5) {
         combo_mouse_mode->setItemText(0, StormLangStorm11(
@@ -388,8 +383,7 @@ void ConfigureInputAdvanced::RetranslateUI() {
 
 void ConfigureInputAdvanced::UpdateUIEnabled() {
     if (mouse_panning_configure && combo_mouse_mode) {
-        mouse_panning_configure->setEnabled(ui->mouse_enabled->isChecked() &&
-                                            combo_mouse_mode->currentIndex() == 1);
+        mouse_panning_configure->setEnabled(combo_mouse_mode->currentIndex() == 1);
     }
     ui->debug_configure->setEnabled(ui->debug_enabled->isChecked());
     ui->touchscreen_advanced->setEnabled(ui->touchscreen_enabled->isChecked());

@@ -21,6 +21,28 @@ import org.yuzu.yuzu_emu.utils.PreferenceUtil.migratePreference
 
 object DirectoryInitialization {
     private const val PREF_LEGACY_SHARED_STORAGE_MIGRATED_V1 = "legacy_shared_storage_migrated_v1"
+    private val LEGACY_APP_FILES_REGEX = Regex(
+        """(?:dev\.storm_switch(?:\.legacy|\.sdk27|\.debug|\.nightly|\.profile|\.relWithDebInfo)?|com\.miHoYo\.Yuanshen(?:\.debug|\.nightly|\.profile|\.relWithDebInfo)?)/files""",
+        RegexOption.IGNORE_CASE
+    )
+    private val LEGACY_ANDROID_DATA_REGEX = Regex(
+        """Android/data/(?:dev\.storm_switch(?:\.[A-Za-z0-9_]+)?|com\.miHoYo\.Yuanshen(?:\.[A-Za-z0-9_]+)?)""",
+        RegexOption.IGNORE_CASE
+    )
+
+    fun isLegacyAppPrivatePath(path: String?): Boolean {
+        if (path.isNullOrBlank()) return false
+        val pkg = runCatching { YuzuApplication.appContext.packageName }.getOrDefault("")
+        if (pkg.isNotEmpty() &&
+            (path.contains("$pkg/files", ignoreCase = true) ||
+                path.contains("Android/data/$pkg", ignoreCase = true))
+        ) {
+            return true
+        }
+        return LEGACY_APP_FILES_REGEX.containsMatchIn(path) ||
+            LEGACY_ANDROID_DATA_REGEX.containsMatchIn(path)
+    }
+
     private var userPath: String? = null
     @Volatile
     private var isInitializing: Boolean = false
@@ -60,17 +82,17 @@ object DirectoryInitialization {
                 val defaultSdmc = "$stormExternalDir/sdmc"
                 var pathsUpdated = false
                 val curNand = NativeConfig.getNandDir()
-                if (curNand.isBlank() || curNand.contains("dev.storm_switch/files")) {
+                if (curNand.isBlank() || isLegacyAppPrivatePath(curNand)) {
                     NativeConfig.setNandDir(defaultNand)
                     pathsUpdated = true
                 }
                 val curSdmc = NativeConfig.getSdmcDir()
-                if (curSdmc.isBlank() || curSdmc.contains("dev.storm_switch/files")) {
+                if (curSdmc.isBlank() || isLegacyAppPrivatePath(curSdmc)) {
                     NativeConfig.setSdmcDir(defaultSdmc)
                     pathsUpdated = true
                 }
                 val curSave = NativeConfig.getSaveDir()
-                if (curSave.contains("dev.storm_switch/files")) {
+                if (isLegacyAppPrivatePath(curSave)) {
                     NativeConfig.setSaveDir(defaultNand)
                     pathsUpdated = true
                 }
@@ -179,17 +201,17 @@ object DirectoryInitialization {
                 val defaultSdmc = "${userPath}/sdmc"
                 var pathsUpdated = false
                 val curNand = NativeConfig.getNandDir()
-                if (curNand.isBlank() || curNand.contains("dev.storm_switch/files")) {
+                if (curNand.isBlank() || isLegacyAppPrivatePath(curNand)) {
                     NativeConfig.setNandDir(defaultNand)
                     pathsUpdated = true
                 }
                 val curSdmc = NativeConfig.getSdmcDir()
-                if (curSdmc.isBlank() || curSdmc.contains("dev.storm_switch/files")) {
+                if (curSdmc.isBlank() || isLegacyAppPrivatePath(curSdmc)) {
                     NativeConfig.setSdmcDir(defaultSdmc)
                     pathsUpdated = true
                 }
                 val curSave = NativeConfig.getSaveDir()
-                if (curSave.contains("dev.storm_switch/files")) {
+                if (isLegacyAppPrivatePath(curSave)) {
                     NativeConfig.setSaveDir(defaultNand)
                     pathsUpdated = true
                 }
@@ -236,7 +258,7 @@ object DirectoryInitialization {
                     }
                 }
             }
-            if (sourceDir.canonicalPath.contains("dev.storm_switch/files") || sourceDir.canonicalPath.contains("Android/data/dev.storm_switch")) {
+            if (isLegacyAppPrivatePath(sourceDir.canonicalPath)) {
                 try {
                     sourceDir.deleteRecursively()
                 } catch (e: Exception) {

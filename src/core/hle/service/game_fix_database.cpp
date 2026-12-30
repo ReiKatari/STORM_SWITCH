@@ -1443,44 +1443,29 @@ void GameFixDatabase::SanitizeSettingsForHostHardware() {
 static void ApplySettingsMap(const std::unordered_map<std::string, std::string>& settings_map,
                              bool allow_overwrite_session_keys = false) {
     auto safe_stoi = [](const std::string& s, int def = 0) -> int {
-        try {
-            if (s == "true") return 1;
-            if (s == "false") return 0;
-            return std::stoi(s);
-        } catch (const std::exception& e) {
-            LOG_DEBUG(Frontend, "[GameFixDatabase] Failed to parse integer value '{}': {}", s, e.what());
-            return def;
-        }
+        try { return s == "true" ? 1 : (s == "false" ? 0 : std::stoi(s)); }
+        catch (const std::exception& e) { LOG_DEBUG(Frontend, "[GameFixDatabase] Failed to parse '{}': {}", s, e.what()); return def; }
     };
-
-    auto apply_setting = [allow_overwrite_session_keys](const std::string& key_name, auto& setting,
-                                                        auto val, const std::string& raw_val) {
+    auto apply_setting = [allow_overwrite_session_keys](const std::string& key_name, auto& setting, auto val, const std::string& raw_val) {
         if constexpr (requires { setting.UsingGlobal(); setting.SetGlobal(false); }) {
-            const bool can_reapply_session =
-                allow_overwrite_session_keys && s_session_applied_keys.contains(key_name);
-            if (!setting.UsingGlobal() && !can_reapply_session) {
-                LOG_INFO(Core, "[GameFix] Preserved user per-game setting '{}' (profile requested '{}')",
-                         key_name, raw_val);
-                return;
+            bool migrate = false;
+            if (!setting.UsingGlobal() && !(allow_overwrite_session_keys && s_session_applied_keys.contains(key_name))) {
+                if constexpr (requires { setting.GetDefault(); }) { migrate = (setting.GetValue() == setting.GetDefault() && setting.GetValue() != val); }
+                if (!migrate) {
+                    migrate = ShouldMigrateStaleSwitch2Setting(key_name, static_cast<int>(setting.GetValue()), static_cast<int>(val), Settings::IsCurrentProgramSwitch2());
+                }
+                if (!migrate) { LOG_INFO(Core, "[GameFix] Preserved user per-game setting '{}' (profile requested '{}')", key_name, raw_val); return; }
+                LOG_INFO(Core, "[GameFix] Migrated stale Switch 2 setting '{}' -> '{}'", key_name, raw_val);
             }
-            if (setting.UsingGlobal()) {
-                s_session_applied_keys.insert(key_name);
-            }
+            if (setting.UsingGlobal() || migrate) { s_session_applied_keys.insert(key_name); }
             setting.SetGlobal(false);
         }
         const auto prev_val = setting.GetValue();
         setting.SetValue(val);
-        if (prev_val != val) {
-            LOG_INFO(Core, "[GameFix] Applied compatibility override: {} = '{}'", key_name, raw_val);
-        }
+        if (prev_val != val) { LOG_INFO(Core, "[GameFix] Applied compatibility override: {} = '{}'", key_name, raw_val); }
     };
-    const auto apply_bool_flag = [&](const std::string& key_name, bool& flag, bool target_val,
-                                     const std::string& raw_val) {
-        if (flag != target_val) {
-            flag = target_val;
-            LOG_INFO(Core, "[GameFix] Applied shader compatibility flag: {} = '{}'", key_name,
-                     raw_val);
-        }
+    const auto apply_bool_flag = [&](const std::string& key_name, bool& flag, bool target_val, const std::string& raw_val) {
+        if (flag != target_val) { flag = target_val; LOG_INFO(Core, "[GameFix] Applied shader compatibility flag: {} = '{}'", key_name, raw_val); }
     };
 
     for (const auto& [raw_key, val] : settings_map) {

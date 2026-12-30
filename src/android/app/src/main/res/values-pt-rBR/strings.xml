@@ -2819,4 +2819,12 @@ Motor de cheats Atmosphere DMNT VM: Ativo (60Hz / I-Cache Sync)</string>
     <string name="enable_panvk_magenta_fix_description">Redefine o stride de linha de cópia de textura por lote para evitar artefatos magenta no PanVK e Mali.</string>
     <string name="enable_panvk_foliage_fix">Alinhamento de vértices de folhagem PanVK</string>
     <string name="enable_panvk_foliage_fix_description">Protege e reempacota atributos de vértices de folhagem para drivers Arm Mali e PanVK.</string>
+    <string name="renderer_bg_color">Cor de fundo</string>
+    <string name="renderer_bg_color_description">Define a cor de preenchimento atrás da tela do jogo.</string>
+    <string name="bg_color_black">Preto</string>
+    <string name="bg_color_charcoal">Carvão</string>
+    <string name="bg_color_midnight">Meia-noite</string>
+    <string name="bg_color_navy">Azul-marinho</string>
+    <string name="bg_color_slate">Ardósia</string>
+    <string name="bg_color_white">Branco</string>
 </resources>

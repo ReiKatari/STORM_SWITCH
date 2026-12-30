@@ -251,6 +251,8 @@ add_library(video_core STATIC
     texture_cache/clear_targets.h
     texture_cache/decode_bc.cpp
     texture_cache/decode_bc.h
+    texture_cache/transcode_bcn_etc2.cpp
+    texture_cache/transcode_bcn_etc2.h
     texture_cache/descriptor_table.h
     texture_cache/formatter.cpp
     texture_cache/formatter.h
@@ -465,6 +467,8 @@ else()
             textures/texture.cpp
             textures/workers.cpp
             textures/gpu_texture_decoder.cpp
+            texture_cache/decode_bc.cpp
+            texture_cache/transcode_bcn_etc2.cpp
             APPEND PROPERTY COMPILE_OPTIONS
                 $<$<AND:$<COMPILE_LANGUAGE:C,CXX>,$<OR:$<CONFIG:Release>,$<CONFIG:RelWithDebInfo>>>:-O3>
         )

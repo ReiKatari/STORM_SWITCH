@@ -6,6 +6,7 @@
 
 #pragma once
 
+#include <atomic>
 #include <mutex>
 #include <vector>
 
@@ -47,12 +48,13 @@ public:
 
     /// Returns true when the swapchain is valid and ready for presentation.
     bool IsValid() const {
-        return bool(swapchain) && image_count > 0 && !images.empty();
+        return bool(swapchain) && image_count.load(std::memory_order_acquire) > 0 && !images.empty();
     }
 
     /// Returns true when the swapchain needs to be recreated or created after deferral.
     bool NeedsRecreation() const {
-        return !swapchain || image_count == 0 || images.empty() || IsSubOptimal() || NeedsPresentModeUpdate();
+        return !swapchain || image_count.load(std::memory_order_acquire) == 0 || images.empty() ||
+               IsSubOptimal() || NeedsPresentModeUpdate() || NeedsHdrOrVrrUpdate();
     }
 
     /// Returns true when the swapchain is outdated.
@@ -70,7 +72,7 @@ public:
     }
 
     std::size_t GetImageCount() const {
-        return image_count;
+        return static_cast<std::size_t>(image_count.load(std::memory_order_acquire));
     }
 
     std::size_t GetImageIndex() const {
@@ -97,6 +99,10 @@ public:
         return surface_format.format;
     }
 
+    VkColorSpaceKHR GetColorSpace() const noexcept {
+        return active_color_space.load(std::memory_order_acquire);
+    }
+
     VkSemaphore CurrentPresentSemaphore() const {
         return (present_semaphores.empty() || frame_index >= present_semaphores.size())
             ? VK_NULL_HANDLE : *present_semaphores[frame_index];
@@ -120,8 +126,9 @@ public:
     }
 
     bool IsHdr10Active() const noexcept {
-        return surface_format.colorSpace == VK_COLOR_SPACE_HDR10_ST2084_EXT ||
-               surface_format.colorSpace == VK_COLOR_SPACE_EXTENDED_SRGB_LINEAR_EXT;
+        const VkColorSpaceKHR cs = active_color_space.load(std::memory_order_acquire);
+        return cs == VK_COLOR_SPACE_HDR10_ST2084_EXT ||
+               cs == VK_COLOR_SPACE_EXTENDED_SRGB_LINEAR_EXT;
     }
 
     void WaitPresentIdle();
@@ -143,6 +150,7 @@ private:
     void Destroy();
 
     bool NeedsPresentModeUpdate() const;
+    bool NeedsHdrOrVrrUpdate() const;
 #ifdef VK_GOOGLE_display_timing
     void QueryDisplayTiming();
     bool ShouldPacePresent() const;
@@ -156,7 +164,7 @@ private:
 
     vk::SwapchainKHR swapchain;
 
-    std::size_t image_count{};
+    std::atomic<u32> image_count{0};
     std::vector<VkImage> images;
     std::vector<u64> resource_ticks;
     std::vector<vk::Semaphore> present_semaphores;
@@ -172,10 +180,13 @@ private:
     VkExtent2D extent{};
     VkPresentModeKHR present_mode{};
     VkSurfaceFormatKHR surface_format{};
+    std::atomic<VkColorSpaceKHR> active_color_space{VK_COLOR_SPACE_SRGB_NONLINEAR_KHR};
     bool has_imm{false};
     bool has_mailbox{false};
     bool has_fifo_relaxed{false};
     bool has_fifo_latest_ready{false};
+    bool current_hdr10_enabled{false};
+    bool current_vrr_enabled{false};
 #ifdef VK_KHR_PRESENT_WAIT_EXTENSION_NAME
     PFN_vkWaitForPresentKHR wait_for_present{};
     u64 present_wait_id{0};

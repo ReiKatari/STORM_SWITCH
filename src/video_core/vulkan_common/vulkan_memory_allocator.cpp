@@ -307,8 +307,10 @@ namespace Vulkan {
             }
         }
 
+        const VmaAllocationCreateFlags low_ram_strategy =
+            device.IsLowRamAndroid() ? VMA_ALLOCATION_CREATE_STRATEGY_MIN_MEMORY_BIT : 0U;
         const VmaAllocationCreateInfo alloc_ci = {
-                .flags = VMA_ALLOCATION_CREATE_WITHIN_BUDGET_BIT,
+                .flags = VMA_ALLOCATION_CREATE_WITHIN_BUDGET_BIT | low_ram_strategy,
                 .usage = VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE,
                 .requiredFlags = is_giant_rt ? static_cast<VkMemoryPropertyFlags>(VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT) : 0U,
                 .preferredFlags = VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT,
@@ -411,8 +413,11 @@ namespace Vulkan {
         auto const anv_flags = (usage == MemoryUsage::Stream
             && device.GetDriverID() == VK_DRIVER_ID_INTEL_OPEN_SOURCE_MESA)
             ? VK_MEMORY_PROPERTY_HOST_CACHED_BIT : 0;
+        const VmaAllocationCreateFlags low_ram_strategy =
+            device.IsLowRamAndroid() ? VMA_ALLOCATION_CREATE_STRATEGY_MIN_MEMORY_BIT : 0U;
         const VmaAllocationCreateInfo alloc_ci = {
-            .flags = VMA_ALLOCATION_CREATE_WITHIN_BUDGET_BIT | MemoryUsageVmaFlags(usage),
+            .flags = VMA_ALLOCATION_CREATE_WITHIN_BUDGET_BIT | MemoryUsageVmaFlags(usage) |
+                     low_ram_strategy,
             .usage = MemoryUsageVma(usage),
             .requiredFlags = 0,
             .preferredFlags = MemoryUsagePreferredVmaFlags(usage) | anv_flags,
@@ -472,8 +477,11 @@ namespace Vulkan {
         // vmaAllocateMemory() does not accept VMA_MEMORY_USAGE_AUTO* (returns VK_ERROR_FEATURE_NOT_PRESENT
         // in VMA 3.x because there is no VkBufferCreateInfo/VkImageCreateInfo). Use VMA_MEMORY_USAGE_UNKNOWN
         // with explicit property flags and the image's exact memoryTypeBits.
+        const VmaAllocationCreateFlags low_ram_strategy =
+            device.IsLowRamAndroid() ? VMA_ALLOCATION_CREATE_STRATEGY_MIN_MEMORY_BIT : 0U;
         VmaAllocationCreateInfo ci{};
-        ci.flags = VMA_ALLOCATION_CREATE_WITHIN_BUDGET_BIT | MemoryUsageVmaFlags(usage);
+        ci.flags = VMA_ALLOCATION_CREATE_WITHIN_BUDGET_BIT | MemoryUsageVmaFlags(usage) |
+                   low_ram_strategy;
         ci.usage = VMA_MEMORY_USAGE_UNKNOWN;
         const u32 masked_types = reqs.memoryTypeBits & valid_memory_types;
         ci.memoryTypeBits = masked_types != 0 ? masked_types : reqs.memoryTypeBits;
@@ -508,8 +516,11 @@ namespace Vulkan {
         // Allocate memory appropriate for this buffer automatically
         const auto vma_usage = MemoryUsageVma(usage);
 
+        const VmaAllocationCreateFlags low_ram_strategy =
+            device.IsLowRamAndroid() ? VMA_ALLOCATION_CREATE_STRATEGY_MIN_MEMORY_BIT : 0U;
         VmaAllocationCreateInfo ci{};
-        ci.flags = VMA_ALLOCATION_CREATE_WITHIN_BUDGET_BIT | MemoryUsageVmaFlags(usage);
+        ci.flags = VMA_ALLOCATION_CREATE_WITHIN_BUDGET_BIT | MemoryUsageVmaFlags(usage) |
+                   low_ram_strategy;
         ci.usage = vma_usage;
         ci.requiredFlags = 0;
         ci.preferredFlags = MemoryUsagePreferredVmaFlags(usage);

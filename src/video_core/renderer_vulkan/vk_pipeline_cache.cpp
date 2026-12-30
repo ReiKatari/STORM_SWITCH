@@ -22,8 +22,11 @@
 #include "common/fs/fs.h"
 #include "common/fs/path_util.h"
 #include "common/logging.h"
+#include "common/memory_detect.h"
 #include "common/scope_exit.h"
 #include "common/settings.h"
+#include "common/thermal_governor.h"
+#include "common/thread.h"
 #include "common/thread_worker.h"
 #include "core/core.h"
 #include "core/perf_bottleneck.h"
@@ -60,6 +63,7 @@
 #include "video_core/gpu_logging/gpu_logging.h"
 
 #ifdef __ANDROID__
+#include <time.h>
 #include "../../android/app/src/main/jni/android_settings.h"
 #endif
 
@@ -467,10 +471,24 @@ size_t GetMaxPipelineWorkerCapacity(const Device& device) {
     return std::max<size_t>(burst_cap, GetTotalPipelineWorkers(device));
 }
 
+[[nodiscard]] bool IsLowRamHost(const Device& device) noexcept {
+    if (device.IsLowRamAndroid()) {
+        return true;
+    }
+    const u64 host_ram = Common::GetMemInfo().TotalPhysicalMemory;
+    return host_ram > 0 && host_ram <= (4608ULL * 1024ULL * 1024ULL);
+}
+
+[[nodiscard]] bool ShouldPreferRelaxedFragmentPrecision(const Device& device) noexcept {
+    return device.IsTileBasedGpu() &&
+           (device.IsMaliValhallOrNewer() || device.IsQualcomm() || device.IsTurnip()) &&
+           !Settings::IsGPULevelHigh() && !Settings::IsGPULevelExtreme();
+}
+
 std::optional<double> SampleHostCpuUtilizationPct(u64& prev_idle, u64& prev_total) {
+#ifdef _WIN32
     u64 idle_ticks = 0;
     u64 total_ticks = 0;
-#ifdef _WIN32
     FILETIME ft_idle{}, ft_kernel{}, ft_user{};
     if (!GetSystemTimes(&ft_idle, &ft_kernel, &ft_user)) {
         return std::nullopt;
@@ -480,19 +498,6 @@ std::optional<double> SampleHostCpuUtilizationPct(u64& prev_idle, u64& prev_tota
     };
     idle_ticks = to_u64(ft_idle);
     total_ticks = to_u64(ft_kernel) + to_u64(ft_user);
-#elif defined(__linux__) || defined(__ANDROID__)
-    std::ifstream stat_file("/proc/stat");
-    std::string tag;
-    u64 user = 0, nice = 0, system = 0, idle = 0, iowait = 0, irq = 0, softirq = 0, steal = 0;
-    if (!(stat_file >> tag >> user >> nice >> system >> idle >> iowait >> irq >> softirq >> steal) ||
-        tag != "cpu") {
-        return std::nullopt;
-    }
-    idle_ticks = idle + iowait;
-    total_ticks = user + nice + system + idle + iowait + irq + softirq + steal;
-#else
-    return std::nullopt;
-#endif
     const u64 prev_i = prev_idle;
     const u64 prev_t = prev_total;
     prev_idle = idle_ticks;
@@ -506,6 +511,63 @@ std::optional<double> SampleHostCpuUtilizationPct(u64& prev_idle, u64& prev_tota
                             ? static_cast<double>(delta_total - delta_idle)
                             : 0.0;
     return std::clamp((busy * 100.0) / static_cast<double>(delta_total), 0.0, 100.0);
+#elif defined(__ANDROID__)
+    // /proc/stat is SELinux-restricted on Android 8+ (API 26+); measure process CPU time
+    // against wall-clock monotonic time normalized by online logical core count.
+    struct timespec proc_ts{};
+    struct timespec wall_ts{};
+    if (clock_gettime(CLOCK_PROCESS_CPUTIME_ID, &proc_ts) != 0 ||
+        clock_gettime(CLOCK_MONOTONIC, &wall_ts) != 0) {
+        return std::nullopt;
+    }
+    const u64 proc_ns = static_cast<u64>(proc_ts.tv_sec) * 1'000'000'000ULL +
+                        static_cast<u64>(proc_ts.tv_nsec);
+    const u64 wall_ns = static_cast<u64>(wall_ts.tv_sec) * 1'000'000'000ULL +
+                        static_cast<u64>(wall_ts.tv_nsec);
+    const u64 prev_proc = prev_idle;
+    const u64 prev_wall = prev_total;
+    prev_idle = proc_ns;
+    prev_total = wall_ns;
+    if (prev_wall == 0 || wall_ns <= prev_wall || proc_ns < prev_proc) {
+        return std::nullopt;
+    }
+    const u64 delta_proc = proc_ns - prev_proc;
+    const u64 delta_wall = wall_ns - prev_wall;
+    const double hw_cores =
+        static_cast<double>((std::max)(std::thread::hardware_concurrency(), 1U));
+    return std::clamp((static_cast<double>(delta_proc) * 100.0) /
+                          (static_cast<double>(delta_wall) * hw_cores),
+                      0.0, 100.0);
+#elif defined(__linux__)
+    u64 idle_ticks = 0;
+    u64 total_ticks = 0;
+    std::ifstream stat_file("/proc/stat");
+    std::string tag;
+    u64 user = 0, nice = 0, system = 0, idle = 0, iowait = 0, irq = 0, softirq = 0, steal = 0;
+    if (!(stat_file >> tag >> user >> nice >> system >> idle >> iowait >> irq >> softirq >> steal) ||
+        tag != "cpu") {
+        return std::nullopt;
+    }
+    idle_ticks = idle + iowait;
+    total_ticks = user + nice + system + idle + iowait + irq + softirq + steal;
+    const u64 prev_i = prev_idle;
+    const u64 prev_t = prev_total;
+    prev_idle = idle_ticks;
+    prev_total = total_ticks;
+    if (prev_t == 0 || total_ticks <= prev_t) {
+        return std::nullopt;
+    }
+    const u64 delta_total = total_ticks - prev_t;
+    const u64 delta_idle = idle_ticks >= prev_i ? (idle_ticks - prev_i) : 0;
+    const double busy = delta_total > delta_idle
+                            ? static_cast<double>(delta_total - delta_idle)
+                            : 0.0;
+    return std::clamp((busy * 100.0) / static_cast<double>(delta_total), 0.0, 100.0);
+#else
+    (void)prev_idle;
+    (void)prev_total;
+    return std::nullopt;
+#endif
 }
 
 size_t ComputeDynamicPipelineWorkers(size_t base_workers, size_t max_capacity, size_t floor_workers,
@@ -570,7 +632,7 @@ PipelineCache::PipelineCache(Tegra::MaxwellDeviceMemoryManager& device_memory_,
       use_vulkan_pipeline_cache{Settings::values.use_vulkan_driver_pipeline_cache.GetValue()},
       workers(GetMaxPipelineWorkerCapacity(device),
               "VkPipelineBuilder", {},
-              Common::ThreadPlacement::Default),
+              Common::ThreadPlacement::Efficiency),
       base_worker_count{GetTotalPipelineWorkers(device)},
       max_worker_capacity{GetMaxPipelineWorkerCapacity(device)},
       serialization_thread(1, "VkPipelineSerialization", {},
@@ -716,7 +778,8 @@ PipelineCache::PipelineCache(Tegra::MaxwellDeviceMemoryManager& device_memory_,
         .max_descriptor_set_storage_images = device.GetMaxDescriptorSetStorageImages(),
         .max_descriptor_set_input_attachements = device.GetMaxDescriptorSetInputAttachments(),
         .support_float64 = device.IsFloat64Supported(),
-        .support_float16 = device.IsFloat16Supported() && !device.IsMali() &&
+        .support_float16 = device.IsFloat16Supported() &&
+                           (!device.IsMali() || device.IsMaliValhallOrNewer()) &&
                            !(Settings::values.fix_bloom_effects.GetValue() &&
                              (device.IsQualcomm() || device.IsTurnip() ||
                               driver_id == VK_DRIVER_ID_QUALCOMM_PROPRIETARY ||
@@ -800,6 +863,8 @@ PipelineCache::PipelineCache(Tegra::MaxwellDeviceMemoryManager& device_memory_,
     if (has_graphics_pipeline_library) {
         LOG_INFO(Render_Vulkan, "VK_EXT_graphics_pipeline_library fast-path enabled");
     }
+    Shader::Backend::SPIRV::SetPreferRelaxedPrecisionFragment(
+        ShouldPreferRelaxedFragmentPrecision(device));
     compile_gate.SetGameplayLimit(static_cast<u32>(base_worker_count));
     compile_gate.SetGameplayActive(true);
 }
@@ -817,6 +882,7 @@ PipelineCache::RuntimeComputePipelineKey PipelineCache::MakeRuntimeComputeKey(
 }
 
 PipelineCache::~PipelineCache() {
+    Shader::Backend::SPIRV::SetPreferRelaxedPrecisionFragment(false);
     workers.WaitForRequests();
     serialization_thread.WaitForRequests();
     auto& texture_workers = Tegra::Texture::GetThreadWorkers();
@@ -1004,14 +1070,35 @@ bool PipelineCache::WaitGraphicsPipelineBuilt(GraphicsPipeline* pipeline) const 
     return built;
 }
 
+void PipelineCache::TrimMemory() {
+    {
+        std::scoped_lock lock{spirv_cache_mutex};
+        compiled_spirv_cache.clear();
+        compiled_spirv_order.clear();
+        compiled_compute_spirv_cache.clear();
+        compiled_compute_spirv_order.clear();
+    }
+    gpl_library_cache.ReclaimRetired(scheduler);
+}
+
 void PipelineCache::NotifyFrameTimeMs(double frame_time_ms) {
+    gpl_library_cache.ReclaimRetired(scheduler);
+
+    auto& governor = Common::ThermalGovernor::Instance();
+    governor.Poll();
+    const auto thermal_level = governor.Level();
+    const bool eco_active = Settings::values.eco_thermal_mode.GetValue() ||
+                            Settings::values.eco_frame_pacing.GetValue();
+
     if (base_worker_count <= 1) {
         base_worker_count = GetTotalPipelineWorkers(device);
         max_worker_capacity = (std::min)(workers.TotalWorkers(), GetMaxPipelineWorkerCapacity(device));
     }
     const bool protect_floor =
-        Settings::IsCurrentProgramSwitch2() || shader_notify.InFlightCount() > 4;
-    if (!Settings::values.adaptive_pipeline_workers.GetValue()) {
+        (Settings::IsCurrentProgramSwitch2() || shader_notify.InFlightCount() > 4) &&
+        thermal_level < Common::ThermalLevel::Moderate;
+    if (!Settings::values.adaptive_pipeline_workers.GetValue() &&
+        thermal_level < Common::ThermalLevel::Moderate && !eco_active) {
         if (workers.MaxActiveWorkers() != base_worker_count) workers.SetMaxActiveWorkers(base_worker_count);
         compile_gate.SetGameplayLimit(static_cast<u32>(base_worker_count));
         auto& texture_workers = Tegra::Texture::GetThreadWorkers();
@@ -1034,34 +1121,50 @@ void PipelineCache::NotifyFrameTimeMs(double frame_time_ms) {
     const bool has_backlog = shader_notify.InFlightCount() > 0 || workers.PendingCount() > 0;
     const bool allow_burst = Settings::values.pipeline_worker_threads.GetValue() == 0 &&
                              !Settings::values.storm_lowend_turbo.GetValue() &&
+                             !eco_active &&
+                             thermal_level == Common::ThermalLevel::Nominal &&
                              max_worker_capacity > base_worker_count;
     const auto cpu = SampleHostCpuUtilizationPct(prev_cpu_idle_ticks, prev_cpu_total_ticks);
-    const size_t target = ComputeDynamicPipelineWorkers(
+    size_t target = ComputeDynamicPipelineWorkers(
         base_worker_count, max_worker_capacity, floor_workers, cur, ema_frame_time_ms, cpu,
         has_backlog, allow_burst, protect_floor);
+    if (thermal_level == Common::ThermalLevel::Severe) {
+        target = 1ULL;
+    } else if (thermal_level == Common::ThermalLevel::Moderate) {
+        target = (std::min<size_t>)(target, (std::min<size_t>)(base_worker_count, 2ULL));
+    } else if (thermal_level == Common::ThermalLevel::Light || eco_active) {
+        target = (std::min)(target, base_worker_count);
+    }
     if (cur != target) {
         workers.SetMaxActiveWorkers(target);
     }
-    const bool clamp_gate = (cpu.has_value() && *cpu >= 80.0) || ema_frame_time_ms > 24.0;
-    const u32 gate_limit = clamp_gate
-                               ? (std::max<u32>)(1U, static_cast<u32>(base_worker_count / 2))
-                               : static_cast<u32>(target);
+    const bool clamp_gate = (cpu.has_value() && *cpu >= 80.0) || ema_frame_time_ms > 24.0 ||
+                            thermal_level >= Common::ThermalLevel::Moderate || eco_active;
+    u32 gate_limit = clamp_gate
+                         ? (std::max<u32>)(1U, static_cast<u32>(base_worker_count / 2))
+                         : static_cast<u32>(target);
+    if (thermal_level >= Common::ThermalLevel::Moderate) {
+        gate_limit = 1U;
+    }
     compile_gate.SetGameplayLimit(gate_limit);
     // Coordinate unified texture workers with D-10 pipeline scheduler: clamp background texture
-    // decode concurrency when host CPU is saturated, frame times spike, or shader compilation bursts.
-    // Never clamp below max(2, total_workers / 2) and never throttle Switch 2 ASTC/BCN transcode
-    // on frame-time spikes alone so UploadLargeImage cannot stall the frame.
+    // decode concurrency when host CPU is saturated, frame times spike, thermal rises, or
+    // shader compilation bursts.
     auto& texture_workers = Tegra::Texture::GetThreadWorkers();
     const size_t total_texture_workers = texture_workers.TotalWorkers();
     const size_t min_texture_workers =
         (std::min)(total_texture_workers, (std::max<size_t>)(size_t{2}, total_texture_workers / 2));
     const bool is_switch2 = Settings::IsCurrentProgramSwitch2();
     const bool throttle_texture_workers =
-        is_switch2 ? (cpu.has_value() && *cpu >= 92.0 && has_backlog)
-                   : ((cpu.has_value() && *cpu >= 82.0) || ema_frame_time_ms > 22.0 ||
-                      (has_backlog && target > base_worker_count));
-    const size_t desired_texture_workers =
+        thermal_level >= Common::ThermalLevel::Moderate || eco_active ||
+        (is_switch2 ? (cpu.has_value() && *cpu >= 92.0 && has_backlog)
+                    : ((cpu.has_value() && *cpu >= 82.0) || ema_frame_time_ms > 22.0 ||
+                       (has_backlog && target > base_worker_count)));
+    size_t desired_texture_workers =
         throttle_texture_workers ? min_texture_workers : total_texture_workers;
+    if (thermal_level == Common::ThermalLevel::Severe) {
+        desired_texture_workers = 1ULL;
+    }
     if (texture_workers.MaxActiveWorkers() != desired_texture_workers) {
         texture_workers.SetMaxActiveWorkers(desired_texture_workers);
     }
@@ -1138,11 +1241,13 @@ void PipelineCache::LoadDiskResources(u64 title_id, std::stop_token stop_loading
     const bool current_fix_bloom = Settings::values.fix_bloom_effects.GetValue();
     const VkDriverId current_driver_id = device.GetDriverID();
     host_info.support_float16 =
-        device.IsFloat16Supported() && !device.IsMali() &&
+        device.IsFloat16Supported() && (!device.IsMali() || device.IsMaliValhallOrNewer()) &&
         !(current_fix_bloom &&
           (device.IsQualcomm() || device.IsTurnip() ||
            current_driver_id == VK_DRIVER_ID_QUALCOMM_PROPRIETARY ||
            current_driver_id == VK_DRIVER_ID_MESA_TURNIP));
+    Shader::Backend::SPIRV::SetPreferRelaxedPrecisionFragment(
+        ShouldPreferRelaxedFragmentPrecision(device));
     base_worker_count = GetTotalPipelineWorkers(device);
     max_worker_capacity =
         (std::min)(workers.TotalWorkers(), GetMaxPipelineWorkerCapacity(device));
@@ -1336,16 +1441,33 @@ void PipelineCache::LoadDiskResources(u64 title_id, std::stop_token stop_loading
     // `workers` pool for the synchronous boot preload batch instead of spawning a second
     // oversubscribing thread pool, then restore `base_worker_count` before gameplay begins.
     const size_t hardware_threads = static_cast<size_t>(std::thread::hardware_concurrency());
+    const size_t max_non_starving = hardware_threads > 1 ? (hardware_threads - 1ULL) : 1ULL;
+    const size_t perf_cores = Common::GetPerformanceCoreCount();
+    const size_t eff_cores = Common::GetEfficiencyCoreCount();
+    const bool low_ram_or_narrow_big =
+        IsLowRamHost(device) || (perf_cores > 0 && perf_cores < 4);
+    size_t preload_threads = 1ULL;
+    if (!device.HasBrokenParallelShaderCompiling()) {
+        if (low_ram_or_narrow_big) {
+            const size_t eff_pool =
+                eff_cores > 0 ? eff_cores : (hardware_threads > 2 ? hardware_threads - 2 : 2ULL);
+            preload_threads = std::clamp<size_t>(eff_pool / 2ULL, 1ULL, 3ULL);
+        } else {
 #ifdef __ANDROID__
-    // Big.LITTLE thread cap: match Prime + Gold performance cores without spilling onto Silver cores
-    const size_t preload_threads = device.HasBrokenParallelShaderCompiling()
-        ? 1ULL
-        : std::clamp<size_t>(hardware_threads > 2 ? hardware_threads - 2 : 2, 3ULL, 6ULL);
+            // Big.LITTLE thread cap: leave >= 1 free core and avoid oversubscription
+            preload_threads =
+                std::clamp<size_t>(hardware_threads > 2 ? hardware_threads - 2 : 2, 2ULL, 6ULL);
 #else
-    const size_t preload_threads = device.HasBrokenParallelShaderCompiling()
-        ? 1ULL
-        : std::clamp<size_t>(hardware_threads > 2 ? hardware_threads - 2 : 2, 4ULL, 12ULL);
+            preload_threads =
+                std::clamp<size_t>(hardware_threads > 2 ? hardware_threads - 2 : 2, 4ULL, 12ULL);
 #endif
+        }
+        if (Settings::values.eco_thermal_mode.GetValue() ||
+            Common::ThermalGovernor::Instance().Level() >= Common::ThermalLevel::Moderate) {
+            preload_threads = (std::min<size_t>)(preload_threads, 2ULL);
+        }
+        preload_threads = (std::min)(preload_threads, max_non_starving);
+    }
     workers.SetMaxActiveWorkers((std::min)(preload_threads, workers.TotalWorkers()));
     compile_gate.SetGameplayActive(false);
     auto& texture_workers = Tegra::Texture::GetThreadWorkers();
@@ -2197,12 +2319,13 @@ std::unique_ptr<GraphicsPipeline> PipelineCache::CreateGraphicsPipeline(
         cached_entry->env_snapshots = std::move(env_snapshots);
         cached_entry->native_extras = std::move(native_extras);
         std::scoped_lock lock{spirv_cache_mutex};
+        const bool low_ram = IsLowRamHost(device);
 #ifdef __ANDROID__
-        constexpr size_t MAX_GRAPHICS_SPIRV_CACHE = 256;
-        constexpr size_t EVICT_GRAPHICS_SPIRV_BATCH = 64;
+        const size_t MAX_GRAPHICS_SPIRV_CACHE = low_ram ? 32ULL : 256ULL;
+        const size_t EVICT_GRAPHICS_SPIRV_BATCH = low_ram ? 16ULL : 64ULL;
 #else
-        constexpr size_t MAX_GRAPHICS_SPIRV_CACHE = 1024;
-        constexpr size_t EVICT_GRAPHICS_SPIRV_BATCH = 256;
+        const size_t MAX_GRAPHICS_SPIRV_CACHE = low_ram ? 32ULL : 1024ULL;
+        const size_t EVICT_GRAPHICS_SPIRV_BATCH = low_ram ? 16ULL : 256ULL;
 #endif
         if (compiled_spirv_cache.size() >= MAX_GRAPHICS_SPIRV_CACHE) {
             for (size_t i = 0; i < EVICT_GRAPHICS_SPIRV_BATCH && !compiled_spirv_order.empty(); ++i) {
@@ -2423,12 +2546,13 @@ std::unique_ptr<ComputePipeline> PipelineCache::CreateComputePipeline(
             auto entry = std::make_shared<CompiledComputeSpirvEntry>(
                 CompiledComputeSpirvEntry{code, program.info, std::move(env_snapshot), std::move(native_extra)});
             std::scoped_lock lock{spirv_cache_mutex};
+            const bool low_ram = IsLowRamHost(device);
 #ifdef __ANDROID__
-            constexpr size_t MAX_COMPUTE_SPIRV_CACHE = 256;
-            constexpr size_t EVICT_COMPUTE_SPIRV_BATCH = 64;
+            const size_t MAX_COMPUTE_SPIRV_CACHE = low_ram ? 32ULL : 256ULL;
+            const size_t EVICT_COMPUTE_SPIRV_BATCH = low_ram ? 16ULL : 64ULL;
 #else
-            constexpr size_t MAX_COMPUTE_SPIRV_CACHE = 1024;
-            constexpr size_t EVICT_COMPUTE_SPIRV_BATCH = 256;
+            const size_t MAX_COMPUTE_SPIRV_CACHE = low_ram ? 32ULL : 1024ULL;
+            const size_t EVICT_COMPUTE_SPIRV_BATCH = low_ram ? 16ULL : 256ULL;
 #endif
             if (compiled_compute_spirv_cache.size() >= MAX_COMPUTE_SPIRV_CACHE) {
                 for (size_t i = 0; i < EVICT_COMPUTE_SPIRV_BATCH && !compiled_compute_spirv_order.empty(); ++i) {

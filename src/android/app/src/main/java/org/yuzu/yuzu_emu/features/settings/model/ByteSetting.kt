@@ -10,7 +10,10 @@ import org.yuzu.yuzu_emu.utils.NativeConfig
 
 enum class ByteSetting(override val key: String) : AbstractByteSetting {
     AUDIO_VOLUME("volume"),
-    GPU_LOG_LEVEL("gpu_log_level");
+    GPU_LOG_LEVEL("gpu_log_level"),
+    BG_RED("bg_red"),
+    BG_GREEN("bg_green"),
+    BG_BLUE("bg_blue");
 
     override fun getByte(needsGlobal: Boolean): Byte = NativeConfig.getByte(key, needsGlobal)
 

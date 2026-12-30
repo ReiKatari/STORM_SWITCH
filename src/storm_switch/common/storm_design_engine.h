@@ -65,6 +65,9 @@ void InstallGlobalAnimator();
 /// Automatically applies the active STORM 3D design & theme stylesheet to an unstyled QDialog (idempotent)
 void PrepareDialog(QDialog* dialog);
 
+/// Unifies modal QDialog styling, Cancel button localization/styling, and button fit in one call
+void ApplyDialogDesign(QDialog* dialog);
+
 /// Resolves the configured UI font family against actually installed system fonts
 QString ResolveActiveUiFontFamily();
 

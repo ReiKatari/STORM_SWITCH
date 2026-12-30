@@ -41,6 +41,7 @@ public:
     void UnlinkVsyncEvent(u64 display_id, Event* event);
 
     static void SetActiveRefreshRateHz(f32 refresh_rate_hz);
+    static f32 GetHostDisplayRefreshRateHz();
     static f32 GetActiveRefreshRateHz();
 
 private:

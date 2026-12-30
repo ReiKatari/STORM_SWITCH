@@ -549,10 +549,22 @@ void ArmDynarmic64::MakeJit(Common::PageTable* page_table, std::size_t address_s
 
     // Code cache size (Adaptive scaling based on physical RAM)
     const u64 host_ram = Common::GetMemInfo().TotalPhysicalMemory;
+    const bool is_low_ram_4gb = host_ram > 0 && host_ram <= (4608ULL * 1024ULL * 1024ULL);
+    const bool is_mid_ram_6gb = host_ram > 0 && host_ram <= (6656ULL * 1024ULL * 1024ULL);
 #if defined(ARCHITECTURE_arm64) || defined(__sun__) || defined(__NetBSD__) || defined(__DragonFly__) || defined(__OpenBSD__)
-    config.code_cache_size = std::uint32_t(host_ram >= 8_GiB ? 256_MiB : 128_MiB);
+    if (is_low_ram_4gb) {
+        config.code_cache_size = std::uint32_t(48_MiB);
+    } else if (is_mid_ram_6gb) {
+        config.code_cache_size = std::uint32_t(64_MiB);
+    } else {
+        config.code_cache_size = std::uint32_t(host_ram >= 8_GiB ? 256_MiB : 128_MiB);
+    }
 #else
-    if (is_switch2 && host_ram >= 24_GiB) {
+    if (is_low_ram_4gb) {
+        config.code_cache_size = std::uint32_t(48_MiB);
+    } else if (is_mid_ram_6gb) {
+        config.code_cache_size = std::uint32_t(64_MiB);
+    } else if (is_switch2 && host_ram >= 24_GiB) {
         config.code_cache_size = std::uint32_t(768_MiB);
     } else if (is_switch2 && host_ram >= 16_GiB) {
         config.code_cache_size = std::uint32_t(512_MiB);

@@ -196,11 +196,26 @@ class MainActivity : AppCompatActivity(), ThemeProvider {
 
         binding = ActivityMainBinding.inflate(layoutInflater)
 
-        display?.let {
-            val supportedModes = it.supportedModes
-            val maxRefreshRate = supportedModes.maxByOrNull { mode -> mode.refreshRate }
+        val activeDisplay = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            display
+        } else {
+            @Suppress("DEPRECATION")
+            windowManager.defaultDisplay
+        }
+        activeDisplay?.let { disp ->
+            val currentMode = disp.mode
+            val supportedModes = disp.supportedModes
+            val sameResolutionModes = supportedModes.filter { mode ->
+                mode.physicalWidth == currentMode.physicalWidth &&
+                    mode.physicalHeight == currentMode.physicalHeight
+            }
+            val maxRefreshRate = (if (sameResolutionModes.isNotEmpty()) sameResolutionModes else supportedModes.toList())
+                .maxByOrNull { mode -> mode.refreshRate }
 
-            if (maxRefreshRate != null) {
+            if (maxRefreshRate != null &&
+                maxRefreshRate.physicalWidth == currentMode.physicalWidth &&
+                maxRefreshRate.physicalHeight == currentMode.physicalHeight
+            ) {
                 val layoutParams = window.attributes
                 layoutParams.preferredDisplayModeId = maxRefreshRate.modeId
                 window.attributes = layoutParams

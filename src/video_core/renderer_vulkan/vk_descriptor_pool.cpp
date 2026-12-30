@@ -12,6 +12,7 @@
 #include <boost/container/small_vector.hpp>
 
 #include "common/common_types.h"
+#include "common/memory_detect.h"
 #include <ranges>
 #include "video_core/renderer_vulkan/vk_descriptor_pool.h"
 #include "video_core/renderer_vulkan/vk_resource_pool.h"
@@ -21,9 +22,19 @@
 
 namespace Vulkan {
 
-// Grow descriptor allocator sets in 64-set batches to cut heap/Vulkan alloc overhead
+// Grow descriptor allocator sets in 64-set batches (16-set batches on <= 4.5 GiB RAM)
 constexpr size_t SETS_GROW_RATE = 64;
+constexpr size_t LOW_RAM_SETS_GROW_RATE = 16;
 constexpr s32 SCORE_THRESHOLD = 3;
+
+[[nodiscard]] size_t EffectiveSetsGrowRate(const Device& device) noexcept {
+    if (device.IsLowRamAndroid()) {
+        return LOW_RAM_SETS_GROW_RATE;
+    }
+    const u64 host_ram = Common::GetMemInfo().TotalPhysicalMemory;
+    return (host_ram > 0 && host_ram <= (4608ULL * 1024ULL * 1024ULL)) ? LOW_RAM_SETS_GROW_RATE
+                                                                      : SETS_GROW_RATE;
+}
 
 struct DescriptorBank {
     DescriptorBankInfo info;
@@ -95,12 +106,13 @@ static void AllocatePool(const Device& device, DescriptorBank& bank, u32 extra_s
 
 DescriptorAllocator::DescriptorAllocator(const Device& device_, MasterSemaphore& master_semaphore_,
                                          DescriptorBank& bank_, VkDescriptorSetLayout layout_)
-    : ResourcePool(master_semaphore_, SETS_GROW_RATE), device{&device_}, bank{&bank_},
-      layout{layout_} {}
+    : ResourcePool(master_semaphore_, EffectiveSetsGrowRate(device_)), device{&device_},
+      bank{&bank_}, layout{layout_} {}
 
 VkDescriptorSet DescriptorAllocator::Commit() {
+    const size_t grow_rate = EffectiveSetsGrowRate(*device);
     const size_t index = CommitResource();
-    return sets[index / SETS_GROW_RATE][index % SETS_GROW_RATE];
+    return sets[index / grow_rate][index % grow_rate];
 }
 
 void DescriptorAllocator::Allocate(size_t begin, size_t end) {

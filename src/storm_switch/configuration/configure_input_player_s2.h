@@ -173,7 +173,7 @@ inline void ApplyCompactInputLayout(
     }
     for (auto* btn : shoulder_btns) style_btn(btn, "stormShoulderBtn", 74, 132);
     if (controller_frame) {
-        controller_frame->setMinimumSize(460, 380);
+        controller_frame->setMinimumSize(400, 290);
         controller_frame->setMaximumSize(16777215, 16777215);
         controller_frame->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     }

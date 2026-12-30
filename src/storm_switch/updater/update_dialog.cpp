@@ -57,7 +57,6 @@
 #include <QProcess>
 #include <QProgressBar>
 #include <QPushButton>
-#include <QRegularExpression>
 #include <QScreen>
 #include <QScrollArea>
 #include <QSettings>
@@ -69,7 +68,6 @@
 #include <QUrl>
 #include <QVBoxLayout>
 
-#include "common/logging.h"
 #include "common/scm_rev.h"
 #include "storm_switch/common/storm_design_engine.h"
 #include "storm_switch/common/storm_lang.h"
@@ -800,7 +798,7 @@ void UpdateDialog::BuildUi() {
     setWindowFlags(Qt::Dialog | Qt::FramelessWindowHint);
     setAttribute(Qt::WA_TranslucentBackground, true);
     setModal(true);
-    setFixedWidth(576);
+    setFixedWidth(560);
     setMaximumHeight(680);
 
     StormUI::StructureEngine::InstallEscDismiss(this);
@@ -1203,8 +1201,11 @@ void UpdateDialog::ApplyThemeAndFont() {
     const QString dis_btn_bd = ColorRgba(border_c, 120);
     const QString dis_btn_fg = ColorRgba(text_sec, 165);
     const QString press_primary_bg = accent_c.darker(120).name();
-    const QString press_primary_fg = StormTheme::ContrastTextForHex(press_primary_bg);
-    const QString hover_primary_fg = StormTheme::ContrastTextForHex(pal.accentHover);
+    const auto jewel = StormTheme::JewelButtonGradient(pal.accent);
+    const QString btn_top = pal.btnTop.isEmpty() ? jewel.top : pal.btnTop;
+    const QString btn_bot = pal.btnBot.isEmpty() ? jewel.bot : pal.btnBot;
+    const QString btn_hover_top = btn_top;
+    const QString btn_hover_bot = QColor(btn_top).darker(108).name();
 
     const QString qss = QStringLiteral(
         "QDialog { background: transparent; font-family: \"%1\", \"Segoe UI\", sans-serif; }"
@@ -1212,7 +1213,7 @@ void UpdateDialog::ApplyThemeAndFont() {
         "QFrame#stormUpdateCard {"
         "  background-color: %3;"
         "  border: 1.5px solid %4;"
-        "  border-radius: 18px;"
+        "  border-radius: 8px;"
         "}"
         "QFrame#stormUpdateCard > QWidget, QStackedWidget, QStackedWidget > QWidget {"
         "  background: transparent;"
@@ -1220,17 +1221,17 @@ void UpdateDialog::ApplyThemeAndFont() {
         "QFrame#stormVersionCard {"
         "  background-color: %5;"
         "  border: 1px solid %6;"
-        "  border-radius: 14px;"
+        "  border-radius: 8px;"
         "}"
         "QFrame#stormNewVersionPill {"
         "  background-color: %7;"
         "  border: 1px solid %8;"
-        "  border-radius: 10px;"
+        "  border-radius: 6px;"
         "}"
         "QLabel#stormMirrorChip {"
         "  background-color: %7;"
         "  border: 1px solid %8;"
-        "  border-radius: 9px;"
+        "  border-radius: 6px;"
         "  color: %9;"
         "  padding: 5px 10px;"
         "  font-family: \"Cascadia Mono\", \"Consolas\", monospace;"
@@ -1240,7 +1241,7 @@ void UpdateDialog::ApplyThemeAndFont() {
         "QLabel#stormMetaChip {"
         "  background-color: %5;"
         "  border: 1px solid %6;"
-        "  border-radius: 9px;"
+        "  border-radius: 6px;"
         "  color: %10;"
         "  padding: 5px 10px;"
         "  font-family: \"Cascadia Mono\", \"Consolas\", monospace;"
@@ -1250,7 +1251,7 @@ void UpdateDialog::ApplyThemeAndFont() {
         "QFrame#stormNotesFrame {"
         "  background-color: %11;"
         "  border: 1px solid %6;"
-        "  border-radius: 14px;"
+        "  border-radius: 8px;"
         "}"
         "QWidget#stormNotesViewport, QScrollArea, QFrame#stormNotesFrame QLabel, QFrame#stormNotesFrame QWidget {"
         "  background: transparent;"
@@ -1258,12 +1259,12 @@ void UpdateDialog::ApplyThemeAndFont() {
         "QFrame#stormProgressCard {"
         "  background-color: %5;"
         "  border: 1px solid %8;"
-        "  border-radius: 14px;"
+        "  border-radius: 8px;"
         "}"
         "QFrame#stormErrorCard {"
         "  background-color: %18;"
         "  border: 1px solid %19;"
-        "  border-radius: 12px;"
+        "  border-radius: 8px;"
         "}"
         "QProgressBar#stormUpdateProgressBar {"
         "  background-color: %12;"
@@ -1275,24 +1276,16 @@ void UpdateDialog::ApplyThemeAndFont() {
         "  border-radius: 4px;"
         "}"
         "QPushButton#stormPrimaryBtn {"
-        "  background-color: %9;"
-        "  color: #FFFFFF;"
-        "  border: 1px solid rgba(255,255,255,0.22);"
-        "  border-radius: 7px;"
-        "  font-size: 12px;"
-        "  font-weight: 700;"
-        "  min-height: 30px;"
-        "  padding: 5px 14px;"
+        "  background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 %25, stop:1 %26);"
+        "  color: #FFFFFF; border: 1px solid rgba(255,255,255,0.22); border-radius: 6px;"
+        "  font-size: 12px; font-weight: 700; min-height: 30px; padding: 5px 14px;"
         "}"
         "QPushButton#stormPrimaryBtn:hover {"
-        "  background-color: %14;"
-        "  color: %26;"
-        "  border: 1px solid %20;"
+        "  background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 %27, stop:1 %28);"
+        "  color: #FFFFFF; border: 1px solid %20;"
         "}"
         "QPushButton#stormPrimaryBtn:pressed {"
-        "  background-color: %24;"
-        "  color: %25;"
-        "  border: 1px solid %20;"
+        "  background: %26; color: #FFFFFF; border: 1px solid %20;"
         "}"
         "QPushButton#stormPrimaryBtn:focus {"
         "  border: 1.5px solid %20;"
@@ -1307,7 +1300,7 @@ void UpdateDialog::ApplyThemeAndFont() {
         "  background-color: %15;"
         "  color: %2;"
         "  border: 1px solid %16;"
-        "  border-radius: 7px;"
+        "  border-radius: 6px;"
         "  font-size: 12px;"
         "  font-weight: 600;"
         "  min-height: 30px;"
@@ -1346,7 +1339,7 @@ void UpdateDialog::ApplyThemeAndFont() {
         "QPushButton#stormUpdateCloseBtn {"
         "  background: transparent;"
         "  border: none;"
-        "  border-radius: 16px;"
+        "  border-radius: 6px;"
         "  outline: none;"
         "}"
         "QPushButton#stormUpdateCloseBtn:focus {"
@@ -1394,7 +1387,8 @@ void UpdateDialog::ApplyThemeAndFont() {
     .arg(pal.textSecondary, pal.inputBg, ColorRgba(border_c, 150), primary_fg,
          pal.accentHover, pal.buttonBg, pal.buttonBorder, pal.itemHover)
     .arg(err_bg, err_bd, focus_bd, dis_btn_bg, dis_btn_bd, dis_btn_fg,
-         press_primary_bg, press_primary_fg, hover_primary_fg);
+         press_primary_bg)
+    .arg(btn_top, btn_bot, btn_hover_top, btn_hover_bot);
 
     setStyleSheet(qss);
 
@@ -1790,7 +1784,7 @@ void UpdateDialog::PopulateReleaseNotes(const QString& markdown) {
                 auto* pill = new QLabel(cells.join(QStringLiteral(" | ")), m_notes_container);
                 pill->setWordWrap(true);
                 pill->setStyleSheet(QStringLiteral(
-                    "background-color:%1;border-radius:7px;padding:4px 8px;"
+                    "background-color:%1;border-radius:6px;padding:4px 8px;"
                     "font-family:'Cascadia Mono','Consolas',monospace;font-size:11px;color:%2;")
                     .arg(ColorRgba(border_c, 65), pal.textSecondary));
                 m_notes_layout->addWidget(pill);

@@ -114,7 +114,7 @@ class PostProcessingDialogFragment : DialogFragment() {
         MaterialColors.getColor(ctx, attr, fallback)
 
     private fun makeCardDrawable(ctx: Context, bgColor: Int, strokeColor: Int, primaryColor: Int): StateListDrawable {
-        val radius = 12.dp(ctx).toFloat()
+        val radius = 8.dp(ctx).toFloat()
         val focused = GradientDrawable().apply {
             shape = GradientDrawable.RECTANGLE
             cornerRadius = radius

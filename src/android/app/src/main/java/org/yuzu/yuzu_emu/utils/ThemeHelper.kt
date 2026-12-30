@@ -127,6 +127,12 @@ object ThemeHelper {
     @Volatile
     private var cachedTypeface: android.graphics.Typeface? = null
 
+    private fun tryLoadAssetFont(context: android.content.Context, assetName: String): android.graphics.Typeface? {
+        return runCatching {
+            android.graphics.Typeface.createFromAsset(context.assets, "fonts/$assetName")
+        }.getOrNull()
+    }
+
     fun getUiTypeface(context: android.content.Context): android.graphics.Typeface? {
         val idx = getSelectedUiFontIndex()
         if (idx == cachedFontIndex && cachedTypeface != null) {
@@ -134,13 +140,31 @@ object ThemeHelper {
         }
         val tf = runCatching {
             when (idx) {
-                1 -> androidx.core.content.res.ResourcesCompat.getFont(context, R.font.storm_inter_regular)
-                3 -> androidx.core.content.res.ResourcesCompat.getFont(context, R.font.storm_geist_regular)
-                4 -> androidx.core.content.res.ResourcesCompat.getFont(context, R.font.storm_manrope_regular)
-                6 -> androidx.core.content.res.ResourcesCompat.getFont(context, R.font.storm_montserrat_regular)
-                7 -> androidx.core.content.res.ResourcesCompat.getFont(context, R.font.storm_rubik_regular)
-                9, 10 -> androidx.core.content.res.ResourcesCompat.getFont(context, R.font.storm_jetbrains_mono_regular)
-                else -> android.graphics.Typeface.SANS_SERIF
+                0 -> tryLoadAssetFont(context, "CenturyGothic.ttf")
+                    ?: androidx.core.content.res.ResourcesCompat.getFont(context, R.font.storm_montserrat_regular)
+                1 -> tryLoadAssetFont(context, "Inter_Regular.ttf")
+                    ?: androidx.core.content.res.ResourcesCompat.getFont(context, R.font.storm_inter_regular)
+                2 -> tryLoadAssetFont(context, "PlusJakartaSans.ttf")
+                    ?: androidx.core.content.res.ResourcesCompat.getFont(context, R.font.storm_manrope_regular)
+                3 -> tryLoadAssetFont(context, "Geist_Regular.ttf")
+                    ?: androidx.core.content.res.ResourcesCompat.getFont(context, R.font.storm_geist_regular)
+                4 -> tryLoadAssetFont(context, "Manrope_Regular.ttf")
+                    ?: androidx.core.content.res.ResourcesCompat.getFont(context, R.font.storm_manrope_regular)
+                5 -> tryLoadAssetFont(context, "Outfit.ttf")
+                    ?: androidx.core.content.res.ResourcesCompat.getFont(context, R.font.storm_rubik_regular)
+                6 -> tryLoadAssetFont(context, "Montserrat_Regular.ttf")
+                    ?: androidx.core.content.res.ResourcesCompat.getFont(context, R.font.storm_montserrat_regular)
+                7 -> tryLoadAssetFont(context, "Rubik_Regular.ttf")
+                    ?: androidx.core.content.res.ResourcesCompat.getFont(context, R.font.storm_rubik_regular)
+                8 -> tryLoadAssetFont(context, "Orbitron.ttf")
+                    ?: androidx.core.content.res.ResourcesCompat.getFont(context, R.font.storm_geist_regular)?.let {
+                        android.graphics.Typeface.create(it, android.graphics.Typeface.BOLD)
+                    }
+                9 -> tryLoadAssetFont(context, "JetBrainsMono_Regular.ttf")
+                    ?: androidx.core.content.res.ResourcesCompat.getFont(context, R.font.storm_jetbrains_mono_regular)
+                10 -> tryLoadAssetFont(context, "FiraCode.ttf")
+                    ?: androidx.core.content.res.ResourcesCompat.getFont(context, R.font.storm_jetbrains_mono_regular)
+                else -> androidx.core.content.res.ResourcesCompat.getFont(context, R.font.storm_montserrat_regular)
             }
         }.getOrNull() ?: android.graphics.Typeface.SANS_SERIF
         cachedFontIndex = idx
@@ -322,7 +346,7 @@ object ThemeHelper {
 
         val shape = com.google.android.material.shape.MaterialShapeDrawable().apply {
             shapeAppearanceModel = com.google.android.material.shape.ShapeAppearanceModel.builder()
-                .setAllCornerSizes(12f * density)
+                .setAllCornerSizes(8f * density)
                 .build()
             fillColor = android.content.res.ColorStateList.valueOf(surfaceColor)
             setStroke(1.5f * density, strokeColor)

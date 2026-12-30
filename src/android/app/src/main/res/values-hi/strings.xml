@@ -2906,4 +2906,12 @@ Atmosphere DMNT VM चीट इंजन: सक्रिय (60Hz / I-Cache Sy
     <string name="enable_panvk_magenta_fix_description">PanVK और Mali पर मैजेंटा कलाकृतियों को रोकने के लिए प्रति बैच टेक्सचर कॉपी स्ट्राइड रीसेट करता है।</string>
     <string name="enable_panvk_foliage_fix">PanVK फ़ोलिएज वर्टेक्स संरेखण</string>
     <string name="enable_panvk_foliage_fix_description">Arm Mali और PanVK ड्राइवर के लिए फ़ोलिएज वर्टेक्स गुणों की सुरक्षा और रीपैक करता है।</string>
+    <string name="renderer_bg_color">पृष्ठभूमि रंग</string>
+    <string name="renderer_bg_color_description">गेम स्क्रीन के पीछे पृष्ठभूमि भराव रंग सेट करता है।</string>
+    <string name="bg_color_black">काला</string>
+    <string name="bg_color_charcoal">चारकोल</string>
+    <string name="bg_color_midnight">मिडनाइट</string>
+    <string name="bg_color_navy">गहरा नीला</string>
+    <string name="bg_color_slate">स्लेट</string>
+    <string name="bg_color_white">सफ़ेद</string>
 </resources>

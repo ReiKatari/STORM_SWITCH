@@ -34,7 +34,9 @@
 #include "storm_switch/configuration/configure_mouse_panning.h"
 #include "storm_switch/configuration/input_profiles.h"
 #include "storm_switch/util/limitable_input_dialog.h"
+#include "storm_switch/common/storm_icons.h"
 #include "storm_switch/common/storm_lang.h"
+#include "storm_switch/common/storm_theme.h"
 
 const std::array<std::string, ConfigureInputPlayer::ANALOG_SUB_BUTTONS_NUM>
     ConfigureInputPlayer::analog_sub_buttons{{
@@ -62,90 +64,48 @@ QString GetKeyName(int key_code) {
 
 QString GetButtonName(Common::Input::ButtonNames button_name) {
     switch (button_name) {
-    case Common::Input::ButtonNames::ButtonLeft:
-        return QObject::tr("Left");
-    case Common::Input::ButtonNames::ButtonRight:
-        return QObject::tr("Right");
-    case Common::Input::ButtonNames::ButtonDown:
-        return QObject::tr("Down");
-    case Common::Input::ButtonNames::ButtonUp:
-        return QObject::tr("Up");
-    case Common::Input::ButtonNames::TriggerZ:
-        return QObject::tr("Z");
-    case Common::Input::ButtonNames::TriggerR:
-        return QObject::tr("R");
-    case Common::Input::ButtonNames::TriggerL:
-        return QObject::tr("L");
-    case Common::Input::ButtonNames::TriggerZR:
-        return QObject::tr("ZR");
-    case Common::Input::ButtonNames::TriggerZL:
-        return QObject::tr("ZL");
-    case Common::Input::ButtonNames::TriggerSR:
-        return QObject::tr("SR");
-    case Common::Input::ButtonNames::TriggerSL:
-        return QObject::tr("SL");
-    case Common::Input::ButtonNames::ButtonStickL:
-        return QObject::tr("Stick L");
-    case Common::Input::ButtonNames::ButtonStickR:
-        return QObject::tr("Stick R");
-    case Common::Input::ButtonNames::ButtonA:
-        return QObject::tr("A");
-    case Common::Input::ButtonNames::ButtonB:
-        return QObject::tr("B");
-    case Common::Input::ButtonNames::ButtonX:
-        return QObject::tr("X");
-    case Common::Input::ButtonNames::ButtonY:
-        return QObject::tr("Y");
-    case Common::Input::ButtonNames::ButtonStart:
-        return QObject::tr("Start");
-    case Common::Input::ButtonNames::ButtonPlus:
-        return QObject::tr("Plus");
-    case Common::Input::ButtonNames::ButtonMinus:
-        return QObject::tr("Minus");
-    case Common::Input::ButtonNames::ButtonHome:
-        return QObject::tr("Home");
-    case Common::Input::ButtonNames::ButtonCapture:
-        return QObject::tr("Capture");
-    case Common::Input::ButtonNames::L1:
-        return QObject::tr("L1");
-    case Common::Input::ButtonNames::L2:
-        return QObject::tr("L2");
-    case Common::Input::ButtonNames::L3:
-        return QObject::tr("L3");
-    case Common::Input::ButtonNames::R1:
-        return QObject::tr("R1");
-    case Common::Input::ButtonNames::R2:
-        return QObject::tr("R2");
-    case Common::Input::ButtonNames::R3:
-        return QObject::tr("R3");
-    case Common::Input::ButtonNames::Circle:
-        return QObject::tr("Circle");
-    case Common::Input::ButtonNames::Cross:
-        return QObject::tr("Cross");
-    case Common::Input::ButtonNames::Square:
-        return QObject::tr("Square");
-    case Common::Input::ButtonNames::Triangle:
-        return QObject::tr("Triangle");
-    case Common::Input::ButtonNames::Share:
-        return QObject::tr("Share");
-    case Common::Input::ButtonNames::Options:
-        return QObject::tr("Options");
-    case Common::Input::ButtonNames::Home:
-        return QObject::tr("Home");
-    case Common::Input::ButtonNames::Touch:
-        return QObject::tr("Touch");
-    case Common::Input::ButtonNames::ButtonMouseWheel:
-        return QObject::tr("Wheel", "Indicates the mouse wheel");
-    case Common::Input::ButtonNames::ButtonBackward:
-        return QObject::tr("Backward");
-    case Common::Input::ButtonNames::ButtonForward:
-        return QObject::tr("Forward");
-    case Common::Input::ButtonNames::ButtonTask:
-        return QObject::tr("Task");
-    case Common::Input::ButtonNames::ButtonExtra:
-        return QObject::tr("Extra");
-    default:
-        return QObject::tr("[undefined]");
+    case Common::Input::ButtonNames::ButtonLeft: return QObject::tr("Left");
+    case Common::Input::ButtonNames::ButtonRight: return QObject::tr("Right");
+    case Common::Input::ButtonNames::ButtonDown: return QObject::tr("Down");
+    case Common::Input::ButtonNames::ButtonUp: return QObject::tr("Up");
+    case Common::Input::ButtonNames::TriggerZ: return QObject::tr("Z");
+    case Common::Input::ButtonNames::TriggerR: return QObject::tr("R");
+    case Common::Input::ButtonNames::TriggerL: return QObject::tr("L");
+    case Common::Input::ButtonNames::TriggerZR: return QObject::tr("ZR");
+    case Common::Input::ButtonNames::TriggerZL: return QObject::tr("ZL");
+    case Common::Input::ButtonNames::TriggerSR: return QObject::tr("SR");
+    case Common::Input::ButtonNames::TriggerSL: return QObject::tr("SL");
+    case Common::Input::ButtonNames::ButtonStickL: return QObject::tr("Stick L");
+    case Common::Input::ButtonNames::ButtonStickR: return QObject::tr("Stick R");
+    case Common::Input::ButtonNames::ButtonA: return QObject::tr("A");
+    case Common::Input::ButtonNames::ButtonB: return QObject::tr("B");
+    case Common::Input::ButtonNames::ButtonX: return QObject::tr("X");
+    case Common::Input::ButtonNames::ButtonY: return QObject::tr("Y");
+    case Common::Input::ButtonNames::ButtonStart: return QObject::tr("Start");
+    case Common::Input::ButtonNames::ButtonPlus: return QObject::tr("Plus");
+    case Common::Input::ButtonNames::ButtonMinus: return QObject::tr("Minus");
+    case Common::Input::ButtonNames::ButtonHome: return QObject::tr("Home");
+    case Common::Input::ButtonNames::ButtonCapture: return QObject::tr("Capture");
+    case Common::Input::ButtonNames::L1: return QObject::tr("L1");
+    case Common::Input::ButtonNames::L2: return QObject::tr("L2");
+    case Common::Input::ButtonNames::L3: return QObject::tr("L3");
+    case Common::Input::ButtonNames::R1: return QObject::tr("R1");
+    case Common::Input::ButtonNames::R2: return QObject::tr("R2");
+    case Common::Input::ButtonNames::R3: return QObject::tr("R3");
+    case Common::Input::ButtonNames::Circle: return QObject::tr("Circle");
+    case Common::Input::ButtonNames::Cross: return QObject::tr("Cross");
+    case Common::Input::ButtonNames::Square: return QObject::tr("Square");
+    case Common::Input::ButtonNames::Triangle: return QObject::tr("Triangle");
+    case Common::Input::ButtonNames::Share: return QObject::tr("Share");
+    case Common::Input::ButtonNames::Options: return QObject::tr("Options");
+    case Common::Input::ButtonNames::Home: return QObject::tr("Home");
+    case Common::Input::ButtonNames::Touch: return QObject::tr("Touch");
+    case Common::Input::ButtonNames::ButtonMouseWheel: return QObject::tr("Wheel", "Indicates the mouse wheel");
+    case Common::Input::ButtonNames::ButtonBackward: return QObject::tr("Backward");
+    case Common::Input::ButtonNames::ButtonForward: return QObject::tr("Forward");
+    case Common::Input::ButtonNames::ButtonTask: return QObject::tr("Task");
+    case Common::Input::ButtonNames::ButtonExtra: return QObject::tr("Extra");
+    default: return QObject::tr("[undefined]");
     }
 }
 
@@ -495,11 +455,12 @@ ConfigureInputPlayer::ConfigureInputPlayer(QWidget* parent, std::size_t player_i
             QStringLiteral("Clic G - Rotation 3D 360° | Double-clic - 180° | Molette - Zoom"),
             QStringLiteral("Clic Izq. - Rotación 3D 360° | Doble clic - 180° | Rueda - Zoom"),
             QStringLiteral("زر الفأرة الأيسر - دوران 360° | نقر مزدوج - 180° | العجلة - تقريب")), this);
+        hint_3d->setObjectName(QStringLiteral("Storm3DHintLabel"));
         hint_3d->setWordWrap(true);
         hint_3d->setAlignment(Qt::AlignCenter);
         hint_3d->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
         hint_3d->setContentsMargins(0, 8, 0, 2);
-        hint_3d->setStyleSheet(QStringLiteral("background: transparent; color: #FFFFFF; font-size: 11px; padding: 8px 6px 2px 6px;"));
+        hint_3d->setStyleSheet(QStringLiteral("background: transparent; color: %1; font-size: 11px; padding: 8px 6px 2px 6px;").arg(StormTheme::GetThemePalette().textPrimary));
 
         const QString compact_btn_style = QStringLiteral("padding: 3px 8px; font-size: 11px;");
 
@@ -558,9 +519,10 @@ ConfigureInputPlayer::ConfigureInputPlayer(QWidget* parent, std::size_t player_i
         });
 
         auto* const btn_reset_view = new QPushButton(ctrl_lang(
-            QStringLiteral("↺ Сброс"), QStringLiteral("↺ Reset"), QStringLiteral("↺ 重置"),
-            QStringLiteral("↺ リセット"), QStringLiteral("↺ 초기화"), QStringLiteral("↺ Zurücksetzen"),
-            QStringLiteral("↺ Réinitialiser"), QStringLiteral("↺ Restablecer"), QStringLiteral("↺ إعادة ضبط")), this);
+            QStringLiteral("Сброс"), QStringLiteral("Reset"), QStringLiteral("重置"),
+            QStringLiteral("リセット"), QStringLiteral("초기화"), QStringLiteral("Zurücksetzen"),
+            QStringLiteral("Réinitialiser"), QStringLiteral("Restablecer"), QStringLiteral("إعادة ضبط")), this);
+        btn_reset_view->setIcon(StormIcons::Get(StormIcons::IconId::Refresh, 14));
         btn_reset_view->setStyleSheet(compact_btn_style);
         btn_reset_view->setToolTip(ctrl_lang(
             QStringLiteral("Сбросить 3D-вращение и зум к исходному виду"),
@@ -1046,6 +1008,9 @@ ConfigureInputPlayer::ConfigureInputPlayer(QWidget* parent, std::size_t player_i
     connect(timeout_timer.get(), &QTimer::timeout, [this] { SetPollingResult({}, true); });
 
     connect(poll_timer.get(), &QTimer::timeout, [this] {
+        if (!input_subsystem) {
+            return;
+        }
         const auto& params = input_subsystem->GetNextInput();
         if (params.Has("engine") && IsInputAcceptable(params)) {
             SetPollingResult(params, false);
@@ -1083,14 +1048,16 @@ ConfigureInputPlayer::ConfigureInputPlayer(QWidget* parent, std::size_t player_i
 }
 
 ConfigureInputPlayer::~ConfigureInputPlayer() {
+    if (timeout_timer) { timeout_timer->stop(); }
+    if (poll_timer) { poll_timer->stop(); }
+    if (QWidget::mouseGrabber() == this) { QWidget::releaseMouse(); }
+    if (QWidget::keyboardGrabber() == this) { QWidget::releaseKeyboard(); }
+    if (input_setter && input_subsystem) { input_subsystem->StopMapping(); input_setter = std::nullopt; }
+    if (ui && ui->controllerFrame) { ui->controllerFrame->UnloadController(); }
     if (player_index == 0) {
-        auto* emulated_controller_p1 =
-            hid_core.GetEmulatedController(Core::HID::NpadIdType::Player1);
-        auto* emulated_controller_handheld =
-            hid_core.GetEmulatedController(Core::HID::NpadIdType::Handheld);
-        emulated_controller_p1->DisableConfiguration();
-        emulated_controller_handheld->DisableConfiguration();
-    } else {
+        hid_core.GetEmulatedController(Core::HID::NpadIdType::Player1)->DisableConfiguration();
+        hid_core.GetEmulatedController(Core::HID::NpadIdType::Handheld)->DisableConfiguration();
+    } else if (emulated_controller) {
         emulated_controller->DisableConfiguration();
     }
 }
@@ -1114,19 +1081,15 @@ void ConfigureInputPlayer::ApplyConfiguration() {
     emulated_controller->EnableConfiguration();
 }
 
-void ConfigureInputPlayer::showEvent(QShowEvent* event) {
-    if (bottom_row == nullptr) {
-        return;
-    }
-    QWidget::showEvent(event);
-    ui->main->addWidget(bottom_row);
-}
+void ConfigureInputPlayer::showEvent(QShowEvent* event) { QWidget::showEvent(event); }
 
 void ConfigureInputPlayer::changeEvent(QEvent* event) {
-    if (event->type() == QEvent::LanguageChange) {
-        RetranslateUI();
+    const auto t = event->type();
+    if (t == QEvent::LanguageChange) { RetranslateUI(); }
+    else if (t == QEvent::PaletteChange || t == QEvent::StyleChange || t == QEvent::ThemeChange || t == QEvent::ApplicationPaletteChange) {
+        if (auto* hint = findChild<QLabel*>(QStringLiteral("Storm3DHintLabel")))
+            hint->setStyleSheet(QStringLiteral("background: transparent; color: %1; font-size: 11px; padding: 8px 6px 2px 6px;").arg(StormTheme::GetThemePalette().textPrimary));
     }
-
     QWidget::changeEvent(event);
 }
 
@@ -1162,7 +1125,9 @@ void ConfigureInputPlayer::LoadConfiguration() {
 
     const int comboBoxIndex =
         GetIndexFromControllerType(emulated_controller->GetNpadStyleIndex(true));
-    ui->comboControllerType->setCurrentIndex(comboBoxIndex);
+    if (comboBoxIndex >= 0 && comboBoxIndex < ui->comboControllerType->count()) {
+        ui->comboControllerType->setCurrentIndex(comboBoxIndex);
+    }
     ui->groupConnectedController->setChecked(emulated_controller->IsConnected(true));
 }
 
@@ -1287,6 +1252,9 @@ void ConfigureInputPlayer::ClearAll() {
 }
 
 void ConfigureInputPlayer::UpdateUI() {
+    if (!emulated_controller) {
+        return;
+    }
     for (int button = 0; button < Settings::NativeButton::NumButtons; ++button) {
         if (button_map[button] == nullptr) continue;
         const Common::ParamPackage param = emulated_controller->GetButtonParam(button);
@@ -1308,6 +1276,9 @@ void ConfigureInputPlayer::UpdateUI() {
     }
 
     for (int motion_id = 0; motion_id < Settings::NativeMotion::NumMotions; ++motion_id) {
+        if (motion_map[motion_id] == nullptr) {
+            continue;
+        }
         const Common::ParamPackage param = emulated_controller->GetMotionParam(motion_id);
         motion_map[motion_id]->setText(ButtonToText(param));
     }
@@ -1324,8 +1295,10 @@ void ConfigureInputPlayer::UpdateUI() {
             analog_button->setText(AnalogToText(param, analog_sub_buttons[sub_button_id]));
         }
 
-        analog_map_modifier_button[analog_id]->setText(
-            ButtonToText(Common::ParamPackage{param.Get("modifier", "")}));
+        if (analog_map_modifier_button[analog_id] != nullptr) {
+            analog_map_modifier_button[analog_id]->setText(
+                ButtonToText(Common::ParamPackage{param.Get("modifier", "")}));
+        }
 
         const auto deadzone_label = analog_map_deadzone_label[analog_id];
         const auto deadzone_slider = analog_map_deadzone_slider[analog_id];
@@ -1336,7 +1309,7 @@ void ConfigureInputPlayer::UpdateUI() {
         const auto range_spinbox = analog_map_range_spinbox[analog_id];
 
         int slider_value;
-        const bool is_controller = input_subsystem->IsController(param);
+        const bool is_controller = input_subsystem && input_subsystem->IsController(param);
 
         if (is_controller) {
             slider_value = static_cast<int>(param.Get("deadzone", 0.15f) * 100);
@@ -1814,7 +1787,9 @@ void ConfigureInputPlayer::HandleClick(
 void ConfigureInputPlayer::SetPollingResult(const Common::ParamPackage& params, bool abort) {
     timeout_timer->stop();
     poll_timer->stop();
-    input_subsystem->StopMapping();
+    if (input_subsystem) {
+        input_subsystem->StopMapping();
+    }
 
     QWidget::releaseMouse();
     QWidget::releaseKeyboard();
@@ -1822,7 +1797,7 @@ void ConfigureInputPlayer::SetPollingResult(const Common::ParamPackage& params, 
         input_subsystem->GetKeyboard()->ReleaseAllKeys();
     }
 
-    if (!abort) {
+    if (!abort && input_setter) {
         (*input_setter)(params);
     }
 
@@ -1834,7 +1809,8 @@ void ConfigureInputPlayer::SetPollingResult(const Common::ParamPackage& params, 
 }
 
 bool ConfigureInputPlayer::IsInputAcceptable(const Common::ParamPackage& params) const {
-    if (ui->comboDevices->currentIndex() == 0) {
+    const int idx = ui->comboDevices->currentIndex();
+    if (idx == 0) {
         return true;
     }
 
@@ -1843,11 +1819,14 @@ bool ConfigureInputPlayer::IsInputAcceptable(const Common::ParamPackage& params)
     }
 
     // Keyboard/Mouse
-    if (ui->comboDevices->currentIndex() == 1 || ui->comboDevices->currentIndex() == 2) {
+    if (idx == 1 || idx == 2) {
         return params.Get("engine", "") == "keyboard" || params.Get("engine", "") == "mouse";
     }
 
-    const auto& current_input_device = input_devices[ui->comboDevices->currentIndex()];
+    if (idx < 0 || idx >= static_cast<int>(input_devices.size())) {
+        return false;
+    }
+    const auto& current_input_device = input_devices[static_cast<std::size_t>(idx)];
     return params.Get("engine", "") == current_input_device.Get("engine", "") &&
            (params.Get("guid", "") == current_input_device.Get("guid", "") ||
             params.Get("guid", "") == current_input_device.Get("guid2", "")) &&
@@ -1855,40 +1834,40 @@ bool ConfigureInputPlayer::IsInputAcceptable(const Common::ParamPackage& params)
 }
 
 void ConfigureInputPlayer::mousePressEvent(QMouseEvent* event) {
-    if (!input_setter || !event) {
-        return;
+    if (!input_setter || !event) { return; }
+    if (input_subsystem && input_subsystem->GetMouse()) {
+        input_subsystem->GetMouse()->PressButton(0, 0, GRenderWindow::QtButtonToMouseButton(event->button()));
+        input_subsystem->GetMouse()->NotifyChanged();
     }
-    const auto button = GRenderWindow::QtButtonToMouseButton(event->button());
-    input_subsystem->GetMouse()->PressButton(0, 0, button);
-    input_subsystem->GetMouse()->NotifyChanged();
 }
 
 void ConfigureInputPlayer::mouseReleaseEvent(QMouseEvent* event) {
-    if (!event) {
-        return;
+    if (!event) { return; }
+    if (input_subsystem && input_subsystem->GetMouse()) {
+        input_subsystem->GetMouse()->ReleaseButton(GRenderWindow::QtButtonToMouseButton(event->button()));
+        input_subsystem->GetMouse()->NotifyChanged();
     }
-    const auto button = GRenderWindow::QtButtonToMouseButton(event->button());
-    input_subsystem->GetMouse()->ReleaseButton(button);
-    input_subsystem->GetMouse()->NotifyChanged();
 }
 
 void ConfigureInputPlayer::wheelEvent(QWheelEvent* event) {
-    const int x = event->angleDelta().x();
-    const int y = event->angleDelta().y();
-    input_subsystem->GetMouse()->MouseWheelChange(x, y);
-    input_subsystem->GetMouse()->NotifyChanged();
+    if (!event) { return; }
+    if (input_subsystem && input_subsystem->GetMouse()) {
+        input_subsystem->GetMouse()->MouseWheelChange(event->angleDelta().x(), event->angleDelta().y());
+        input_subsystem->GetMouse()->NotifyChanged();
+    }
 }
 
 void ConfigureInputPlayer::keyPressEvent(QKeyEvent* event) {
-    if (!input_setter || !event) {
-        return;
-    }
-    event->ignore();
-    if (event->isAutoRepeat()) {
-        return;
-    }
+    if (!input_setter || !event) { return; }
+    if (event->isAutoRepeat()) { event->accept(); return; }
     const int canonical_key = StormInput::ResolveCanonicalPhysicalQtKey(event);
-    if (canonical_key != Qt::Key_Escape) {
+    if (canonical_key == Qt::Key_Escape) {
+        event->accept();
+        SetPollingResult({}, true);
+        return;
+    }
+    event->accept();
+    if (input_subsystem && input_subsystem->GetKeyboard()) {
         input_subsystem->GetKeyboard()->PressKey(canonical_key);
     }
 }

@@ -163,17 +163,9 @@ VkImageView SGSR::Draw(const Device& device, Scheduler& scheduler, size_t image_
                                         : (crop_rect.bottom - crop_rect.top) * input_image_height;
     const f32 viewport_width = (std::max)(std::abs(raw_viewport_width), 1.0f);
     const f32 viewport_height = (std::max)(std::abs(raw_viewport_height), 1.0f);
-    const auto fsr2_cfg = FSR2::GetQualityConfig(Settings::values.fsr2_quality_mode.GetValue());
-    // expected [0, 2]; Desktop ReverseSlider maps UI 0% -> 200, UI 100% -> 0.
-#ifdef ANDROID
-    const f32 sharpening = std::clamp(
-        (f32(Settings::values.fsr_sharpening_slider.GetValue()) / 100.0f) + fsr2_cfg.sharpness_bias,
-        0.0f, 2.0f);
-#else
-    const int raw_slider = std::clamp(Settings::values.fsr_sharpening_slider.GetValue(), 0, 200);
-    const f32 sharpening =
-        std::clamp((f32(200 - raw_slider) / 100.0f) + fsr2_cfg.sharpness_bias, 0.0f, 2.0f);
-#endif
+    // Direct 0..100 sharpening slider (0 = OFF, 100 = MAX) mapped cleanly to SGSR range [0.0, 2.0].
+    const f32 slider_val = static_cast<f32>(Settings::values.fsr_sharpening_slider.GetValue());
+    const f32 sharpening = std::clamp(slider_val / 50.0f, 0.0f, 2.0f);
 
     // p = (tex * viewport) / input = [0,n] (normalized texcoords)
     // p * input = [0,1024], [0,768]

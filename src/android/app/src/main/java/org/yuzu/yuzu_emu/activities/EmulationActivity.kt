@@ -15,6 +15,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.Rect
 import android.graphics.drawable.Icon
@@ -45,6 +46,7 @@ import android.view.WindowManager
 import android.view.inputmethod.InputMethodManager
 import android.widget.Toast
 import androidx.activity.viewModels
+import androidx.annotation.RequiresApi
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
@@ -71,6 +73,7 @@ import org.yuzu.yuzu_emu.utils.MemoryUtil
 import org.yuzu.yuzu_emu.utils.NativeConfig
 import org.yuzu.yuzu_emu.utils.NfcReader
 import org.yuzu.yuzu_emu.utils.ParamPackage
+import org.yuzu.yuzu_emu.utils.StormThermalController
 import org.yuzu.yuzu_emu.utils.ThemeHelper
 import java.text.NumberFormat
 import kotlin.math.roundToInt
@@ -87,11 +90,13 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
     private lateinit var nfcReader: NfcReader
     private lateinit var inputManager: InputManager
 
-    private var thermalJob: Job? = null
-    private var thermalListener: Any? = null
-    private var thermalListenerRegistered = false
-    private var savedSpeedLimitBeforePause: Boolean? = null
-    private var isThermalThrottled = false
+    private val thermalController: StormThermalController by lazy {
+        StormThermalController(this, lifecycleScope, mainHandler) { level, headroom ->
+            currentThermalLevel = level
+            currentThermalHeadroom = headroom
+        }
+    }
+    private var motionSensorsRegistered = false
     private var isSelectPressed = false
     private var isL1Pressed = false
     private var isR1Pressed = false
@@ -194,82 +199,11 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
         scheduleRomSwapStopTimeout()
     }
 
-    private var thermalLevel = 0 // 0: None/Light, 1: Moderate, 2: Severe+
+    private fun updateSustainedPerformance(enable: Boolean) = thermalController.updateSustainedPerformance(enable)
 
-    private fun updateSustainedPerformance(enable: Boolean) {
-        try {
-            val powerManager = getSystemService(Context.POWER_SERVICE) as? PowerManager
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && powerManager?.isSustainedPerformanceModeSupported == true) {
-                window.setSustainedPerformanceMode(enable)
-                Log.info("[ThermalMonitor] Sustained Performance Mode set to $enable")
-            }
-        } catch (e: Exception) {
-            Log.warning("[ThermalMonitor] Sustained Performance Mode error: ${e.message}")
-        }
-    }
+    private fun startThermalMonitor() = thermalController.start()
 
-    private fun handleThermalStatus(status: Int) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            when {
-                status >= PowerManager.THERMAL_STATUS_SEVERE -> {
-                    if (thermalLevel != 2) {
-                        thermalLevel = 2
-                        isThermalThrottled = true
-                        NativeLibrary.setThermalThrottle(true)
-                        updateSustainedPerformance(false)
-                        Log.info("[ThermalMonitor] Graduated thermal throttle: SEVERE (status=$status). Eco mode ON, sustained perf OFF")
-                    }
-                }
-                status == PowerManager.THERMAL_STATUS_MODERATE -> {
-                    if (thermalLevel != 1) {
-                        thermalLevel = 1
-                        isThermalThrottled = false
-                        NativeLibrary.setThermalThrottle(false)
-                        updateSustainedPerformance(true)
-                        Log.info("[ThermalMonitor] Graduated thermal throttle: MODERATE (status=$status). Sustained perf ON to stabilize clocks/heat")
-                    }
-                }
-                else -> {
-                    if (thermalLevel != 0) {
-                        thermalLevel = 0
-                        isThermalThrottled = false
-                        NativeLibrary.setThermalThrottle(false)
-                        updateSustainedPerformance(false)
-                        Log.info("[ThermalMonitor] Thermal back-off: Cool state restored (status=$status). Sustained perf OFF")
-                    }
-                }
-            }
-        }
-    }
-
-    private fun startThermalMonitor() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && !thermalListenerRegistered) {
-            try {
-                val powerManager = getSystemService(Context.POWER_SERVICE) as? PowerManager ?: return
-                val listener = (thermalListener as? PowerManager.OnThermalStatusChangedListener)
-                    ?: PowerManager.OnThermalStatusChangedListener { status -> handleThermalStatus(status) }.also { thermalListener = it }
-                powerManager.addThermalStatusListener(listener)
-                thermalListenerRegistered = true
-                Log.info("[ThermalMonitor] Registered PowerManager OnThermalStatusChangedListener (graduated)")
-            } catch (e: Exception) {
-                Log.warning("[ThermalMonitor] Failed to register PowerManager thermal listener: ${e.message}")
-            }
-        }
-    }
-
-    private fun stopThermalMonitor() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && thermalListenerRegistered) {
-            try {
-                (thermalListener as? PowerManager.OnThermalStatusChangedListener)?.let {
-                    (getSystemService(Context.POWER_SERVICE) as? PowerManager)?.removeThermalStatusListener(it)
-                }
-            } catch (e: Exception) {
-                Log.warning("[ThermalMonitor] Failed to remove PowerManager thermal listener: ${e.message}")
-            } finally {
-                thermalListenerRegistered = false
-            }
-        }
-    }
+    private fun stopThermalMonitor() = thermalController.stop()
 
     private fun scheduleRomSwapStopTimeout() {
         mainHandler.removeCallbacks(romSwapStopTimeoutRunnable)
@@ -323,7 +257,11 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
         inputManager.registerInputDeviceListener(this, null)
 
         foregroundService = Intent(this, ForegroundService::class.java)
-        startForegroundService(foregroundService)
+        try {
+            androidx.core.content.ContextCompat.startForegroundService(this, foregroundService!!)
+        } catch (e: Exception) {
+            Log.warning("[EmulationActivity] startForegroundService failed: ${e.message}")
+        }
 
         // B-03: Never block the main thread with runBlocking waiting for driver/cache initialization.
         // If background driver initialization is still running, show the progress overlay and
@@ -393,7 +331,7 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
 
         // Only enable Android SustainedPerformanceMode when eco thermal mode or thermal throttling is active;
         // forcing it unconditionally at boot caps CPU/GPU clocks on Mali-G57 / budget SoCs.
-        val enableSustained = BooleanSetting.ECO_THERMAL_MODE.getBoolean() || thermalLevel == 1
+        val enableSustained = BooleanSetting.ECO_THERMAL_MODE.getBoolean() || thermalController.level >= 1
         updateSustainedPerformance(enableSustained)
 
         val preferences = PreferenceManager.getDefaultSharedPreferences(YuzuApplication.appContext)
@@ -521,14 +459,9 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
                 Log.warning("[EmulationActivity] GameManager setGameState error: ${e.message}")
             }
         }
-        savedSpeedLimitBeforePause?.let { originalSpeedLimit ->
-            savedSpeedLimitBeforePause = null
-            NativeLibrary.setStandardSpeedLimit(originalSpeedLimit)
-        }
         startThermalMonitor()
-        // Only enable Android SustainedPerformanceMode when eco thermal mode or thermal throttling is active;
-        // forcing it unconditionally at 35C artificially caps CPU/GPU clocks on Mali-G57 / budget SoCs.
-        val enableSustained = BooleanSetting.ECO_THERMAL_MODE.getBoolean() || thermalLevel == 1
+        // Keep SustainedPerformanceMode enabled when eco thermal mode or thermal throttling (MODERATE/SEVERE) is active.
+        val enableSustained = BooleanSetting.ECO_THERMAL_MODE.getBoolean() || thermalController.level >= 1
         updateSustainedPerformance(enableSustained)
         nfcReader.startScanning()
         startMotionSensorListener()
@@ -538,10 +471,10 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
         maybeRequestPointerCapture()
 
         val targetRefreshRate = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            display?.refreshRate?.coerceIn(60f, 120f) ?: 60f
+            display?.refreshRate?.coerceIn(30f, 120f) ?: 60f
         } else {
             @Suppress("DEPRECATION")
-            windowManager.defaultDisplay?.refreshRate?.coerceIn(60f, 120f) ?: 60f
+            windowManager.defaultDisplay?.refreshRate?.coerceIn(30f, 120f) ?: 60f
         }
         org.yuzu.yuzu_emu.utils.AdpfManager.initSession(this, targetRefreshRate)
 
@@ -556,17 +489,7 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
             } catch (e: Exception) { Log.warning("[EmulationActivity] GameManager pause error: ${e.message}") }
         }
         stopThermalMonitor()
-        thermalJob?.cancel()
-        if (thermalLevel != 0 || isThermalThrottled) {
-            thermalLevel = 0
-            isThermalThrottled = false
-            NativeLibrary.setThermalThrottle(false)
-            if (savedSpeedLimitBeforePause == null) {
-                savedSpeedLimitBeforePause = runCatching { BooleanSetting.RENDERER_USE_SPEED_LIMIT.getBoolean(false) }.getOrNull()
-            }
-            NativeLibrary.setStandardSpeedLimit(true)
-        }
-        updateSustainedPerformance(false)
+        // Do NOT clobber user speed limit or zero out thermalLevel during transient pauses.
         org.yuzu.yuzu_emu.utils.AdpfManager.close()
         nfcReader.stopScanning()
         stopMotionSensorListener()
@@ -590,9 +513,7 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
 
     override fun onDestroy() {
         mainHandler.removeCallbacks(romSwapStopTimeoutRunnable)
-        stopThermalMonitor()
-        thermalListener = null
-        savedSpeedLimitBeforePause = null
+        thermalController.destroy()
         try {
             val game = getLaunchGame()
             org.yuzu.yuzu_emu.model.GameFixDatabase.cleanupSession(game)
@@ -607,11 +528,16 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
     }
 
     override fun onUserLeaveHint() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+            Build.VERSION.SDK_INT < Build.VERSION_CODES.S &&
+            packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)
+        ) {
             if (BooleanSetting.PICTURE_IN_PICTURE.getBoolean() && !isInPictureInPictureMode) {
                 val pictureInPictureParamsBuilder = PictureInPictureParams.Builder()
                     .getPictureInPictureActionsBuilder().getPictureInPictureAspectBuilder()
-                enterPictureInPictureMode(pictureInPictureParamsBuilder.build())
+                runCatching {
+                    enterPictureInPictureMode(pictureInPictureParamsBuilder.build())
+                }
             }
         }
     }
@@ -976,7 +902,12 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
             return
         }
 
-        val rotation = this.display?.rotation
+        val rotation = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            this.display?.rotation
+        } else {
+            @Suppress("DEPRECATION")
+            windowManager.defaultDisplay?.rotation
+        }
         if (rotation == Surface.ROTATION_90) {
             flipMotionOrientation = true
         }
@@ -1125,6 +1056,7 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
         }
     }
 
+    @RequiresApi(Build.VERSION_CODES.O)
     private fun PictureInPictureParams.Builder.getPictureInPictureAspectBuilder():
         PictureInPictureParams.Builder {
         val aspectRatio = when (IntSetting.RENDERER_ASPECT_RATIO.getInt()) {
@@ -1137,6 +1069,7 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
         return this.apply { aspectRatio?.let { setAspectRatio(it) } }
     }
 
+    @RequiresApi(Build.VERSION_CODES.O)
     private fun PictureInPictureParams.Builder.getPictureInPictureActionsBuilder():
         PictureInPictureParams.Builder {
         val pendingFlags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
@@ -1155,6 +1088,11 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
     }
 
     fun buildPictureInPictureParams() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O ||
+            !packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)
+        ) {
+            return
+        }
         val pictureInPictureParamsBuilder = PictureInPictureParams.Builder()
             .getPictureInPictureActionsBuilder().getPictureInPictureAspectBuilder()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -1164,7 +1102,9 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
                 BooleanSetting.PICTURE_IN_PICTURE.getBoolean() && isEmulationActive
             )
         }
-        setPictureInPictureParams(pictureInPictureParamsBuilder.build())
+        runCatching {
+            setPictureInPictureParams(pictureInPictureParamsBuilder.build())
+        }
     }
 
     fun displayMultiplayerDialog() {
@@ -1406,20 +1346,34 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
     }
 
     private fun startMotionSensorListener() {
-        val sensorManager = this.getSystemService(Context.SENSOR_SERVICE) as SensorManager
+        val useDeviceSensors = runCatching { BooleanSetting.USE_DEVICE_SENSORS.getBoolean() }.getOrDefault(false)
+        val depth3dActive = runCatching { IntSetting.RENDERER_DEPTH_3D_MODE.getInt() != 0 }.getOrDefault(false)
+        if (!useDeviceSensors && !depth3dActive) {
+            stopMotionSensorListener()
+            return
+        }
+        if (motionSensorsRegistered) {
+            return
+        }
+        val sensorManager = this.getSystemService(Context.SENSOR_SERVICE) as? SensorManager ?: return
         val gyroSensor = sensorManager.getDefaultSensor(Sensor.TYPE_GYROSCOPE)
         val accelSensor = sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
-        sensorManager.registerListener(this, gyroSensor, SensorManager.SENSOR_DELAY_GAME)
-        sensorManager.registerListener(this, accelSensor, SensorManager.SENSOR_DELAY_GAME)
+        if (gyroSensor != null) {
+            sensorManager.registerListener(this, gyroSensor, SensorManager.SENSOR_DELAY_GAME)
+        }
+        if (accelSensor != null) {
+            sensorManager.registerListener(this, accelSensor, SensorManager.SENSOR_DELAY_GAME)
+        }
+        motionSensorsRegistered = (gyroSensor != null || accelSensor != null)
     }
 
     private fun stopMotionSensorListener() {
-        val sensorManager = this.getSystemService(Context.SENSOR_SERVICE) as SensorManager
-        val gyroSensor = sensorManager.getDefaultSensor(Sensor.TYPE_GYROSCOPE)
-        val accelSensor = sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
-
-        sensorManager.unregisterListener(this, gyroSensor)
-        sensorManager.unregisterListener(this, accelSensor)
+        if (!motionSensorsRegistered) {
+            return
+        }
+        val sensorManager = this.getSystemService(Context.SENSOR_SERVICE) as? SensorManager ?: return
+        sensorManager.unregisterListener(this)
+        motionSensorsRegistered = false
     }
 
     companion object {
@@ -1433,6 +1387,14 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
         private var depth3dSmoothY = 0f
         private var depth3dCenterInit = false
 
+        @Volatile
+        var currentThermalLevel: Int = 0
+            private set
+
+        @Volatile
+        var currentThermalHeadroom: Float = Float.NaN
+            private set
+
         private const val GYRO_LPF_ALPHA = 0.3f
         private const val GYRO_STILL_THRESHOLD = 0.01f
         private const val GYRO_CALIB_FRAMES = 100
@@ -1445,9 +1407,12 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
             get() = processHasEmulationSession
 
         fun stopForegroundService(activity: Activity) {
-            val startIntent = Intent(activity, ForegroundService::class.java)
-            startIntent.action = ForegroundService.ACTION_STOP
-            activity.startForegroundService(startIntent)
+            runCatching {
+                val stopIntent = Intent(activity, ForegroundService::class.java)
+                activity.stopService(stopIntent)
+                androidx.core.app.NotificationManagerCompat.from(activity)
+                    .cancel(ForegroundService.EMULATION_RUNNING_NOTIFICATION)
+            }
         }
 
         fun launch(activity: AppCompatActivity, game: Game) {

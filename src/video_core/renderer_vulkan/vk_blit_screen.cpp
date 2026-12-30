@@ -16,6 +16,7 @@
 #include "video_core/renderer_vulkan/vk_blit_screen.h"
 #include "video_core/renderer_vulkan/vk_present_manager.h"
 #include "video_core/renderer_vulkan/vk_scheduler.h"
+#include "video_core/vulkan_common/vulkan_device.h"
 
 namespace Vulkan {
 
@@ -91,6 +92,7 @@ void BlitScreen::SetWindowAdaptPass(const Device& device) {
     scaling_filter = filters.get_scaling_filter();
     post_shader_id = Settings::values.post_processing_shader.GetValue();
     depth_3d_active = Settings::values.depth_3d_mode.GetValue() != Settings::Depth3DMode::Off;
+    window_adapt_uses_present_frag = false;
     ++window_adapt_generation;
 
     if (depth_3d_active) {
@@ -98,34 +100,47 @@ void BlitScreen::SetWindowAdaptPass(const Device& device) {
         return;
     }
 
-    if (IsHdr10SwapchainFormat(swapchain_view_format) && post_shader_id > 0) {
-        window_adapt = MakeBilinear(device, swapchain_view_format);
-        return;
-    }
     if (post_shader_id == 1) {
-        window_adapt = MakeCrtRoyale(device, swapchain_view_format);
+        if (IsHdr10SwapchainFormat(swapchain_view_format)) {
+            // Safe guard for CRT-Royale under HDR10: route through vulkan_present.frag (shader 1)
+            // which applies CRT-Royale followed by exact ST.2084 PQ / scRGB colorimetry.
+            window_adapt = MakeBilinear(device, swapchain_view_format);
+            window_adapt_uses_present_frag = true;
+        } else {
+            window_adapt = MakeCrtRoyale(device, swapchain_view_format);
+        }
         return;
     }
     if (post_shader_id > 1) {
+        // All RetroArch shaders 2..74 execute inside vulkan_present.frag with full SDR and HDR10 support.
         window_adapt = MakeBilinear(device, swapchain_view_format);
+        window_adapt_uses_present_frag = true;
         return;
     }
 
     switch (scaling_filter) {
     case Settings::ScalingFilter::NearestNeighbor:
         window_adapt = MakeNearestNeighbor(device, swapchain_view_format);
+        window_adapt_uses_present_frag = true;
         break;
     case Settings::ScalingFilter::Bicubic:
         window_adapt = MakeBicubic(device, swapchain_view_format, VK_CUBIC_FILTER_WEIGHTS_CATMULL_ROM_QCOM);
+        window_adapt_uses_present_frag = device.IsExtFilterCubicSupported();
         break;
     case Settings::ScalingFilter::ZeroTangent:
         window_adapt = MakeBicubic(device, swapchain_view_format, VK_CUBIC_FILTER_WEIGHTS_ZERO_TANGENT_CARDINAL_QCOM);
+        window_adapt_uses_present_frag =
+            device.IsExtFilterCubicSupported() && device.IsQcomFilterCubicWeightsSupported();
         break;
     case Settings::ScalingFilter::BSpline:
         window_adapt = MakeBicubic(device, swapchain_view_format, VK_CUBIC_FILTER_WEIGHTS_B_SPLINE_QCOM);
+        window_adapt_uses_present_frag =
+            device.IsExtFilterCubicSupported() && device.IsQcomFilterCubicWeightsSupported();
         break;
     case Settings::ScalingFilter::Mitchell:
         window_adapt = MakeBicubic(device, swapchain_view_format, VK_CUBIC_FILTER_WEIGHTS_MITCHELL_NETRAVALI_QCOM);
+        window_adapt_uses_present_frag =
+            device.IsExtFilterCubicSupported() && device.IsQcomFilterCubicWeightsSupported();
         break;
     case Settings::ScalingFilter::Spline1:
         window_adapt = MakeSpline1(device, swapchain_view_format);
@@ -159,6 +174,7 @@ void BlitScreen::SetWindowAdaptPass(const Device& device) {
     case Settings::ScalingFilter::Bilinear:
     default:
         window_adapt = MakeBilinear(device, swapchain_view_format);
+        window_adapt_uses_present_frag = true;
         break;
     }
 }
@@ -263,22 +279,56 @@ void BlitScreen::DrawToFrame(const Device& device, RasterizerVulkan& rasterizer,
         }
     }
 
-    if (PostProcessPass::IsActive()) {
+    // Resolve display output colorspace: screenshots/applets (8-bit formats) always remain SDR sRGB (0).
+    const u32 output_colorspace = [&]() -> u32 {
+        if (!IsHdr10SwapchainFormat(current_swapchain_view_format)) {
+            return 0u;
+        }
+        const VkColorSpaceKHR cs = present_manager.GetSwapchainColorSpace();
+        if (cs == VK_COLOR_SPACE_HDR10_ST2084_EXT) {
+            return 1u;
+        }
+        if (cs == VK_COLOR_SPACE_EXTENDED_SRGB_LINEAR_EXT) {
+            return 2u;
+        }
+        return 0u;
+    }();
+
+    const bool stack_active = PostProcessPass::IsStackActive();
+    const f32 indep_sharpness = PostProcessPass::EffectiveIndependentSharpness();
+    // Fast-path single-pass CAS sharpening directly inside vulkan_present.frag when the 12-effect
+    // post-processing stack is inactive (zero extra offscreen render target or TBDR pass!).
+    const bool can_fuse_cas = !stack_active && indep_sharpness > 0.001f &&
+                              window_adapt_uses_present_frag && post_shader_id == 0 &&
+                              !depth_3d_active;
+    const bool needs_hdr_post_pass = output_colorspace != 0u && !window_adapt_uses_present_frag;
+    const bool run_post_process = stack_active ||
+                                  (indep_sharpness > 0.001f && !can_fuse_cas) ||
+                                  needs_hdr_post_pass;
+
+    if (!run_post_process && post_process_was_active && post_process_pass.HasAllocatedResources()) {
+        DrainAllPresentWork();
+        post_process_pass.Release();
+    }
+    post_process_was_active = run_post_process;
+
+    if (run_post_process) {
         const auto src_target = post_process_pass.PrepareSourceTarget(
             device, memory_allocator, image_index, image_count,
             VkExtent2D{.width = frame->width, .height = frame->height}, swapchain_view_format,
             window_adapt->GetRenderPass());
         if (src_target.framebuffer != VK_NULL_HANDLE) {
             window_adapt->Draw(device, rasterizer, scheduler, image_index, layers, framebuffers,
-                               layout, src_target.framebuffer, src_target.extent);
-            post_process_pass.Apply(device, scheduler, image_index, frame);
+                               layout, src_target.framebuffer, src_target.extent, 0u, 0.0f);
+            post_process_pass.Apply(device, scheduler, image_index, frame, output_colorspace);
         } else {
             window_adapt->Draw(device, rasterizer, scheduler, image_index, layers, framebuffers,
-                               layout, frame);
+                               layout, frame, output_colorspace,
+                               can_fuse_cas ? indep_sharpness : 0.0f);
         }
     } else {
         window_adapt->Draw(device, rasterizer, scheduler, image_index, layers, framebuffers, layout,
-                           frame);
+                           frame, output_colorspace, can_fuse_cas ? indep_sharpness : 0.0f);
     }
     const u64 draw_tick = scheduler.CurrentTick();
     last_draw_tick = draw_tick;

@@ -15,11 +15,13 @@
 
 #include <fmt/ranges.h>
 
+#include "common/adpf.h"
 #include "common/compat_registry.h"
 #include "common/logging.h"
 #include <ranges>
 #include "common/scope_exit.h"
 #include "common/settings.h"
+#include "common/thermal_governor.h"
 #include "core/dynamic_performance_scaler.h"
 #include <chrono>
 #include "core/core_timing.h"
@@ -293,12 +295,18 @@ RendererVulkan::~RendererVulkan() {
 
 void RendererVulkan::Composite(std::span<const Tegra::FramebufferConfig> framebuffers) {
     const auto composite_start = std::chrono::steady_clock::now();
+    Common::ThermalGovernor::Instance().Poll();
     SCOPE_EXIT {
-        const auto elapsed_us = static_cast<u64>(
-            std::chrono::duration_cast<std::chrono::microseconds>(
-                std::chrono::steady_clock::now() - composite_start)
-                .count());
-        Core::PerfBottleneck::Instance().RecordCpuUs(elapsed_us);
+        const auto elapsed_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(
+                                    std::chrono::steady_clock::now() - composite_start)
+                                    .count();
+        const auto elapsed_us = static_cast<u64>(elapsed_ns > 0 ? (elapsed_ns / 1000LL) : 0LL);
+        Core::PerfBottleneck::Instance().OnFrameComplete(elapsed_us);
+        const s64 target_ns =
+            (performance_scaler && Settings::values.dynamic_performance_scaler.GetValue())
+                ? static_cast<s64>(performance_scaler->GetTargetFrameTime() * 1'000'000.0)
+                : 16'666'667LL;
+        Common::ADPF::ReportActualWorkDurationNs(elapsed_ns, target_ns);
         const u64 local_mem = device.GetDeviceLocalMemory();
         if (local_mem > 0 && device.CanReportMemoryUsage()) {
             Core::PerfBottleneck::Instance().RecordVramMb(
@@ -385,13 +393,13 @@ void RendererVulkan::Composite(std::span<const Tegra::FramebufferConfig> framebu
         rasterizer.FlushMemoryCaches();
     }
 
-    // Dynamic Performance Scaler - feed frame time only when feature is enabled
+    // Dynamic Performance Scaler - feed frame time with thermal governor pressure when enabled
     if (Settings::values.dynamic_performance_scaler.GetValue() && performance_scaler) {
         const auto end_time = std::chrono::steady_clock::now();
         if (last_composite_time.time_since_epoch().count() != 0) {
             const double frame_ms =
                 std::chrono::duration<double, std::milli>(end_time - last_composite_time).count();
-            performance_scaler->ReportFrameTime(frame_ms);
+            performance_scaler->ReportFrameTimeWithThermal(frame_ms);
         }
         last_composite_time = end_time;
     } else {

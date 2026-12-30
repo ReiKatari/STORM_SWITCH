@@ -74,6 +74,7 @@ ConfigureTouchFromButton::ConfigureTouchFromButton(
       touch_maps{touch_maps_}, input_subsystem{input_subsystem_}, selected_index{default_index},
       timeout_timer(std::make_unique<QTimer>()), poll_timer(std::make_unique<QTimer>()) {
     ui->setupUi(this);
+    setProperty("_stormNoControllerNav", true);
     binding_list_model = new QStandardItemModel(0, 3, this);
     binding_list_model->setHorizontalHeaderLabels(
         {tr("Button"), tr("X", "X axis"), tr("Y", "Y axis")});

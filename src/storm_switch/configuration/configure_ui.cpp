@@ -722,7 +722,7 @@ void ConfigureUi::UpdateAppearancePreview() {
     m_appearance_preview->setStyleSheet(QStringLiteral(
         "QFrame#appearancePreview {"
         "  background-color: %1; border-top: 1px solid %2; border-left: 1px solid %3;"
-        "  border-right: 1px solid %4; border-bottom: 1px solid %5; border-radius: 9px;"
+        "  border-right: 1px solid %4; border-bottom: 1px solid %5; border-radius: 8px;"
         "}")
         .arg(pal.card, pal.fTop, pal.fLeft, pal.fRight, pal.fBot));
 
@@ -746,7 +746,7 @@ void ConfigureUi::UpdateAppearancePreview() {
         m_preview_primary_btn->setText(StormLang(QStringLiteral("Основное действие"), QStringLiteral("Primary Action")));
         m_preview_primary_btn->setStyleSheet(QStringLiteral(
             "QPushButton { background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 %1, stop:1 %2);"
-            " color: #FFFFFF; border: 1px solid rgba(255,255,255,0.22); border-radius: 7px;"
+            " color: #FFFFFF; border: 1px solid rgba(255,255,255,0.22); border-radius: 6px;"
             " padding: 4px 12px; min-height: 28px; font-weight: 700; font-family: '%3', sans-serif; }")
             .arg(jewel.top, jewel.bot, font_fam));
     }
@@ -754,7 +754,7 @@ void ConfigureUi::UpdateAppearancePreview() {
         m_preview_emerald_btn->setText(StormLang(QStringLiteral("Готово к запуску"), QStringLiteral("Ready to Launch")));
         m_preview_emerald_btn->setStyleSheet(QStringLiteral(
             "QPushButton { background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #047857, stop:1 #065f46);"
-            " color: #FFFFFF; border: 1px solid rgba(255,255,255,0.22); border-radius: 7px;"
+            " color: #FFFFFF; border: 1px solid rgba(255,255,255,0.22); border-radius: 6px;"
             " padding: 4px 12px; min-height: 28px; font-weight: 700; font-family: '%1', sans-serif; }")
             .arg(font_fam));
     }

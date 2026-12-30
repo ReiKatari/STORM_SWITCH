@@ -261,12 +261,17 @@ class QuickSettings(val emulationFragment: EmulationFragment) {
                 }
             }
 
-            val fgColorAttr = if (opt.isSelected) {
-                com.google.android.material.R.attr.colorOnPrimary
-            } else {
-                com.google.android.material.R.attr.colorOnSurface
-            }
-            val fgColor = resolveColor(tile, fgColorAttr)
+            // DEF-010: Soft translucent active selection keeps icon & text contrast crisp
+            val iconColor = resolveColor(
+                tile,
+                if (opt.isSelected) com.google.android.material.R.attr.colorPrimary
+                else com.google.android.material.R.attr.colorOnSurface
+            )
+            val fgColor = resolveColor(
+                tile,
+                if (opt.isSelected) com.google.android.material.R.attr.colorOnPrimaryContainer
+                else com.google.android.material.R.attr.colorOnSurface
+            )
 
             if (opt.iconRes != 0) {
                 val iv = ImageView(ctx).apply {
@@ -274,7 +279,7 @@ class QuickSettings(val emulationFragment: EmulationFragment) {
                     layoutParams = LinearLayout.LayoutParams(dp(16f), dp(16f)).apply {
                         marginEnd = dp(6f)
                     }
-                    ImageViewCompat.setImageTintList(this, ColorStateList.valueOf(fgColor))
+                    ImageViewCompat.setImageTintList(this, ColorStateList.valueOf(iconColor))
                 }
                 tile.addView(iv)
             }
@@ -361,14 +366,11 @@ class QuickSettings(val emulationFragment: EmulationFragment) {
                     }
                 }
 
-                val iconColor = resolveColor(
-                    tile,
-                    if (act.isActive) com.google.android.material.R.attr.colorOnPrimary
-                    else com.google.android.material.R.attr.colorPrimary
-                )
+                // DEF-010: Soft translucent active selection preserves icon visibility & contrast
+                val iconColor = resolveColor(tile, com.google.android.material.R.attr.colorPrimary)
                 val textColor = resolveColor(
                     tile,
-                    if (act.isActive) com.google.android.material.R.attr.colorOnPrimary
+                    if (act.isActive) com.google.android.material.R.attr.colorOnPrimaryContainer
                     else com.google.android.material.R.attr.colorOnSurface
                 )
 

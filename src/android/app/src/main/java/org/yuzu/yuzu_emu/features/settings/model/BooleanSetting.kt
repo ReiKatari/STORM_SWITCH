@@ -124,6 +124,7 @@ enum class BooleanSetting(override val key: String) : AbstractBooleanSetting {
     STORM_TIER2_COMPILER("use_storm_tier2_compiler"),
     VULKAN_PIPELINE_CACHE("use_vulkan_driver_pipeline_cache"),
     VRAM_GARBAGE_COLLECTION("vram_garbage_collection"),
+    VRAM_BUDGET_GOVERNOR("vram_budget_governor"),
     THERMAL_EMERGENCY_PROTECTION("thermal_emergency_protection"),
     EXT_CONTENT_FROM_GAME_DIRS("ext_content_from_game_dirs"),
 
@@ -143,13 +144,13 @@ enum class BooleanSetting(override val key: String) : AbstractBooleanSetting {
 
     override fun getBoolean(needsGlobal: Boolean): Boolean {
         if (this == SHOW_QUICK_SAVE_LOAD_OVERLAY || this == USE_DEVICE_SENSORS) {
-            val defVal = (this == USE_DEVICE_SENSORS)
+            val defVal = false
             return try {
                 androidx.preference.PreferenceManager.getDefaultSharedPreferences(org.yuzu.yuzu_emu.YuzuApplication.appContext)
                     .getBoolean(key, defVal)
             } catch (e: Exception) {
                 android.util.Log.w("BooleanSetting", "Failed to read pref $key: ${e.message}")
-                true
+                defVal
             }
         }
         return NativeConfig.getBoolean(key, needsGlobal)
@@ -175,7 +176,7 @@ enum class BooleanSetting(override val key: String) : AbstractBooleanSetting {
 
     override val defaultValue: Boolean by lazy {
         if (this == SHOW_QUICK_SAVE_LOAD_OVERLAY || this == USE_DEVICE_SENSORS) {
-            this == USE_DEVICE_SENSORS
+            false
         } else {
             NativeConfig.getDefaultToString(key).toBoolean()
         }

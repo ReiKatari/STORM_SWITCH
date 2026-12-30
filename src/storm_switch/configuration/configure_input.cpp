@@ -4,6 +4,7 @@
 // SPDX-FileCopyrightText: 2016 Citra Emulator Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 
+#include <algorithm>
 #include <memory>
 #include <thread>
 #include <QFontMetrics>
@@ -65,6 +66,20 @@ ConfigureInput::ConfigureInput(Core::System& system_, QWidget* parent)
     ui->setupUi(this);
     // Item 17: use_docked_mode shown exclusively under Система
     ui->handheldGroup->setVisible(false);
+    ui->consoleInputSettings->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    ui->buttonsBottomRightHorizontalLayout->setContentsMargins(4, 4, 4, 2);
+    ui->buttonsBottomRightHorizontalLayout->setSpacing(6);
+    for (auto* gb : {ui->handheldGroup, ui->vibrationGroup, ui->motionGroup}) {
+        gb->setProperty("stormCompactGroup", true);
+        if (auto* lay = gb->layout()) {
+            lay->setContentsMargins(8, 16, 8, 6);
+            lay->setSpacing(6);
+        }
+    }
+    for (auto* btn : {ui->vibrationButton, ui->motionButton, ui->buttonRestoreDefaults,
+                      ui->buttonClearAll}) {
+        btn->setMinimumHeight(30);
+    }
     QFont tab_font = font();
     tab_font.setBold(true);
     ui->tabWidget->tabBar()->setFont(tab_font);
@@ -84,8 +99,9 @@ ConfigureInputPlayer* ConfigureInput::EnsurePlayerInitialized(std::size_t i) {
                                           profiles.get(), system.HIDCore(), m_is_powered_on);
     player_controllers[i] = ctrl;
 
-    QHBoxLayout* tab_layout = new QHBoxLayout(player_tabs[i]);
+    auto* tab_layout = new QVBoxLayout(player_tabs[i]);
     tab_layout->setContentsMargins(0, 0, 0, 0);
+    tab_layout->setSpacing(4);
     auto* scroll_area = new QScrollArea(player_tabs[i]);
     scroll_area->setWidgetResizable(true);
     scroll_area->setFrameShape(QFrame::NoFrame);
@@ -93,7 +109,7 @@ ConfigureInputPlayer* ConfigureInput::EnsurePlayerInitialized(std::size_t i) {
     scroll_area->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
     scroll_area->setSizeAdjustPolicy(QAbstractScrollArea::AdjustIgnored);
     scroll_area->setWidget(ctrl);
-    tab_layout->addWidget(scroll_area);
+    tab_layout->addWidget(scroll_area, 1);
 
     connect(ctrl, &ConfigureInputPlayer::Connected, [this, i](bool checked) {
         if (connected_controller_checkboxes[i]->isChecked() != checked) {
@@ -121,12 +137,29 @@ ConfigureInputPlayer* ConfigureInput::EnsurePlayerInitialized(std::size_t i) {
 
 bool ConfigureInput::eventFilter(QObject* watched, QEvent* event) {
     if (event->type() == QEvent::Show) {
-        for (std::size_t i = 1; i < player_tabs.size(); ++i) {
+        if (watched == ui->tabAdvanced) {
+            if (ui->consoleInputSettings && ui->tabWidget->indexOf(ui->tabAdvanced) >= 0) {
+                ui->consoleInputSettings->setVisible(false);
+            }
+            return QWidget::eventFilter(watched, event);
+        }
+        for (std::size_t i = 0; i < player_tabs.size(); ++i) {
             if (watched == player_tabs[i]) {
                 if (!player_controllers[i]) {
                     setUpdatesEnabled(false);
                     EnsurePlayerInitialized(i);
                     setUpdatesEnabled(true);
+                }
+                if (ui->consoleInputSettings) {
+                    const bool embedded_externally = (ui->tabWidget->indexOf(player_tabs[i]) < 0);
+                    if (embedded_externally) {
+                        if (auto* vlay = qobject_cast<QVBoxLayout*>(player_tabs[i]->layout())) {
+                            if (ui->consoleInputSettings->parentWidget() != player_tabs[i]) {
+                                vlay->addWidget(ui->consoleInputSettings, 0);
+                            }
+                        }
+                    }
+                    ui->consoleInputSettings->setVisible(true);
                 }
                 break;
             }
@@ -161,7 +194,7 @@ void ConfigureInput::Initialize(InputCommon::InputSubsystem* input_subsystem,
     EnsurePlayerInitialized(0);
 
     for (std::size_t i = 0; i < player_tabs.size(); ++i) {
-        if (i > 0 && i < max_players && player_tabs[i]) {
+        if (i < max_players && player_tabs[i]) {
             player_tabs[i]->installEventFilter(this);
         }
         connect(connected_controller_checkboxes[i], &QCheckBox::clicked, [this, i](bool checked) {
@@ -216,6 +249,19 @@ void ConfigureInput::Initialize(InputCommon::InputSubsystem* input_subsystem,
             });
     connect(advanced, &ConfigureInputAdvanced::CallCameraDialog, [this, input_subsystem] {
         CallConfigureDialog<ConfigureCamera>(*this, input_subsystem);
+    });
+
+    if (ui->tabAdvanced) {
+        ui->tabAdvanced->installEventFilter(this);
+    }
+    connect(ui->tabWidget, &QTabWidget::currentChanged, this, [this](int idx) {
+        if (!ui->consoleInputSettings) {
+            return;
+        }
+        const QWidget* cur = ui->tabWidget->widget(idx);
+        const bool is_player = std::any_of(player_tabs.begin(), player_tabs.end(),
+                                           [cur](QWidget* tab) { return tab && tab == cur; });
+        ui->consoleInputSettings->setVisible(is_player);
     });
 
     connect(ui->vibrationButton, &QPushButton::clicked,
@@ -345,13 +391,12 @@ void ConfigureInput::LoadPlayerControllerIndices() {
 }
 
 void ConfigureInput::ClearAll() {
-    auto* player_tab = qobject_cast<ConfigureInputPlayer*>(ui->consoleInputSettings->parentWidget());
-    if (!player_tab) {
-        for (std::size_t i = 0; i < player_tabs.size(); ++i) {
-            if (player_tabs[i] && player_tabs[i]->isVisible()) {
-                player_tab = EnsurePlayerInitialized(i);
-                break;
-            }
+    ConfigureInputPlayer* player_tab = nullptr;
+    for (std::size_t i = 0; i < player_tabs.size(); ++i) {
+        if (player_tabs[i] &&
+            (player_tabs[i]->isVisible() || ui->consoleInputSettings->parentWidget() == player_tabs[i])) {
+            player_tab = EnsurePlayerInitialized(i);
+            break;
         }
     }
     if (!player_tab) {
@@ -365,13 +410,12 @@ void ConfigureInput::ClearAll() {
 }
 
 void ConfigureInput::RestoreDefaults() {
-    auto* player_tab = qobject_cast<ConfigureInputPlayer*>(ui->consoleInputSettings->parentWidget());
-    if (!player_tab) {
-        for (std::size_t i = 0; i < player_tabs.size(); ++i) {
-            if (player_tabs[i] && player_tabs[i]->isVisible()) {
-                player_tab = EnsurePlayerInitialized(i);
-                break;
-            }
+    ConfigureInputPlayer* player_tab = nullptr;
+    for (std::size_t i = 0; i < player_tabs.size(); ++i) {
+        if (player_tabs[i] &&
+            (player_tabs[i]->isVisible() || ui->consoleInputSettings->parentWidget() == player_tabs[i])) {
+            player_tab = EnsurePlayerInitialized(i);
+            break;
         }
     }
     if (!player_tab) {

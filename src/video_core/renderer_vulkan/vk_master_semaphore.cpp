@@ -4,10 +4,12 @@
 // SPDX-FileCopyrightText: Copyright 2020 yuzu Emulator Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 
+#include <chrono>
 #include <thread>
 
 #include <ranges>
 #include "common/settings.h"
+#include "core/perf_bottleneck.h"
 #include "video_core/renderer_vulkan/vk_master_semaphore.h"
 #include "video_core/vulkan_common/vulkan_device.h"
 #include "video_core/vulkan_common/vulkan_wrapper.h"
@@ -92,17 +94,23 @@ void MasterSemaphore::Wait(u64 tick) {
             return;
         }
 
+        const auto wait_start = std::chrono::steady_clock::now();
         u64 last_tick = gpu_tick.load(std::memory_order_relaxed);
         while (gpu_tick.load(std::memory_order_acquire) < tick) {
             if (device.IsLost()) {
                 const u64 fallback = current_tick.load(std::memory_order_acquire);
                 gpu_tick.store((std::max)(fallback, tick), std::memory_order_release);
                 gpu_tick.notify_all();
-                return;
+                break;
             }
             gpu_tick.wait(last_tick, std::memory_order_acquire);
             last_tick = gpu_tick.load(std::memory_order_relaxed);
         }
+        const auto wait_us = static_cast<u64>(
+            std::chrono::duration_cast<std::chrono::microseconds>(
+                std::chrono::steady_clock::now() - wait_start)
+                .count());
+        Core::PerfBottleneck::Instance().AddGpuWaitUs(wait_us);
         return;
     }
 
@@ -119,13 +127,14 @@ void MasterSemaphore::Wait(u64 tick) {
     }
 
     // If none of the above is hit, fallback to a regular wait
+    const auto wait_start = std::chrono::steady_clock::now();
     try {
         while (!semaphore.Wait(tick)) {
             if (device.IsLost()) {
                 const u64 fallback = current_tick.load(std::memory_order_acquire);
                 gpu_tick.store((std::max)(fallback, tick), std::memory_order_release);
                 gpu_tick.notify_all();
-                return;
+                break;
             }
         }
     } catch (const vk::Exception&) {
@@ -133,8 +142,12 @@ void MasterSemaphore::Wait(u64 tick) {
         gpu_tick.store((std::max)({gpu_tick.load(std::memory_order_relaxed), tick, fallback}),
                        std::memory_order_release);
         gpu_tick.notify_all();
-        return;
     }
+    const auto wait_us = static_cast<u64>(
+        std::chrono::duration_cast<std::chrono::microseconds>(
+            std::chrono::steady_clock::now() - wait_start)
+            .count());
+    Core::PerfBottleneck::Instance().AddGpuWaitUs(wait_us);
 
     Refresh();
 }

@@ -138,14 +138,8 @@ void ConfigureGraphicsExtensions::changeEvent(QEvent* event) {
 
 void ConfigureGraphicsExtensions::RetranslateUI() {
     ui->retranslateUi(this);
-    setAccessibleName(StormLang(
-        QStringLiteral("Дополнительно"),
-        QStringLiteral("Extensions"),
-        QStringLiteral("Erweiterungen"),
-        QStringLiteral("Extensions"),
-        QStringLiteral("扩展"),
-        QStringLiteral("拡張機能")
-    ));
+    // Keep accessibleName as stable English key so ConfigureDialog icon/tab lookup stays intact
+    setAccessibleName(QStringLiteral("Extensions"));
     ui->hacks->setTitle(StormLang(
         QStringLiteral("Хаки"),
         QStringLiteral("Hacks"),

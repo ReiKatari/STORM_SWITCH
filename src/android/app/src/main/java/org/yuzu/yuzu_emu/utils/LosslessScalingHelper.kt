@@ -62,11 +62,8 @@ object LosslessScalingHelper {
         }
         installed = result
         lastCheckedPermGranted = permNow
-        if (!result && DirectoryInitialization.areDirectoriesReady) {
-            try {
-                BooleanSetting.RENDERER_FRAME_GEN.setBoolean(false)
-            } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[LosslessScalingHelper] ${err.message ?: "error"}") }
-        }
+        // P1-08: Do NOT force-disable RENDERER_FRAME_GEN when Lossless.dll is absent;
+        // Android can use the built-in Vulkan compute optical-flow fallback when frame_gen is enabled.
 
         try {
             val context = YuzuApplication.appContext

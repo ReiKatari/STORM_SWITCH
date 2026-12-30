@@ -423,18 +423,6 @@ internal fun EmulationFragment.setupInGameMenuAndDrawer() {
 
     binding.inGameMenu.setNavigationItemSelectedListener {
         when (it.itemId) {
-            R.id.menu_quick_save -> {
-                binding.drawerLayout.close()
-                quickSaveSlot(1)
-                true
-            }
-
-            R.id.menu_quick_load -> {
-                binding.drawerLayout.close()
-                quickLoadSlot(1)
-                true
-            }
-
             R.id.menu_save_state_manager -> {
                 binding.drawerLayout.close()
                 val currentGame = game ?: args.game
@@ -450,11 +438,6 @@ internal fun EmulationFragment.setupInGameMenuAndDrawer() {
                     pauseEmulationAndCaptureFrame()
                 }
                 binding.inGameMenu.requestFocus()
-                true
-            }
-
-            R.id.menu_post_processing -> {
-                openPostProcessingDialog()
                 true
             }
 
@@ -503,8 +486,6 @@ internal fun EmulationFragment.setupInGameMenuAndDrawer() {
                 true
             }
 
-            R.id.menu_load_amiibo -> handleLoadAmiiboSelection()
-
             R.id.menu_cheats -> {
                 binding.drawerLayout.close()
                 showRuntimeCheatDialog()
@@ -521,12 +502,6 @@ internal fun EmulationFragment.setupInGameMenuAndDrawer() {
                 binding.drawerLayout.close()
                 LogViewerDialogFragment.newInstance(game ?: args.game)
                     .show(childFragmentManager, LogViewerDialogFragment.TAG)
-                true
-            }
-
-            R.id.menu_translate_screen -> {
-                binding.drawerLayout.close()
-                gameTranslatorManager?.triggerTranslation(binding.surfaceEmulation)
                 true
             }
 

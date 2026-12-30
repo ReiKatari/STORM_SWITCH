@@ -245,7 +245,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
             android:name="org.yuzu.yuzu_emu.features.quickresume.QuickResumeTileService"
             android:exported="true"
             android:icon="@drawable/ic_play"
-            android:label="STORM SWITCH - Quick Resume"
+            android:label="@string/quick_resume_tile_label"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE" />

@@ -126,6 +126,7 @@ ConfigureRingController::ConfigureRingController(QWidget* parent,
 
       ui(std::make_unique<Ui::ConfigureRingController>()) {
     ui->setupUi(this);
+    setProperty("_stormNoControllerNav", true);
 
     analog_map_buttons = {
         ui->buttonRingAnalogPull,
@@ -218,14 +219,29 @@ ConfigureRingController::ConfigureRingController(QWidget* parent,
 }
 
 ConfigureRingController::~ConfigureRingController() {
-    emulated_controller->SetPollingMode(Core::HID::EmulatedDeviceIndex::RightIndex,
-                                        Common::Input::PollingMode::Active);
-    emulated_controller->DisableConfiguration();
-
+    if (timeout_timer) {
+        timeout_timer->stop();
+    }
+    if (poll_timer) {
+        poll_timer->stop();
+    }
+    if (QWidget::mouseGrabber() == this) {
+        QWidget::releaseMouse();
+    }
+    if (QWidget::keyboardGrabber() == this) {
+        QWidget::releaseKeyboard();
+    }
+    if (input_setter && input_subsystem) {
+        input_subsystem->StopMapping();
+        input_setter = std::nullopt;
+    }
     if (is_controller_set) {
         emulated_controller->DeleteCallback(callback_key);
         is_controller_set = false;
     }
+    emulated_controller->SetPollingMode(Core::HID::EmulatedDeviceIndex::RightIndex,
+                                        Common::Input::PollingMode::Active);
+    emulated_controller->DisableConfiguration();
 };
 
 void ConfigureRingController::changeEvent(QEvent* event) {
@@ -354,12 +370,14 @@ void ConfigureRingController::HandleClick(
 void ConfigureRingController::SetPollingResult(const Common::ParamPackage& params, bool abort) {
     timeout_timer->stop();
     poll_timer->stop();
-    input_subsystem->StopMapping();
+    if (input_subsystem) {
+        input_subsystem->StopMapping();
+    }
 
     QWidget::releaseMouse();
     QWidget::releaseKeyboard();
 
-    if (!abort) {
+    if (!abort && input_setter) {
         (*input_setter)(params);
     }
 
@@ -376,19 +394,29 @@ void ConfigureRingController::mousePressEvent(QMouseEvent* event) {
     if (!input_setter || !event) {
         return;
     }
-
-    const auto button = GRenderWindow::QtButtonToMouseButton(event->button());
-    input_subsystem->GetMouse()->PressButton(0, 0, button);
-    input_subsystem->GetMouse()->NotifyChanged();
+    if (input_subsystem && input_subsystem->GetMouse()) {
+        const auto button = GRenderWindow::QtButtonToMouseButton(event->button());
+        input_subsystem->GetMouse()->PressButton(0, 0, button);
+        input_subsystem->GetMouse()->NotifyChanged();
+    }
 }
 
 void ConfigureRingController::keyPressEvent(QKeyEvent* event) {
     if (!input_setter || !event) {
         return;
     }
-    event->ignore();
+    if (event->isAutoRepeat()) {
+        event->accept();
+        return;
+    }
     const int canonical_key = StormInput::ResolveCanonicalPhysicalQtKey(event);
-    if (canonical_key != Qt::Key_Escape) {
+    if (canonical_key == Qt::Key_Escape) {
+        event->accept();
+        SetPollingResult({}, true);
+        return;
+    }
+    event->accept();
+    if (input_subsystem && input_subsystem->GetKeyboard()) {
         input_subsystem->GetKeyboard()->PressKey(canonical_key);
     }
 }

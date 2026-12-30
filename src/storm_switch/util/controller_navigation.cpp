@@ -1,21 +1,27 @@
 // SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 
+#include <QWidget>
+
 #include "common/settings_input.h"
 #include "hid_core/frontend/emulated_controller.h"
 #include "hid_core/hid_core.h"
 #include "storm_switch/util/controller_navigation.h"
 
-ControllerNavigation::ControllerNavigation(Core::HID::HIDCore& hid_core, QWidget* parent) {
+ControllerNavigation::ControllerNavigation(Core::HID::HIDCore& hid_core, QWidget* parent)
+    : QObject(parent) {
     player1_controller = hid_core.GetEmulatedController(Core::HID::NpadIdType::Player1);
     handheld_controller = hid_core.GetEmulatedController(Core::HID::NpadIdType::Handheld);
     Core::HID::ControllerUpdateCallback engine_callback{
         .on_change = [this](Core::HID::ControllerTriggerType type) { ControllerUpdateEvent(type); },
         .is_npad_service = false,
     };
+    {
+        std::scoped_lock lock{mutex};
+        is_controller_set = true;
+    }
     player1_callback_key = player1_controller->SetCallback(engine_callback);
     handheld_callback_key = handheld_controller->SetCallback(engine_callback);
-    is_controller_set = true;
 }
 
 ControllerNavigation::~ControllerNavigation() {
@@ -23,10 +29,26 @@ ControllerNavigation::~ControllerNavigation() {
 }
 
 void ControllerNavigation::UnloadController() {
-    if (is_controller_set) {
-        player1_controller->DeleteCallback(player1_callback_key);
-        handheld_controller->DeleteCallback(handheld_callback_key);
+    Core::HID::EmulatedController* p1 = nullptr;
+    Core::HID::EmulatedController* hh = nullptr;
+    int p1_key = 0;
+    int hh_key = 0;
+    {
+        std::scoped_lock lock{mutex};
+        if (!is_controller_set) {
+            return;
+        }
         is_controller_set = false;
+        p1 = player1_controller;
+        hh = handheld_controller;
+        p1_key = player1_callback_key;
+        hh_key = handheld_callback_key;
+    }
+    if (p1) {
+        p1->DeleteCallback(p1_key);
+    }
+    if (hh) {
+        hh->DeleteCallback(hh_key);
     }
 }
 
@@ -39,7 +61,7 @@ void ControllerNavigation::TriggerButton(Settings::NativeButton::Values native_b
 
 void ControllerNavigation::ControllerUpdateEvent(Core::HID::ControllerTriggerType type) {
     std::scoped_lock lock{mutex};
-    if (!Settings::values.controller_navigation) {
+    if (!is_controller_set || !Settings::values.controller_navigation) {
         return;
     }
     if (type == Core::HID::ControllerTriggerType::Button) {

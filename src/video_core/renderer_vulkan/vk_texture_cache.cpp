@@ -19,6 +19,7 @@
 #include "common/logging.h"
 #include "common/scope_exit.h"
 #include "common/settings.h"
+#include "common/thermal_governor.h"
 #include "core/perf_bottleneck.h"
 
 #include "video_core/renderer_vulkan/vk_texture_cache.h"
@@ -36,6 +37,7 @@
 #include "video_core/surface.h"
 #include "video_core/texture_cache/formatter.h"
 #include "video_core/texture_cache/samples_helper.h"
+#include "video_core/texture_cache/transcode_bcn_etc2.h"
 #include "video_core/texture_cache/util.h"
 #include "video_core/vulkan_common/vulkan_device.h"
 #include "video_core/vulkan_common/vulkan_memory_allocator.h"
@@ -63,6 +65,30 @@ using VideoCore::Surface::SurfaceType;
 namespace {
 constexpr bool ENABLE_MSAA_RESOLVE_CONSUME = true;
 constexpr bool ENABLE_MSAA_COLOR_DISCARD = true;
+
+struct TempBufferUsageState {
+    u64 frame_counter{0};
+    std::array<u64, 64> last_used_frame{};
+    std::array<u64, 64> last_used_tick{};
+};
+
+std::mutex g_temp_buffer_usage_mutex;
+std::unordered_map<const TextureCacheRuntime*, TempBufferUsageState> g_temp_buffer_usage;
+
+void NoteTempBufferUsed(const TextureCacheRuntime* rt, size_t level, u64 tick) noexcept {
+    if (level >= 64) {
+        return;
+    }
+    std::scoped_lock lk{g_temp_buffer_usage_mutex};
+    auto& st = g_temp_buffer_usage[rt];
+    st.last_used_frame[level] = st.frame_counter;
+    st.last_used_tick[level] = tick;
+}
+
+void EraseTempBufferState(const TextureCacheRuntime* rt) noexcept {
+    std::scoped_lock lk{g_temp_buffer_usage_mutex};
+    g_temp_buffer_usage.erase(rt);
+}
 
 [[nodiscard]] constexpr bool NeedsExplicitBorderColorFormat(VkFormat format) {
     switch (format) {
@@ -1380,6 +1406,7 @@ TextureCacheRuntime::TextureCacheRuntime(const Device& device_, Scheduler& sched
       render_pass_cache{render_pass_cache_}, descriptor_pool{descriptor_pool_},
       compute_pass_descriptor_queue{compute_pass_descriptor_queue_},
       resolution{Settings::values.resolution_info} {
+    VideoCommon::SetHardwareEtc2BcnTranscodeEnabled(device.UseEtc2BcnTranscode());
     const auto astc_mode = Settings::values.accelerate_astc.GetValue();
     if (astc_mode == Settings::AstcDecodeMode::Gpu || astc_mode == Settings::AstcDecodeMode::Hybrid) {
         astc_decoder_pass.emplace(device, scheduler, descriptor_pool, staging_buffer_pool,
@@ -1413,6 +1440,8 @@ TextureCacheRuntime::TextureCacheRuntime(const Device& device_, Scheduler& sched
 }
 
 TextureCacheRuntime::~TextureCacheRuntime() {
+    VideoCommon::SetHardwareEtc2BcnTranscodeEnabled(false);
+    EraseTempBufferState(this);
     void(device.GetLogical().WaitIdle());
     for (auto& entry : deferred_scaled_images) {
         entry.fb.reset();
@@ -1572,6 +1601,7 @@ VkBuffer TextureCacheRuntime::GetTemporaryBuffer(size_t needed_size) {
     }
     const auto level = (8 * sizeof(size_t)) - std::countl_zero(needed_size - 1ULL);
     if (buffers[level]) {
+        NoteTempBufferUsed(this, level, scheduler.CurrentTick());
         return *buffers[level];
     }
     const auto new_size = Common::NextPow2(needed_size);
@@ -1584,6 +1614,7 @@ VkBuffer TextureCacheRuntime::GetTemporaryBuffer(size_t needed_size) {
         .queueFamilyIndexCount = 0, .pQueueFamilyIndices = nullptr,
     };
     buffers[level] = memory_allocator.CreateBuffer(temp_ci, MemoryUsage::DeviceLocal);
+    NoteTempBufferUsed(this, level, scheduler.CurrentTick());
     return *buffers[level];
 }
 
@@ -1700,6 +1731,9 @@ void TextureCacheRuntime::ReinterpretImage(Image& dst, Image& src,
     if (copies.empty() || dst.Handle() == VK_NULL_HANDLE || src.Handle() == VK_NULL_HANDLE ||
         dst.info.type == ImageType::Buffer || src.info.type == ImageType::Buffer) {
         return;
+    }
+    if ((src.AspectMask() & (VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT)) != 0) {
+        render_pass_cache.NotifyDepthImageRead(src.Handle());
     }
     if (dst.info.num_samples > 1 || src.info.num_samples > 1) {
         static std::atomic<bool> logged_msaa_reinterpret{false};
@@ -2215,6 +2249,9 @@ void TextureCacheRuntime::BlitImage(Framebuffer* dst_framebuffer, ImageView& dst
                                     Tegra::Engines::Fermi2D::Filter filter,
                                     Tegra::Engines::Fermi2D::Operation operation) {
     const VkImageAspectFlags aspect_mask = ImageAspectMask(src.format);
+    if ((aspect_mask & (VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT)) != 0) {
+        render_pass_cache.NotifyDepthImageRead(src.ImageHandle());
+    }
     const bool is_dst_msaa = dst.Samples() != VK_SAMPLE_COUNT_1_BIT;
     const bool is_src_msaa = src.Samples() != VK_SAMPLE_COUNT_1_BIT;
     if (aspect_mask != ImageAspectMask(dst.format)) {
@@ -2384,6 +2421,10 @@ void TextureCacheRuntime::ConvertImage(Framebuffer* dst, ImageView& dst_view, Im
     if (!dst->RenderPass()) {
         return;
     }
+    if ((ImageAspectMask(src_view.format) &
+         (VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT)) != 0) {
+        render_pass_cache.NotifyDepthImageRead(src_view.ImageHandle());
+    }
 
     switch (dst_view.format) {
     case PixelFormat::R16_UNORM:
@@ -2525,6 +2566,9 @@ void TextureCacheRuntime::CopyImage(Image& dst, Image& src,
                                     std::span<const VideoCommon::ImageCopy> copies) {
     if (copies.empty() || dst.Handle() == VK_NULL_HANDLE || src.Handle() == VK_NULL_HANDLE) {
         return;
+    }
+    if ((src.AspectMask() & (VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT)) != 0) {
+        render_pass_cache.NotifyDepthImageRead(src.Handle());
     }
     if (ENABLE_MSAA_RESOLVE_CONSUME) {
         InvalidateResolveShadow(dst.Handle());
@@ -2856,6 +2900,56 @@ constexpr std::array<VkFormat, 2> BC3_ASTC_VIEW_FORMATS{
     VK_FORMAT_BC3_SRGB_BLOCK,
 };
 
+constexpr std::array<VkFormat, 2> ETC2_RGB8A1_VIEW_FORMATS{
+    VK_FORMAT_ETC2_R8G8B8A1_UNORM_BLOCK,
+    VK_FORMAT_ETC2_R8G8B8A1_SRGB_BLOCK,
+};
+
+constexpr std::array<VkFormat, 2> ETC2_RGBA8_VIEW_FORMATS{
+    VK_FORMAT_ETC2_R8G8B8A8_UNORM_BLOCK,
+    VK_FORMAT_ETC2_R8G8B8A8_SRGB_BLOCK,
+};
+
+constexpr std::array<VkFormat, 2> EAC_R11_VIEW_FORMATS{
+    VK_FORMAT_EAC_R11_UNORM_BLOCK,
+    VK_FORMAT_EAC_R11_SNORM_BLOCK,
+};
+
+constexpr std::array<VkFormat, 2> EAC_R11G11_VIEW_FORMATS{
+    VK_FORMAT_EAC_R11G11_UNORM_BLOCK,
+    VK_FORMAT_EAC_R11G11_SNORM_BLOCK,
+};
+
+[[nodiscard]] std::optional<VkFormat> Etc2VkFormatForBcn(PixelFormat format) noexcept {
+    switch (format) {
+    case PixelFormat::BC1_RGBA_UNORM:
+        return VK_FORMAT_ETC2_R8G8B8A1_UNORM_BLOCK;
+    case PixelFormat::BC1_RGBA_SRGB:
+        return VK_FORMAT_ETC2_R8G8B8A1_SRGB_BLOCK;
+    case PixelFormat::BC2_UNORM:
+    case PixelFormat::BC3_UNORM:
+        return VK_FORMAT_ETC2_R8G8B8A8_UNORM_BLOCK;
+    case PixelFormat::BC2_SRGB:
+    case PixelFormat::BC3_SRGB:
+        return VK_FORMAT_ETC2_R8G8B8A8_SRGB_BLOCK;
+    case PixelFormat::BC4_UNORM:
+        return VK_FORMAT_EAC_R11_UNORM_BLOCK;
+    case PixelFormat::BC4_SNORM:
+        return VK_FORMAT_EAC_R11_SNORM_BLOCK;
+    case PixelFormat::BC5_UNORM:
+        return VK_FORMAT_EAC_R11G11_UNORM_BLOCK;
+    case PixelFormat::BC5_SNORM:
+        return VK_FORMAT_EAC_R11G11_SNORM_BLOCK;
+    default:
+        return std::nullopt;
+    }
+}
+
+[[nodiscard]] bool IsEtc2TranscodedBcn(const TextureCacheRuntime& runtime,
+                                       const ImageInfo& info) noexcept {
+    return runtime.device.UseEtc2BcnTranscode() && VideoCommon::ShouldTranscodeBcnToEtc2(info);
+}
+
 [[nodiscard]] bool IsOpaqueBc1Astc(const TextureCacheRuntime& runtime, const ImageInfo& info) {
     return info.astc_opaque && IsPixelFormatASTC(info.format) && runtime.UseOpaqueAstcFormat() &&
            VideoCommon::EffectiveAstcRecompression(info) == Settings::AstcRecompression::Bc3;
@@ -2869,6 +2963,26 @@ constexpr std::array<VkFormat, 2> BC3_ASTC_VIEW_FORMATS{
 
 [[nodiscard]] std::span<const VkFormat> AstcViewFormats(TextureCacheRuntime& runtime,
                                                         const ImageInfo& info) {
+    if (IsEtc2TranscodedBcn(runtime, info)) {
+        switch (info.format) {
+        case PixelFormat::BC1_RGBA_UNORM:
+        case PixelFormat::BC1_RGBA_SRGB:
+            return ETC2_RGB8A1_VIEW_FORMATS;
+        case PixelFormat::BC2_UNORM:
+        case PixelFormat::BC2_SRGB:
+        case PixelFormat::BC3_UNORM:
+        case PixelFormat::BC3_SRGB:
+            return ETC2_RGBA8_VIEW_FORMATS;
+        case PixelFormat::BC4_UNORM:
+        case PixelFormat::BC4_SNORM:
+            return EAC_R11_VIEW_FORMATS;
+        case PixelFormat::BC5_UNORM:
+        case PixelFormat::BC5_SNORM:
+            return EAC_R11G11_VIEW_FORMATS;
+        default:
+            break;
+        }
+    }
     if (IsOpaqueBc1Astc(runtime, info)) {
         return OPAQUE_ASTC_VIEW_FORMATS;
     }
@@ -2880,6 +2994,9 @@ constexpr std::array<VkFormat, 2> BC3_ASTC_VIEW_FORMATS{
 
 [[nodiscard]] std::optional<VkFormat> AstcHostFormat(const TextureCacheRuntime& runtime,
                                                      const ImageInfo& info) {
+    if (IsEtc2TranscodedBcn(runtime, info)) {
+        return Etc2VkFormatForBcn(info.format);
+    }
     if (IsOpaqueBc1Astc(runtime, info)) {
         return VideoCore::Surface::IsPixelFormatSRGB(info.format) ? VK_FORMAT_BC1_RGBA_SRGB_BLOCK
                                                                   : VK_FORMAT_BC1_RGBA_UNORM_BLOCK;
@@ -2924,6 +3041,19 @@ void TextureCacheRuntime::TickFrame() {
         entry.image.reset();
         return true;
     });
+    // Trim unused device-local scratch buffers after 60 idle frames once GPU work completes.
+    {
+        std::scoped_lock lk{g_temp_buffer_usage_mutex};
+        auto& st = g_temp_buffer_usage[this];
+        const u64 cur_frame = ++st.frame_counter;
+        const size_t limit = (std::min)(buffers.size(), st.last_used_frame.size());
+        for (size_t level = 0; level < limit; ++level) {
+            if (buffers[level] && cur_frame >= st.last_used_frame[level] + 60ULL &&
+                scheduler.IsFree(st.last_used_tick[level])) {
+                buffers[level].reset();
+            }
+        }
+    }
 }
 
 Image::Image(TextureCacheRuntime& runtime_, const ImageInfo& info_, GPUVAddr gpu_addr_,
@@ -2954,7 +3084,15 @@ Image::Image(TextureCacheRuntime& runtime_, const ImageInfo& info_, GPUVAddr gpu
                 }
                 break;
             case Settings::AstcDecodeMode::Hybrid: {
-                if (WillUseAcceleratedAstcDecode(runtime->device, info) && !info.native_tiling) {
+                const auto& pb = Core::PerfBottleneck::Instance();
+                const bool thermal_gpu_save =
+                    Common::ThermalGovernor::Instance().Level() >= Common::ThermalLevel::Moderate;
+                // Dynamically route Hybrid ASTC via PerfBottleneck & ThermalGovernor:
+                // offload to CPU E-cores when GPU-bound or thermally throttled, keep GPU compute
+                // when CPU-bound or balanced (on non-native Switch 1 tiling).
+                const bool prefer_gpu_decode =
+                    !info.native_tiling && !pb.IsGpuBound() && !thermal_gpu_save;
+                if (prefer_gpu_decode && WillUseAcceleratedAstcDecode(runtime->device, info)) {
                     flags |= VideoCommon::ImageFlagBits::AcceleratedUpload;
                 } else if (info.size.depth == 1) {
                     flags |= VideoCommon::ImageFlagBits::AsynchronousDecode;
@@ -2979,6 +3117,10 @@ Image::Image(TextureCacheRuntime& runtime_, const ImageInfo& info_, GPUVAddr gpu
     if (IsPixelFormatBCn(info.format) && !runtime->device.IsOptimalBcnSupported()) {
         flags |= VideoCommon::ImageFlagBits::Converted;
         flags |= VideoCommon::ImageFlagBits::CostlyLoad;
+        if (IsEtc2TranscodedBcn(*runtime, info)) {
+            // ETC2/EAC 4x4 blocks have the exact same byte footprint (8B or 16B/block) as BC1-BC5.
+            converted_size_bytes = unswizzled_size_bytes;
+        }
         if (!original_image.IsUnbacked() && info.size.depth == 1 &&
             info.type != ImageType::Linear && info.type != ImageType::Buffer) {
             flags |= VideoCommon::ImageFlagBits::AsynchronousDecode;
@@ -3007,6 +3149,14 @@ Image::~Image() {
     }
     if (original_image || scaled_image) {
         BumpDescriptorResourceEpoch();
+    }
+    if (runtime != nullptr) {
+        if (original_image) {
+            runtime->render_pass_cache.NotifyImageDestroyed(*original_image);
+        }
+        if (scaled_image) {
+            runtime->render_pass_cache.NotifyImageDestroyed(*scaled_image);
+        }
     }
     if (ENABLE_MSAA_RESOLVE_CONSUME && runtime != nullptr) {
         if (original_image) {
@@ -3262,6 +3412,10 @@ void Image::DownloadMemory(VkBuffer buffer, size_t offset,
 
 void Image::DownloadMemory(std::span<VkBuffer> buffers_span, std::span<size_t> offsets_span,
                             std::span<const VideoCommon::BufferImageCopy> copies) {
+    if (runtime != nullptr &&
+        (aspect_mask & (VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT)) != 0) {
+        runtime->render_pass_cache.NotifyDepthImageRead(Handle());
+    }
     if (!original_image) {
         LOG_CRITICAL(Render_Vulkan, "Missing image at download: gpu={:#x}, cpu={:#x}, type={}, format={}, flags={:#x}, size={}, dimensions={}x{}",
                      gpu_addr, cpu_addr, static_cast<u32>(info.type), static_cast<u32>(info.format),
@@ -3866,12 +4020,19 @@ void ImageView::RebuildViews(Image& image) {
                         device->MustEmulateBGR565(),
                         !device->IsExt4444FormatsSupported());
         if ((aspect_mask & (VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT)) != 0) {
+            runtime.render_pass_cache.NotifyDepthImageRead(image_handle);
             std::ranges::transform(swizzle, swizzle.begin(), ConvertGreenRed);
             SanitizeDepthStencilSwizzle(swizzle, device->SupportsDepthStencilSwizzleOne());
         }
     }
     auto format_info = MaxwellToVK::SurfaceFormat(*device, FormatType::Optimal, true, format);
-    if (IsOpaqueBc1Astc(runtime, image.info) && IsPixelFormatASTC(format)) {
+    if (IsEtc2TranscodedBcn(runtime, image.info)) {
+        if (const auto etc2_fmt = Etc2VkFormatForBcn(format)) {
+            format_info.format = *etc2_fmt;
+        } else if (const auto img_etc2_fmt = Etc2VkFormatForBcn(image.info.format)) {
+            format_info.format = *img_etc2_fmt;
+        }
+    } else if (IsOpaqueBc1Astc(runtime, image.info) && IsPixelFormatASTC(format)) {
         format_info.format = VideoCore::Surface::IsPixelFormatSRGB(format)
                                  ? VK_FORMAT_BC1_RGBA_SRGB_BLOCK
                                  : VK_FORMAT_BC1_RGBA_UNORM_BLOCK;
@@ -4012,6 +4173,9 @@ VkImageView ImageView::DepthView() {
     if (!image_handle) {
         return VK_NULL_HANDLE;
     }
+    if (runtime_ptr != nullptr) {
+        runtime_ptr->render_pass_cache.NotifyDepthImageRead(image_handle);
+    }
     if (depth_view) {
         return *depth_view;
     }
@@ -4024,6 +4188,9 @@ VkImageView ImageView::Depth2DView() {
     if (!image_handle) {
         return VK_NULL_HANDLE;
     }
+    if (runtime_ptr != nullptr) {
+        runtime_ptr->render_pass_cache.NotifyDepthImageRead(image_handle);
+    }
     if (depth_2d_view) {
         return *depth_2d_view;
     }
@@ -4035,6 +4202,9 @@ VkImageView ImageView::Depth2DView() {
 VkImageView ImageView::StencilView() {
     if (!image_handle) {
         return VK_NULL_HANDLE;
+    }
+    if (runtime_ptr != nullptr) {
+        runtime_ptr->render_pass_cache.NotifyDepthImageRead(image_handle);
     }
     if (stencil_view) {
         return *stencil_view;

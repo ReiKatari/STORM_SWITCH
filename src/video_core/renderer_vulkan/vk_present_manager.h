@@ -75,6 +75,9 @@ public:
     /// How many additional frames can be queued without stalling the render thread
     [[nodiscard]] size_t MaxExtraFrames() const;
 
+    /// Returns the active swapchain color space (sRGB, HDR10 ST.2084 PQ, or scRGB linear).
+    [[nodiscard]] VkColorSpaceKHR GetSwapchainColorSpace() const noexcept;
+
 private:
     void PresentThread(std::stop_token token);
 
@@ -111,6 +114,7 @@ private:
     bool use_present_thread;
     std::size_t image_count{};
     bool last_frame_gen_enabled{};
+    bool last_eco_pacing_enabled{};
     bool surface_was_lost{};
     u32 consecutive_skips{};
     u32 last_requested_w{0};

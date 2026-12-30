@@ -67,7 +67,7 @@
                 android:layout_width="38dp"
                 android:layout_height="38dp"
                 android:layout_marginEnd="6dp"
-                app:cardCornerRadius="19dp"
+                app:cardCornerRadius="6dp"
                 app:cardBackgroundColor="?attr/colorSurfaceVariant"
                 app:cardElevation="0dp"
                 app:strokeColor="?attr/colorOutline"
@@ -91,7 +91,7 @@
                 android:layout_width="38dp"
                 android:layout_height="38dp"
                 android:layout_marginEnd="6dp"
-                app:cardCornerRadius="19dp"
+                app:cardCornerRadius="6dp"
                 app:cardBackgroundColor="?attr/colorSurfaceVariant"
                 app:cardElevation="0dp"
                 app:strokeColor="?attr/colorOutline"
@@ -115,7 +115,7 @@
                 android:layout_width="38dp"
                 android:layout_height="38dp"
                 android:layout_marginEnd="6dp"
-                app:cardCornerRadius="19dp"
+                app:cardCornerRadius="6dp"
                 app:cardBackgroundColor="?attr/colorSurfaceVariant"
                 app:cardElevation="0dp"
                 app:strokeColor="?attr/colorOutline"
@@ -137,7 +137,7 @@
                 android:id="@+id/settings_button"
                 android:layout_width="38dp"
                 android:layout_height="38dp"
-                app:cardCornerRadius="19dp"
+                app:cardCornerRadius="6dp"
                 app:cardBackgroundColor="?attr/colorSurfaceVariant"
                 app:cardElevation="0dp"
                 app:strokeColor="?attr/colorOutline"
@@ -173,7 +173,7 @@
             android:id="@+id/search_background"
             android:layout_width="match_parent"
             android:layout_height="46dp"
-            app:cardCornerRadius="14dp"
+            app:cardCornerRadius="8dp"
             app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
             app:cardElevation="2dp"
             app:strokeColor="?attr/colorOutline"
@@ -258,7 +258,8 @@
                 android:checkable="true"
                 android:checked="true"
                 android:text="@string/filter_platform_all"
-                app:checkedIconVisible="false" />
+                app:checkedIconVisible="false"
+                app:chipCornerRadius="6dp" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chip_platform_switch1"
@@ -267,7 +268,8 @@
                 android:layout_height="wrap_content"
                 android:checkable="true"
                 android:text="@string/filter_platform_switch1"
-                app:checkedIconVisible="false" />
+                app:checkedIconVisible="false"
+                app:chipCornerRadius="6dp" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chip_platform_switch2"
@@ -276,7 +278,8 @@
                 android:layout_height="wrap_content"
                 android:checkable="true"
                 android:text="@string/filter_platform_switch2"
-                app:checkedIconVisible="false" />
+                app:checkedIconVisible="false"
+                app:chipCornerRadius="6dp" />
 
         </com.google.android.material.chip.ChipGroup>
 

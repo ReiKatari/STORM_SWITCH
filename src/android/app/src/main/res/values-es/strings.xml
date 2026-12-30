@@ -2854,4 +2854,12 @@ Motor de trucos Atmosphere DMNT VM: Activo (60Hz / I-Cache Sync)</string>
     <string name="enable_panvk_magenta_fix_description">Restablece el paso de fila al copiar texturas por lote para evitar artefactos magenta en PanVK y Mali.</string>
     <string name="enable_panvk_foliage_fix">Alineación de vértices de follaje PanVK</string>
     <string name="enable_panvk_foliage_fix_description">Protege y reempaqueta atributos de vértices del follaje para controladores Arm Mali y PanVK.</string>
+    <string name="renderer_bg_color">Color de fondo</string>
+    <string name="renderer_bg_color_description">Establece el color de relleno detrás del área de juego.</string>
+    <string name="bg_color_black">Negro</string>
+    <string name="bg_color_charcoal">Carbón</string>
+    <string name="bg_color_midnight">Medianoche</string>
+    <string name="bg_color_navy">Azul marino</string>
+    <string name="bg_color_slate">Pizarra</string>
+    <string name="bg_color_white">Blanco</string>
 </resources>

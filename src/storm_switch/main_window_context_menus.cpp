@@ -6,6 +6,48 @@
 
 #include "storm_switch/main_window_internal.h"
 #include "storm_switch/common/storm_icons.h"
+namespace {
+struct FwSlots { void (MainWindow::*fw_on)(); void (MainWindow::*fw_zip)(); void (MainWindow::*fw_dir)(); void (MainWindow::*k_on)(); void (MainWindow::*k_zip)(); void (MainWindow::*k_file)(); void (MainWindow::*nand)(); };
+void PopulateFirmwareKeysMenu(MainWindow* self, QMenu& menu, const FwSlots& s) {
+    menu.addAction(StormLang(
+        QStringLiteral("Онлайн-установка прошивки из сети..."), QStringLiteral("Online Install Firmware from Network..."),
+        QStringLiteral("Online-Firmware-Installation aus dem Netzwerk..."), QStringLiteral("Installation en ligne du firmware depuis le réseau..."),
+        QStringLiteral("从网络在线安装固件..."), QStringLiteral("ネットワークからファームウェアをオンラインインストール...")),
+        self, s.fw_on)->setIcon(StormIcons::Get(StormIcons::IconId::DownloadArrow, 16));
+    menu.addAction(StormLang(
+        QStringLiteral("Установить прошивку из ZIP..."), QStringLiteral("Install Firmware from ZIP..."),
+        QStringLiteral("Firmware aus ZIP installieren..."), QStringLiteral("Installer le firmware depuis un ZIP..."),
+        QStringLiteral("从 ZIP 安装固件..."), QStringLiteral("ZIP からファームウェアをインストール...")),
+        self, s.fw_zip)->setIcon(StormIcons::Get(StormIcons::IconId::PackageBox, 16));
+    menu.addAction(StormLang(
+        QStringLiteral("Установить прошивку из папки..."), QStringLiteral("Install Firmware from Folder..."),
+        QStringLiteral("Firmware aus Ordner installieren..."), QStringLiteral("Installer le firmware depuis un dossier..."),
+        QStringLiteral("从文件夹安装固件..."), QStringLiteral("フォルダからファームウェアをインストール...")),
+        self, s.fw_dir)->setIcon(StormIcons::Get(StormIcons::IconId::Folder, 16));
+    menu.addSeparator();
+    menu.addAction(StormLang(
+        QStringLiteral("Онлайн-установка ключей из сети..."), QStringLiteral("Online Install Keys from Network..."),
+        QStringLiteral("Online-Schlüssel-Installation aus dem Netzwerk..."), QStringLiteral("Installation en ligne des clés depuis le réseau..."),
+        QStringLiteral("从网络在线安装密钥..."), QStringLiteral("ネットワークからキーをオンラインインストール...")),
+        self, s.k_on)->setIcon(StormIcons::Get(StormIcons::IconId::DownloadArrow, 16));
+    menu.addAction(StormLang(
+        QStringLiteral("Установить ключи из ZIP..."), QStringLiteral("Install Keys from ZIP..."),
+        QStringLiteral("Schlüssel aus ZIP installieren..."), QStringLiteral("Installer les clés depuis un ZIP..."),
+        QStringLiteral("从 ZIP 安装密钥..."), QStringLiteral("ZIP からキーをインストール...")),
+        self, s.k_zip)->setIcon(StormIcons::Get(StormIcons::IconId::KeyLock, 16));
+    menu.addAction(StormLang(
+        QStringLiteral("Установить ключи из файла (prod.keys)..."), QStringLiteral("Install Decryption Keys (prod.keys)..."),
+        QStringLiteral("Entschlüsselungsschlüssel installieren (prod.keys)..."), QStringLiteral("Installer les clés de déchiffrement (prod.keys)..."),
+        QStringLiteral("从文件安装解密密钥 (prod.keys)..."), QStringLiteral("ファイルから復号キーをインストール (prod.keys)...")),
+        self, s.k_file)->setIcon(StormIcons::Get(StormIcons::IconId::KeyLock, 16));
+    menu.addSeparator();
+    menu.addAction(StormLang(
+        QStringLiteral("Открыть папку NAND..."), QStringLiteral("Open NAND Folder..."),
+        QStringLiteral("NAND-Ordner öffnen..."), QStringLiteral("Ouvrir le dossier NAND..."),
+        QStringLiteral("打开 NAND 文件夹..."), QStringLiteral("NAND フォルダを開く...")),
+        self, s.nand)->setIcon(StormIcons::Get(StormIcons::IconId::Folder, 16));
+}
+} // namespace
 
 void MainWindow::ShowFooterCustomizeMenu() {
     QMenu context_menu(this);
@@ -166,6 +208,7 @@ void MainWindow::ShowFooterCustomizeMenu() {
     const std::vector<ButtonInfo> buttons = {
         {StormLang(QStringLiteral("Обновить список"), QStringLiteral("Refresh list"), QStringLiteral("Liste aktualisieren"), QStringLiteral("Actualiser la liste"), QStringLiteral("刷新列表"), QStringLiteral("リストを更新")), refresh_button},
         {StormLang(QStringLiteral("Дополнения"), QStringLiteral("Add-ons"), QStringLiteral("Add-ons"), QStringLiteral("Add-ons"), QStringLiteral("附加内容"), QStringLiteral("アドオン")), addons_status_button},
+        {StormLang(QStringLiteral("Авто-настройка (GameFix)"), QStringLiteral("Auto-Tune (GameFix)"), QStringLiteral("Auto-Tuning (GameFix)"), QStringLiteral("Auto-réglage (GameFix)"), QStringLiteral("自动优化 (GameFix)"), QStringLiteral("自動最適化 (GameFix)")), gamefix_status_button},
         {StormLang(QStringLiteral("Полный экран"), QStringLiteral("Fullscreen"), QStringLiteral("Vollbild"), QStringLiteral("Plein écran"), QStringLiteral("全屏"), QStringLiteral("全画面")), fullscreen_button},
         {StormLang(QStringLiteral("Рендер API"), QStringLiteral("Render API"), QStringLiteral("Render-API"), QStringLiteral("API de rendu"), QStringLiteral("渲染 API"), QStringLiteral("レンダー API")), renderer_status_button},
         {StormLang(QStringLiteral("Точность ГПУ"), QStringLiteral("GPU accuracy"), QStringLiteral("GPU-Genauigkeit"), QStringLiteral("Précision GPU"), QStringLiteral("GPU 精度"), QStringLiteral("GPU 精度")), gpu_accuracy_button},
@@ -176,6 +219,7 @@ void MainWindow::ShowFooterCustomizeMenu() {
         {StormLang(QStringLiteral("NVDEC"), QStringLiteral("NVDEC"), QStringLiteral("NVDEC"), QStringLiteral("NVDEC"), QStringLiteral("NVDEC"), QStringLiteral("NVDEC")), nvdec_status_button},
         {StormLang(QStringLiteral("Сглаживание"), QStringLiteral("Anti-aliasing"), QStringLiteral("Kantenglättung"), QStringLiteral("Anticrénelage"), QStringLiteral("抗锯齿"), QStringLiteral("アンチエイリアス")), aa_status_button},
         {StormLang(QStringLiteral("Фильтр масштабирования"), QStringLiteral("Scaling filter"), QStringLiteral("Skalierungsfilter"), QStringLiteral("Filtre de mise à l'échelle"), QStringLiteral("缩放过滤器"), QStringLiteral("スケーリングフィルター")), filter_status_button},
+        {StormLang(QStringLiteral("Шейдер постобработки"), QStringLiteral("Post-processing shader"), QStringLiteral("Post-Processing-Shader"), QStringLiteral("Shader de post-traitement"), QStringLiteral("后处理着色器"), QStringLiteral("ポストプロセスシェーダー")), shader_status_button},
         {StormLang(QStringLiteral("Соотношение сторон"), QStringLiteral("Aspect ratio"), QStringLiteral("Seitenverhältnis"), QStringLiteral("Format d'image"), QStringLiteral("宽高比"), QStringLiteral("アスペクト比")), aspect_ratio_button},
         {StormLang(QStringLiteral("Масштаб разрешения"), QStringLiteral("Resolution scale"), QStringLiteral("Auflösungsskalierung"), QStringLiteral("Échelle de résolution"), QStringLiteral("分辨率缩放"), QStringLiteral("解像度スケール")), res_scale_button},
         {StormLang(QStringLiteral("VRAM"), QStringLiteral("VRAM"), QStringLiteral("VRAM"), QStringLiteral("VRAM"), QStringLiteral("显存"), QStringLiteral("ビデオメモリ")), vram_mode_button},
@@ -792,43 +836,7 @@ void MainWindow::ShowGroupMenu(int group_index, QWidget* group_widget) {
         header_act->setIcon(StormIcons::Get(StormIcons::IconId::SecSystem, 16));
         header_act->setEnabled(false);
         context_menu.addSeparator();
-        context_menu.addAction(StormLang(
-            QStringLiteral("Онлайн-установка прошивки из сети..."), QStringLiteral("Online Install Firmware from Network..."),
-            QStringLiteral("Online-Firmware-Installation aus dem Netzwerk..."), QStringLiteral("Installation en ligne du firmware depuis le réseau..."),
-            QStringLiteral("从网络在线安装固件..."), QStringLiteral("ネットワークからファームウェアをオンラインインストール...")),
-            this, &MainWindow::OnInstallFirmwareOnline)->setIcon(StormIcons::Get(StormIcons::IconId::DownloadArrow, 16));
-        context_menu.addAction(StormLang(
-            QStringLiteral("Установить прошивку из ZIP..."), QStringLiteral("Install Firmware from ZIP..."),
-            QStringLiteral("Firmware aus ZIP installieren..."), QStringLiteral("Installer le firmware depuis un ZIP..."),
-            QStringLiteral("从 ZIP 安装固件..."), QStringLiteral("ZIP からファームウェアをインストール...")),
-            this, &MainWindow::OnInstallFirmwareFromZIP)->setIcon(StormIcons::Get(StormIcons::IconId::PackageBox, 16));
-        context_menu.addAction(StormLang(
-            QStringLiteral("Установить прошивку из папки..."), QStringLiteral("Install Firmware from Folder..."),
-            QStringLiteral("Firmware aus Ordner installieren..."), QStringLiteral("Installer le firmware depuis un dossier..."),
-            QStringLiteral("从文件夹安装固件..."), QStringLiteral("フォルダからファームウェアをインストール...")),
-            this, &MainWindow::OnInstallFirmware)->setIcon(StormIcons::Get(StormIcons::IconId::Folder, 16));
-        context_menu.addSeparator();
-        context_menu.addAction(StormLang(
-            QStringLiteral("Онлайн-установка ключей из сети..."), QStringLiteral("Online Install Keys from Network..."),
-            QStringLiteral("Online-Schlüssel-Installation aus dem Netzwerk..."), QStringLiteral("Installation en ligne des clés depuis le réseau..."),
-            QStringLiteral("从网络在线安装密钥..."), QStringLiteral("ネットワークからキーをオンラインインストール...")),
-            this, &MainWindow::OnInstallKeysOnline)->setIcon(StormIcons::Get(StormIcons::IconId::DownloadArrow, 16));
-        context_menu.addAction(StormLang(
-            QStringLiteral("Установить ключи из ZIP..."), QStringLiteral("Install Keys from ZIP..."),
-            QStringLiteral("Schlüssel aus ZIP installieren..."), QStringLiteral("Installer les clés depuis un ZIP..."),
-            QStringLiteral("从 ZIP 安装密钥..."), QStringLiteral("ZIP からキーをインストール...")),
-            this, &MainWindow::OnInstallKeysFromZIP)->setIcon(StormIcons::Get(StormIcons::IconId::KeyLock, 16));
-        context_menu.addAction(StormLang(
-            QStringLiteral("Установить ключи из файла (prod.keys)..."), QStringLiteral("Install Decryption Keys (prod.keys)..."),
-            QStringLiteral("Entschlüsselungsschlüssel installieren (prod.keys)..."), QStringLiteral("Installer les clés de déchiffrement (prod.keys)..."),
-            QStringLiteral("从文件安装解密密钥 (prod.keys)..."), QStringLiteral("ファイルから復号キーをインストール (prod.keys)...")),
-            this, &MainWindow::OnInstallDecryptionKeys)->setIcon(StormIcons::Get(StormIcons::IconId::KeyLock, 16));
-        context_menu.addSeparator();
-        context_menu.addAction(StormLang(
-            QStringLiteral("Открыть папку NAND..."), QStringLiteral("Open NAND Folder..."),
-            QStringLiteral("NAND-Ordner öffnen..."), QStringLiteral("Ouvrir le dossier NAND..."),
-            QStringLiteral("打开 NAND 文件夹..."), QStringLiteral("NAND フォルダを開く...")),
-            this, &MainWindow::OnOpenNANDFolder)->setIcon(StormIcons::Get(StormIcons::IconId::Folder, 16));
+        PopulateFirmwareKeysMenu(this, context_menu, {&MainWindow::OnInstallFirmwareOnline, &MainWindow::OnInstallFirmwareFromZIP, &MainWindow::OnInstallFirmware, &MainWindow::OnInstallKeysOnline, &MainWindow::OnInstallKeysFromZIP, &MainWindow::OnInstallDecryptionKeys, &MainWindow::OnOpenNANDFolder});
     } else if (group_index == 7) {
         auto* header_act = context_menu.addAction(StormLang(
             QStringLiteral("Сетевые функции"), QStringLiteral("Network Features"),
@@ -873,43 +881,7 @@ void MainWindow::ShowFirmwareContextMenu() {
     header->setIcon(StormIcons::Get(StormIcons::IconId::Firmware, 16));
     header->setEnabled(false);
     context_menu.addSeparator();
-    context_menu.addAction(StormLang(
-        QStringLiteral("Онлайн-установка прошивки из сети..."), QStringLiteral("Online Install Firmware from Network..."),
-        QStringLiteral("Online-Firmware-Installation aus dem Netzwerk..."), QStringLiteral("Installation en ligne du firmware depuis le réseau..."),
-        QStringLiteral("从网络在线安装固件..."), QStringLiteral("ネットワークからファームウェアをオンラインインストール...")),
-        this, &MainWindow::OnInstallFirmwareOnline)->setIcon(StormIcons::Get(StormIcons::IconId::DownloadArrow, 16));
-    context_menu.addAction(StormLang(
-        QStringLiteral("Установить прошивку из ZIP..."), QStringLiteral("Install Firmware from ZIP..."),
-        QStringLiteral("Firmware aus ZIP installieren..."), QStringLiteral("Installer le firmware depuis un ZIP..."),
-        QStringLiteral("从 ZIP 安装固件..."), QStringLiteral("ZIP からファームウェアをインストール...")),
-        this, &MainWindow::OnInstallFirmwareFromZIP)->setIcon(StormIcons::Get(StormIcons::IconId::PackageBox, 16));
-    context_menu.addAction(StormLang(
-        QStringLiteral("Установить прошивку из папки..."), QStringLiteral("Install Firmware from Folder..."),
-        QStringLiteral("Firmware aus Ordner installieren..."), QStringLiteral("Installer le firmware depuis un dossier..."),
-        QStringLiteral("从文件夹安装固件..."), QStringLiteral("フォルダからファームウェアをインストール...")),
-        this, &MainWindow::OnInstallFirmware)->setIcon(StormIcons::Get(StormIcons::IconId::Folder, 16));
-    context_menu.addSeparator();
-    context_menu.addAction(StormLang(
-        QStringLiteral("Онлайн-установка ключей из сети..."), QStringLiteral("Online Install Keys from Network..."),
-        QStringLiteral("Online-Schlüssel-Installation aus dem Netzwerk..."), QStringLiteral("Installation en ligne des clés depuis le réseau..."),
-        QStringLiteral("从网络在线安装密钥..."), QStringLiteral("ネットワークからキーをオンラインインストール...")),
-        this, &MainWindow::OnInstallKeysOnline)->setIcon(StormIcons::Get(StormIcons::IconId::DownloadArrow, 16));
-    context_menu.addAction(StormLang(
-        QStringLiteral("Установить ключи из ZIP..."), QStringLiteral("Install Keys from ZIP..."),
-        QStringLiteral("Schlüssel aus ZIP installieren..."), QStringLiteral("Installer les clés depuis un ZIP..."),
-        QStringLiteral("从 ZIP 安装密钥..."), QStringLiteral("ZIP からキーをインストール...")),
-        this, &MainWindow::OnInstallKeysFromZIP)->setIcon(StormIcons::Get(StormIcons::IconId::KeyLock, 16));
-    context_menu.addAction(StormLang(
-        QStringLiteral("Установить ключи из файла (prod.keys)..."), QStringLiteral("Install Decryption Keys (prod.keys)..."),
-        QStringLiteral("Entschlüsselungsschlüssel installieren (prod.keys)..."), QStringLiteral("Installer les clés de déchiffrement (prod.keys)..."),
-        QStringLiteral("从文件安装解密密钥 (prod.keys)..."), QStringLiteral("ファイルから復号キーをインストール (prod.keys)...")),
-        this, &MainWindow::OnInstallDecryptionKeys)->setIcon(StormIcons::Get(StormIcons::IconId::KeyLock, 16));
-    context_menu.addSeparator();
-    context_menu.addAction(StormLang(
-        QStringLiteral("Открыть папку NAND..."), QStringLiteral("Open NAND Folder..."),
-        QStringLiteral("NAND-Ordner öffnen..."), QStringLiteral("Ouvrir le dossier NAND..."),
-        QStringLiteral("打开 NAND 文件夹..."), QStringLiteral("NAND フォルダを開く...")),
-        this, &MainWindow::OnOpenNANDFolder)->setIcon(StormIcons::Get(StormIcons::IconId::Folder, 16));
+    PopulateFirmwareKeysMenu(this, context_menu, {&MainWindow::OnInstallFirmwareOnline, &MainWindow::OnInstallFirmwareFromZIP, &MainWindow::OnInstallFirmware, &MainWindow::OnInstallKeysOnline, &MainWindow::OnInstallKeysFromZIP, &MainWindow::OnInstallDecryptionKeys, &MainWindow::OnOpenNANDFolder});
     if (firmware_label && firmware_label->isVisible()) {
         ShowMenuAtWidget(context_menu, firmware_label);
     } else {

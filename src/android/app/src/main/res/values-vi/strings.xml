@@ -2663,4 +2663,12 @@
     <string name="enable_panvk_magenta_fix_description">Đặt lại bước dòng sao chép kết cấu theo từng lô để tránh lỗi màu hồng trên PanVK và Mali.</string>
     <string name="enable_panvk_foliage_fix">Căn chỉnh đỉnh tán lá PanVK</string>
     <string name="enable_panvk_foliage_fix_description">Bảo vệ và đóng gói lại thuộc tính đỉnh tán lá cho trình điều khiển Arm Mali và PanVK.</string>
+    <string name="renderer_bg_color">Màu nền</string>
+    <string name="renderer_bg_color_description">Đặt màu nền phía sau khung hiển thị trò chơi.</string>
+    <string name="bg_color_black">Đen</string>
+    <string name="bg_color_charcoal">Than chì</string>
+    <string name="bg_color_midnight">Nửa đêm</string>
+    <string name="bg_color_navy">Xanh hải quân</string>
+    <string name="bg_color_slate">Xám đá</string>
+    <string name="bg_color_white">Trắng</string>
 </resources>

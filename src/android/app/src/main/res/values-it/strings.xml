@@ -2807,4 +2807,12 @@ Motore trucchi Atmosphere DMNT VM: Attivo (60Hz / I-Cache Sync)</string>
     <string name="enable_panvk_magenta_fix_description">Reimposta il passo di riga della copia texture per batch evitando artefatti magenta su PanVK e Mali.</string>
     <string name="enable_panvk_foliage_fix">Allineamento vertici fogliame PanVK</string>
     <string name="enable_panvk_foliage_fix_description">Protegge e ricompatta gli attributi dei vertici del fogliame per driver Arm Mali e PanVK.</string>
+    <string name="renderer_bg_color">Colore di sfondo</string>
+    <string name="renderer_bg_color_description">Imposta il colore di sfondo dietro l\'area di gioco.</string>
+    <string name="bg_color_black">Nero</string>
+    <string name="bg_color_charcoal">Antracite</string>
+    <string name="bg_color_midnight">Mezzanotte</string>
+    <string name="bg_color_navy">Blu notte</string>
+    <string name="bg_color_slate">Ardesia</string>
+    <string name="bg_color_white">Bianco</string>
 </resources>

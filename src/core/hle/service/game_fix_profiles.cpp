@@ -237,4 +237,23 @@ const std::vector<GameFixProfile>& GetGameFixProfiles() {
     return s_loaded_profiles;
 }
 
+bool ShouldMigrateStaleSwitch2Setting(const std::string& key_name,
+                                      int current_value,
+                                      int profile_value,
+                                      bool is_switch2) noexcept {
+    if (!is_switch2 || current_value == profile_value) {
+        return false;
+    }
+    if (key_name == "Renderer\\nx2_sparse_texture_mode") {
+        // Strict (1) -> Auto (0) resolves stale Switch 2 sparse texture flickering.
+        return current_value == 1 && profile_value == 0;
+    }
+    if (key_name == "Renderer\\use_reactive_flushing" ||
+        key_name == "Renderer\\vram_garbage_collection" ||
+        key_name == "Renderer\\barrier_feedback_loops") {
+        return current_value == 0 && profile_value == 1;
+    }
+    return false;
+}
+
 } // namespace Core

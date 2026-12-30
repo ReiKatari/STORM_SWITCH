@@ -136,9 +136,6 @@ internal class EmulationMenuController(
             behavior.state = BottomSheetBehavior.STATE_HIDDEN
         }
 
-        val isSharpnessFilterSelected = isSharpnessScalingFilterSelected()
-        val isFsr2FilterSelected = IntSetting.RENDERER_SCALING_FILTER.getInt(needsGlobal = false) in setOf(6, 17, 18)
-
         container.removeAllViews()
 
         if (shouldUseCustom) {
@@ -304,13 +301,6 @@ internal class EmulationMenuController(
             container,
             initiallyExpanded = false
         ) { adv ->
-            quickSettings.addButton(
-                R.string.fast_forward_toggle,
-                R.drawable.ic_arrow_forward,
-                adv
-            ) {
-                fragment.toggleFastForward()
-            }
             quickSettings.addSliderSetting(
                 R.string.frame_skip,
                 adv,
@@ -339,13 +329,6 @@ internal class EmulationMenuController(
                 IntSetting.NX2_FRAMES_AHEAD,
                 R.array.nx2FramesAheadNames,
                 R.array.nx2FramesAheadValues
-            )
-            quickSettings.addIntSetting(
-                R.string.post_processing_shader,
-                adv,
-                IntSetting.RENDERER_POST_PROCESSING_SHADER,
-                R.array.postProcessingShaderNames,
-                R.array.postProcessingShaderValues
             )
             quickSettings.addIntSetting(
                 R.string.dyna_state,
@@ -415,18 +398,6 @@ internal class EmulationMenuController(
                 R.string.mute,
                 adv,
                 BooleanSetting.AUDIO_MUTED
-            )
-            quickSettings.addIntSetting(
-                R.string.cpu_backend,
-                adv,
-                IntSetting.CPU_BACKEND,
-                R.array.cpuBackendArm64Names,
-                R.array.cpuBackendArm64Values
-            )
-            quickSettings.addBooleanSetting(
-                R.string.airplane_mode,
-                adv,
-                BooleanSetting.AIRPLANE_MODE
             )
             quickSettings.addBooleanSetting(
                 R.string.eco_thermal_mode,
@@ -741,25 +712,6 @@ internal class EmulationMenuController(
         }
     }
 
-    private fun isSharpnessScalingFilterSelected(): Boolean {
-        val selectedFilter = IntSetting.RENDERER_SCALING_FILTER.getInt()
-        return selectedFilter in setOf(6, 17, 18) || selectedFilter in resolveSharpnessScalingFilterValues()
-    }
-
-    private fun resolveSharpnessScalingFilterValues(): Set<Int> {
-        val names = resources.getStringArray(R.array.rendererScalingFilterNames)
-        val values = resources.getIntArray(R.array.rendererScalingFilterValues)
-        val sharpnessFilterNames = setOf(
-            getString(R.string.scaling_filter_fsr),
-            getString(R.string.scaling_filter_fsr3),
-        )
-        return names.asSequence()
-            .mapIndexedNotNull { index, name ->
-                if (name in sharpnessFilterNames && index in values.indices) values[index] else null
-            }
-            .toSet()
-    }
-
     fun isQuickSettingsOpen(): Boolean {
         val b = _binding ?: return false
         val behavior = BottomSheetBehavior.from(b.quickSettingsSheet)
@@ -926,7 +878,7 @@ internal class EmulationMenuController(
         }
         menuBinding.itemTtsVoice.setOnClickListener { toggleTts() }
 
-        var enableFloating = prefs.getBoolean("translator_enable_floating_button", true)
+        var enableFloating = prefs.getBoolean("translator_enable_floating_button", false)
         menuBinding.switchFloatingBtn.isChecked = enableFloating
         menuBinding.textFloatingBtnStatus.text = if (enableFloating) getString(R.string.translator_quick_float_on) else getString(R.string.translator_quick_float_off)
         val toggleFloating = {
@@ -1109,59 +1061,6 @@ internal class EmulationMenuController(
                 null
             }
         }
-
-    fun showQuickResolutionDialog() {
-        val resChoices = if (BooleanSetting.USE_DOCKED_MODE.getBoolean()) {
-            R.array.rendererResolutionNamesDocked
-        } else {
-            R.array.rendererResolutionNamesHandheld
-        }
-        val names = resources.getStringArray(resChoices)
-        val values = resources.getIntArray(R.array.rendererResolutionValues)
-        val currentVal = IntSetting.RENDERER_RESOLUTION.getInt(needsGlobal = false)
-        val currentIndex = values.indexOf(currentVal).coerceAtLeast(0)
-
-        EdenMaterialDialog.builder(requireContext())
-            .setTitle(R.string.renderer_resolution)
-            .setSingleChoiceItems(names, currentIndex) { dialog, which ->
-                IntSetting.RENDERER_RESOLUTION.setInt(values[which])
-                if (NativeConfig.isPerGameConfigLoaded()) {
-                    NativeConfig.savePerGameConfig()
-                } else {
-                    NativeConfig.saveGlobalConfig()
-                }
-                try {
-                    NativeLibrary.applySettings()
-                } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[EmulationMenuController] ${err.message ?: "error"}") }
-                dialog.dismiss()
-            }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
-    }
-
-    fun showQuickScalingFilterDialog() {
-        val names = resources.getStringArray(R.array.rendererScalingFilterNames)
-        val values = resources.getIntArray(R.array.rendererScalingFilterValues)
-        val currentVal = IntSetting.RENDERER_SCALING_FILTER.getInt(needsGlobal = false)
-        val currentIndex = values.indexOf(currentVal).coerceAtLeast(0)
-
-        EdenMaterialDialog.builder(requireContext())
-            .setTitle(R.string.renderer_scaling_filter)
-            .setSingleChoiceItems(names, currentIndex) { dialog, which ->
-                IntSetting.RENDERER_SCALING_FILTER.setInt(values[which])
-                if (NativeConfig.isPerGameConfigLoaded()) {
-                    NativeConfig.savePerGameConfig()
-                } else {
-                    NativeConfig.saveGlobalConfig()
-                }
-                try {
-                    NativeLibrary.applySettings()
-                } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[EmulationMenuController] ${err.message ?: "error"}") }
-                dialog.dismiss()
-            }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
-    }
 
     fun toggleQuickSpeedLimit() {
         val isTurbo = NativeLibrary.isTurboMode()

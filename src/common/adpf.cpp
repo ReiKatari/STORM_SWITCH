@@ -16,6 +16,8 @@
 #include <unistd.h>
 
 #include "common/logging.h"
+#include "common/settings.h"
+#include "common/thermal_governor.h"
 
 namespace Common::ADPF {
 
@@ -105,6 +107,7 @@ constexpr s64 MAX_REPORTED_TARGETS = 4;
 
 std::atomic<s64> g_target_ns{DEFAULT_TARGET.count()};
 std::atomic<bool> g_render_session_active{false};
+std::atomic<bool> g_render_power_efficiency{false};
 thread_local std::chrono::steady_clock::time_point t_last_frame{};
 
 SessionState& StateOf(Session session) {
@@ -297,6 +300,54 @@ void ReportFrameInterval() {
     }
 }
 
+void SetPowerEfficiencyHint(bool prefer_efficiency) {
+    if (!g_render_session_active.load(std::memory_order_acquire)) {
+        return;
+    }
+    const Api& api = Resolve();
+    if (!api.usable || api.set_power_efficiency == nullptr) {
+        return;
+    }
+    if (g_render_power_efficiency.exchange(prefer_efficiency, std::memory_order_relaxed) ==
+        prefer_efficiency) {
+        return;
+    }
+    std::scoped_lock lock{g_mutex};
+    SessionState& state = StateOf(Session::Render);
+    if (state.handle != nullptr) {
+        api.set_power_efficiency(state.handle, prefer_efficiency);
+    }
+}
+
+void ReportActualWorkDurationNs(s64 actual_work_ns, s64 target_work_ns) {
+    if (target_work_ns > 0) {
+        SetTargetWorkDuration(std::chrono::nanoseconds{target_work_ns});
+    }
+    if (actual_work_ns <= 0 || !g_render_session_active.load(std::memory_order_acquire)) {
+        return;
+    }
+    const Api& api = Resolve();
+    if (!api.usable) {
+        return;
+    }
+
+    const bool prefer_efficiency =
+        ThermalGovernor::Instance().Level() >= ThermalLevel::Moderate ||
+        Settings::values.eco_thermal_mode.GetValue() ||
+        Settings::values.eco_frame_pacing.GetValue();
+    SetPowerEfficiencyHint(prefer_efficiency);
+
+    const s64 target = g_target_ns.load(std::memory_order_relaxed);
+    const s64 ceiling = (target > 0 ? target : DEFAULT_TARGET.count()) * MAX_REPORTED_TARGETS;
+    const s64 clamped = (std::min)(actual_work_ns, ceiling);
+
+    std::scoped_lock lock{g_mutex};
+    SessionState& state = StateOf(Session::Render);
+    if (state.handle != nullptr) {
+        api.report_actual(state.handle, clamped);
+    }
+}
+
 void Shutdown() {
     if (!Resolve().usable) {
         return;
@@ -329,6 +380,10 @@ void RemoveCurrentThread() {}
 void SetTargetWorkDuration(std::chrono::nanoseconds) {}
 
 void ReportFrameInterval() {}
+
+void ReportActualWorkDurationNs(s64, s64) {}
+
+void SetPowerEfficiencyHint(bool) {}
 
 void Shutdown() {}
 

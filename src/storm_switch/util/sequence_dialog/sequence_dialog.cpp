@@ -11,6 +11,7 @@
 #include "storm_switch/util/sequence_dialog/sequence_dialog.h"
 
 SequenceDialog::SequenceDialog(QWidget* parent) : QDialog(parent) {
+    setProperty("_stormNoControllerNav", true);
     setWindowTitle(tr("Enter a hotkey"));
 
     key_sequence = new QKeySequenceEdit;

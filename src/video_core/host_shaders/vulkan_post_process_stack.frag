@@ -22,12 +22,51 @@ layout(push_constant) uniform PushConstants {
     vec4 params1;
     // x=temperature [-0.5..0.5], y=vignette [0..1], z=deband [0..1], w=scanlines [0..1]
     vec4 params2;
-    // x=inv_tex_w, y=inv_tex_h, z=out_height, w=unused/seed
+    // x=inv_tex_w, y=inv_tex_h, z=out_height, w=output_colorspace (0=SDR, 1=HDR10 PQ, 2=scRGB)
     vec4 params3;
 };
 
 float GetLuma(vec3 c) {
     return dot(c, vec3(0.2126, 0.7152, 0.0722));
+}
+
+vec3 sRGBToLinear(vec3 c) {
+    c = max(c, vec3(0.0));
+    vec3 low = c / 12.92;
+    vec3 high = pow((c + 0.055) / 1.055, vec3(2.4));
+    return mix(high, low, lessThanEqual(c, vec3(0.04045)));
+}
+
+vec3 Rec709ToRec2020(vec3 c) {
+    return vec3(
+        dot(c, vec3(0.6274040, 0.3292820, 0.0433140)),
+        dot(c, vec3(0.0690973, 0.9195404, 0.0113623)),
+        dot(c, vec3(0.0163914, 0.0880133, 0.8955953))
+    );
+}
+
+vec3 LinearToST2084PQ(vec3 y) {
+    const float m1 = 0.1593017578125;
+    const float m2 = 78.84375;
+    const float c1 = 0.8359375;
+    const float c2 = 18.8515625;
+    const float c3 = 18.6875;
+    vec3 ym1 = pow(clamp(y, 0.0, 1.0), vec3(m1));
+    return pow(clamp((c1 + c2 * ym1) / (1.0 + c3 * ym1), 0.0, 1.0), vec3(m2));
+}
+
+vec3 EncodeOutputColorSpace(vec3 c, int cs_mode) {
+    if (cs_mode == 1) {
+        vec3 lin = sRGBToLinear(c);
+        vec3 lin2020 = max(Rec709ToRec2020(lin), vec3(0.0));
+        vec3 nits = lin2020 * 280.0;
+        vec3 excess = max(nits - vec3(280.0), vec3(0.0));
+        nits = min(nits, vec3(280.0)) + (excess / (1.0 + excess / 720.0));
+        return LinearToST2084PQ(nits / 10000.0);
+    } else if (cs_mode == 2) {
+        return sRGBToLinear(c) * (280.0 / 80.0);
+    }
+    return c;
 }
 
 float InterleavedGradientNoise(vec2 p) {
@@ -172,5 +211,8 @@ void main() {
         c *= factor;
     }
 
-    frag_color = vec4(clamp(c, 0.0, hdr_tonemap > 0.001 ? 1.0 : 16.0), center_sample.a);
+    const int cs_mode = int(round(params3.w));
+    c = clamp(c, 0.0, hdr_tonemap > 0.001 ? 1.0 : 16.0);
+    c = EncodeOutputColorSpace(c, cs_mode);
+    frag_color = vec4(c, center_sample.a);
 }

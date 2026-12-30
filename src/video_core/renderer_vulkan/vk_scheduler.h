@@ -39,6 +39,7 @@ class CommandPool;
 class Device;
 class Framebuffer;
 class GraphicsPipeline;
+class RenderPassCache;
 class StateTracker;
 
 struct QueryCacheParams;
@@ -132,6 +133,11 @@ public:
         query_cache = &query_cache_;
     }
 
+    /// Assigns the render pass cache for self-correcting TBDR transient depth prediction.
+    void SetRenderPassCache(RenderPassCache* render_pass_cache_) noexcept {
+        render_pass_cache = render_pass_cache_;
+    }
+
     // Registers a callback to perform on queue submission.
     void RegisterOnSubmit(std::function<void()>&& func) {
         on_submit = std::move(func);
@@ -185,25 +191,22 @@ public:
 
     /// Whether the recording thread submitted `tick` within 20 ms.
     [[nodiscard]] bool WaitForSubmission(u64 tick) const {
-        const auto start = std::chrono::steady_clock::now();
-        const auto spin_until = start + std::chrono::microseconds{300};
-        const auto deadline = start + std::chrono::milliseconds{20};
-        while (tick >= master_semaphore->CurrentTick()) {
-            const auto now = std::chrono::steady_clock::now();
-            if (now >= deadline || worker_stopped.load(std::memory_order_acquire)) {
-                return false;
-            }
-            if (now < spin_until) {
-                std::this_thread::yield();
-            } else {
-                std::unique_lock lk{tick_wait_mutex};
-                tick_wait_cv.wait_until(lk, deadline, [&] {
-                    return tick < master_semaphore->CurrentTick() ||
-                           worker_stopped.load(std::memory_order_acquire);
-                });
-            }
+        if (tick < master_semaphore->CurrentTick()) {
+            return true;
         }
-        return true;
+        if (worker_stopped.load(std::memory_order_acquire)) {
+            return false;
+        }
+        const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds{20};
+        tick_waiters.fetch_add(1U, std::memory_order_seq_cst);
+        std::unique_lock lk{tick_wait_mutex};
+        const bool ready = tick_wait_cv.wait_until(lk, deadline, [&] {
+            return tick < master_semaphore->CurrentTick() ||
+                   worker_stopped.load(std::memory_order_acquire);
+        });
+        lk.unlock();
+        tick_waiters.fetch_sub(1U, std::memory_order_seq_cst);
+        return ready && tick < master_semaphore->CurrentTick();
     }
 
     /// Waits for the given GPU tick. Threads other than the one that
@@ -379,6 +382,7 @@ private:
     std::unique_ptr<CommandPool> command_pool;
 
     VideoCommon::QueryCacheBase<QueryCacheParams>* query_cache = nullptr;
+    RenderPassCache* render_pass_cache = nullptr;
 
     vk::CommandBuffer current_cmdbuf;
     vk::CommandBuffer current_upload_cmdbuf;
@@ -393,6 +397,7 @@ private:
 
     u32 num_renderpass_images = 0;
     bool renderpass_discards_msaa_color = false;
+    bool renderpass_discards_depth = false;
     std::array<VkImage, 9> renderpass_images{};
     std::array<VkImageSubresourceRange, 9> renderpass_image_ranges{};
 
@@ -404,6 +409,7 @@ private:
     std::condition_variable_any event_cv;
     mutable std::mutex tick_wait_mutex;
     mutable std::condition_variable tick_wait_cv;
+    mutable std::atomic<u32> tick_waiters{0};
     std::atomic<bool> is_lost{false};
     std::atomic<bool> is_shutting_down{false};
     std::atomic<bool> worker_stopped{false};

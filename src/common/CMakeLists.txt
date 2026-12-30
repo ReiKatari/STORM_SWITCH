@@ -127,6 +127,8 @@ add_library(
     swap.h
     thread.cpp
     thread.h
+    thermal_governor.cpp
+    thermal_governor.h
     adpf.cpp
     adpf.h
     thread_queue_list.h

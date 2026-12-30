@@ -44,6 +44,25 @@ class GameTranslatorManager(
     private val context: Context,
     private val coroutineScope: CoroutineScope
 ) {
+    companion object {
+        private val activeManagers = java.util.Collections.synchronizedSet(
+            java.util.Collections.newSetFromMap(java.util.WeakHashMap<GameTranslatorManager, Boolean>())
+        )
+
+        fun trimAllMemoryCaches() {
+            val snapshot = synchronized(activeManagers) { activeManagers.toList() }
+            for (mgr in snapshot) {
+                runCatching { mgr.trimMemory() }
+            }
+        }
+    }
+
+    init {
+        activeManagers.add(this)
+    }
+
+    private var recognizerInitialized = false
+
     // Strictly lazy initialization so 0 MB RAM / 0 threads are consumed when Live Translator is unused.
     private val httpClient by lazy {
         OkHttpClient.Builder()
@@ -52,10 +71,20 @@ class GameTranslatorManager(
             .build()
     }
 
-    private val recognizer by lazy { GameTextRecognizer() }
+    private val recognizer by lazy {
+        recognizerInitialized = true
+        GameTextRecognizer()
+    }
     val ttsManager by lazy { GameTtsManager(context) }
 
     private val translationCache = ConcurrentHashMap<String, String>()
+
+    fun trimMemory() {
+        translationCache.clear()
+        if (recognizerInitialized && activeTranslationJob?.isActive != true) {
+            runCatching { recognizer.close() }
+        }
+    }
 
     private val yandexEngine by lazy { YandexTranslateEngine(httpClient) }
     private val googleEngine by lazy { GoogleTranslateEngine(httpClient) }

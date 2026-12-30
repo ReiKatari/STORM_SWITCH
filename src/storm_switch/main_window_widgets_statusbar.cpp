@@ -58,15 +58,6 @@ void ShowEnumSettingMenu(QWidget* parent, QPushButton* button, EnumT current_val
     }
 }
 
-QAction* AddToggleQuickFixAction(QMenu& menu, const QString& label, StormIcons::IconId icon_id,
-                                 bool checked, const std::function<void()>& on_trigger) {
-    auto* act = menu.addAction(label, on_trigger);
-    act->setIcon(StormIcons::Get(icon_id, 16));
-    act->setCheckable(true);
-    act->setChecked(checked);
-    return act;
-}
-
 void CopyAddonsListToClipboard(u64 title_id, const QString& game_name, QStatusBar* status_bar) {
     const FileSys::PatchManager pm(title_id, QtCommon::system->GetFileSystemController(),
                                    QtCommon::system->GetContentProvider());
@@ -810,7 +801,7 @@ void MainWindow::InitializeStatusBarModeButtons() {
         ShowMenuAtWidget(context_menu, addons_status_button);
     });
 
-    // Setup GameFix / Quick Settings button
+    // Setup GameFix / Auto-Tune streamlined status bar menu (P0-22)
     gamefix_status_button = CreateStatusBarButton(QStringLiteral("TogglableStatusBarButton"));
     UpdateGameFixStatusButton();
     BindStatusBarDualClick(gamefix_status_button, [this, sync_selected_game_addons]() {
@@ -824,190 +815,30 @@ void MainWindow::InitializeStatusBarModeButtons() {
                             QStringLiteral("Profil: %1"), QStringLiteral("Profil : %1"),
                             QStringLiteral("配置文件: %1"), QStringLiteral("プロファイル: %1"))
                       .arg(QString::fromStdString(profile->game_name))
-                : StormLang(QStringLiteral("Быстрые настройки и Авто-исправление"),
-                            QStringLiteral("Quick Settings and Auto-Fix"),
-                            QStringLiteral("Schnelleinstellungen und Auto-Fix"),
-                            QStringLiteral("Paramètres rapides et Auto-Fix"),
-                            QStringLiteral("快捷设置与自动修复"),
-                            QStringLiteral("クイック設定と自動修正"));
+                : StormLang(QStringLiteral("Авто-настройка и оптимизация"),
+                            QStringLiteral("Auto-Tune and Optimization"),
+                            QStringLiteral("Auto-Konfiguration und Optimierung"),
+                            QStringLiteral("Auto-configuration et optimisation"),
+                            QStringLiteral("自动优化配置"),
+                            QStringLiteral("自動最適化と調整"));
         auto* hdr = context_menu.addAction(header_text);
+        hdr->setIcon(StormIcons::Get(StormIcons::IconId::BoltLightning, 16));
         hdr->setEnabled(false);
         context_menu.addSeparator();
 
-        if (profile != nullptr) {
-            context_menu.addAction(
-                StormLang(QStringLiteral("Открыть диалог авто-исправления игры..."),
-                          QStringLiteral("Open Game Auto-Fix Dialog..."),
-                          QStringLiteral("Spiel-Auto-Fix-Dialog öffnen..."),
-                          QStringLiteral("Ouvrir le dialogue d'auto-correction..."),
-                          QStringLiteral("打开游戏自动修复对话框..."),
-                          QStringLiteral("ゲーム自動修正ダイアログを開く...")),
-                [this] {
-                    ShowGameFixDialog(m_current_addons_title_id,
-                                      QString::fromStdString(m_current_addons_game_path), true);
-                    UpdateStatusButtons();
-                })
-                ->setIcon(StormIcons::Get(StormIcons::IconId::CustomizeGear, 16));
-            context_menu.addSeparator();
-        }
-
-        AddToggleQuickFixAction(
-            context_menu,
-            StormLang(QStringLiteral("Генерация кадров LSFG (x2 FPS)"),
-                      QStringLiteral("LSFG Frame Generation (x2 FPS)"),
-                      QStringLiteral("LSFG-Bildgenerierung (x2 FPS)"),
-                      QStringLiteral("Génération d'images LSFG (x2 FPS)"),
-                      QStringLiteral("LSFG 帧生成 (x2 FPS)"),
-                      QStringLiteral("LSFG フレーム生成 (x2 FPS)")),
-            StormIcons::IconId::BoltLightning, Settings::values.frame_gen.GetValue(),
+        context_menu.addAction(
+            StormLang(QStringLiteral("Открыть Авто-настройку (GameFix)..."),
+                      QStringLiteral("Open Auto-Tune (GameFix)..."),
+                      QStringLiteral("Auto-Konfiguration (GameFix) öffnen..."),
+                      QStringLiteral("Ouvrir l'auto-configuration (GameFix)..."),
+                      QStringLiteral("打开自动优化配置 (GameFix)..."),
+                      QStringLiteral("自動最適化 (GameFix) を開く...")),
             [this]() {
-                ApplyStatusBarSwitchableSetting(Settings::values.frame_gen,
-                                                !Settings::values.frame_gen.GetValue(),
-                                                m_session_backup.is_active,
-                                                m_session_backup.frame_gen, current_game_path,
-                                                last_filename_booted);
+                ShowGameFixDialog(m_current_addons_title_id,
+                                  QString::fromStdString(m_current_addons_game_path), true);
                 UpdateStatusButtons();
-                ApplyDynamicSettingChange();
-            });
-
-        AddToggleQuickFixAction(
-            context_menu,
-            StormLang(QStringLiteral("Блокировка динамического разрешения (100% DRS)"),
-                      QStringLiteral("Dynamic Resolution Lock (100% DRS)"),
-                      QStringLiteral("Dynamische Auflösungssperre (100% DRS)"),
-                      QStringLiteral("Verrouillage de résolution dynamique (100% DRS)"),
-                      QStringLiteral("动态分辨率锁定 (100% DRS)"),
-                      QStringLiteral("動的解像度ロック (100% DRS)")),
-            StormIcons::IconId::ResolutionScale, Settings::values.drs_resolution_lock.GetValue(),
-            [this]() {
-                ApplyStatusBarSwitchableSetting(
-                    Settings::values.drs_resolution_lock,
-                    !Settings::values.drs_resolution_lock.GetValue(), m_session_backup.is_active,
-                    m_session_backup.drs_resolution_lock, current_game_path, last_filename_booted);
-                UpdateStatusButtons();
-                ApplyDynamicSettingChange();
-            });
-
-        AddToggleQuickFixAction(
-            context_menu,
-            StormLang(QStringLiteral("Реактивная очистка буферов"),
-                      QStringLiteral("Reactive Buffer Flushing"),
-                      QStringLiteral("Reaktives Puffer-Flushing"),
-                      QStringLiteral("Vidage réactif des tampons"),
-                      QStringLiteral("响应式缓冲刷新"),
-                      QStringLiteral("リアクティブフラッシング")),
-            StormIcons::IconId::Refresh, Settings::values.use_reactive_flushing.GetValue(),
-            [this]() {
-                ApplyStatusBarSwitchableSetting(
-                    Settings::values.use_reactive_flushing,
-                    !Settings::values.use_reactive_flushing.GetValue(), m_session_backup.is_active,
-                    m_session_backup.use_reactive_flushing, current_game_path,
-                    last_filename_booted);
-                UpdateStatusButtons();
-                ApplyDynamicSettingChange();
-            });
-
-        AddToggleQuickFixAction(
-            context_menu,
-            StormLang(QStringLiteral("Обратное чтение буферов ГПУ (GPU Readback)"),
-                      QStringLiteral("GPU Buffer Readback"),
-                      QStringLiteral("GPU-Puffer-Readback"),
-                      QStringLiteral("Lecture inverse des tampons GPU"),
-                      QStringLiteral("GPU 缓冲回读 (Readback)"),
-                      QStringLiteral("GPU バッファリードバック")),
-            StormIcons::IconId::GpuAccuracy,
-            Settings::values.enable_gpu_buffer_readback.GetValue(),
-            [this]() {
-                ApplyStatusBarSwitchableSetting(
-                    Settings::values.enable_gpu_buffer_readback,
-                    !Settings::values.enable_gpu_buffer_readback.GetValue(),
-                    m_session_backup.is_active, m_session_backup.enable_gpu_buffer_readback,
-                    current_game_path, last_filename_booted);
-                UpdateStatusButtons();
-                ApplyDynamicSettingChange();
-            });
-
-        AddToggleQuickFixAction(
-            context_menu,
-            StormLang(QStringLiteral("Защита свечения HDR (Fix Bloom Effects)"),
-                      QStringLiteral("HDR Bloom Protection (Fix Bloom Effects)"),
-                      QStringLiteral("HDR-Bloom-Schutz (Fix Bloom Effects)"),
-                      QStringLiteral("Protection HDR Bloom"),
-                      QStringLiteral("HDR 泛光修复 (Fix Bloom Effects)"),
-                      QStringLiteral("HDR ブルーム保護")),
-            StormIcons::IconId::TabShaders, Settings::values.fix_bloom_effects.GetValue(),
-            [this]() {
-                ApplyStatusBarSwitchableSetting(
-                    Settings::values.fix_bloom_effects,
-                    !Settings::values.fix_bloom_effects.GetValue(), m_session_backup.is_active,
-                    m_session_backup.fix_bloom_effects, current_game_path, last_filename_booted);
-                UpdateStatusButtons();
-                ApplyDynamicSettingChange();
-            });
-
-        context_menu.addSeparator();
-        AddToggleQuickFixAction(
-            context_menu,
-            StormLang(QStringLiteral("Авто-патч 3D-камеры под формат экрана (Auto Aspect Patch)"),
-                      QStringLiteral("Auto-Patch 3D Camera Aspect Ratio"),
-                      QStringLiteral("3D-Kamera-Seitenverhältnis automatisch patchen"),
-                      QStringLiteral("Patch auto du format d'image 3D"),
-                      QStringLiteral("自动修补 3D 摄像机宽高比（无拉伸）"),
-                      QStringLiteral("3D カメラアスペクト比自動パッチ"),
-                      QStringLiteral("تصحيح تلقائي لنسبة أبعاد الكاميرا 3D"),
-                      QStringLiteral("Auto-parche de relación de aspecto 3D")),
-            StormIcons::IconId::ViewGrid, Settings::values.auto_aspect_ratio_patch.GetValue(),
-            [this]() {
-                ApplyStatusBarSwitchableSettingNoBackup(
-                    Settings::values.auto_aspect_ratio_patch,
-                    !Settings::values.auto_aspect_ratio_patch.GetValue(), current_game_path,
-                    last_filename_booted);
-                UpdateStatusButtons();
-                ApplyDynamicSettingChange();
-            });
-
-        AddToggleQuickFixAction(
-            context_menu,
-            StormLang(QStringLiteral("Авто-снятие лимита 30 FPS -> 60/120 FPS (Auto FPS Unlock)"),
-                      QStringLiteral("Auto-Unlock 30 FPS Cap -> 60/120 FPS"),
-                      QStringLiteral("30-FPS-Limit automatisch auf 60/120 FPS entsperren"),
-                      QStringLiteral("Déverrouillage auto 30 FPS -> 60/120 FPS"),
-                      QStringLiteral("自动解锁 30 FPS 限制 -> 60/120 FPS"),
-                      QStringLiteral("30 FPS 制限を 60/120 FPS に自動解除"),
-                      QStringLiteral("فتح قيد 30 إطاراً تلقائياً إلى 60/120 FPS"),
-                      QStringLiteral("Auto-desbloqueo de 30 FPS -> 60/120 FPS")),
-            StormIcons::IconId::SpeedLimit, Settings::values.auto_60fps_unlock.GetValue(),
-            [this]() {
-                const bool next = !Settings::values.auto_60fps_unlock.GetValue();
-                ApplyStatusBarSwitchableSettingNoBackup(Settings::values.auto_60fps_unlock, next,
-                                                        current_game_path, last_filename_booted);
-                if (next) {
-                    Settings::values.use_speed_limit.SetValue(true);
-                    if (Settings::values.speed_limit.GetValue() < 100) {
-                        Settings::values.speed_limit.SetValue(100);
-                    }
-                }
-                UpdateStatusButtons();
-                ApplyDynamicSettingChange();
-            });
-
-        AddToggleQuickFixAction(
-            context_menu,
-            StormLang(QStringLiteral("Авто-HDR10 (Inverse Tone Mapping)"),
-                      QStringLiteral("Auto-HDR10 (Inverse Tone Mapping)"),
-                      QStringLiteral("Auto-HDR10 (Inverses Tone Mapping)"),
-                      QStringLiteral("Auto-HDR10 (Tone Mapping inverse)"),
-                      QStringLiteral("自动 HDR10（逆色调映射）"),
-                      QStringLiteral("自動 HDR10（逆トーンマッピング）"),
-                      QStringLiteral("تقنية Auto-HDR10 التلقائية"),
-                      QStringLiteral("Auto-HDR10 (Mapeo de tonos inverso)")),
-            StormIcons::IconId::Camera, Settings::values.enable_hdr10.GetValue(), [this]() {
-                ApplyStatusBarSwitchableSettingNoBackup(Settings::values.enable_hdr10,
-                                                        !Settings::values.enable_hdr10.GetValue(),
-                                                        current_game_path, last_filename_booted);
-                UpdateStatusButtons();
-                ApplyDynamicSettingChange();
-            });
+            })
+            ->setIcon(StormIcons::Get(StormIcons::IconId::CustomizeGear, 16));
 
         if (m_session_backup.is_active) {
             context_menu.addSeparator();
@@ -1018,7 +849,7 @@ void MainWindow::InitializeStatusBarModeButtons() {
                           QStringLiteral("Réinitialiser la session aux paramètres globaux"),
                           QStringLiteral("将会话设置重置为全局"),
                           QStringLiteral("セッション設定をグローバルにリセット")),
-                [this] {
+                [this]() {
                     m_session_backup.Restore();
                     m_session_backup.Capture();
                     Core::GameFixDatabase::SetFixesEnabled(false);

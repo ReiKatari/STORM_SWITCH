@@ -2849,4 +2849,12 @@ Moteur de triche Atmosphere DMNT VM : Actif (60Hz / I-Cache Sync)</string>
     <string name="enable_panvk_magenta_fix_description">Réinitialise le pas de ligne de copie de texture par lot pour éviter les artefacts magenta sur PanVK et Mali.</string>
     <string name="enable_panvk_foliage_fix">Alignement des sommets du feuillage PanVK</string>
     <string name="enable_panvk_foliage_fix_description">Protège et réorganise les attributs de sommets du feuillage pour Arm Mali et PanVK.</string>
+    <string name="renderer_bg_color">Couleur d\'arrière-plan</string>
+    <string name="renderer_bg_color_description">Définit la couleur de fond derrière la zone de jeu.</string>
+    <string name="bg_color_black">Noir</string>
+    <string name="bg_color_charcoal">Charbon</string>
+    <string name="bg_color_midnight">Minuit</string>
+    <string name="bg_color_navy">Bleu marine</string>
+    <string name="bg_color_slate">Ardoise</string>
+    <string name="bg_color_white">Blanc</string>
 </resources>

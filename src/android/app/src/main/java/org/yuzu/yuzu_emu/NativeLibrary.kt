@@ -973,6 +973,7 @@ object NativeLibrary {
     external fun getFirmwareAvatarImage(index: Int): ByteArray?
     external fun getDefaultAccountBackupJpeg(): ByteArray
     external fun setThermalThrottle(throttle: Boolean)
+    external fun setThermalLevel(level: Int)
     external fun getEmulationTids(): IntArray
     external fun setGameFixesEnabled(enabled: Boolean)
     external fun areGameFixesEnabled(): Boolean
@@ -985,6 +986,7 @@ object NativeLibrary {
     external fun setDepth3DTilt(tiltX: Float, tiltY: Float)
 
     external fun flushMemoryCaches()
+    external fun flushMemoryCachesWithLevel(level: Int)
 
     external fun getBottleneckTelemetry(): LongArray
 }

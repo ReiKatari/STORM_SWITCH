@@ -121,8 +121,9 @@ android {
     }
 
     lint {
-        abortOnError = false
+        abortOnError = true
         checkReleaseBuilds = false
+        error.add("NewApi")
         error.add("ExtraTranslation")
         error.add("StringFormatMatches")
         error.add("StringFormatCount")
@@ -555,7 +556,6 @@ dependencies {
     implementation("com.google.mlkit:text-recognition-japanese:16.0.1")
     implementation("com.google.mlkit:text-recognition-chinese:16.0.1")
     implementation("com.google.mlkit:text-recognition-korean:16.0.1")
-    implementation("com.google.mlkit:text-recognition-devanagari:16.0.1")
 }
 
 fun runGitCommand(command: List<String>): String {
@@ -628,7 +628,13 @@ val verifyAndroidLocalizationCompleteness = tasks.register("verifyAndroidLocaliz
         "values-ko",
         "values-pt",
         "values-pt-rBR",
-        "values-hi"
+        "values-hi",
+        "values-ar",
+        "values-uk",
+        "values-vi",
+        "values-be",
+        "values-ur",
+        "values-bn"
     )
 
     doLast {
@@ -646,7 +652,7 @@ val verifyAndroidLocalizationCompleteness = tasks.register("verifyAndroidLocaliz
             "Banana Native (nxnative)", "GitHub Releases", "Cloudflare (1.1.1.1)",
             "Google Public DNS (8.8.8.8)", "AdGuard DNS (94.140.14.14)", "Quad9 (9.9.9.9)",
             "2K / FSR", "60 FPS", "90 FPS", "120 FPS", "144 FPS", "165 FPS",
-            "FPS: %s", "%s °C", "%1\$s / %2\$s GB", "%1\$d KB", "+%1\$d MOD",
+            "FPS: %s", "%s °C", "%1\$s / %2\$s GB", "%1\$d KB", "%.1f MB", "%1\$.1f / %2\$.1f MB", "%.1f MB/s", "+%1\$d MOD",
             "%1\$s %2\$s", ": %1\$d/%2\$d",
             "STORM Aurora Glass 3D", "Switch 2 Pro Magnetic", "Cyberpunk Edge Neon",
             "OLED Ghost Wireframe", "Titanium Mecha Tactical", "Hyrule Relic Gold",

@@ -3,7 +3,9 @@
 
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
+#include <list>
 #include <memory>
 #include <unordered_map>
 
@@ -26,7 +28,7 @@ struct AtlasTileUV {
 };
 
 namespace AtlasLayout {
-constexpr int kSize = 1024;
+constexpr int kSize = 2048;
 
 // Quadrant 0: Front Shell Artwork
 constexpr AtlasTileUV kShellFront{0.02f, 0.02f, 0.48f, 0.48f};
@@ -80,9 +82,9 @@ constexpr AtlasTileUV kMetalBrushed{0.87f, 0.87f, 0.98f, 0.98f};
 } // namespace AtlasLayout
 
 struct ControllerAtlas {
-    QImage albedo;    // 1024x1024 Format_RGBA8888 (sRGB)
-    QImage normal;    // 1024x1024 Format_RGBA8888 (tangent-space XYZ)
-    QImage material;  // 1024x1024 Format_RGBA8888 (R=roughness, G=metallic, B=clearcoat, A=AO)
+    QImage albedo;   // 2048x2048 Format_RGBA8888 (sRGB)
+    QImage normal;   // Lightweight 2x2 flat neutral tangent normal (micro-grain is procedural in GLSL)
+    QImage material; // 2048x2048 Format_RGBA8888 (R=roughness, G=metallic, B=clearcoat, A=AO)
     u64 revision = 0;
 };
 
@@ -96,7 +98,15 @@ public:
 private:
     Controller3DAtlasCache() = default;
 
-    std::unordered_map<u64, std::shared_ptr<const ControllerAtlas>> cache_;
+    static constexpr std::size_t kMaxCacheEntries = 8;
+
+    struct CacheEntry {
+        std::shared_ptr<const ControllerAtlas> atlas;
+        std::list<u64>::iterator lru_it;
+    };
+
+    std::list<u64> lru_order_;
+    std::unordered_map<u64, CacheEntry> cache_;
     u64 next_revision_ = 1;
 };
 

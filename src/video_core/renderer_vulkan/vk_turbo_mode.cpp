@@ -28,6 +28,7 @@
 #include "common/logging.h"
 #include "common/scope_exit.h"
 #include "common/settings.h"
+#include "common/thermal_governor.h"
 #include "video_core/renderer_vulkan/renderer_vulkan.h"
 #include "video_core/renderer_vulkan/vk_turbo_mode.h"
 #include "video_core/host_shaders/vulkan_turbo_mode_comp_spv.h"
@@ -69,7 +70,14 @@ void TurboMode::QueueSubmitted() {
 
 void TurboMode::Run(std::stop_token stop_token, const vk::Instance& instance,
                     const vk::InstanceDispatch& dld) {
-    const bool eco_mode = Settings::values.eco_thermal_mode.GetValue();
+    auto should_suppress_turbo = []() noexcept {
+        auto& governor = Common::ThermalGovernor::Instance();
+        governor.Poll();
+        return Settings::values.eco_thermal_mode.GetValue() ||
+               Settings::values.eco_frame_pacing.GetValue() ||
+               governor.Level() >= Common::ThermalLevel::Light;
+    };
+    const bool eco_mode = should_suppress_turbo();
 #ifdef _WIN32
     class ScopedTimerPeriod {
     public:
@@ -101,8 +109,10 @@ void TurboMode::Run(std::stop_token stop_token, const vk::Instance& instance,
     ScopedTimerPeriod timer_period;
     timer_period.Acquire();
     SetThreadExecutionState(ES_CONTINUOUS | ES_SYSTEM_REQUIRED | ES_DISPLAY_REQUIRED);
+    bool priority_elevated = false;
     if (!eco_mode) {
         SetPriorityClass(GetCurrentProcess(), ABOVE_NORMAL_PRIORITY_CLASS);
+        priority_elevated = true;
 
         PROCESS_POWER_THROTTLING_STATE throttling{};
         throttling.Version = PROCESS_POWER_THROTTLING_CURRENT_VERSION;
@@ -114,7 +124,7 @@ void TurboMode::Run(std::stop_token stop_token, const vk::Instance& instance,
 
         LOG_INFO(Render_Vulkan, "STORM Turbo Mode enabled: Desktop GPU clock keep-alive and unthrottled scheduling active");
     } else {
-        LOG_INFO(Render_Vulkan, "STORM Eco Thermal Mode active: 1ms frame timer enabled, process priority elevation skipped");
+        LOG_INFO(Render_Vulkan, "STORM Eco/Thermal Guard active: 1ms frame timer enabled, process priority elevation skipped");
     }
     SCOPE_EXIT {
         timer_period.Release();
@@ -326,6 +336,14 @@ void TurboMode::Run(std::stop_token stop_token, const vk::Instance& instance,
             // G-11: Pair timeEndPeriod(1) when paused/idle (>= 2s without GPU submissions)
             // to restore normal Windows timer resolution and reduce idle power draw.
             const bool is_paused_or_idle = (now_ns - last_ns) >= 2'000'000'000LL;
+            const bool suppress_now = should_suppress_turbo();
+            if (priority_elevated && (suppress_now || is_paused_or_idle)) {
+                SetPriorityClass(GetCurrentProcess(), NORMAL_PRIORITY_CLASS);
+                priority_elevated = false;
+            } else if (!priority_elevated && !suppress_now && !is_paused_or_idle) {
+                SetPriorityClass(GetCurrentProcess(), ABOVE_NORMAL_PRIORITY_CLASS);
+                priority_elevated = true;
+            }
             if (is_paused_or_idle && timer_period.IsActive()) {
                 timer_period.Release();
                 m_timer_released_on_pause.store(true, std::memory_order_release);
@@ -338,9 +356,10 @@ void TurboMode::Run(std::stop_token stop_token, const vk::Instance& instance,
         }
 #endif
 #if defined(__ANDROID__)
-        if (!stop_token.stop_requested() && !eco_mode) {
+        if (!stop_token.stop_requested()) {
+            const bool suppress_now = should_suppress_turbo();
             const int temp_c = read_max_thermal_celsius();
-            if (turbo_currently_enabled && temp_c >= 76) {
+            if (turbo_currently_enabled && (suppress_now || temp_c >= 76)) {
 #if defined(ARCHITECTURE_arm64)
                 adrenotools_set_turbo(false);
 #endif
@@ -354,8 +373,10 @@ void TurboMode::Run(std::stop_token stop_token, const vk::Instance& instance,
                 write_node("/sys/class/devfreq/13040000.mali/governor", "simple_ondemand\n");
                 write_node("/sys/class/devfreq/mali.0/governor", "simple_ondemand\n");
                 turbo_currently_enabled = false;
-                LOG_INFO(Render_Vulkan, "STORM Thermal Guard: Mobile GPU turbo stepped down ({}C) to prevent overheating", temp_c);
-            } else if (!turbo_currently_enabled && temp_c > 0 && temp_c <= 62) {
+                LOG_INFO(Render_Vulkan,
+                         "STORM Thermal/Eco Guard: Mobile GPU turbo stepped down (temp={}C, suppress={})",
+                         temp_c, suppress_now);
+            } else if (!turbo_currently_enabled && !suppress_now && (temp_c == 0 || temp_c <= 62)) {
 #if defined(ARCHITECTURE_arm64)
                 adrenotools_set_turbo(true);
 #endif

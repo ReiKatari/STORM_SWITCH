@@ -2888,4 +2888,12 @@
     <string name="enable_panvk_magenta_fix_description">Сбрасывает шаг строки копирования текстур для каждого пакета, устраняя пурпурные артефакты на PanVK и Mali.</string>
     <string name="enable_panvk_foliage_fix">Выравнивание вершин листвы PanVK</string>
     <string name="enable_panvk_foliage_fix_description">Защищает и переупаковывает вершинные атрибуты листвы для драйверов Arm Mali и PanVK.</string>
+    <string name="renderer_bg_color">Цвет фона</string>
+    <string name="renderer_bg_color_description">Задаёт цвет фоновой заливки вокруг игровой области.</string>
+    <string name="bg_color_black">Чёрный</string>
+    <string name="bg_color_charcoal">Графитовый</string>
+    <string name="bg_color_midnight">Полуночный</string>
+    <string name="bg_color_navy">Тёмно-синий</string>
+    <string name="bg_color_slate">Сланцевый</string>
+    <string name="bg_color_white">Белый</string>
 </resources>

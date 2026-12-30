@@ -3,16 +3,19 @@
 
 package org.yuzu.yuzu_emu.services
 
+import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.app.ServiceCompat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -28,6 +31,48 @@ class StormDownloadService : Service() {
     private val serviceScope = CoroutineScope(Dispatchers.Main + Job())
     private var collectorJob: Job? = null
     private var lastNotificationUpdateTime = 0L
+    @Volatile
+    private var isInForeground = false
+
+    private fun startForegroundCompat(notification: Notification) {
+        val fgsType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
+        } else {
+            0
+        }
+        try {
+            ServiceCompat.startForeground(this, DOWNLOAD_NOTIFICATION_ID, notification, fgsType)
+            isInForeground = true
+        } catch (err: Exception) {
+            Log.warning("[StormDownloadService] startForegroundCompat failed: ${err.message ?: "error"}")
+        }
+    }
+
+    private fun stopForegroundCompat() {
+        isInForeground = false
+        try {
+            ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+        } catch (err: Exception) {
+            Log.warning("[StormDownloadService] stopForegroundCompat failed: ${err.message ?: "error"}")
+        }
+    }
+
+    private fun ensureForegroundPlaceholder(title: String? = null) {
+        if (isInForeground) return
+        val effectiveTitle = title?.takeIf { it.isNotBlank() }
+            ?: StormDownloadManager.state.value?.game?.let { it.finalTitle.ifEmpty { it.title } }
+            ?: getString(R.string.storm_dl_game_fallback)
+        val builder = NotificationCompat.Builder(this, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_install)
+            .setContentTitle("STORM GAMES WORLD: $effectiveTitle")
+            .setContentText(getString(R.string.storm_dl_connecting))
+            .setProgress(100, 0, true)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setVibrate(null)
+            .setSound(null)
+        startForegroundCompat(builder.build())
+    }
 
     companion object {
         const val DOWNLOAD_NOTIFICATION_ID = 0x544F // "ST"
@@ -132,7 +177,7 @@ class StormDownloadService : Service() {
                     .setProgress(100, 0, true)
                     .setOngoing(true)
                     .addAction(R.drawable.ic_clear, getString(android.R.string.cancel), cancelPending)
-                startForeground(DOWNLOAD_NOTIFICATION_ID, builder.build())
+                startForegroundCompat(builder.build())
             }
 
             StormDownloadStatus.DOWNLOADING -> {
@@ -147,7 +192,7 @@ class StormDownloadService : Service() {
                     .setOngoing(true)
                     .addAction(R.drawable.ic_pause, getString(R.string.storm_world_btn_pause), pauseResumePending)
                     .addAction(R.drawable.ic_clear, getString(android.R.string.cancel), cancelPending)
-                startForeground(DOWNLOAD_NOTIFICATION_ID, builder.build())
+                startForegroundCompat(builder.build())
             }
 
             StormDownloadStatus.PAUSED -> {
@@ -156,7 +201,7 @@ class StormDownloadService : Service() {
                     .setOngoing(true)
                     .addAction(R.drawable.ic_play, getString(R.string.storm_world_btn_resume), pauseResumePending)
                     .addAction(R.drawable.ic_clear, getString(android.R.string.cancel), cancelPending)
-                startForeground(DOWNLOAD_NOTIFICATION_ID, builder.build())
+                startForegroundCompat(builder.build())
             }
 
             StormDownloadStatus.COMPLETED -> {
@@ -166,26 +211,26 @@ class StormDownloadService : Service() {
                     .setAutoCancel(true)
                 try {
                     NotificationManagerCompat.from(this).notify(DOWNLOAD_NOTIFICATION_ID + 1, builder.build())
-                    stopForeground(STOP_FOREGROUND_REMOVE)
+                    stopForegroundCompat()
                 } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[StormDownloadService] ${err.message ?: "error"}") }
                 stopSelf()
             }
 
             StormDownloadStatus.ERROR -> {
-                builder.setContentText("⚠️ ${progress.errorMessage.ifEmpty { getString(R.string.storm_dl_error_default) }}")
+                builder.setContentText(progress.errorMessage.ifEmpty { getString(R.string.storm_dl_error_default) })
                     .setProgress(0, 0, false)
                     .setOngoing(false)
                     .setAutoCancel(true)
                 try {
                     NotificationManagerCompat.from(this).notify(DOWNLOAD_NOTIFICATION_ID + 2, builder.build())
-                    stopForeground(STOP_FOREGROUND_REMOVE)
+                    stopForegroundCompat()
                 } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[StormDownloadService] ${err.message ?: "error"}") }
                 stopSelf()
             }
 
             StormDownloadStatus.CANCELLED, StormDownloadStatus.IDLE -> {
                 try {
-                    stopForeground(STOP_FOREGROUND_REMOVE)
+                    stopForegroundCompat()
                     NotificationManagerCompat.from(this).cancel(DOWNLOAD_NOTIFICATION_ID)
                 } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[StormDownloadService] ${err.message ?: "error"}") }
                 stopSelf()
@@ -204,21 +249,32 @@ class StormDownloadService : Service() {
                     .setContentText(getString(R.string.storm_dl_connecting))
                     .setProgress(100, 0, true)
                     .setOngoing(true)
-                startForeground(DOWNLOAD_NOTIFICATION_ID, builder.build())
+                startForegroundCompat(builder.build())
             }
 
             ACTION_PAUSE -> {
+                ensureForegroundPlaceholder(intent.getStringExtra(EXTRA_GAME_TITLE))
                 StormDownloadManager.pauseDownload(this)
             }
 
             ACTION_RESUME -> {
+                ensureForegroundPlaceholder(intent.getStringExtra(EXTRA_GAME_TITLE))
                 StormDownloadManager.resumeDownload(this)
+            }
+
+            ACTION_UPDATE -> {
+                val current = StormDownloadManager.state.value
+                if (current != null) {
+                    updateNotification(current)
+                } else {
+                    ensureForegroundPlaceholder(intent.getStringExtra(EXTRA_GAME_TITLE))
+                }
             }
 
             ACTION_CANCEL, ACTION_STOP -> {
                 StormDownloadManager.cancelDownload(this)
                 try {
-                    stopForeground(STOP_FOREGROUND_REMOVE)
+                    stopForegroundCompat()
                     NotificationManagerCompat.from(this).cancel(DOWNLOAD_NOTIFICATION_ID)
                 } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[StormDownloadService] ${err.message ?: "error"}") }
                 stopSelfResult(startId)
@@ -227,10 +283,14 @@ class StormDownloadService : Service() {
 
             ACTION_COMPLETE -> {
                 try {
-                    stopForeground(STOP_FOREGROUND_REMOVE)
+                    stopForegroundCompat()
                 } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[StormDownloadService] ${err.message ?: "error"}") }
                 stopSelfResult(startId)
                 return START_NOT_STICKY
+            }
+
+            else -> {
+                ensureForegroundPlaceholder()
             }
         }
         return START_STICKY

@@ -426,6 +426,10 @@ BufferCacheRuntime::BufferCacheRuntime(const Device& device_, MemoryAllocator& m
         uint8_pass = std::make_unique<Uint8Pass>(device, scheduler, descriptor_pool, staging_pool,
                                                  compute_pass_descriptor_queue);
     }
+    VideoCommon::g_prefer_cpu_index_expansion.store(device.IsTileBasedGpu(),
+                                                    std::memory_order_release);
+    VideoCommon::g_host_supports_uint8_index.store(device.IsExtIndexTypeUint8Supported(),
+                                                   std::memory_order_release);
     quad_array_index_buffer = std::make_shared<QuadArrayIndexBuffer>(device_, memory_allocator_,
                                                                      scheduler_, staging_pool_);
     quad_strip_index_buffer = std::make_shared<QuadStripIndexBuffer>(device_, memory_allocator_,

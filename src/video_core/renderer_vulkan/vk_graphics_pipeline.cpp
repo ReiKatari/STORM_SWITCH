@@ -389,6 +389,44 @@ VkPipeline GplLibraryCache::GetOrCreateFragmentOutput(const Device& device, VkPi
     return *it->second;
 }
 
+void GplLibraryCache::RetireSuperseded(u64 retire_tick, vk::Pipeline old_fast,
+                                       vk::Pipeline old_pre_rast, vk::Pipeline old_frag) {
+    if (!old_fast && !old_pre_rast && !old_frag) {
+        return;
+    }
+    std::scoped_lock lock{retired_mutex};
+    retired_pipelines.push_back(RetiredGplEntry{
+        .retire_tick = retire_tick,
+        .pre_rast = std::move(old_pre_rast),
+        .frag = std::move(old_frag),
+        .fast_pipeline = std::move(old_fast),
+    });
+}
+
+void GplLibraryCache::ReclaimRetired(const Scheduler& scheduler) {
+    std::vector<RetiredGplEntry> to_destroy;
+    {
+        std::scoped_lock lock{retired_mutex};
+        if (retired_pipelines.empty()) {
+            return;
+        }
+        size_t write_idx = 0;
+        for (size_t i = 0; i < retired_pipelines.size(); ++i) {
+            if (scheduler.IsFree(retired_pipelines[i].retire_tick)) {
+                to_destroy.push_back(std::move(retired_pipelines[i]));
+            } else {
+                if (write_idx != i) {
+                    retired_pipelines[write_idx] = std::move(retired_pipelines[i]);
+                }
+                ++write_idx;
+            }
+        }
+        retired_pipelines.resize(write_idx);
+    }
+    // Destroy retired VkPipeline objects outside retired_mutex once GPU has finished using them.
+    to_destroy.clear();
+}
+
 // TODO(crueter): This is the worst-formatted code I have EVER seen
 GraphicsPipeline::GraphicsPipeline(
     Scheduler& scheduler_, BufferCache& buffer_cache_, TextureCache& texture_cache_,
@@ -469,6 +507,10 @@ GraphicsPipeline::GraphicsPipeline(
         }
     }
 
+    // Determine specialized ConfigureImpl before launching compilation, because MakePipeline
+    // immediately releases VkShaderModule handles once pipeline creation succeeds.
+    configure_func = ConfigureFunc(spv_modules, stage_infos);
+
     VideoCore::ShaderNotify* const active_notify = worker_thread ? shader_notify : nullptr;
     auto func{[this, active_notify, &render_pass_cache, pipeline_statistics, worker_thread] {
         bool completed_notified = false;
@@ -489,6 +531,9 @@ GraphicsPipeline::GraphicsPipeline(
         };
         auto compile_impl = [&] {
             if (cancel_build.load(std::memory_order_acquire)) {
+                for (auto& mod : spv_modules) {
+                    mod.reset();
+                }
                 return;
             }
             try {
@@ -509,6 +554,9 @@ GraphicsPipeline::GraphicsPipeline(
                              exception.what());
             } catch (...) {
                 LOG_CRITICAL(Render_Vulkan, "Graphics pipeline build unknown exception");
+            }
+            for (auto& mod : spv_modules) {
+                mod.reset();
             }
         };
         if (compile_gate && worker_thread) {
@@ -547,7 +595,6 @@ GraphicsPipeline::GraphicsPipeline(
         active_tasks.fetch_add(1U, std::memory_order_acq_rel);
         func();
     }
-    configure_func = ConfigureFunc(spv_modules, stage_infos);
 }
 
 GraphicsPipeline::~GraphicsPipeline() {
@@ -1057,12 +1104,13 @@ bool GraphicsPipeline::ConfigureDraw(const RescalingPushConstant& rescaling,
     }
 #endif
 
+    const u64 draw_descriptor_epoch = DescriptorResourceEpoch();
+    const u64 draw_tick = scheduler.CurrentTick();
     constexpr bool update_descriptors = true;
-    scheduler.Record([this, descriptor_data, bind_pipeline,
-                      descriptor_buffer_offset, descriptor_binding_info, bind_descriptor_buffer,
-                      rescaling_data, is_rescaling, push_rescaling,
-                      update_rescaling,
-                      uses_render_area = render_area.uses_render_area,
+    scheduler.Record([this, descriptor_data, bind_pipeline, descriptor_buffer_offset,
+                      descriptor_binding_info, bind_descriptor_buffer, rescaling_data, is_rescaling,
+                      push_rescaling, update_rescaling, current_resource_signature,
+                      draw_descriptor_epoch, draw_tick, uses_render_area = render_area.uses_render_area,
                       render_area_data = render_area.words](vk::CommandBuffer cmdbuf) {
         if (bind_descriptor_buffer) {
             cmdbuf.BindDescriptorBuffersEXT(descriptor_binding_info);
@@ -1104,6 +1152,61 @@ bool GraphicsPipeline::ConfigureDraw(const RescalingPushConstant& rescaling,
                                                         *pipeline_layout, 0, descriptor_data);
             }
         } else if (update_descriptors) {
+            if (num_descriptor_entries <= DESCRIPTOR_SET_CACHE_MAX_ENTRIES) {
+                if (!descriptor_set_cache) {
+                    descriptor_set_cache = std::make_unique<DescriptorSetReuseCache>();
+                }
+                const u64 worker_tick = draw_tick;
+                auto& cache = *descriptor_set_cache;
+                if (cache.tick != worker_tick || cache.epoch != draw_descriptor_epoch) {
+                    cache.tick = worker_tick;
+                    cache.epoch = draw_descriptor_epoch;
+                    cache.count = 0;
+                    cache.cursor = 0;
+                }
+                const auto* const entries =
+                    static_cast<const DescriptorUpdateEntry*>(descriptor_data);
+                const size_t payload_bytes =
+                    static_cast<size_t>(num_descriptor_entries) * sizeof(DescriptorUpdateEntry);
+                const u64 payload_hash =
+                    payload_bytes > 0
+                        ? Common::CityHash64(reinterpret_cast<const char*>(entries), payload_bytes)
+                        : 0ULL;
+                for (size_t i = 0; i < cache.count; ++i) {
+                    const auto& entry = cache.entries[i];
+                    if (entry.payload_hash == payload_hash &&
+                        entry.resource_signature == current_resource_signature &&
+                        (payload_bytes == 0 ||
+                         (entry.payload &&
+                          std::memcmp(entry.payload.get(), entries, payload_bytes) == 0))) {
+                        cmdbuf.BindDescriptorSets(VK_PIPELINE_BIND_POINT_GRAPHICS, *pipeline_layout,
+                                                  0, entry.set, nullptr);
+                        return;
+                    }
+                }
+                const VkDescriptorSet descriptor_set{descriptor_allocator.Commit()};
+                const vk::Device& dev{device.GetLogical()};
+                dev.UpdateDescriptorSet(descriptor_set, *descriptor_update_template,
+                                        descriptor_data);
+                auto& slot = cache.entries[cache.cursor];
+                slot.payload_hash = payload_hash;
+                slot.resource_signature = current_resource_signature;
+                slot.set = descriptor_set;
+                if (payload_bytes > 0) {
+                    if (!slot.payload) {
+                        slot.payload = std::make_unique_for_overwrite<DescriptorUpdateEntry[]>(
+                            num_descriptor_entries);
+                    }
+                    std::memcpy(slot.payload.get(), entries, payload_bytes);
+                }
+                cache.cursor = (cache.cursor + 1) % DESCRIPTOR_SET_CACHE_SIZE;
+                if (cache.count < DESCRIPTOR_SET_CACHE_SIZE) {
+                    ++cache.count;
+                }
+                cmdbuf.BindDescriptorSets(VK_PIPELINE_BIND_POINT_GRAPHICS, *pipeline_layout, 0,
+                                          descriptor_set, nullptr);
+                return;
+            }
             const VkDescriptorSet descriptor_set{descriptor_allocator.Commit()};
             const vk::Device& dev{device.GetLogical()};
             dev.UpdateDescriptorSet(descriptor_set, *descriptor_update_template, descriptor_data);
@@ -1895,6 +1998,11 @@ void GraphicsPipeline::MakePipeline(VkRenderPass render_pass, Common::ThreadWork
                     if (pipeline) {
                         active_pipeline.store(*pipeline, std::memory_order_release);
                         gpl_built = true;
+                        // Monolithic fallback is not needed once GPL fast-link succeeds;
+                        // release VkShaderModule handles immediately per Vulkan 1.0 sec. 9.1.
+                        for (auto& mod : spv_modules) {
+                            mod.reset();
+                        }
                         if (allow_bg_lto && !cancel_build.load(std::memory_order_acquire) &&
                             TryAcquireBackgroundLtoSlot(
                                 gpl_cache, worker_thread->PendingCount(), is_switch2,
@@ -1983,6 +2091,16 @@ void GraphicsPipeline::MakePipeline(VkRenderPass render_pass, Common::ThreadWork
                                                     lto_pipeline = std::move(optimized);
                                                     active_pipeline.store(*lto_pipeline,
                                                                           std::memory_order_release);
+                                                    // Retire superseded unoptimized fast-linked
+                                                    // pipeline and stage libraries safely once GPU
+                                                    // ticks referencing them complete.
+                                                    if (gpl_cache != nullptr) {
+                                                        gpl_cache->RetireSuperseded(
+                                                            scheduler.CurrentTick() + 2ULL,
+                                                            std::move(pipeline),
+                                                            std::move(gpl_pre_rast),
+                                                            std::move(gpl_frag));
+                                                    }
                                                 }
                                             } catch (const std::exception& e) {
                                                 LOG_DEBUG(Render_Vulkan,
@@ -2055,6 +2173,10 @@ void GraphicsPipeline::MakePipeline(VkRenderPass render_pass, Common::ThreadWork
         }, *pipeline_cache);
         if (pipeline) {
             active_pipeline.store(*pipeline, std::memory_order_release);
+        }
+        // Release VkShaderModule handles immediately after monolithic pipeline creation.
+        for (auto& mod : spv_modules) {
+            mod.reset();
         }
     }
 

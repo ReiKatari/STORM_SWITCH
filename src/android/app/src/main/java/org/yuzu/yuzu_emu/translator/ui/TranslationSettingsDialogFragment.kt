@@ -190,7 +190,7 @@ class TranslationSettingsDialogFragment : DialogFragment() {
         }
 
         // 7. Floating button
-        val enableFloating = prefs.getBoolean("translator_enable_floating_button", true)
+        val enableFloating = prefs.getBoolean("translator_enable_floating_button", false)
         binding.switchFloatingBtn.isChecked = enableFloating
         val opacity = prefs.getInt("translator_floating_btn_opacity", 90)
         binding.sliderFloatingOpacity.value = opacity.toFloat().coerceIn(20f, 100f)

@@ -66,9 +66,9 @@ GLuint FSR::Draw(ProgramManager& program_manager, GLuint texture, u32 input_imag
                      easu_con.data() + 12, viewport_width, viewport_height, input_width,
                      input_height, output_width, output_height, viewport_x, viewport_y);
 
-    const float raw_sharpening =
-        static_cast<float>(Settings::values.fsr_sharpening_slider.GetValue()) / 100.0f;
-    const float sharpening = std::clamp(raw_sharpening, 0.0f, 1.0f);
+    // Map direct 0..100 sharpening slider (0 = OFF, 100 = MAX) to full RCAS stop range [2.0, 0.0].
+    const float slider_val = static_cast<float>(Settings::values.fsr_sharpening_slider.GetValue());
+    const float sharpening = 2.0f * (1.0f - std::clamp(slider_val / 100.0f, 0.0f, 1.0f));
 
     FsrRcasCon(rcas_con.data(), sharpening);
 

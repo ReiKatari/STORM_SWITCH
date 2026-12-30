@@ -3627,4 +3627,12 @@ Atmosphere DMNT VM cheat engine: active (60Hz / I-cache sync)</string>
     <string name="enable_panvk_magenta_fix_description">Resets texture copy row stride per batch to prevent magenta artifacts on PanVK and Mali.</string>
     <string name="enable_panvk_foliage_fix">PanVK foliage vertex alignment</string>
     <string name="enable_panvk_foliage_fix_description">Guards and repacks foliage vertex attributes for Arm Mali and PanVK drivers.</string>
+    <string name="renderer_bg_color">Background color</string>
+    <string name="renderer_bg_color_description">Sets the background fill color behind the game viewport.</string>
+    <string name="bg_color_black">Black</string>
+    <string name="bg_color_charcoal">Charcoal</string>
+    <string name="bg_color_midnight">Midnight</string>
+    <string name="bg_color_navy">Deep navy</string>
+    <string name="bg_color_slate">Slate</string>
+    <string name="bg_color_white">White</string>
 </resources>

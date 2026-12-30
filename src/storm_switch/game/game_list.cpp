@@ -919,126 +919,28 @@ void GameList::AddGamePopup(QMenu& context_menu, u64 program_id, const std::stri
         Reset,
     };
 
-    const auto make_vector_icon = [](ContextVectorIcon type, const QColor& override_color = QColor()) -> QIcon {
-        if (!override_color.isValid()) {
-            switch (type) {
-            case ContextVectorIcon::Star:    return StormIcons::Get(StormIcons::IconId::StarFavorite, 18);
-            case ContextVectorIcon::Play:    return StormIcons::Get(StormIcons::IconId::Play, 18);
-            case ContextVectorIcon::Save:    return StormIcons::Get(StormIcons::IconId::SaveDisk, 18);
-            case ContextVectorIcon::Sync:    return StormIcons::Get(StormIcons::IconId::CloudSync, 18);
-            case ContextVectorIcon::Puzzle:  return StormIcons::Get(StormIcons::IconId::Mods, 18);
-            case ContextVectorIcon::Bolt:    return StormIcons::Get(StormIcons::IconId::BoltLightning, 18);
-            case ContextVectorIcon::Trash:   return StormIcons::Get(StormIcons::IconId::TrashDelete, 18);
-            case ContextVectorIcon::Package: return StormIcons::Get(StormIcons::IconId::PackageBox, 18);
-            case ContextVectorIcon::Search:  return StormIcons::Get(StormIcons::IconId::Search, 18);
-            case ContextVectorIcon::Shield:  return StormIcons::Get(StormIcons::IconId::ShieldCheck, 18);
-            case ContextVectorIcon::Reset:   return StormIcons::Get(StormIcons::IconId::Refresh, 18);
-            default: break;
-            }
-        }
-
-        const qreal dpr = QApplication::primaryScreen() ? QApplication::primaryScreen()->devicePixelRatio() : 1.0;
-        const int px = static_cast<int>(std::ceil(18.0 * dpr));
-        QPixmap pixmap(px, px);
-        pixmap.setDevicePixelRatio(dpr);
-        pixmap.fill(Qt::transparent);
-        QPainter painter(&pixmap);
-        painter.setRenderHint(QPainter::Antialiasing);
-        painter.setRenderHint(QPainter::SmoothPixmapTransform);
-
-        // Vibrant standalone vector color palette matching the top menu bar
-        QColor accent = override_color;
-        if (!accent.isValid()) {
-            switch (type) {
-            case ContextVectorIcon::Fast:      accent = QColor(38, 198, 218);  break;
-            case ContextVectorIcon::Link:      accent = QColor(121, 134, 203); break;
-            case ContextVectorIcon::Clock:     accent = QColor(38, 198, 218);  break;
-            case ContextVectorIcon::Copy:      accent = QColor(66, 165, 245);  break;
-            case ContextVectorIcon::Sparkle:   accent = QColor(236, 64, 122);  break;
-            case ContextVectorIcon::FolderMod: accent = QColor(186, 104, 200); break;
-            case ContextVectorIcon::Shortcut:  accent = QColor(38, 198, 218);  break;
-            default:                           accent = QColor(56, 189, 248);  break;
-            }
-        }
-        const auto fill_alpha = [&](int alpha) {
-            QColor c = accent;
-            c.setAlpha(alpha);
-            return c;
-        };
-
-        QPen pen(accent, 1.5, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin);
-        painter.setPen(pen);
-        painter.setBrush(Qt::NoBrush);
-
+    const auto make_vector_icon = [](ContextVectorIcon type, const QColor& /*override_color*/ = QColor()) -> QIcon {
         switch (type) {
-        case ContextVectorIcon::Fast: {
-            QPainterPath p1, p2;
-            p1.moveTo(4.5, 5.0); p1.lineTo(9.5, 9.0); p1.lineTo(4.5, 13.0); p1.closeSubpath();
-            p2.moveTo(9.5, 5.0); p2.lineTo(14.5, 9.0); p2.lineTo(9.5, 13.0); p2.closeSubpath();
-            painter.setBrush(fill_alpha(140));
-            painter.drawPath(p1);
-            painter.drawPath(p2);
-            break;
+        case ContextVectorIcon::Star:      return StormIcons::Get(StormIcons::IconId::StarFavorite, 18);
+        case ContextVectorIcon::Play:      return StormIcons::Get(StormIcons::IconId::Play, 18);
+        case ContextVectorIcon::Fast:      return StormIcons::Get(StormIcons::IconId::BoltLightning, 18);
+        case ContextVectorIcon::Save:      return StormIcons::Get(StormIcons::IconId::SaveDisk, 18);
+        case ContextVectorIcon::Sync:      return StormIcons::Get(StormIcons::IconId::CloudSync, 18);
+        case ContextVectorIcon::Puzzle:    return StormIcons::Get(StormIcons::IconId::Mods, 18);
+        case ContextVectorIcon::Bolt:      return StormIcons::Get(StormIcons::IconId::BoltLightning, 18);
+        case ContextVectorIcon::Link:      return StormIcons::Get(StormIcons::IconId::CloudSync, 18);
+        case ContextVectorIcon::Trash:     return StormIcons::Get(StormIcons::IconId::TrashDelete, 18);
+        case ContextVectorIcon::Clock:     return StormIcons::Get(StormIcons::IconId::Frametime, 18);
+        case ContextVectorIcon::Package:   return StormIcons::Get(StormIcons::IconId::PackageBox, 18);
+        case ContextVectorIcon::Search:    return StormIcons::Get(StormIcons::IconId::Search, 18);
+        case ContextVectorIcon::Copy:      return StormIcons::Get(StormIcons::IconId::TagLabel, 18);
+        case ContextVectorIcon::Sparkle:   return StormIcons::Get(StormIcons::IconId::Cheats, 18);
+        case ContextVectorIcon::Shield:    return StormIcons::Get(StormIcons::IconId::ShieldCheck, 18);
+        case ContextVectorIcon::FolderMod: return StormIcons::Get(StormIcons::IconId::Folder, 18);
+        case ContextVectorIcon::Shortcut:  return StormIcons::Get(StormIcons::IconId::StarFavorite, 18);
+        case ContextVectorIcon::Reset:     return StormIcons::Get(StormIcons::IconId::Refresh, 18);
+        default:                           return StormIcons::Get(StormIcons::IconId::CustomizeGear, 18);
         }
-        case ContextVectorIcon::Link: {
-            painter.drawRoundedRect(QRectF(3.5, 6.5, 6.5, 5.0), 2.5, 2.5);
-            painter.drawRoundedRect(QRectF(8.0, 6.5, 6.5, 5.0), 2.5, 2.5);
-            painter.drawLine(QPointF(7.0, 9.0), QPointF(11.0, 9.0));
-            break;
-        }
-        case ContextVectorIcon::Clock: {
-            painter.setBrush(fill_alpha(40));
-            painter.drawEllipse(QPointF(9.0, 9.0), 5.5, 5.5);
-            painter.drawLine(QPointF(9.0, 9.0), QPointF(9.0, 5.5));
-            painter.drawLine(QPointF(9.0, 9.0), QPointF(12.0, 9.0));
-            break;
-        }
-        case ContextVectorIcon::Copy: {
-            painter.setBrush(fill_alpha(40));
-            painter.drawRoundedRect(QRectF(6.0, 3.5, 8.0, 9.5), 1.0, 1.0);
-            painter.drawRoundedRect(QRectF(4.0, 5.5, 8.0, 9.5), 1.0, 1.0);
-            break;
-        }
-        case ContextVectorIcon::Sparkle: {
-            QPainterPath path;
-            const qreal cx = 9.0, cy = 9.0;
-            path.moveTo(cx, cy - 6.5);
-            path.quadTo(cx, cy, cx + 6.5, cy);
-            path.quadTo(cx, cy, cx, cy + 6.5);
-            path.quadTo(cx, cy, cx - 6.5, cy);
-            path.quadTo(cx, cy, cx, cy - 6.5);
-            painter.setBrush(fill_alpha(150));
-            painter.drawPath(path);
-            break;
-        }
-        case ContextVectorIcon::FolderMod: {
-            QPainterPath path;
-            path.moveTo(2.5, 4.5); path.lineTo(6.8, 4.5); path.lineTo(8.2, 6.2);
-            path.lineTo(15.5, 6.2); path.lineTo(15.5, 14.5); path.lineTo(2.5, 14.5);
-            path.closeSubpath();
-            painter.setBrush(fill_alpha(50));
-            painter.drawPath(path);
-            QPolygonF dia;
-            dia << QPointF(9.0, 8.2) << QPointF(11.3, 10.5) << QPointF(9.0, 12.8) << QPointF(6.7, 10.5);
-            painter.setBrush(accent);
-            painter.drawPolygon(dia);
-            break;
-        }
-        case ContextVectorIcon::Shortcut: {
-            painter.drawLine(QPointF(9.5, 3.5), QPointF(3.5, 3.5));
-            painter.drawLine(QPointF(3.5, 3.5), QPointF(3.5, 14.5));
-            painter.drawLine(QPointF(3.5, 14.5), QPointF(14.5, 14.5));
-            painter.drawLine(QPointF(14.5, 14.5), QPointF(14.5, 8.5));
-            painter.drawLine(QPointF(8.2, 9.8), QPointF(14.8, 3.2));
-            painter.drawLine(QPointF(11.0, 3.2), QPointF(14.8, 3.2));
-            painter.drawLine(QPointF(14.8, 3.2), QPointF(14.8, 7.0));
-            break;
-        }
-        default:
-            break;
-        }
-
-        return QIcon(pixmap);
     };
 
     QAction* properties = context_menu.addAction(item_tr(QString(), "Configure Game", QStringLiteral("Настройки игры...")));
@@ -1114,7 +1016,12 @@ void GameList::AddGamePopup(QMenu& context_menu, u64 program_id, const std::stri
     QAction* remove_play_time_data = play_time_menu->addAction(item_tr(QString(), "Remove Play Time Data", QStringLiteral("Сбросить время игры")));
     QMenu* dump_romfs_menu = context_menu.addMenu(item_tr(QString(), "Dump RomFS", QStringLiteral("Дамп RomFS")));
     dump_romfs_menu->setIcon(make_vector_icon(ContextVectorIcon::Package));
-    QAction* dump_romfs = dump_romfs_menu->addAction(item_tr(QString(), "Dump RomFS", QStringLiteral("Дамп RomFS")));
+    QAction* dump_romfs = dump_romfs_menu->addAction(storm_tr(
+        QStringLiteral("Дамп RomFS в папку..."), QStringLiteral("Dump RomFS to Folder..."),
+        QStringLiteral("转储 RomFS 到文件夹..."), QStringLiteral("RomFS をフォルダにダンプ..."),
+        QStringLiteral("폴더로 RomFS 덤프..."), QStringLiteral("RomFS in Ordner dumpen..."),
+        QStringLiteral("Extraire RomFS vers un dossier..."), QStringLiteral("Volcar RomFS a carpeta..."),
+        QStringLiteral("استخراج RomFS إلى مجلد...")));
     QAction* dump_romfs_sdmc = dump_romfs_menu->addAction(item_tr(QString(), "Dump RomFS to SDMC", QStringLiteral("Дамп RomFS на SD-карту")));
     QAction* verify_integrity = context_menu.addAction(item_tr(QString(), "Verify Integrity", QStringLiteral("Проверить целостность")));
     verify_integrity->setIcon(make_vector_icon(ContextVectorIcon::Search));
@@ -1146,17 +1053,8 @@ void GameList::AddGamePopup(QMenu& context_menu, u64 program_id, const std::stri
             QStringLiteral("Correction automatique du jeu..."), QStringLiteral("Corrección automática del juego..."), QStringLiteral("الإصلاح التلقائي للعبة...")));
         game_fix_action->setIcon(make_vector_icon(ContextVectorIcon::Shield));
     }
-    // properties action moved to top of context menu per Item 21
-    QAction* reset_game_settings = context_menu.addAction(storm_tr(
-        QStringLiteral("Сбросить настройки игры на стандартные"), QStringLiteral("Reset Per-Game Settings to Defaults"),
-        QStringLiteral("重置游戏独立设置为默认值"), QStringLiteral("ゲーム個別設定をデフォルトにリセット"),
-        QStringLiteral("게임별 설정을 기본값으로 초기화"), QStringLiteral("Spielspezifische Einstellungen zurücksetzen"),
-        QStringLiteral("Réinitialiser les paramètres du jeu par défaut"), QStringLiteral("Restablecer configuración del juego a valores predeterminados"),
-        QStringLiteral("إعادة تعيين إعدادات اللعبة إلى الافتراضية")));
-    reset_game_settings->setIcon(make_vector_icon(ContextVectorIcon::Reset));
-
+    // P0-22: Duplicate "Reset Per-Game Settings to Defaults" removed (kept "Remove Custom Configuration" in Remove menu)
     favorite->setVisible(program_id != 0);
-    reset_game_settings->setVisible(program_id != 0);
     mod_manager_action->setVisible(program_id != 0);
     cheats_action->setVisible(program_id != 0);
     open_save_location->setVisible(program_id != 0);
@@ -1182,31 +1080,6 @@ void GameList::AddGamePopup(QMenu& context_menu, u64 program_id, const std::stri
             emit OpenGameFixRequested(program_id, QString::fromStdString(path));
         });
     }
-    connect(reset_game_settings, &QAction::triggered, this, [this, program_id, path, storm_tr]() {
-        const auto file_path_hash = Common::CityHash64(path.data(), path.size());
-        const auto specific_config = fmt::format("{:016X}_{:016X}", program_id, file_path_hash);
-        const auto legacy_config = fmt::format("{:016X}", program_id);
-        const auto custom_path = Common::FS::GetEdenPath(Common::FS::EdenPath::ConfigDir) / "custom";
-        std::error_code ec;
-        std::filesystem::remove(custom_path / (specific_config + ".ini"), ec);
-        std::filesystem::remove(custom_path / (legacy_config + ".ini"), ec);
-        QMessageBox::information(
-            this,
-            storm_tr(QStringLiteral("Сброс настроек"), QStringLiteral("Reset Settings"),
-                     QStringLiteral("重置设置"), QStringLiteral("設定のリセット"),
-                     QStringLiteral("설정 초기화"), QStringLiteral("Einstellungen zurücksetzen"),
-                     QStringLiteral("Réinitialiser les paramètres"), QStringLiteral("Restablecer configuración"),
-                     QStringLiteral("إعادة ضبط الإعدادات")),
-            storm_tr(QStringLiteral("Персональные настройки игры сброшены на стандартные.\nИгра будет ориентироваться на глобальные настройки эмулятора."),
-                     QStringLiteral("Per-game custom settings have been reset to defaults.\nThe game will now use the global emulator settings."),
-                     QStringLiteral("游戏的自定义设置已恢复为默认值。\n游戏现在将使用模拟器的全局设置。"),
-                     QStringLiteral("ゲーム個別の設定がデフォルトにリセットされました。\n今後はエミュレータの全体設定が使用されます。"),
-                     QStringLiteral("게임의 사용자 지정 설정이 기본값으로 초기화되었습니다.\n이제 에뮬레이터의 전역 설정을 사용합니다."),
-                     QStringLiteral("Die spielspezifischen Einstellungen wurden zurückgesetzt.\nDas Spiel verwendet nun die globalen Emulator-Einstellungen."),
-                     QStringLiteral("Les paramètres personnalisés du jeu ont été réinitialisés.\nLe jeu utilisera désormais les paramètres globaux de l'émulateur."),
-                     QStringLiteral("La configuración personalizada del juego se ha restablecido.\nEl juego usará ahora la configuración global del emulador."),
-                     QStringLiteral("تمت إعادة تعيين الإعدادات المخصصة للعبة إلى الوضع الافتراضي.\nستستخدم اللعبة الآن الإعدادات العامة للمحاكي.")));
-    });
     connect(favorite, &QAction::triggered, this,
             [this, program_id]() { ToggleFavorite(program_id); });
     connect(open_save_location, &QAction::triggered, this, [this, program_id, path]() {

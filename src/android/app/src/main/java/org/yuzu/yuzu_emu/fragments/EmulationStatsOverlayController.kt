@@ -449,7 +449,7 @@ internal class EmulationStatsOverlayController(
                 val perfStats = NativeLibrary.getPerfStats()
                 val systemFps = perfStats[SYSTEM_FPS]
                 val actualFps = perfStats[FPS]
-                val isFrameGen = BooleanSetting.RENDERER_FRAME_GEN.getBoolean(needsGlobal) && LosslessScalingHelper.isInstalled()
+                val isFrameGen = BooleanSetting.RENDERER_FRAME_GEN.getBoolean(needsGlobal)
 
                 val currentShowPerfOverlay = BooleanSetting.SHOW_PERFORMANCE_OVERLAY.getBoolean(needsGlobal)
                 binding.showStatsOverlayText.setVisible(currentShowPerfOverlay)
@@ -459,7 +459,7 @@ internal class EmulationStatsOverlayController(
                     if (BooleanSetting.SHOW_FPS.getBoolean(needsGlobal)) {
                         val fpsText = if (isFrameGen && systemFps > 0.0) {
                             val mult = IntSetting.RENDERER_FRAME_GEN_MULTIPLIER.getInt(needsGlobal).coerceIn(2, 4)
-                            val tag = "LSFG ${mult}X"
+                            val tag = if (LosslessScalingHelper.isInstalled()) "LSFG ${mult}X" else "FG ${mult}X"
                             String.format(java.util.Locale.US, "FPS: %.0f [%s -> %.0f]", actualFps, tag, systemFps)
                         } else {
                             String.format(java.util.Locale.US, "FPS: %.0f", actualFps)
@@ -505,6 +505,17 @@ internal class EmulationStatsOverlayController(
                                     celsiusToFahrenheit(batteryTemp)
                                 )
                             )
+                        }
+                        val thermalBadge = when (org.yuzu.yuzu_emu.activities.EmulationActivity.currentThermalLevel) {
+                            2 -> "SEV"
+                            1 -> "MOD"
+                            else -> "NORM"
+                        }
+                        val headroom = org.yuzu.yuzu_emu.activities.EmulationActivity.currentThermalHeadroom
+                        if (!headroom.isNaN() && headroom > 0f) {
+                            sb.append(String.format(java.util.Locale.US, " [%s %.0f%%]", thermalBadge, (headroom * 100f).coerceIn(0f, 100f)))
+                        } else {
+                            sb.append(" [$thermalBadge]")
                         }
                     }
 
@@ -584,10 +595,24 @@ internal class EmulationStatsOverlayController(
                 }
                 loadStatsUpdater?.invoke()
                 val frametimeSec = perfStats[FRAMETIME]
+                val dynamicTargetFps = when (IntSetting.FRAME_PACING_MODE.getInt(needsGlobal)) {
+                    1 -> 30f
+                    2 -> 60f
+                    3 -> 90f
+                    4 -> 120f
+                    else -> when {
+                        systemFps >= 95.0 -> 120f
+                        systemFps in 1.0..34.0 -> 30f
+                        else -> 60f
+                    }
+                }
+                if (!org.yuzu.yuzu_emu.utils.AdpfManager.isSessionActive() && !NativeLibrary.isPaused()) {
+                    context?.let { org.yuzu.yuzu_emu.utils.AdpfManager.initSession(it, dynamicTargetFps) }
+                } else {
+                    org.yuzu.yuzu_emu.utils.AdpfManager.updateTargetFps(dynamicTargetFps)
+                }
                 if (frametimeSec > 0.0) {
                     org.yuzu.yuzu_emu.utils.AdpfManager.reportActualWorkDuration((frametimeSec * 1_000_000_000.0).toLong())
-                } else if (!org.yuzu.yuzu_emu.utils.AdpfManager.isSessionActive() && !NativeLibrary.isPaused()) {
-                    context?.let { org.yuzu.yuzu_emu.utils.AdpfManager.initSession(it, 60f) }
                 }
             }
             perfStatsUpdateHandler.postDelayed(perfStatsRunnable!!, 1000)

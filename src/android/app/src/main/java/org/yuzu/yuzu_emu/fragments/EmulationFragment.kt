@@ -346,9 +346,6 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
         configPrepJob = lifecycleScope.launch {
             withContext(Dispatchers.IO) {
                 try {
-                    if (!LosslessScalingHelper.isInstalled()) {
-                        BooleanSetting.RENDERER_FRAME_GEN.setBoolean(false)
-                    }
                     when (launchMode) {
                         GameFixDatabase.LaunchMode.AUTO_FIX -> {
                             NativeLibrary.setGameFixesEnabled(true)
@@ -616,8 +613,9 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
         stopCoolingTimer()
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                val ecoMode = BooleanSetting.ECO_THERMAL_MODE.getBoolean()
-                activity?.window?.setSustainedPerformanceMode(ecoMode)
+                val keepSustained = BooleanSetting.ECO_THERMAL_MODE.getBoolean() ||
+                    EmulationActivity.currentThermalLevel >= 1
+                activity?.window?.setSustainedPerformanceMode(keepSustained)
             }
         } catch (e: Exception) { Log.warning("[EmulationFragment] SustainedPerf resume failed: ${e.message}") }
         clearPausedFrame()
@@ -916,6 +914,9 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
 
     override fun onDestroyView() {
         super.onDestroyView()
+        if (activeFragmentRef.get() === this) {
+            activeFragmentRef.clear()
+        }
         statsOverlayController.destroy()
         overlayController.destroy()
         menuController.destroy()
@@ -947,6 +948,7 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
 
     override fun onResume() {
         super.onResume()
+        activeFragmentRef = java.lang.ref.WeakReference(this)
         gameTranslatorManager?.resumeTranslation()
         NativeLibrary.refreshThreadPolicies()
         val currentGame = game ?: args.game
@@ -1216,11 +1218,19 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
     private fun handleAmiiboLoadResult(result: Int) = menuController.handleAmiiboLoadResult(result)
     private fun showAmiiboDialog(@StringRes messageRes: Int) = menuController.showAmiiboDialog(messageRes)
     private suspend fun readAmiiboFile(uri: Uri): ByteArray? = menuController.readAmiiboFile(uri)
-    internal fun showQuickResolutionDialog() = menuController.showQuickResolutionDialog()
-    internal fun showQuickScalingFilterDialog() = menuController.showQuickScalingFilterDialog()
     internal fun toggleQuickSpeedLimit() = menuController.toggleQuickSpeedLimit()
 
     companion object {
         private var sWarnedExperimentalLoad = false
+        @Volatile
+        private var activeFragmentRef: java.lang.ref.WeakReference<EmulationFragment> =
+            java.lang.ref.WeakReference(null)
+
+        fun trimMemoryCaches() {
+            val frag = activeFragmentRef.get() ?: return
+            frag.handler.post {
+                runCatching { frag.clearPausedFrame() }
+            }
+        }
     }
 }

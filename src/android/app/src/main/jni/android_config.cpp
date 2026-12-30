@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#include <regex>
 #include <common/fs/path_util.h>
 #include <common/logging.h>
 #include <common/settings.h>
@@ -8,6 +9,18 @@
 #include "android_config.h"
 #include "android_settings.h"
 #include "common/settings_setting.h"
+
+namespace {
+bool IsLegacyAppPrivatePath(const std::string& path) {
+    if (path.empty()) {
+        return false;
+    }
+    static const std::regex kLegacyPackageFilesRegex{
+        R"((?:dev\.storm_switch(?:\.[A-Za-z0-9_]+)?|com\.miHoYo\.Yuanshen(?:\.[A-Za-z0-9_]+)?)/files)",
+        std::regex::ECMAScript | std::regex::icase};
+    return std::regex_search(path, kLegacyPackageFilesRegex);
+}
+} // namespace
 
 AndroidConfig::AndroidConfig(const std::string& config_name, ConfigType config_type)
     : Config(config_type) {
@@ -133,21 +146,21 @@ void AndroidConfig::ReadPathValues() {
     EndArray();
 
     const auto nand_dir_setting = ReadStringSetting(std::string("nand_directory"));
-    if (!nand_dir_setting.empty() && nand_dir_setting.find("dev.storm_switch/files") == std::string::npos) {
+    if (!nand_dir_setting.empty() && !IsLegacyAppPrivatePath(nand_dir_setting)) {
         Common::FS::SetEdenPath(Common::FS::EdenPath::NANDDir, nand_dir_setting);
     } else {
         Common::FS::SetEdenPath(Common::FS::EdenPath::NANDDir, "/storage/emulated/0/STORM SWITCH/nand");
     }
 
     const auto sdmc_dir_setting = ReadStringSetting(std::string("sdmc_directory"));
-    if (!sdmc_dir_setting.empty() && sdmc_dir_setting.find("dev.storm_switch/files") == std::string::npos) {
+    if (!sdmc_dir_setting.empty() && !IsLegacyAppPrivatePath(sdmc_dir_setting)) {
         Common::FS::SetEdenPath(Common::FS::EdenPath::SDMCDir, sdmc_dir_setting);
     } else {
         Common::FS::SetEdenPath(Common::FS::EdenPath::SDMCDir, "/storage/emulated/0/STORM SWITCH/sdmc");
     }
 
     const auto save_dir_setting = ReadStringSetting(std::string("save_directory"));
-    if (save_dir_setting.empty() || save_dir_setting.find("dev.storm_switch/files") != std::string::npos) {
+    if (save_dir_setting.empty() || IsLegacyAppPrivatePath(save_dir_setting)) {
         const auto default_save = std::filesystem::path(Common::FS::GetEdenPathString(Common::FS::EdenPath::NANDDir));
         Common::FS::SetEdenPath(Common::FS::EdenPath::SaveDir, default_save.string());
     } else {
@@ -329,7 +342,7 @@ void AndroidConfig::SavePathValues() {
 
     // Save custom NAND directory
     auto nand_path = Common::FS::GetEdenPathString(Common::FS::EdenPath::NANDDir);
-    if (nand_path.empty() || nand_path.find("dev.storm_switch/files") != std::string::npos) {
+    if (nand_path.empty() || IsLegacyAppPrivatePath(nand_path)) {
         nand_path = "/storage/emulated/0/STORM SWITCH/nand";
         Common::FS::SetEdenPath(Common::FS::EdenPath::NANDDir, nand_path);
     }
@@ -338,7 +351,7 @@ void AndroidConfig::SavePathValues() {
 
     // Save custom SDMC directory
     auto sdmc_path = Common::FS::GetEdenPathString(Common::FS::EdenPath::SDMCDir);
-    if (sdmc_path.empty() || sdmc_path.find("dev.storm_switch/files") != std::string::npos) {
+    if (sdmc_path.empty() || IsLegacyAppPrivatePath(sdmc_path)) {
         sdmc_path = "/storage/emulated/0/STORM SWITCH/sdmc";
         Common::FS::SetEdenPath(Common::FS::EdenPath::SDMCDir, sdmc_path);
     }
@@ -347,7 +360,7 @@ void AndroidConfig::SavePathValues() {
 
     // Save custom save directory
     auto save_path = Common::FS::GetEdenPathString(Common::FS::EdenPath::SaveDir);
-    if (save_path.find("dev.storm_switch/files") != std::string::npos) {
+    if (IsLegacyAppPrivatePath(save_path)) {
         save_path = "/storage/emulated/0/STORM SWITCH/nand";
         Common::FS::SetEdenPath(Common::FS::EdenPath::SaveDir, save_path);
     }

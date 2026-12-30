@@ -69,8 +69,6 @@
 #include "storm_switch/configuration/configure_network.h"
 #include "storm_switch/configuration/configure_per_game.h"
 #include <QListWidget>
-#include "storm_switch/configuration/storm_ui_structure_helper.h"
-#include "qt_common/config/setting_conflicts.h"
 #include "storm_switch/configuration/configure_per_game_addons.h"
 #include "storm_switch/configuration/configure_gamebanana_mods.h"
 #include "storm_switch/configuration/configure_per_game_amiibo.h"
@@ -110,6 +108,7 @@ ConfigurePerGame::ConfigurePerGame(QWidget* parent, u64 title_id_, const std::st
     addons_tab = std::make_unique<ConfigurePerGameAddons>(system_, this);
 
     ui->setupUi(this);
+    setProperty("_stormNoControllerNav", true);
 
     m_search_edit = new QLineEdit(this);
     m_search_edit->setObjectName(QStringLiteral("SettingsSearchEdit"));
@@ -133,55 +132,7 @@ ConfigurePerGame::ConfigurePerGame(QWidget* parent, u64 title_id_, const std::st
     connect(m_search_edit, &QLineEdit::textChanged, this, &ConfigurePerGame::OnSearchTextChanged);
     m_search_edit->setProperty("stormSearchBox", true);
     ui->groupBox->setProperty("stormHeroCard", true);
-
-    m_reset_hero_btn = new QPushButton(ui->groupBox);
-    m_reset_hero_btn->setObjectName(QStringLiteral("ResetPerGameHeroButton"));
-    m_reset_hero_btn->setText(StormLang(
-        QStringLiteral("↺ Сбросить настройки игры"),
-        QStringLiteral("↺ Reset Per-Game Overrides"),
-        QStringLiteral("↺ Spieleinstellungen zurücksetzen"),
-        QStringLiteral("↺ Réinitialiser les paramètres du jeu"),
-        QStringLiteral("↺ 重置此游戏设置"),
-        QStringLiteral("↺ ゲーム設定をリセット"),
-        QStringLiteral("↺ استعادة إعدادات اللعبة"),
-        QStringLiteral("↺ Restablecer ajustes del juego")));
-    m_reset_hero_btn->setCursor(Qt::PointingHandCursor);
-    m_reset_hero_btn->setToolTip(StormLang(
-        QStringLiteral("Сбросить все индивидуальные настройки этой игры и вернуть глобальные настройки эмулятора"),
-        QStringLiteral("Reset all custom settings for this game and revert to global emulator settings")));
-
-    connect(m_reset_hero_btn, &QPushButton::clicked, this, [this, specific_config, legacy_config, custom_path]() {
-        QMessageBox ask_box(this);
-        ask_box.setWindowTitle(StormLang(QStringLiteral("Сброс настроек игры"), QStringLiteral("Reset Per-Game Settings")));
-        ask_box.setText(StormLang(
-            QStringLiteral("<b>Вы уверены, что хотите сбросить все индивидуальные настройки этой игры?</b><br><br>Игра будет использовать стандартные глобальные настройки эмулятора."),
-            QStringLiteral("<b>Are you sure you want to reset all custom settings for this game?</b><br><br>The game will revert to global emulator settings.")));
-        ask_box.setIcon(QMessageBox::Question);
-        auto* ok_btn = ask_box.addButton(StormLang(QStringLiteral("Сбросить"), QStringLiteral("Reset")), QMessageBox::AcceptRole);
-        ask_box.addButton(StormLang(QStringLiteral("Отмена"), QStringLiteral("Cancel")), QMessageBox::RejectRole);
-        ask_box.exec();
-        if (ask_box.clickedButton() == ok_btn) {
-            std::error_code ec;
-            std::filesystem::remove(custom_path / (specific_config + ".ini"), ec);
-            std::filesystem::remove(custom_path / (legacy_config + ".ini"), ec);
-            Settings::RestoreGlobalState(false);
-            game_config = std::make_unique<QtConfig>(specific_config, Config::ConfigType::PerGameConfig);
-            for (const auto tab : *tab_group) {
-                tab->SetConfiguration();
-            }
-            ConfigurationShared::ReloadAllActiveWidgets();
-            RefreshOverrideBadges();
-            QMessageBox::information(this,
-                StormLang(QStringLiteral("Настройки сброшены"), QStringLiteral("Settings Reset")),
-                StormLang(QStringLiteral("Все индивидуальные настройки игры успешно сброшены к глобальным."),
-                          QStringLiteral("All per-game custom overrides have been reset to global defaults.")));
-        }
-    });
-
-    // Keep single clear Reset button in footer buttonBox to avoid duplicate Reset buttons
-    m_reset_hero_btn->setVisible(false);
-
-
+    m_reset_hero_btn = nullptr;
 
     m_selector_list = new QListWidget(this);
     m_selector_list->setObjectName(QStringLiteral("PerGameSelectorList"));
@@ -223,9 +174,10 @@ ConfigurePerGame::ConfigurePerGame(QWidget* parent, u64 title_id_, const std::st
     m_network_tabs = create_category_tab_widget("NetworkTabWidget");
 
     // Category 0: General (Add-Ons eager, remaining 4 subtabs lazy placeholders)
-    m_general_tabs->addTab(addons_tab.get(), StormIcons::Get(StormIcons::IconId::SecAddons, 18), tr("Add-Ons"));
+    m_general_tabs->addTab(addons_tab.get(), StormIcons::Get(StormIcons::IconId::SecAddons, 18),
+                           StormLang(QStringLiteral("Дополнения"), QStringLiteral("Add-Ons"), QStringLiteral("Add-Ons"), QStringLiteral("Extensions"), QStringLiteral("附加组件"), QStringLiteral("アドオン")));
     m_general_tabs->addTab(new QWidget(m_general_tabs), StormIcons::Get(StormIcons::IconId::Mods, 18), StormLang(QStringLiteral("Моды GameBanana"), QStringLiteral("GameBanana Mods")));
-    m_general_tabs->addTab(new QWidget(m_general_tabs), StormIcons::Get(StormIcons::IconId::TabAmiibo, 18), tr("Amiibo"));
+    m_general_tabs->addTab(new QWidget(m_general_tabs), StormIcons::Get(StormIcons::IconId::TabAmiibo, 18), QStringLiteral("Amiibo"));
     m_general_tabs->addTab(new QWidget(m_general_tabs), StormIcons::Get(StormIcons::IconId::Cheats, 18), StormLang(QStringLiteral("Читы"), QStringLiteral("Cheats")));
     m_general_tabs->addTab(new QWidget(m_general_tabs), StormIcons::Get(StormIcons::IconId::PackageBox, 18), StormLang(QStringLiteral("Апплеты"), QStringLiteral("Applets")));
     connect(m_general_tabs, &QTabWidget::currentChanged, this, &ConfigurePerGame::EnsureGeneralSubTabConstructed);
@@ -343,15 +295,16 @@ ConfigurePerGame::ConfigurePerGame(QWidget* parent, u64 title_id_, const std::st
     }
 
     QPushButton* reset_button = ui->buttonBox->addButton(QDialogButtonBox::RestoreDefaults);
+    reset_button->setIcon(StormIcons::Get(StormIcons::IconId::Refresh, 16));
     reset_button->setText(StormLang(
-        QStringLiteral("↺ Сбросить настройки игры"),
-        QStringLiteral("↺ Reset Per-Game Settings"),
-        QStringLiteral("↺ Spieleinstellungen zurücksetzen"),
-        QStringLiteral("↺ Réinitialiser les paramètres du jeu"),
-        QStringLiteral("↺ 重置此游戏设置"),
-        QStringLiteral("↺ ゲーム設定をリセット"),
-        QStringLiteral("↺ استعادة إعدادات اللعبة"),
-        QStringLiteral("↺ Restablecer ajustes del juego")));
+        QStringLiteral("Сбросить настройки игры"),
+        QStringLiteral("Reset Per-Game Settings"),
+        QStringLiteral("Spieleinstellungen zurücksetzen"),
+        QStringLiteral("Réinitialiser les paramètres du jeu"),
+        QStringLiteral("重置此游戏设置"),
+        QStringLiteral("ゲーム設定をリセット"),
+        QStringLiteral("استعادة إعدادات اللعبة"),
+        QStringLiteral("Restablecer ajustes del juego")));
     reset_button->setToolTip(StormLang(
         QStringLiteral("Сбросить все индивидуальные настройки этой игры и вернуть глобальные настройки эмулятора"),
         QStringLiteral("Reset all custom settings for this game and revert to global emulator settings")));
@@ -543,8 +496,10 @@ void ConfigurePerGame::EnsureCategoryConstructed(int category_index) {
             cpu_tab = std::make_unique<ConfigureCpu>(system, tab_group, *builder, this);
             FinalizeLazyTab(system_tab.get());
             FinalizeLazyTab(cpu_tab.get());
-            m_system_tabs->addTab(system_tab.get(), StormIcons::Get(StormIcons::IconId::CatSystem, 18), tr("System"));
-            m_system_tabs->addTab(cpu_tab.get(), StormIcons::Get(StormIcons::IconId::CatCpu, 18), tr("CPU"));
+            m_system_tabs->addTab(system_tab.get(), StormIcons::Get(StormIcons::IconId::CatSystem, 18),
+                                  StormLang(QStringLiteral("Система"), QStringLiteral("System"), QStringLiteral("System"), QStringLiteral("Système"), QStringLiteral("系统"), QStringLiteral("システム")));
+            m_system_tabs->addTab(cpu_tab.get(), StormIcons::Get(StormIcons::IconId::CatCpu, 18),
+                                  StormLang(QStringLiteral("ЦП"), QStringLiteral("CPU"), QStringLiteral("CPU"), QStringLiteral("CPU"), QStringLiteral("CPU"), QStringLiteral("CPU")));
         }
         break;
     case 2:
@@ -564,18 +519,20 @@ void ConfigurePerGame::EnsureCategoryConstructed(int category_index) {
             FinalizeLazyTab(graphics_tab.get());
             FinalizeLazyTab(graphics_advanced_tab.get());
             FinalizeLazyTab(graphics_extensions_tab.get());
-            m_graphics_tabs->addTab(graphics_tab.get(), StormIcons::Get(StormIcons::IconId::CatGraphics, 18), tr("Graphics"));
+            m_graphics_tabs->addTab(graphics_tab.get(), StormIcons::Get(StormIcons::IconId::CatGraphics, 18),
+                                    StormLang(QStringLiteral("Основное"), QStringLiteral("Main"), QStringLiteral("Standard"), QStringLiteral("Principal"), QStringLiteral("基础"), QStringLiteral("基本")));
             m_graphics_tabs->addTab(graphics_advanced_tab.get(), StormIcons::Get(StormIcons::IconId::TabAdvanced, 18),
-                                    StormLang(QStringLiteral("Расширенная графика"), QStringLiteral("Advanced Graphics"), QStringLiteral("Erweiterte Grafik"), QStringLiteral("Graphismes avancés"), QStringLiteral("高级图形"), QStringLiteral("拡張描画")));
+                                    StormLang(QStringLiteral("Расширенное"), QStringLiteral("Advanced"), QStringLiteral("Erweitert"), QStringLiteral("Avancé"), QStringLiteral("高级"), QStringLiteral("高度な設定")));
             m_graphics_tabs->addTab(graphics_extensions_tab.get(), StormIcons::Get(StormIcons::IconId::TabShaders, 18),
-                                    StormLang(QStringLiteral("Дополнительная графика"), QStringLiteral("Extended Graphics"), QStringLiteral("Zusätzliche Grafik"), QStringLiteral("Graphismes étendus"), QStringLiteral("扩展图形"), QStringLiteral("追加描画")));
+                                    StormLang(QStringLiteral("Хаки и расширения"), QStringLiteral("Hacks and Extensions"), QStringLiteral("Hacks und Erweiterungen"), QStringLiteral("Hacks et extensions"), QStringLiteral("Hacks 与扩展"), QStringLiteral("ハックと拡張機能")));
         }
         break;
     case 3:
         if (!audio_tab && m_audio_tabs) {
             audio_tab = std::make_unique<ConfigureAudio>(system, tab_group, *builder, this);
             FinalizeLazyTab(audio_tab.get());
-            m_audio_tabs->addTab(audio_tab.get(), StormIcons::Get(StormIcons::IconId::CatAudio, 18), tr("Audio"));
+            m_audio_tabs->addTab(audio_tab.get(), StormIcons::Get(StormIcons::IconId::CatAudio, 18),
+                                 StormLang(QStringLiteral("Звук"), QStringLiteral("Audio"), QStringLiteral("Audio"), QStringLiteral("Audio"), QStringLiteral("音频"), QStringLiteral("オーディオ")));
         }
         break;
     case 4:
@@ -674,23 +631,23 @@ void ConfigurePerGame::RetranslateUI() {
     ui->label_7->setText(StormLang(QStringLiteral("Имя файла"), QStringLiteral("File Name")));
 
     if (m_general_tabs) {
-        m_general_tabs->setTabText(0, tr("Add-Ons"));
+        m_general_tabs->setTabText(0, StormLang(QStringLiteral("Дополнения"), QStringLiteral("Add-Ons"), QStringLiteral("Add-Ons"), QStringLiteral("Extensions"), QStringLiteral("附加组件"), QStringLiteral("アドオン")));
         m_general_tabs->setTabText(1, StormLang(QStringLiteral("Моды GameBanana"), QStringLiteral("GameBanana Mods"), QStringLiteral("GameBanana-Mods"), QStringLiteral("Mods GameBanana"), QStringLiteral("GameBanana 模组"), QStringLiteral("GameBanana Mod"), QStringLiteral("تعديلات GameBanana"), QStringLiteral("Mods de GameBanana")));
-        m_general_tabs->setTabText(2, tr("Amiibo"));
+        m_general_tabs->setTabText(2, QStringLiteral("Amiibo"));
         m_general_tabs->setTabText(3, StormLang(QStringLiteral("Читы"), QStringLiteral("Cheats"), QStringLiteral("Cheats"), QStringLiteral("Triche"), QStringLiteral("作弊码"), QStringLiteral("チート"), QStringLiteral("الغش"), QStringLiteral("Trucos")));
         m_general_tabs->setTabText(4, StormLang(QStringLiteral("Апплеты"), QStringLiteral("Applets"), QStringLiteral("Applets"), QStringLiteral("Applets"), QStringLiteral("小程序"), QStringLiteral("アプレット"), QStringLiteral("البريمجات"), QStringLiteral("Applets")));
     }
     if (m_system_tabs && m_system_tabs->count() >= 2) {
-        m_system_tabs->setTabText(0, tr("System"));
-        m_system_tabs->setTabText(1, tr("CPU"));
+        m_system_tabs->setTabText(0, StormLang(QStringLiteral("Система"), QStringLiteral("System"), QStringLiteral("System"), QStringLiteral("Système"), QStringLiteral("系统"), QStringLiteral("システム")));
+        m_system_tabs->setTabText(1, StormLang(QStringLiteral("ЦП"), QStringLiteral("CPU"), QStringLiteral("CPU"), QStringLiteral("CPU"), QStringLiteral("CPU"), QStringLiteral("CPU")));
     }
     if (m_graphics_tabs && m_graphics_tabs->count() >= 3) {
-        m_graphics_tabs->setTabText(0, tr("Graphics"));
-        m_graphics_tabs->setTabText(1, StormLang(QStringLiteral("Расширенная графика"), QStringLiteral("Advanced Graphics"), QStringLiteral("Erweiterte Grafik"), QStringLiteral("Graphismes avancés"), QStringLiteral("高级图形"), QStringLiteral("拡張描画")));
-        m_graphics_tabs->setTabText(2, StormLang(QStringLiteral("Дополнительная графика"), QStringLiteral("Extended Graphics"), QStringLiteral("Zusätzliche Grafik"), QStringLiteral("Graphismes étendus"), QStringLiteral("扩展图形"), QStringLiteral("追加描画")));
+        m_graphics_tabs->setTabText(0, StormLang(QStringLiteral("Основное"), QStringLiteral("Main"), QStringLiteral("Standard"), QStringLiteral("Principal"), QStringLiteral("基础"), QStringLiteral("基本")));
+        m_graphics_tabs->setTabText(1, StormLang(QStringLiteral("Расширенное"), QStringLiteral("Advanced"), QStringLiteral("Erweitert"), QStringLiteral("Avancé"), QStringLiteral("高级"), QStringLiteral("高度な設定")));
+        m_graphics_tabs->setTabText(2, StormLang(QStringLiteral("Хаки и расширения"), QStringLiteral("Hacks and Extensions"), QStringLiteral("Hacks und Erweiterungen"), QStringLiteral("Hacks et extensions"), QStringLiteral("Hacks 与扩展"), QStringLiteral("ハックと拡張機能")));
     }
     if (m_audio_tabs && m_audio_tabs->count() >= 1) {
-        m_audio_tabs->setTabText(0, tr("Audio"));
+        m_audio_tabs->setTabText(0, StormLang(QStringLiteral("Звук"), QStringLiteral("Audio"), QStringLiteral("Audio"), QStringLiteral("Audio"), QStringLiteral("音频"), QStringLiteral("オーディオ")));
     }
     if (m_input_tabs && m_input_tabs->count() >= 1) {
         m_input_tabs->setTabText(0, StormLang(QStringLiteral("Управление"), QStringLiteral("Controls"), QStringLiteral("Steuerung"), QStringLiteral("Commandes"), QStringLiteral("控制"), QStringLiteral("操作"), QStringLiteral("التحكم"), QStringLiteral("Controles")));
@@ -1098,8 +1055,8 @@ void ConfigurePerGame::LoadConfiguration() {
     const QString play_time_str = QString::fromStdString(PlayTime::PlayTimeManager::GetReadablePlayTime(pt_sec));
     if (!play_time_str.isEmpty() && ui->display_size) {
         ui->display_size->setToolTip(StormLang(
-            QStringLiteral("Размер: %1 • Общее время в игре: %2").arg(valueText, play_time_str),
-            QStringLiteral("Size: %1 • Total Playtime: %2").arg(valueText, play_time_str)
+            QStringLiteral("Размер: %1 - Общее время в игре: %2").arg(valueText, play_time_str),
+            QStringLiteral("Size: %1 - Total Playtime: %2").arg(valueText, play_time_str)
         ));
     }
 
@@ -1132,10 +1089,10 @@ void ConfigurePerGame::RefreshOverrideBadges() {
                 }
             }
             QString title = tw->tabText(t);
-            static const QRegularExpression badge_re(QStringLiteral(R"(\s*\[•\s*\d+\]|\s*\(\d+\))"));
+            static const QRegularExpression badge_re(QStringLiteral(R"(\s*\[\d+\]|\s*\(\d+\))"));
             title.remove(badge_re);
             if (overrides > 0) {
-                tw->setTabText(t, QStringLiteral("%1 [• %2]").arg(title).arg(overrides));
+                tw->setTabText(t, QStringLiteral("%1 [%2]").arg(title).arg(overrides));
             } else {
                 tw->setTabText(t, title);
             }
@@ -1200,6 +1157,7 @@ void ConfigurePerGame::UpdateVisibleTabs() {
         EnsureCategoryConstructed(row);
         m_category_stack->setCurrentIndex(row);
     }
+    CheckConflicts();
 }
 
 void ConfigurePerGame::SetupConflictBanner() {
@@ -1241,10 +1199,12 @@ void ConfigurePerGame::SetupConflictBanner() {
 
 void ConfigurePerGame::CheckConflicts() {
     if (!m_conflict_banner || !m_conflict_label) return;
+    const int row = m_selector_list ? m_selector_list->currentRow() : 0;
+    const bool allow_banner = (row == 0 || row == 1 || row == 2);
     const auto conflicts = ConfigurationShared::SettingConflicts::DetectConflicts(true, title_id);
-    if (conflicts.empty()) {
+    if (conflicts.empty() || !allow_banner) {
         m_conflict_banner->setVisible(false);
-        m_conflict_current_fix = nullptr;
+        if (conflicts.empty()) m_conflict_current_fix = nullptr;
     } else {
         const auto& c = conflicts.front();
         const bool is_ru = UISettings::values.language.GetValue().rfind("ru", 0) == 0;

@@ -2673,4 +2673,12 @@
     <string name="enable_panvk_magenta_fix_description">يعيد تعيين مسافة صف نسخ النسيج لكل دفعة لمنع العيوب الأرجوانية على PanVK وMali.</string>
     <string name="enable_panvk_foliage_fix">محاذاة رؤوس أوراق الشجر في PanVK</string>
     <string name="enable_panvk_foliage_fix_description">يحمي ويعيد حزم سمات رؤوس أوراق الشجر لتعريفات Arm Mali وPanVK.</string>
+    <string name="renderer_bg_color">لون الخلفية</string>
+    <string name="renderer_bg_color_description">يحدد لون الخلفية خلف منطقة عرض اللعبة.</string>
+    <string name="bg_color_black">أسود</string>
+    <string name="bg_color_charcoal">فحمي</string>
+    <string name="bg_color_midnight">منتصف الليل</string>
+    <string name="bg_color_navy">كحلي داكن</string>
+    <string name="bg_color_slate">رمادي داكن</string>
+    <string name="bg_color_white">أبيض</string>
 </resources>

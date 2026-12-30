@@ -7,7 +7,6 @@
 
 #include "storm_switch/game_fix_dialog.h"
 #include "storm_switch/common/storm_design_engine.h"
-#include "storm_switch/common/storm_design_engine.h"
 
 #include <cctype>
 #include <cmath>
@@ -73,84 +72,24 @@ enum class GameFixVectorIcon {
     Info,
 };
 
-static QIcon DrawGameFixVectorIcon(GameFixVectorIcon kind, const QColor& color, int size = 16) {
+static QIcon DrawGameFixVectorIcon(GameFixVectorIcon kind, const QColor& /*color*/, int size = 16) {
     switch (kind) {
     case GameFixVectorIcon::HardwareChip:   return StormIcons::Get(StormIcons::IconId::Chip, size);
+    case GameFixVectorIcon::SpeedFast:      return StormIcons::Get(StormIcons::IconId::BoltLightning, size);
+    case GameFixVectorIcon::BalancedScale:  return StormIcons::Get(StormIcons::IconId::Sliders, size);
+    case GameFixVectorIcon::AccurateTarget: return StormIcons::Get(StormIcons::IconId::GpuAccuracy, size);
     case GameFixVectorIcon::FactoryReset:
     case GameFixVectorIcon::Reset:          return StormIcons::Get(StormIcons::IconId::Refresh, size);
     case GameFixVectorIcon::GraphicsVulkan: return StormIcons::Get(StormIcons::IconId::Vulkan, size);
     case GameFixVectorIcon::CpuMemory:      return StormIcons::Get(StormIcons::IconId::RamChip, size);
     case GameFixVectorIcon::SyncStability:  return StormIcons::Get(StormIcons::IconId::ShieldCheck, size);
     case GameFixVectorIcon::SaveProfile:    return StormIcons::Get(StormIcons::IconId::SaveDisk, size);
+    case GameFixVectorIcon::Apply:          return StormIcons::Get(StormIcons::IconId::Checked, size);
     case GameFixVectorIcon::Cancel:         return StormIcons::Get(StormIcons::IconId::ClearClose, size);
+    case GameFixVectorIcon::Copy:           return StormIcons::Get(StormIcons::IconId::TagLabel, size);
     case GameFixVectorIcon::Info:           return StormIcons::Get(StormIcons::IconId::InfoCircle, size);
-    default: break;
+    default:                                return StormIcons::Get(StormIcons::IconId::CustomizeGear, size);
     }
-
-    const qreal dpr = QApplication::primaryScreen() ? QApplication::primaryScreen()->devicePixelRatio() : 1.0;
-    const int px_sz = static_cast<int>(std::ceil(size * dpr));
-    QPixmap pix(px_sz, px_sz);
-    pix.setDevicePixelRatio(dpr);
-    pix.fill(Qt::transparent);
-
-    QPainter p(&pix);
-    p.setRenderHint(QPainter::Antialiasing, true);
-    p.setRenderHint(QPainter::SmoothPixmapTransform, true);
-
-    QPen pen(color);
-    pen.setWidthF(qMax(1.6, 1.8 * (size / 16.0)));
-    pen.setCapStyle(Qt::RoundCap);
-    pen.setJoinStyle(Qt::RoundJoin);
-    p.setPen(pen);
-    p.setBrush(Qt::NoBrush);
-
-    const qreal s = static_cast<qreal>(size);
-
-    switch (kind) {
-    case GameFixVectorIcon::SpeedFast: {
-        p.drawLine(QPointF(s * 0.20, s * 0.24), QPointF(s * 0.48, s * 0.50));
-        p.drawLine(QPointF(s * 0.48, s * 0.50), QPointF(s * 0.20, s * 0.76));
-        p.drawLine(QPointF(s * 0.48, s * 0.24), QPointF(s * 0.76, s * 0.50));
-        p.drawLine(QPointF(s * 0.76, s * 0.50), QPointF(s * 0.48, s * 0.76));
-        break;
-    }
-    case GameFixVectorIcon::BalancedScale: {
-        p.drawLine(QPointF(s * 0.50, s * 0.20), QPointF(s * 0.50, s * 0.80));
-        p.drawLine(QPointF(s * 0.30, s * 0.80), QPointF(s * 0.70, s * 0.80));
-        p.drawLine(QPointF(s * 0.22, s * 0.32), QPointF(s * 0.78, s * 0.32));
-        p.drawLine(QPointF(s * 0.22, s * 0.32), QPointF(s * 0.16, s * 0.54));
-        p.drawLine(QPointF(s * 0.22, s * 0.32), QPointF(s * 0.28, s * 0.54));
-        p.drawLine(QPointF(s * 0.14, s * 0.54), QPointF(s * 0.30, s * 0.54));
-        p.drawLine(QPointF(s * 0.78, s * 0.32), QPointF(s * 0.72, s * 0.54));
-        p.drawLine(QPointF(s * 0.78, s * 0.32), QPointF(s * 0.84, s * 0.54));
-        p.drawLine(QPointF(s * 0.70, s * 0.54), QPointF(s * 0.86, s * 0.54));
-        break;
-    }
-    case GameFixVectorIcon::AccurateTarget: {
-        p.drawEllipse(QRectF(s * 0.20, s * 0.20, s * 0.60, s * 0.60));
-        p.drawEllipse(QRectF(s * 0.38, s * 0.38, s * 0.24, s * 0.24));
-        p.drawLine(QPointF(s * 0.50, s * 0.12), QPointF(s * 0.50, s * 0.22));
-        p.drawLine(QPointF(s * 0.50, s * 0.78), QPointF(s * 0.50, s * 0.88));
-        p.drawLine(QPointF(s * 0.12, s * 0.50), QPointF(s * 0.22, s * 0.50));
-        p.drawLine(QPointF(s * 0.78, s * 0.50), QPointF(s * 0.88, s * 0.50));
-        break;
-    }
-    case GameFixVectorIcon::Apply: {
-        p.drawLine(QPointF(s * 0.20, s * 0.52), QPointF(s * 0.42, s * 0.74));
-        p.drawLine(QPointF(s * 0.42, s * 0.74), QPointF(s * 0.82, s * 0.26));
-        break;
-    }
-    case GameFixVectorIcon::Copy: {
-        p.drawRoundedRect(QRectF(s * 0.32, s * 0.32, s * 0.50, s * 0.50), s * 0.06, s * 0.06);
-        p.drawLine(QPointF(s * 0.20, s * 0.66), QPointF(s * 0.20, s * 0.20));
-        p.drawLine(QPointF(s * 0.20, s * 0.20), QPointF(s * 0.66, s * 0.20));
-        break;
-    }
-    default:
-        break;
-    }
-
-    return QIcon(pix);
 }
 
 GameFixDialog::GameFixDialog(QWidget* parent, u64 title_id_, const QString& game_path_,
@@ -231,18 +170,19 @@ void GameFixDialog::DetectHardwareInfo() {
         m_cpu_info = StormLang(QStringLiteral("Многоядерный ЦП"), QStringLiteral("Multi-core CPU"));
     }
 
-    // 2. RAM in GB with comma decimal separator
+    // 2. RAM in localized GB/ГБ with locale decimal separator
+    const QString gb_unit = StormLang(QStringLiteral("ГБ"), QStringLiteral("GB"));
 #ifdef _WIN32
     MEMORYSTATUSEX mem_status;
     mem_status.dwLength = sizeof(MEMORYSTATUSEX);
     if (GlobalMemoryStatusEx(&mem_status)) {
         const double ram_gb = static_cast<double>(mem_status.ullTotalPhys) / (1024.0 * 1024.0 * 1024.0);
-        m_ram_info = QStringLiteral("%1 ГБ").arg(QString::number(ram_gb, 'f', 1).replace(QLatin1Char('.'), QLatin1Char(',')));
+        m_ram_info = QStringLiteral("%1 %2").arg(StormFormat::FloatNumber(ram_gb, 1), gb_unit);
     } else {
-        m_ram_info = QStringLiteral("16,0 ГБ");
+        m_ram_info = QStringLiteral("%1 %2").arg(StormFormat::FloatNumber(16.0, 1), gb_unit);
     }
 #else
-    m_ram_info = QStringLiteral("16,0 ГБ");
+    m_ram_info = QStringLiteral("%1 %2").arg(StormFormat::FloatNumber(16.0, 1), gb_unit);
 #endif
 
     // 3. Vulkan GPU name via Win32 EnumDisplayDevicesW
@@ -378,7 +318,7 @@ QString GameFixDialog::GetLocalizedSettingLabel(const std::string& raw_key) cons
     if (k.find("cpuopt_unsafe_unfuse_fma") != std::string::npos)
         return StormLang(QStringLiteral("Разделение операций умножения-сложения (FMA)"), QStringLiteral("Unfuse FMA Operations"));
     if (k.find("use_storm_tier2_compiler") != std::string::npos)
-        return StormLang(QStringLiteral("Компилятор"), QStringLiteral("Compiler"));
+        return StormLang(QStringLiteral("Компилятор STORM Tier 2 (JIT)"), QStringLiteral("STORM Tier 2 Compiler (JIT)"));
     if (k.find("use_multi_core") != std::string::npos)
         return StormLang(QStringLiteral("Многопоточная эмуляция ЦП"), QStringLiteral("Multicore CPU Emulation"));
     if (k.find("memory_layout_mode") != std::string::npos)
@@ -588,7 +528,7 @@ void GameFixDialog::SetupUI() {
         "  background: %1;"
         "  background-color: %1;"
         "  border: 1px solid %2;"
-        "  border-radius: 10px;"
+        "  border-radius: 8px;"
         "  text-align: left;"
         "  padding: 0px;"
         "}"
@@ -643,7 +583,7 @@ void GameFixDialog::SetupUI() {
     const auto make_hw_pill = [&](const QString& label, const QString& val, GameFixVectorIcon ico) {
         auto* pill = new QWidget(hw_bar);
         pill->setStyleSheet(QStringLiteral(
-            "background-color: %1; border: 1px solid %2; border-radius: 8px; padding: 4px 10px;"
+            "background-color: %1; border: 1px solid %2; border-radius: 6px; padding: 4px 10px;"
         ).arg(pal.surface, pal.border));
         auto* p_lay = new QHBoxLayout(pill);
         p_lay->setContentsMargins(2, 1, 2, 1);
@@ -1116,7 +1056,7 @@ void GameFixDialog::PopulateProfileData() {
                                 : (cat == 2) ? m_cat_cpu_lay
                                              : m_cat_sync_lay;
 
-        item.checkbox = new QCheckBox(QStringLiteral("%1  →  %2").arg(loc_label, fmt_val), this);
+        item.checkbox = new QCheckBox(QStringLiteral("%1 -> %2").arg(loc_label, fmt_val), this);
         item.checkbox->setChecked(true);
         target_lay->addWidget(item.checkbox);
 
@@ -1167,7 +1107,7 @@ void GameFixDialog::SelectOptimizationMode(OptimizationMode mode) {
 
         if (mode == OptimizationMode::Fast) {
             if (k.find("gpu_accuracy") != std::string::npos) {
-                item.checkbox->setText(QStringLiteral("%1  →  %2").arg(GetLocalizedSettingLabel(k), FormatSettingValue(k, "-1")));
+                item.checkbox->setText(QStringLiteral("%1 -> %2").arg(GetLocalizedSettingLabel(k), FormatSettingValue(k, "-1")));
                 item.checkbox->setChecked(true);
             } else if (k.find("sync_memory_operations") != std::string::npos ||
                        k.find("use_reactive_flushing") != std::string::npos) {
@@ -1177,14 +1117,14 @@ void GameFixDialog::SelectOptimizationMode(OptimizationMode mode) {
             }
         } else if (mode == OptimizationMode::Balanced) {
             if (k.find("gpu_accuracy") != std::string::npos) {
-                item.checkbox->setText(QStringLiteral("%1  →  %2").arg(GetLocalizedSettingLabel(k), FormatSettingValue(k, "0")));
+                item.checkbox->setText(QStringLiteral("%1 -> %2").arg(GetLocalizedSettingLabel(k), FormatSettingValue(k, "0")));
             }
             item.checkbox->setChecked(true);
         } else if (mode == OptimizationMode::Accurate) {
             if (k.find("gpu_accuracy") != std::string::npos) {
-                item.checkbox->setText(QStringLiteral("%1  →  %2").arg(GetLocalizedSettingLabel(k), FormatSettingValue(k, "1")));
+                item.checkbox->setText(QStringLiteral("%1 -> %2").arg(GetLocalizedSettingLabel(k), FormatSettingValue(k, "1")));
             } else if (k.find("resolution_setup") != std::string::npos) {
-                item.checkbox->setText(QStringLiteral("%1  →  %2").arg(GetLocalizedSettingLabel(k), FormatSettingValue(k, "4")));
+                item.checkbox->setText(QStringLiteral("%1 -> %2").arg(GetLocalizedSettingLabel(k), FormatSettingValue(k, "4")));
             }
             item.checkbox->setChecked(true);
         } else if (mode == OptimizationMode::FactoryReset) {

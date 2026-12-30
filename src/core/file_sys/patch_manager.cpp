@@ -813,13 +813,27 @@ std::vector<u8> PatchManager::PatchNSO(const std::vector<u8>& nso, const std::st
         return nso;
     }
 
-    if (Settings::values.auto_aspect_ratio_patch.GetValue() &&
-        (name == "main" || name == "subsdk0" || name == "subsdk1")) {
+    const auto is_auto_aspect_target_nso = [](std::string_view nso_name) noexcept -> bool {
+        if (nso_name == "main") {
+            return true;
+        }
+        return nso_name.size() == 7 && nso_name.starts_with("subsdk") &&
+               nso_name[6] >= '0' && nso_name[6] <= '9';
+    };
+
+    if (Settings::values.auto_aspect_ratio_patch.GetValue() && is_auto_aspect_target_nso(name)) {
         const auto aspect = Settings::values.aspect_ratio.GetValue();
         if (aspect != Settings::AspectRatio::R16_9 &&
-            aspect != Settings::AspectRatio::Stretch &&
-            aspect != Settings::AspectRatio::Auto_Window) {
-            const float target_aspect = Layout::AspectRatioWidthOverHeight(aspect);
+            aspect != Settings::AspectRatio::Stretch) {
+            float window_ar = 16.0f / 9.0f;
+            if (aspect == Settings::AspectRatio::Auto_Window) {
+                const float active_ar =
+                    Settings::values.active_window_aspect_ratio.load(std::memory_order_relaxed);
+                if (active_ar >= 0.5f && active_ar <= 6.0f) {
+                    window_ar = active_ar;
+                }
+            }
+            const float target_aspect = Layout::AspectRatioWidthOverHeight(aspect, window_ar);
             if (std::abs(target_aspect - (16.0f / 9.0f)) > 0.005f) {
                 const u32 target_bits = std::bit_cast<u32>(target_aspect);
                 const u32 default_bits = std::bit_cast<u32>(16.0f / 9.0f);
@@ -883,13 +897,21 @@ bool PatchManager::HasNSOPatch(const BuildID& build_id_, std::string_view name) 
     const bool has_load_mods = load_dir != nullptr && (!load_dir->GetFiles().empty() || !load_dir->GetSubdirectories().empty());
     const bool has_sdmc_mods = sdmc_load_dir != nullptr && (!sdmc_load_dir->GetFiles().empty() || !sdmc_load_dir->GetSubdirectories().empty());
 
-    if (Settings::values.auto_aspect_ratio_patch.GetValue() &&
-        (name == "main" || name == "subsdk0" || name == "subsdk1")) {
+    const bool is_aspect_nso =
+        name == "main" ||
+        (name.size() == 7 && name.starts_with("subsdk") && name[6] >= '0' && name[6] <= '9');
+    if (Settings::values.auto_aspect_ratio_patch.GetValue() && is_aspect_nso) {
         const auto aspect = Settings::values.aspect_ratio.GetValue();
         if (aspect != Settings::AspectRatio::R16_9 &&
-            aspect != Settings::AspectRatio::Stretch &&
-            aspect != Settings::AspectRatio::Auto_Window) {
-            return true;
+            aspect != Settings::AspectRatio::Stretch) {
+            if (aspect != Settings::AspectRatio::Auto_Window) {
+                return true;
+            }
+            const float active_ar =
+                Settings::values.active_window_aspect_ratio.load(std::memory_order_relaxed);
+            if (active_ar <= 0.0f || std::abs(active_ar - (16.0f / 9.0f)) > 0.005f) {
+                return true;
+            }
         }
     }
 

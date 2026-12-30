@@ -25,6 +25,7 @@ ConfigureCamera::ConfigureCamera(QWidget* parent, InputCommon::InputSubsystem* i
     : QDialog(parent), input_subsystem{input_subsystem_},
       ui(std::make_unique<Ui::ConfigureCamera>()) {
     ui->setupUi(this);
+    setProperty("_stormNoControllerNav", true);
 
     connect(ui->restore_defaults_button, &QPushButton::clicked, this,
             &ConfigureCamera::RestoreDefaults);

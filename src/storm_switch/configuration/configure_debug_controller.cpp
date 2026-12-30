@@ -14,6 +14,7 @@ ConfigureDebugController::ConfigureDebugController(QWidget* parent,
       debug_controller(new ConfigureInputPlayer(this, 9, nullptr, input_subsystem, profiles,
                                                 hid_core, is_powered_on, true)) {
     ui->setupUi(this);
+    setProperty("_stormNoControllerNav", true);
 
     ui->controllerLayout->addWidget(debug_controller);
 

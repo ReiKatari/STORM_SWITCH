@@ -103,11 +103,8 @@ class PostStartupServicesInitializer : Initializer<Unit> {
                 CrashHandler.logError(appContext, "createNotificationChannels", e)
             }
 
-            try {
-                PowerStateUpdater.start()
-            } catch (e: Exception) {
-                CrashHandler.logError(appContext, "PowerStateUpdater.start", e)
-            }
+            // P0-RED-07: PowerStateUpdater is started/resumed exclusively by YuzuApplication
+            // onActivityStarted() when an activity enters the foreground, avoiding background 1 Hz drain.
 
             try {
                 GameFixSessionState.cleanupAllTemporaryFixes()

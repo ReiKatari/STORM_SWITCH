@@ -27,7 +27,8 @@ struct BottleneckSnapshot {
     BottleneckKind kind{BottleneckKind::Balanced};
 };
 
-/// Zero-allocation, lock-free rolling telemetry for live bottleneck HUD breakdown.
+/// Zero-allocation, lock-free rolling telemetry for live bottleneck HUD breakdown
+/// and cooperative CPU<->GPU workload routing (e.g. Hybrid ASTC decode, CPU index expansion).
 class PerfBottleneck {
 public:
     static PerfBottleneck& Instance() noexcept {
@@ -41,6 +42,65 @@ public:
 
     void RecordGpuWaitUs(u64 us) noexcept {
         gpu_wait_us.store(us, std::memory_order_relaxed);
+    }
+
+    void AddGpuWaitUs(u64 us) noexcept {
+        if (us > 0) {
+            frame_gpu_wait_us.fetch_add(us, std::memory_order_relaxed);
+        }
+    }
+
+    /// Commits one completed frame's CPU work time and accumulated GPU semaphore wait time,
+    /// updating EMA averages and hysteresis-protected router state (GPU / CPU / Balanced).
+    void OnFrameComplete(u64 frame_cpu_us) noexcept {
+        const u64 frame_wait_us = frame_gpu_wait_us.exchange(0, std::memory_order_relaxed);
+        cpu_us.store(frame_cpu_us, std::memory_order_relaxed);
+        gpu_wait_us.store(frame_wait_us, std::memory_order_relaxed);
+
+        const u64 prev_cpu = ema_cpu_us.load(std::memory_order_relaxed);
+        const u64 prev_gpu = ema_gpu_wait_us.load(std::memory_order_relaxed);
+        const u64 next_cpu = prev_cpu == 0 ? frame_cpu_us : ((prev_cpu * 7ULL + frame_cpu_us) / 8ULL);
+        const u64 next_gpu = prev_gpu == 0 ? frame_wait_us : ((prev_gpu * 7ULL + frame_wait_us) / 8ULL);
+        ema_cpu_us.store(next_cpu, std::memory_order_relaxed);
+        ema_gpu_wait_us.store(next_gpu, std::memory_order_relaxed);
+
+        BottleneckKind candidate = BottleneckKind::Balanced;
+        if (next_gpu >= 2500ULL && next_gpu * 10ULL >= next_cpu * 14ULL) {
+            candidate = BottleneckKind::GPU;
+        } else if (next_cpu >= 6000ULL && next_cpu * 10ULL >= next_gpu * 15ULL) {
+            candidate = BottleneckKind::CPU;
+        }
+
+        const u32 current_mode = router_mode.load(std::memory_order_relaxed);
+        if (static_cast<u32>(candidate) == current_mode) {
+            hysteresis_count.store(0, std::memory_order_relaxed);
+            pending_mode.store(current_mode, std::memory_order_relaxed);
+            return;
+        }
+        const u32 prev_pending = pending_mode.load(std::memory_order_relaxed);
+        if (prev_pending == static_cast<u32>(candidate)) {
+            const u32 streak = hysteresis_count.fetch_add(1, std::memory_order_relaxed) + 1U;
+            constexpr u32 HYSTERESIS_FRAMES = 6U;
+            if (streak >= HYSTERESIS_FRAMES) {
+                router_mode.store(static_cast<u32>(candidate), std::memory_order_release);
+                hysteresis_count.store(0, std::memory_order_relaxed);
+            }
+        } else {
+            pending_mode.store(static_cast<u32>(candidate), std::memory_order_relaxed);
+            hysteresis_count.store(1, std::memory_order_relaxed);
+        }
+    }
+
+    [[nodiscard]] BottleneckKind CurrentRouterMode() const noexcept {
+        return static_cast<BottleneckKind>(router_mode.load(std::memory_order_acquire));
+    }
+
+    [[nodiscard]] bool IsGpuBound() const noexcept {
+        return CurrentRouterMode() == BottleneckKind::GPU;
+    }
+
+    [[nodiscard]] bool IsCpuBound() const noexcept {
+        return CurrentRouterMode() == BottleneckKind::CPU;
     }
 
     void AddShaderCompileUs(u64 us) noexcept {
@@ -78,7 +138,7 @@ public:
         } else if (snap.cpu_us > snap.gpu_wait_us * 2ULL && snap.cpu_us >= 8000ULL) {
             snap.kind = BottleneckKind::CPU;
         } else {
-            snap.kind = BottleneckKind::Balanced;
+            snap.kind = CurrentRouterMode();
         }
         return snap;
     }
@@ -103,10 +163,16 @@ public:
 private:
     std::atomic<u64> cpu_us{0};
     std::atomic<u64> gpu_wait_us{0};
+    std::atomic<u64> frame_gpu_wait_us{0};
+    std::atomic<u64> ema_cpu_us{0};
+    std::atomic<u64> ema_gpu_wait_us{0};
     std::atomic<u64> shader_compile_us{0};
     std::atomic<u64> readback_us{0};
     std::atomic<u32> vram_used_mb{0};
     std::atomic<u32> vram_budget_mb{0};
+    std::atomic<u32> router_mode{static_cast<u32>(BottleneckKind::Balanced)};
+    std::atomic<u32> pending_mode{static_cast<u32>(BottleneckKind::Balanced)};
+    std::atomic<u32> hysteresis_count{0};
 };
 
 } // namespace Core

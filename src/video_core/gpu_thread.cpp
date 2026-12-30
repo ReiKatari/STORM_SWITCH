@@ -12,6 +12,7 @@
 #include "common/assert.h"
 #include "common/scope_exit.h"
 #include "common/settings.h"
+#include "common/thermal_governor.h"
 #include "common/thread.h"
 #include "core/core.h"
 #include "core/frontend/graphics_context.h"
@@ -38,7 +39,7 @@ void ThreadManager::StartThread(VideoCore::RendererBase& renderer, Core::Fronten
     thread = std::jthread([&](std::stop_token stop_token) {
         Common::SetCurrentThreadName("GPU");
         Common::SetCurrentThreadPriority(Common::ThreadPriority::High);
-        Common::SetCurrentThreadToPerformanceCores();
+        Common::SetCurrentThreadTier(Common::ThreadTier::PrimaryBig);
         system.RegisterHostThread();
 
         auto current_context = context.Acquire();
@@ -66,8 +67,14 @@ void ThreadManager::StartThread(VideoCore::RendererBase& renderer, Core::Fronten
                             rast->ReleaseFences(false);
                         }
                     }
-                    const auto wait_us = std::chrono::microseconds{
-                        resumed ? 50U : (std::min)(2000U, 50U << (std::min)(pending_idle_polls, 6U))};
+                    const bool eco_calm =
+                        Common::ThermalGovernor::Instance().ShouldEcoThrottle();
+                    const u32 resumed_wait_us = eco_calm ? 500U : 250U;
+                    const u32 max_wait_us = eco_calm ? 8000U : 4000U;
+                    const u32 backoff_wait_us =
+                        (std::min)(max_wait_us, 500U << (std::min)(pending_idle_polls, 4U));
+                    const auto wait_us =
+                        std::chrono::microseconds{resumed ? resumed_wait_us : backoff_wait_us};
                     bool popped = false;
                     {
                         Nx2Profile::Scope scope{Nx2Profile::Zone::PendingSleep};

@@ -20,6 +20,7 @@
 #include "video_core/renderer_vulkan/vk_command_pool.h"
 #include "video_core/renderer_vulkan/vk_graphics_pipeline.h"
 #include "video_core/renderer_vulkan/vk_master_semaphore.h"
+#include "video_core/renderer_vulkan/vk_render_pass_cache.h"
 #include "video_core/renderer_vulkan/vk_scheduler.h"
 #include "video_core/renderer_vulkan/vk_state_tracker.h"
 #include "video_core/renderer_vulkan/vk_texture_cache.h"
@@ -174,8 +175,12 @@ void Scheduler::BeginRenderPassImpl(const Framebuffer* framebuffer, VkRenderPass
                 .sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER,
                 .pNext = nullptr,
                 .srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT,
-                .dstAccessMask = VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_VERTEX_ATTRIBUTE_READ_BIT |
-                                 VK_ACCESS_INDEX_READ_BIT | VK_ACCESS_INDIRECT_COMMAND_READ_BIT,
+                .dstAccessMask = VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT |
+                                 VK_ACCESS_UNIFORM_READ_BIT | VK_ACCESS_VERTEX_ATTRIBUTE_READ_BIT |
+                                 VK_ACCESS_INDEX_READ_BIT | VK_ACCESS_INDIRECT_COMMAND_READ_BIT |
+                                 VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT |
+                                 VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT |
+                                 VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT,
             };
             cmdbuf.PipelineBarrier(VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
                                    VK_PIPELINE_STAGE_ALL_GRAPHICS_BIT, 0, COMPUTE_TO_GRAPHICS);
@@ -230,13 +235,28 @@ void Scheduler::RealizeDeferredClear() {
     }
     const u32 color_discard_mask =
         dc.framebuffer->DiscardsMsaaColor() ? dc.color_clear_mask : 0u;
-    const bool depth_discard = dc.framebuffer->DiscardsMsaaColor() && dc.depth_stencil;
+    const VkImage depth_img =
+        ((dc.framebuffer->HasAspectDepthBit() || dc.framebuffer->HasAspectStencilBit()) &&
+         dc.framebuffer->NumColorBuffers() < dc.framebuffer->NumImages())
+            ? dc.framebuffer->Images()[dc.framebuffer->NumColorBuffers()]
+            : VK_NULL_HANDLE;
+    bool transient_depth_discard = false;
+    if (depth_img != VK_NULL_HANDLE && render_pass_cache != nullptr) {
+        if (dc.depth_stencil) {
+            transient_depth_discard = render_pass_cache->PredictDepthDiscardOnClear(depth_img);
+        } else {
+            render_pass_cache->NotifyDepthLoadedWithoutClear(depth_img);
+        }
+    }
+    const bool depth_discard =
+        (dc.framebuffer->DiscardsMsaaColor() || transient_depth_discard) && dc.depth_stencil;
     const VkRenderPass renderpass = dc.framebuffer->RenderPassVariant(
         dc.color_clear_mask, dc.depth_stencil, color_discard_mask, depth_discard);
     if (renderpass == VK_NULL_HANDLE) {
         return;
     }
     EndRenderPass();
+    renderpass_discards_depth = depth_discard;
     BeginRenderPassImpl(dc.framebuffer, renderpass, clear_values.data(), count);
 }
 
@@ -293,6 +313,12 @@ void Scheduler::RequestRenderpass(const Framebuffer* framebuffer) {
     }
     // Ends any active pass and realizes a deferred clear
     EndRenderPass();
+    if ((framebuffer->HasAspectDepthBit() || framebuffer->HasAspectStencilBit()) &&
+        framebuffer->NumColorBuffers() < framebuffer->NumImages() && render_pass_cache != nullptr) {
+        render_pass_cache->NotifyDepthLoadedWithoutClear(
+            framebuffer->Images()[framebuffer->NumColorBuffers()]);
+    }
+    renderpass_discards_depth = false;
     BeginRenderPassImpl(framebuffer, renderpass, nullptr, 0);
 }
 
@@ -430,7 +456,7 @@ bool Scheduler::UpdateVertexBuffers(u32 min_binding, u32 count, const VkBuffer* 
 void Scheduler::WorkerThread(std::stop_token stop_token) {
     Common::SetCurrentThreadName("VulkanWorker");
     Common::SetCurrentThreadPriority(Common::ThreadPriority::High);
-    Common::SetCurrentThreadToPerformanceCores();
+    Common::SetCurrentThreadTier(Common::ThreadTier::BalancedAll);
 
     const auto TryPopQueue{[this](auto& work) -> bool {
         if (work_queue.empty()) {
@@ -531,10 +557,13 @@ u64 Scheduler::SubmitExecution(VkSemaphore signal_semaphore, VkSemaphore wait_se
     InvalidateState();
 
     const u64 signal_value = master_semaphore->NextTick();
-    {
-        std::scoped_lock lk{tick_wait_mutex};
+    std::atomic_thread_fence(std::memory_order_seq_cst);
+    if (tick_waiters.load(std::memory_order_seq_cst) > 0U) {
+        {
+            std::scoped_lock lk{tick_wait_mutex};
+        }
+        tick_wait_cv.notify_all();
     }
-    tick_wait_cv.notify_all();
     RecordWithUploadBuffer([signal_semaphore, wait_semaphore, signal_value,
                             this](vk::CommandBuffer cmdbuf, vk::CommandBuffer upload_cmdbuf) {
         static constexpr VkMemoryBarrier WRITE_BARRIER{
@@ -635,14 +664,20 @@ void Scheduler::EndRenderPass()
             renderpass_discards_msaa_color &&
             (!device.IsMali() || device.IsMalisx2() ||
              device.GetDriverID() == VK_DRIVER_ID_MESA_PANVK);
+        const bool skip_discarded_depth_barrier = renderpass_discards_depth;
+        renderpass_discards_depth = false;
+        const bool is_tiler_gpu = device.IsTileBasedGpu();
         Record([num_images = num_renderpass_images,
                        discards_msaa_color = skip_discarded_msaa_barrier,
+                       discards_depth = skip_discarded_depth_barrier,
+                       is_tiler_gpu,
                        images = renderpass_images,
                        ranges = renderpass_image_ranges,
                        emit_xfb_barrier](
                           vk::CommandBuffer cmdbuf) {
             std::array<VkImageMemoryBarrier, 9> barriers;
             size_t valid_barriers = 0;
+            VkPipelineStageFlags src_stages = 0;
             for (size_t i = 0; i < num_images; ++i) {
                 if (images[i] == VK_NULL_HANDLE) {
                     continue;
@@ -656,29 +691,47 @@ void Scheduler::EndRenderPass()
                 }
                 const bool is_depth_stencil = (range.aspectMask
                                               & (VK_IMAGE_ASPECT_DEPTH_BIT
-                                                 | VK_IMAGE_ASPECT_STENCIL_BIT)) !=0;
+                                                 | VK_IMAGE_ASPECT_STENCIL_BIT)) != 0;
+                if (discards_depth && is_depth_stencil && !is_color) {
+                    continue;
+                }
 
                 VkAccessFlags src_access = 0;
-
-                if (is_color)
+                if (is_color) {
                     src_access |= VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
-                else if (is_depth_stencil)
+                    src_stages |= VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
+                } else if (is_depth_stencil) {
                     src_access |= VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
-                else
-                    src_access |= VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT
-                                  | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
+                    src_stages |= VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT |
+                                  VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT;
+                } else {
+                    src_access |= VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT |
+                                  VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
+                    src_stages |= VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT |
+                                  VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT |
+                                  VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT;
+                }
+
+                const VkAccessFlags dst_access =
+                    is_tiler_gpu
+                        ? (VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT |
+                           VK_ACCESS_TRANSFER_READ_BIT | VK_ACCESS_TRANSFER_WRITE_BIT |
+                           (is_color ? (VK_ACCESS_COLOR_ATTACHMENT_READ_BIT |
+                                        VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT)
+                                     : (VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT |
+                                        VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT)))
+                        : (VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT |
+                           VK_ACCESS_COLOR_ATTACHMENT_READ_BIT |
+                           VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT |
+                           VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT |
+                           VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT |
+                           VK_ACCESS_TRANSFER_READ_BIT | VK_ACCESS_TRANSFER_WRITE_BIT);
 
                 barriers[valid_barriers++] = VkImageMemoryBarrier{
                         .sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER,
                         .pNext = nullptr,
                         .srcAccessMask = src_access,
-                        .dstAccessMask = VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT
-                                         | VK_ACCESS_COLOR_ATTACHMENT_READ_BIT
-                                         | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT
-                                         | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT
-                                         | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT
-                                         | VK_ACCESS_TRANSFER_READ_BIT
-                                         | VK_ACCESS_TRANSFER_WRITE_BIT,
+                        .dstAccessMask = dst_access,
                         .oldLayout = VK_IMAGE_LAYOUT_GENERAL,
                         .newLayout = VK_IMAGE_LAYOUT_GENERAL,
                         .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
@@ -689,8 +742,11 @@ void Scheduler::EndRenderPass()
             }
             cmdbuf.EndRenderPass();
             if (valid_barriers > 0) {
-                cmdbuf.PipelineBarrier(VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT |
-                                       VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
+                cmdbuf.PipelineBarrier(src_stages != 0
+                                           ? src_stages
+                                           : (VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT |
+                                              VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT |
+                                              VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT),
                                        vk::PIPELINE_STAGE_GRAPHICS_COMPUTE_TRANSFER,
                                        0, nullptr, nullptr, vk::Span(barriers.data(), valid_barriers));
             }

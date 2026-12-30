@@ -236,6 +236,7 @@ enum class IntSetting(override val key: String) : AbstractIntSetting {
             OVERLAY_SKIN_THEME -> 15
             RENDERER_SCALING_FILTER -> 1
             RENDERER_FRAME_SKIP -> 0
+            FSR_SHARPENING_SLIDER -> 0
             OOT_ANTI_ALIASING -> NativeConfig.getDefaultToString(key).toIntOrNull() ?: 0
             LIMIT_SCENE_UPLOAD_MEMORY -> NativeConfig.getDefaultToString(key).toIntOrNull() ?: 0
             else -> NativeConfig.getDefaultToString(key).toIntOrNull() ?: 0

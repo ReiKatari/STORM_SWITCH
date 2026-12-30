@@ -18,7 +18,9 @@
 #include <QVBoxLayout>
 #include "common/settings.h"
 #include "storm_switch/common/storm_design_engine.h"
+#include "storm_switch/common/storm_lang.h"
 #include "storm_switch/common/storm_theme.h"
+#include "storm_switch/configuration/storm_ui_structure_helper.h"
 
 namespace {
 
@@ -34,8 +36,10 @@ enum class ValueFormat {
 
 struct EffectSpec {
     const char* key;
-    const char* title;
-    const char* description;
+    const char* title_ru;
+    const char* title_en;
+    const char* desc_ru;
+    const char* desc_en;
     int min_val;
     int max_val;
     int neutral_val;
@@ -46,7 +50,8 @@ struct EffectSpec {
 
 struct PresetSpec {
     const char* key;
-    const char* title;
+    const char* title_ru;
+    const char* title_en;
     bool enables_master;
     std::array<int, kEffectCount> values;
 };
@@ -54,85 +59,97 @@ struct PresetSpec {
 constexpr std::array<EffectSpec, kEffectCount> kEffects{{
     {
         "post_proc_sharpening",
-        QT_TRANSLATE_NOOP("PostProcessingDialog", "Sharpening (CAS)"),
-        QT_TRANSLATE_NOOP("PostProcessingDialog", "Enhances fine texture and edge detail using contrast-adaptive sharpening."),
+        "Резкость (CAS)", "Sharpening (CAS)",
+        "Усиливает мелкие детали текстур и контуров с помощью контрастно-адаптивной резкости.",
+        "Enhances fine texture and edge detail using contrast-adaptive sharpening.",
         0, 100, 0, 35, ValueFormat::Percent,
         []() { return &Settings::values.post_proc_sharpening; },
     },
     {
         "post_proc_vibrance",
-        QT_TRANSLATE_NOOP("PostProcessingDialog", "Vibrance"),
-        QT_TRANSLATE_NOOP("PostProcessingDialog", "Boosts muted colors naturally without oversaturating already vivid tones."),
+        "Сочность цветов", "Vibrance",
+        "Деликатно усиливает приглушённые оттенки без перенасыщения ярких цветов.",
+        "Boosts muted colors naturally without oversaturating already vivid tones.",
         -50, 100, 0, 30, ValueFormat::SignedPercent,
         []() { return &Settings::values.post_proc_vibrance; },
     },
     {
         "post_proc_saturation",
-        QT_TRANSLATE_NOOP("PostProcessingDialog", "Saturation"),
-        QT_TRANSLATE_NOOP("PostProcessingDialog", "Controls overall color intensity from grayscale (0%) to rich vividness (200%)."),
+        "Насыщенность", "Saturation",
+        "Регулирует общую интенсивность цвета от оттенков серого (0%) до сочной палитры (200%).",
+        "Controls overall color intensity from grayscale (0%) to rich vividness (200%).",
         0, 200, 100, 125, ValueFormat::Percent,
         []() { return &Settings::values.post_proc_saturation; },
     },
     {
         "post_proc_contrast",
-        QT_TRANSLATE_NOOP("PostProcessingDialog", "Contrast"),
-        QT_TRANSLATE_NOOP("PostProcessingDialog", "Separates shadows and highlights for deeper image punch."),
+        "Контрастность", "Contrast",
+        "Усиливает разделение теней и светов для более глубокого и выразительного кадра.",
+        "Separates shadows and highlights for deeper image punch.",
         50, 150, 100, 110, ValueFormat::Percent,
         []() { return &Settings::values.post_proc_contrast; },
     },
     {
         "post_proc_brightness",
-        QT_TRANSLATE_NOOP("PostProcessingDialog", "Brightness"),
-        QT_TRANSLATE_NOOP("PostProcessingDialog", "Shifts overall luminance brighter or darker uniformly."),
+        "Яркость", "Brightness",
+        "Равномерно смещает общую яркость изображения в светлую или тёмную сторону.",
+        "Shifts overall luminance brighter or darker uniformly.",
         -50, 50, 0, 10, ValueFormat::SignedPercent,
         []() { return &Settings::values.post_proc_brightness; },
     },
     {
         "post_proc_gamma",
-        QT_TRANSLATE_NOOP("PostProcessingDialog", "Gamma"),
-        QT_TRANSLATE_NOOP("PostProcessingDialog", "Adjusts midtone response curve without clipping pure black or white."),
+        "Гамма", "Gamma",
+        "Настраивает кривую полутонов без обрезания чистого чёрного и белого.",
+        "Adjusts midtone response curve without clipping pure black or white.",
         50, 200, 100, 90, ValueFormat::Gamma,
         []() { return &Settings::values.post_proc_gamma; },
     },
     {
         "post_proc_bloom",
-        QT_TRANSLATE_NOOP("PostProcessingDialog", "Bloom and Glow"),
-        QT_TRANSLATE_NOOP("PostProcessingDialog", "Adds soft atmospheric halation around bright highlights and light sources."),
+        "Свечение (Bloom)", "Bloom and Glow",
+        "Добавляет мягкий атмосферный ореол вокруг ярких источников света и бликов.",
+        "Adds soft atmospheric halation around bright highlights and light sources.",
         0, 100, 0, 25, ValueFormat::Percent,
         []() { return &Settings::values.post_proc_bloom; },
     },
     {
         "post_proc_hdr_tonemap",
-        QT_TRANSLATE_NOOP("PostProcessingDialog", "HDR Tone Mapping"),
-        QT_TRANSLATE_NOOP("PostProcessingDialog", "Expands perceived dynamic range and compresses harsh highlight blowouts."),
+        "Тональная компрессия HDR", "HDR Tone Mapping",
+        "Расширяет воспринимаемый динамический диапазон и смягчает засветы.",
+        "Expands perceived dynamic range and compresses harsh highlight blowouts.",
         0, 100, 0, 50, ValueFormat::Percent,
         []() { return &Settings::values.post_proc_hdr_tonemap; },
     },
     {
         "post_proc_temperature",
-        QT_TRANSLATE_NOOP("PostProcessingDialog", "Color Temperature"),
-        QT_TRANSLATE_NOOP("PostProcessingDialog", "Shifts white balance cooler (negative) or warmer (positive)."),
+        "Цветовая температура", "Color Temperature",
+        "Смещает баланс белого в более холодные (минус) или тёплые (плюс) тона.",
+        "Shifts white balance cooler (negative) or warmer (positive).",
         -50, 50, 0, 15, ValueFormat::SignedInt,
         []() { return &Settings::values.post_proc_temperature; },
     },
     {
         "post_proc_vignette",
-        QT_TRANSLATE_NOOP("PostProcessingDialog", "Vignette"),
-        QT_TRANSLATE_NOOP("PostProcessingDialog", "Gently darkens screen corners to emphasize focal framing."),
+        "Виньетирование", "Vignette",
+        "Мягко затемняет углы кадра, фокусируя внимание на центре сцены.",
+        "Gently darkens screen corners to emphasize focal framing.",
         0, 100, 0, 25, ValueFormat::Percent,
         []() { return &Settings::values.post_proc_vignette; },
     },
     {
         "post_proc_deband",
-        QT_TRANSLATE_NOOP("PostProcessingDialog", "Debanding"),
-        QT_TRANSLATE_NOOP("PostProcessingDialog", "Smooths visible color banding artifacts in skies, fog, and dark gradients."),
+        "Устранение бандинга", "Debanding",
+        "Сглаживает ступенчатые цветовые переходы в небе, тумане и тёмных градиентах.",
+        "Smooths visible color banding artifacts in skies, fog, and dark gradients.",
         0, 100, 0, 30, ValueFormat::Percent,
         []() { return &Settings::values.post_proc_deband; },
     },
     {
         "post_proc_scanlines",
-        QT_TRANSLATE_NOOP("PostProcessingDialog", "Scanlines"),
-        QT_TRANSLATE_NOOP("PostProcessingDialog", "Applies subtle horizontal CRT scanlines for a classic retro display look."),
+        "Линии развёртки (CRT)", "Scanlines",
+        "Накладывает деликатные горизонтальные линии ЭЛТ-экрана для ретро-стилистики.",
+        "Applies subtle horizontal CRT scanlines for a classic retro display look.",
         0, 100, 0, 35, ValueFormat::Percent,
         []() { return &Settings::values.post_proc_scanlines; },
     },
@@ -142,31 +159,31 @@ constexpr std::array<EffectSpec, kEffectCount> kEffects{{
 constexpr std::array<PresetSpec, kPresetCount> kPresets{{
     {
         "default",
-        QT_TRANSLATE_NOOP("PostProcessingDialog", "Default"),
+        "По умолчанию", "Default",
         false,
         {0, 0, 100, 100, 0, 100, 0, 0, 0, 0, 0, 0},
     },
     {
         "vivid",
-        QT_TRANSLATE_NOOP("PostProcessingDialog", "Vivid"),
+        "Сочный", "Vivid",
         true,
         {15, 45, 130, 108, 4, 96, 15, 20, 5, 0, 10, 0},
     },
     {
         "crisp_hd",
-        QT_TRANSLATE_NOOP("PostProcessingDialog", "Crisp HD"),
+        "Чёткий HD", "Crisp HD",
         true,
         {60, 15, 108, 106, 2, 98, 0, 15, 0, 0, 25, 0},
     },
     {
         "cinematic_hdr",
-        QT_TRANSLATE_NOOP("PostProcessingDialog", "Cinematic HDR"),
+        "Кино HDR", "Cinematic HDR",
         true,
         {25, 20, 105, 114, -4, 94, 30, 75, 10, 25, 20, 0},
     },
     {
         "retro_crt",
-        QT_TRANSLATE_NOOP("PostProcessingDialog", "Retro CRT"),
+        "Ретро ЭЛТ", "Retro CRT",
         true,
         {10, 10, 112, 110, 0, 106, 20, 10, 12, 35, 0, 55},
     },
@@ -177,10 +194,12 @@ constexpr std::array<PresetSpec, kPresetCount> kPresets{{
 PostProcessingDialog::PostProcessingDialog(QWidget* parent, bool per_game_mode)
     : QDialog(parent), m_per_game_mode(per_game_mode) {
     setObjectName(QStringLiteral("PostProcessingDialog"));
-    setWindowTitle(tr("Post-Processing Effects Manager"));
+    setWindowTitle(StormLang(QStringLiteral("Менеджер эффектов постобработки"),
+                             QStringLiteral("Post-Processing Effects Manager")));
     setWindowFlags(windowFlags() & ~Qt::WindowContextHelpButtonHint);
     resize(960, 760);
     setMinimumSize(860, 600);
+    StormUI::StructureEngine::InstallEscDismiss(this);
 
     BuildUi();
     ApplyThemeStylesheet();
@@ -241,7 +260,8 @@ void PostProcessingDialog::BuildUi() {
     auto* top_row = new QHBoxLayout();
     top_row->setSpacing(10);
 
-    auto* title_label = new QLabel(tr("Post-Processing Effects Manager"), header_card);
+    auto* title_label = new QLabel(StormLang(QStringLiteral("Менеджер эффектов постобработки"),
+                                             QStringLiteral("Post-Processing Effects Manager")), header_card);
     title_label->setObjectName(QStringLiteral("PostProcTitleLabel"));
     QFont title_font = title_label->font();
     title_font.setPointSize(13);
@@ -257,14 +277,15 @@ void PostProcessingDialog::BuildUi() {
     header_layout->addLayout(top_row);
 
     auto* subtitle_label = new QLabel(
-        tr("Combine up to 12 real-time single-pass Vulkan effects with zero pipeline rebuilds. "
-           "All sliders update live during gameplay."),
+        StormLang(QStringLiteral("Комбинируйте до 12 однопроходных Vulkan-эффектов в реальном времени без пересборки пайплайнов. Все ползунки применяются мгновенно во время игры."),
+                  QStringLiteral("Combine up to 12 real-time single-pass Vulkan effects with zero pipeline rebuilds. All sliders update live during gameplay.")),
         header_card);
     subtitle_label->setWordWrap(true);
     subtitle_label->setObjectName(QStringLiteral("PostProcSubtitleLabel"));
     header_layout->addWidget(subtitle_label);
 
-    m_master_toggle = new QCheckBox(tr("Enable Post-Processing Pipeline"), header_card);
+    m_master_toggle = new QCheckBox(StormLang(QStringLiteral("Включить конвейер постобработки"),
+                                              QStringLiteral("Enable Post-Processing Pipeline")), header_card);
     m_master_toggle->setObjectName(QStringLiteral("postProcMasterToggle"));
     QFont master_font = m_master_toggle->font();
     master_font.setBold(true);
@@ -291,7 +312,7 @@ void PostProcessingDialog::BuildUi() {
     preset_vbox->setContentsMargins(12, 10, 12, 10);
     preset_vbox->setSpacing(8);
 
-    auto* preset_header = new QLabel(tr("Quick Presets"), preset_card);
+    auto* preset_header = new QLabel(StormLang(QStringLiteral("Быстрые пресеты"), QStringLiteral("Quick Presets")), preset_card);
     QFont preset_font = preset_header->font();
     preset_font.setBold(true);
     preset_header->setFont(preset_font);
@@ -301,8 +322,9 @@ void PostProcessingDialog::BuildUi() {
     preset_row->setSpacing(8);
     int min_preset_row_w = 0;
     for (int i = 0; i < kPresetCount; ++i) {
+        const auto& ps = kPresets[static_cast<size_t>(i)];
         auto* btn = new QPushButton(
-            QCoreApplication::translate("PostProcessingDialog", kPresets[static_cast<size_t>(i)].title),
+            StormLang(QString::fromUtf8(ps.title_ru), QString::fromUtf8(ps.title_en)),
             preset_card);
         btn->setObjectName(QStringLiteral("postProcPreset_%1")
                                .arg(QString::fromLatin1(kPresets[static_cast<size_t>(i)].key)));
@@ -348,7 +370,7 @@ void PostProcessingDialog::BuildUi() {
         top->setSpacing(8);
 
         row.toggle = new QCheckBox(
-            QCoreApplication::translate("PostProcessingDialog", spec.title), card);
+            StormLang(QString::fromUtf8(spec.title_ru), QString::fromUtf8(spec.title_en)), card);
         row.toggle->setObjectName(QStringLiteral("postProcToggle_%1").arg(QString::fromLatin1(spec.key)));
         QFont effect_font = row.toggle->font();
         effect_font.setBold(true);
@@ -367,7 +389,7 @@ void PostProcessingDialog::BuildUi() {
         card_layout->addLayout(top);
 
         row.desc_label = new QLabel(
-            QCoreApplication::translate("PostProcessingDialog", spec.description), card);
+            StormLang(QString::fromUtf8(spec.desc_ru), QString::fromUtf8(spec.desc_en)), card);
         row.desc_label->setWordWrap(true);
         row.desc_label->setObjectName(QStringLiteral("PostProcEffectDesc"));
         card_layout->addWidget(row.desc_label);
@@ -437,14 +459,14 @@ void PostProcessingDialog::BuildUi() {
     auto* footer = new QHBoxLayout();
     footer->setSpacing(8);
 
-    m_reset_btn = new QPushButton(tr("Reset All"), this);
+    m_reset_btn = new QPushButton(StormLang(QStringLiteral("Сбросить всё"), QStringLiteral("Reset All")), this);
     m_reset_btn->setObjectName(QStringLiteral("postProcResetBtn"));
     m_reset_btn->setAutoDefault(false);
     m_reset_btn->setCursor(Qt::PointingHandCursor);
     StormDesign::ApplyDynamicProperty(m_reset_btn, "stormVariant", QStringLiteral("danger"));
     connect(m_reset_btn, &QPushButton::clicked, this, &PostProcessingDialog::ResetAllEffects);
 
-    m_close_btn = new QPushButton(tr("Close"), this);
+    m_close_btn = new QPushButton(StormLang(QStringLiteral("Закрыть"), QStringLiteral("Close")), this);
     m_close_btn->setObjectName(QStringLiteral("postProcCloseBtn"));
     m_close_btn->setDefault(true);
     m_close_btn->setCursor(Qt::PointingHandCursor);
@@ -550,13 +572,13 @@ void PostProcessingDialog::UpdateSummaryLabel() {
     const bool master = Settings::values.post_proc_enabled.GetValue();
     const int active = CountActiveEffects();
     if (!master) {
-        m_summary_label->setText(tr("Disabled"));
+        m_summary_label->setText(StormLang(QStringLiteral("Отключено"), QStringLiteral("Disabled")));
         StormDesign::ApplyDynamicProperty(m_summary_label, "stormTone", QStringLiteral("warning"));
     } else if (active == 0) {
-        m_summary_label->setText(tr("Active (0 of 12 effects)"));
+        m_summary_label->setText(StormLang(QStringLiteral("Активно (0 из 12 эффектов)"), QStringLiteral("Active (0 of 12 effects)")));
         StormDesign::ApplyDynamicProperty(m_summary_label, "stormTone", QStringLiteral("accent"));
     } else {
-        m_summary_label->setText(tr("Active (%1 of 12 effects)").arg(active));
+        m_summary_label->setText(StormLang(QStringLiteral("Активно (%1 из 12 эффектов)"), QStringLiteral("Active (%1 of 12 effects)")).arg(active));
         StormDesign::ApplyDynamicProperty(m_summary_label, "stormTone", QStringLiteral("success"));
     }
 }

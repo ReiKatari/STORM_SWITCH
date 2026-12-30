@@ -434,7 +434,7 @@ struct Values {
     SwitchableSetting<int, true> fsr_sharpening_slider{linkage,
                                                        0,
                                                        0,
-                                                       200,
+                                                       100,
                                                        "fsr_sharpening_slider",
                                                        Category::Renderer,
                                                        Specialization::Scalar |
@@ -527,7 +527,7 @@ struct Values {
 
     SwitchableSetting<bool> use_asynchronous_gpu_emulation{linkage,
         true,
-        "use_asynchronous_gpu_emulation", Category::Renderer, Specialization::Default, true, true};
+        "use_asynchronous_gpu_emulation", Category::Renderer, Specialization::Default, true, false};
     // *nix platforms may have issues with the borderless windowed fullscreen mode.
     // Default to exclusive fullscreen on these platforms for now.
     SwitchableSetting<FullscreenMode, true> fullscreen_mode{linkage,
@@ -801,7 +801,7 @@ struct Values {
                                                     Category::Renderer,
                                                     Specialization::Default,
                                                     true,
-                                                    true};
+                                                    false};
     SwitchableSetting<bool> auto_60fps_unlock{linkage,
                                               false,
                                               "auto_60fps_unlock",
@@ -1300,6 +1300,8 @@ struct Values {
     // supported VkPresentModeKHR bitmask indexed by Settings::VSyncMode.
     std::atomic<s32> active_present_mode{-1};
     std::atomic<u32> supported_present_modes_mask{0};
+    // Active host window width/height aspect ratio for Auto_Window 3D camera patching (non-serialized).
+    std::atomic<f32> active_window_aspect_ratio{0.0f};
 
     // Dynamic Performance Scaler
     SwitchableSetting<bool> dynamic_performance_scaler{linkage,

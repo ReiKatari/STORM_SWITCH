@@ -121,17 +121,30 @@ GameListSearchField::GameListSearchField(GameList* parent) : QWidget{parent} {
     connect(edit_filter, &QLineEdit::textChanged, parent, &GameList::OnTextChanged);
 
     label_filter_result = new QLabel(this);
-    label_filter_result->setStyleSheet(QStringLiteral("color: #94A3B8; font-size: 8.5pt; font-weight: 500;"));
 
     platform_filter_group = new QButtonGroup(this);
     platform_filter_group->setExclusive(true);
 
-    const QString pill_qss = QStringLiteral(
-        "QToolButton { padding: 3px 9px; border-radius: 6px; border: 1px solid rgba(148, 163, 184, 0.35); "
-        "font-size: 8.5pt; font-weight: 600; background: transparent; }"
-        "QToolButton:hover { border: 1px solid #06B6D4; }"
-        "QToolButton:checked { color: #FFFFFF; border: 1px solid #06B6D4; "
-        "background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #6366F1, stop:1 #06B6D4); }");
+    auto apply_theme_pills = [this]() {
+        const auto pal = StormTheme::GetThemePalette();
+        const QColor acc(pal.accent.isEmpty() ? QStringLiteral("#8B5CF6") : pal.accent);
+        const QString sel_bg = QStringLiteral("rgba(%1, %2, %3, %4)")
+                                   .arg(acc.red()).arg(acc.green()).arg(acc.blue())
+                                   .arg(pal.is_light ? QStringLiteral("0.14") : QStringLiteral("0.22"));
+        if (label_filter_result) {
+            label_filter_result->setStyleSheet(
+                QStringLiteral("color: %1; font-size: 8.5pt; font-weight: 600;").arg(pal.textPrimary));
+        }
+        const QString pill_qss = QStringLiteral(
+            "QToolButton { padding: 3px 9px; border-radius: 6px; border: 1px solid %1; "
+            "color: %2; font-size: 8.5pt; font-weight: 600; background: transparent; }"
+            "QToolButton:hover { border: 1px solid %3; color: %2; }"
+            "QToolButton:checked { color: %2; border: 1.5px solid %3; background: %4; font-weight: 700; }")
+            .arg(pal.border, pal.textPrimary, pal.accent, sel_bg);
+        for (auto* b : {btn_platform_all, btn_platform_switch1, btn_platform_switch2}) {
+            if (b) b->setStyleSheet(pill_qss);
+        }
+    };
 
     auto make_pill = [&](const QString& text, Yuzu::PlatformFilter mode, bool checked) -> QToolButton* {
         auto* btn = new QToolButton(this);
@@ -139,7 +152,6 @@ GameListSearchField::GameListSearchField(GameList* parent) : QWidget{parent} {
         btn->setCheckable(true);
         btn->setChecked(checked);
         btn->setCursor(Qt::PointingHandCursor);
-        btn->setStyleSheet(pill_qss);
         platform_filter_group->addButton(btn, static_cast<int>(mode));
         return btn;
     };
@@ -147,6 +159,7 @@ GameListSearchField::GameListSearchField(GameList* parent) : QWidget{parent} {
     btn_platform_all = make_pill(tr("All"), Yuzu::PlatformFilter::All, true);
     btn_platform_switch1 = make_pill(QStringLiteral("Nintendo Switch"), Yuzu::PlatformFilter::Switch1, false);
     btn_platform_switch2 = make_pill(QStringLiteral("Nintendo Switch 2"), Yuzu::PlatformFilter::Switch2, false);
+    apply_theme_pills();
     connect(platform_filter_group, &QButtonGroup::idClicked, this, &GameListSearchField::PlatformFilterChanged);
 
     // Visible sort selector
@@ -201,8 +214,29 @@ void GameListSearchField::UpdateViewMode(bool is_grid) {
 }
 
 void GameListSearchField::changeEvent(QEvent* event) {
-    if (event->type() == QEvent::LanguageChange) {
+    const auto t = event->type();
+    if (t == QEvent::LanguageChange) {
         RetranslateUI();
+    } else if (t == QEvent::PaletteChange || t == QEvent::StyleChange ||
+               t == QEvent::ThemeChange || t == QEvent::ApplicationPaletteChange) {
+        const auto pal = StormTheme::GetThemePalette();
+        const QColor acc(pal.accent.isEmpty() ? QStringLiteral("#8B5CF6") : pal.accent);
+        const QString sel_bg = QStringLiteral("rgba(%1, %2, %3, %4)")
+                                   .arg(acc.red()).arg(acc.green()).arg(acc.blue())
+                                   .arg(pal.is_light ? QStringLiteral("0.14") : QStringLiteral("0.22"));
+        if (label_filter_result) {
+            label_filter_result->setStyleSheet(
+                QStringLiteral("color: %1; font-size: 8.5pt; font-weight: 600;").arg(pal.textPrimary));
+        }
+        const QString pill_qss = QStringLiteral(
+            "QToolButton { padding: 3px 9px; border-radius: 6px; border: 1px solid %1; "
+            "color: %2; font-size: 8.5pt; font-weight: 600; background: transparent; }"
+            "QToolButton:hover { border: 1px solid %3; color: %2; }"
+            "QToolButton:checked { color: %2; border: 1.5px solid %3; background: %4; font-weight: 700; }")
+            .arg(pal.border, pal.textPrimary, pal.accent, sel_bg);
+        for (auto* b : {btn_platform_all, btn_platform_switch1, btn_platform_switch2}) {
+            if (b) b->setStyleSheet(pill_qss);
+        }
     }
 
     QWidget::changeEvent(event);

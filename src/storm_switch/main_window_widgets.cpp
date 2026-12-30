@@ -170,7 +170,7 @@ void MainWindow::InitializeWidgets() {
 
     emu_frametime_label = CreateTelemetryLabel(
         StormLangStorm11(
-            QStringLiteral("Время формирования кадра эмуляции (Frame Time) в миллисекундах. Для плавных 60 FPS время должно составлять не более 16.67 мс."),
+            QStringLiteral("Время формирования кадра эмуляции (Frame Time) в миллисекундах. Для плавных 60 FPS время должно составлять не более 16,67 мс."),
             QStringLiteral("Time taken to emulate a Switch frame in milliseconds. For 60 FPS full-speed emulation this should be at most 16.67 ms."),
             QStringLiteral("Frame-Zeit in Millisekunden. Für flüssige 60 FPS sollte dies maximal 16,67 ms betragen."),
             QStringLiteral("Temps d'émulation d'une image en millisecondes. Pour 60 FPS, cela doit être au maximum de 16,67 ms."),
@@ -250,16 +250,16 @@ void MainWindow::InitializeStatusBarGroups() {
         container->setProperty("stormGroup", group_key);
 
         auto* layout = new QHBoxLayout(container);
-        layout->setContentsMargins(4, 2, 4, 2);
-        layout->setSpacing(2);
+        layout->setContentsMargins(5, 3, 5, 3);
+        layout->setSpacing(4);
         layout->setAlignment(Qt::AlignVCenter);
 
         auto* headerBtn = new QToolButton();
-        headerBtn->setFixedSize(24, 24);
-        headerBtn->setIconSize(QSize(16, 16));
+        headerBtn->setFixedSize(26, 26);
+        headerBtn->setIconSize(QSize(15, 15));
         if (group_index >= 0 && group_index < static_cast<int>(kSectionIcons.size())) {
             headerBtn->setIcon(
-                StormIcons::Get(kSectionIcons[static_cast<size_t>(group_index)], 16));
+                StormIcons::Get(kSectionIcons[static_cast<size_t>(group_index)], 15));
         }
         headerBtn->setObjectName(QStringLiteral("StatusBarGroupLabel"));
         headerBtn->setProperty("stormSectionIcon", true);
@@ -285,10 +285,10 @@ void MainWindow::InitializeStatusBarGroups() {
         btnRow->setObjectName(QStringLiteral("StatusBarBtnRow"));
         auto* btnLayout = new QHBoxLayout(btnRow);
         btnLayout->setContentsMargins(0, 0, 0, 0);
-        btnLayout->setSpacing(2);
+        btnLayout->setSpacing(4);
         btnLayout->setAlignment(Qt::AlignVCenter);
         for (auto* w : widgets) {
-            w->setMinimumHeight(22);
+            w->setMinimumHeight(24);
             if (auto* btn = qobject_cast<QPushButton*>(w)) {
                 btn->setProperty("stormStatusPill", true);
                 btn->setProperty("stormGroup", group_key);
@@ -406,6 +406,6 @@ void MainWindow::InitializeStatusBarGroups() {
     UpdateStatusButtons();
 
     statusBar()->setContentsMargins(6, 3, 6, 3);
-    statusBar()->setMinimumHeight(36);
+    statusBar()->setMinimumHeight(42);
     statusBar()->setVisible(true);
 }

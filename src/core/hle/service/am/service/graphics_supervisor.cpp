@@ -35,6 +35,7 @@
 #include "core/hle/service/server_manager.h"
 #include "core/hle/service/sm/sm.h"
 #include "core/hle/service/vi/application_display_service.h"
+#include "core/hle/service/vi/conductor.h"
 #include "core/hle/service/vi/container.h"
 #include "core/hle/service/vi/manager_root_service.h"
 #include "core/hle/service/vi/vi_types.h"
@@ -500,11 +501,16 @@ private:
         state.queued[slot] = queue_slot;
         state.available &= ~(u64{1} << slot);
         if (!m_release_poll) {
-            m_release_poll = Core::Timing::CreateEvent("NativeViBufferRelease", [this](s64, std::chrono::nanoseconds) -> std::optional<std::chrono::nanoseconds> {
+            const auto dynamic_period = [] {
+                const f32 hz = std::clamp(Service::VI::Conductor::GetActiveRefreshRateHz(), 30.f, 300.f);
+                return std::chrono::nanoseconds{static_cast<s64>(1'000'000'000.0 / static_cast<double>(hz))};
+            };
+            m_release_poll = Core::Timing::CreateEvent("NativeViBufferRelease", [this, dynamic_period](s64, std::chrono::nanoseconds) -> std::optional<std::chrono::nanoseconds> {
                 RefreshReleasedBuffers();
-                return std::nullopt;
+                return dynamic_period();
             });
-            system.CoreTiming().ScheduleLoopingEvent(std::chrono::microseconds{16666}, std::chrono::microseconds{16666}, m_release_poll);
+            const auto initial_period = dynamic_period();
+            system.CoreTiming().ScheduleLoopingEvent(initial_period, initial_period, m_release_poll);
         }
         LOG_INFO(Service_AM, "Native image queued for display: image={}, slot={}, fence={}/{}, dimensions={}x{}",
                  image->id, slot, fence_id, packet[24], native->width, native->height);
@@ -744,18 +750,22 @@ private:
             m_vsync->events.push_back(event);
         }
         if (!m_vsync_timer) {
+            const auto dynamic_vblank = [] {
+                const f32 hz = std::clamp(Service::VI::Conductor::GetActiveRefreshRateHz(), 30.f, 300.f);
+                return std::chrono::nanoseconds{static_cast<s64>(1'000'000'000.0 / static_cast<double>(hz))};
+            };
             m_vsync_timer = Core::Timing::CreateEvent(
                 "Vi2VsyncTimer",
-                [vsync_state = m_vsync, &kernel = system.Kernel()](
+                [vsync_state = m_vsync, &kernel = system.Kernel(), dynamic_vblank](
                     s64, std::chrono::nanoseconds) -> std::optional<std::chrono::nanoseconds> {
                     std::scoped_lock lk{vsync_state->mutex};
                     for (auto* vsync : vsync_state->events) {
                         vsync->Signal(kernel);
                     }
-                    return std::nullopt;
+                    return dynamic_vblank();
                 });
-            static const std::chrono::nanoseconds VblankInterval{1'000'000'000LL / 60LL};
-            system.CoreTiming().ScheduleLoopingEvent(VblankInterval, VblankInterval, m_vsync_timer);
+            const auto initial_vblank = dynamic_vblank();
+            system.CoreTiming().ScheduleLoopingEvent(initial_vblank, initial_vblank, m_vsync_timer);
         }
         IPC::ResponseBuilder rb{ctx, 2, 1, 0};
         rb.Push(ResultSuccess.raw);

@@ -47,6 +47,9 @@ bool EscDismissFilter::eventFilter(QObject* obj, QEvent* event) {
     if (event->type() == QEvent::KeyPress) {
         auto* key_event = static_cast<QKeyEvent*>(event);
         if (key_event->key() == Qt::Key_Escape) {
+            if (QWidget::keyboardGrabber() != nullptr) {
+                return false;
+            }
             // If focused in a QLineEdit with content, first clear the input
             if (auto* le = qobject_cast<QLineEdit*>(obj)) {
                 if (!le->text().isEmpty()) {

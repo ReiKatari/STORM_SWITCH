@@ -877,6 +877,116 @@ void SetCurrentThreadToAllCores() {
 #if defined(__ANDROID__)
     ADPF::RemoveCurrentThread();
     SetCurrentThreadCoreGroup(CoreGroup::Unrestricted);
+#elif defined(_WIN32)
+    SelectCurrentThreadCpuSets({});
+#elif defined(__linux__)
+    const unsigned int num_cores = (std::min<unsigned int>)(
+        std::thread::hardware_concurrency(), static_cast<unsigned int>(CPU_SETSIZE));
+    if (num_cores > 0) {
+        cpu_set_t cpuset;
+        CPU_ZERO(&cpuset);
+        for (unsigned int c = 0; c < num_cores; ++c) {
+            CPU_SET(c, &cpuset);
+        }
+        (void)sched_setaffinity(0, sizeof(cpu_set_t), &cpuset);
+    }
+#endif
+}
+
+size_t GetPerformanceCoreCount() {
+#if defined(__ANDROID__)
+    CpuTopologyState& state = State();
+    std::scoped_lock topology_lock{state.topology_mutex};
+    EnsureTopologyLocked(state);
+    if (!state.separated) {
+        return static_cast<size_t>(CPU_COUNT(&state.allowed));
+    }
+    return static_cast<size_t>(CPU_COUNT(&state.performance));
+#elif defined(_WIN32)
+    const WindowsCpuSets& sets = CpuSets();
+    return sets.hybrid ? sets.performance.size()
+                       : static_cast<size_t>((std::max)(std::thread::hardware_concurrency(), 1U));
+#else
+    return static_cast<size_t>((std::max)(std::thread::hardware_concurrency(), 1U));
+#endif
+}
+
+size_t GetEfficiencyCoreCount() {
+#if defined(__ANDROID__)
+    CpuTopologyState& state = State();
+    std::scoped_lock topology_lock{state.topology_mutex};
+    EnsureTopologyLocked(state);
+    return state.separated ? static_cast<size_t>(CPU_COUNT(&state.efficiency)) : 0ULL;
+#elif defined(_WIN32)
+    const WindowsCpuSets& sets = CpuSets();
+    return sets.hybrid ? sets.efficiency.size() : 0ULL;
+#else
+    return 0ULL;
+#endif
+}
+
+void SetCurrentThreadTier(ThreadTier tier) {
+#if defined(__ANDROID__)
+    bool separated = false;
+    size_t perf_count = 0;
+    {
+        CpuTopologyState& state = State();
+        std::scoped_lock topology_lock{state.topology_mutex};
+        EnsureTopologyLocked(state);
+        separated = state.separated;
+        perf_count = static_cast<size_t>(CPU_COUNT(&state.performance));
+    }
+    const bool narrow_big_cluster = separated && perf_count > 0 && perf_count < 4;
+    switch (tier) {
+    case ThreadTier::PrimaryBig:
+        // Hottest threads (CPUCore_0 and GPU): pin to performance cores when pinning is enabled.
+        SetCurrentThreadToPerformanceCores();
+        break;
+    case ThreadTier::BalancedAll:
+        // On 2+6 big.LITTLE SoCs (e.g. Helio G99: 2x A76 + 6x A55), NEVER hard-lock secondary
+        // CPU cores or VulkanWorker onto the 2 big cores; leave them unrestricted across all
+        // cores so Linux EAS utilizes all 6 efficiency cores and breaks the 25% CPU ceiling.
+        if (narrow_big_cluster) {
+            ADPF::AddCurrentThread(ADPF::Session::Render);
+            SetCurrentThreadCoreGroup(CoreGroup::Unrestricted);
+        } else {
+            SetCurrentThreadToPerformanceCores();
+        }
+        break;
+    case ThreadTier::Efficiency:
+        SetCurrentThreadToEfficiencyCores();
+        break;
+    }
+#elif defined(_WIN32)
+    switch (tier) {
+    case ThreadTier::PrimaryBig:
+        SetCurrentThreadToPerformanceCores();
+        break;
+    case ThreadTier::BalancedAll: {
+        const WindowsCpuSets& sets = CpuSets();
+        if (sets.hybrid && sets.performance.size() < 4) {
+            SelectCurrentThreadCpuSets({});
+        } else {
+            SetCurrentThreadToPerformanceCores();
+        }
+        break;
+    }
+    case ThreadTier::Efficiency:
+        SetCurrentThreadToEfficiencyCores();
+        break;
+    }
+#else
+    switch (tier) {
+    case ThreadTier::PrimaryBig:
+        SetCurrentThreadToPerformanceCores();
+        break;
+    case ThreadTier::BalancedAll:
+        SetCurrentThreadToAllCores();
+        break;
+    case ThreadTier::Efficiency:
+        SetCurrentThreadToEfficiencyCores();
+        break;
+    }
 #endif
 }
 

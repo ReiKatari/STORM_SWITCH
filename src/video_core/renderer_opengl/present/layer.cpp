@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <cstddef>
 
+#include "common/settings.h"
 #include "video_core/framebuffer_config.h"
 #include "video_core/present.h"
 #include "video_core/renderer_opengl/gl_blit_screen.h"
@@ -43,6 +44,15 @@ GLuint Layer::ConfigureDraw(std::array<GLfloat, 3 * 2>& out_matrix,
                             ProgramManager& program_manager,
                             const Tegra::FramebufferConfig& framebuffer,
                             const Layout::FramebufferLayout& layout, bool invert_y) {
+    if (!invert_y && layout.width > 0 && layout.height > 0) {
+        GLint draw_fb = 0;
+        glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &draw_fb);
+        if (draw_fb == 0) {
+            Settings::values.active_window_aspect_ratio.store(
+                static_cast<f32>(layout.width) / static_cast<f32>(layout.height),
+                std::memory_order_relaxed);
+        }
+    }
     FramebufferTextureInfo info = PrepareRenderTarget(framebuffer);
     auto crop = Tegra::NormalizeCrop(framebuffer, info.width, info.height);
     GLuint texture = info.display_texture;
@@ -113,20 +123,26 @@ GLuint Layer::ConfigureDraw(std::array<GLfloat, 3 * 2>& out_matrix,
 }
 
 FramebufferTextureInfo Layer::PrepareRenderTarget(const Tegra::FramebufferConfig& framebuffer) {
+    const VAddr framebuffer_addr{framebuffer.address + framebuffer.offset};
+    if (const auto accelerated_info =
+            rasterizer.AccelerateDisplay(framebuffer, framebuffer_addr, framebuffer.stride)) {
+        framebuffer_texture.width = static_cast<GLsizei>((std::max)(1U, accelerated_info->width));
+        framebuffer_texture.height = static_cast<GLsizei>((std::max)(1U, accelerated_info->height));
+        framebuffer_texture.pixel_format = framebuffer.pixel_format;
+        return *accelerated_info;
+    }
+
     GLint max_texture_size = 0;
     glGetIntegerv(GL_MAX_TEXTURE_SIZE, &max_texture_size);
     const u32 safe_max_size = static_cast<u32>((std::max)(max_texture_size, 1));
     const u32 target_width = std::clamp(framebuffer.width, 1U, safe_max_size);
     const u32 target_height = std::clamp(framebuffer.height, 1U, safe_max_size);
 
-    // If framebuffer is provided, reload it from memory to a texture
+    // Lazily allocate software fallback CPU/GL staging buffers only when AccelerateDisplay fails.
     if (framebuffer_texture.width != static_cast<GLsizei>(target_width) ||
         framebuffer_texture.height != static_cast<GLsizei>(target_height) ||
         framebuffer_texture.pixel_format != framebuffer.pixel_format ||
         gl_framebuffer_data.empty()) {
-        // Reallocate texture if the framebuffer size has varied.
-        // This is expected to not happen very often and hence should not be a
-        // performance problem.
         ConfigureFramebufferTexture(framebuffer);
     }
 

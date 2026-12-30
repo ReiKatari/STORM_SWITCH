@@ -105,12 +105,22 @@ enum class ThreadPlacement : u32 {
     Efficiency = 2,
 };
 
+enum class ThreadTier : u32 {
+    PrimaryBig = 0,
+    BalancedAll = 1,
+    Efficiency = 2,
+};
+
 void SetCurrentThreadPriority(ThreadPriority new_priority);
 void SetCurrentThreadName(const char* name);
 void SetCurrentThreadToPerformanceCores();
 void SetCurrentThreadToEfficiencyCores();
 void SetCurrentThreadToBackgroundWork();
 void SetCurrentThreadToAllCores();
+void SetCurrentThreadTier(ThreadTier tier);
+
+[[nodiscard]] size_t GetPerformanceCoreCount();
+[[nodiscard]] size_t GetEfficiencyCoreCount();
 
 void RefreshThreadPolicies();
 void PollThreadPolicies();

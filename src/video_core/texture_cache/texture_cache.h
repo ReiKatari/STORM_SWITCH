@@ -19,12 +19,18 @@
 #include <boost/container/small_vector.hpp>
 #include <fmt/format.h>
 
+#if defined(__linux__) || defined(__ANDROID__)
+#include <sys/mman.h>
+#include <unistd.h>
+#endif
+
 #include "common/alignment.h"
 #include "common/compat_registry.h"
 #include "common/logging.h"
 #include "common/memory_detect.h"
 #include "common/settings.h"
 #include "common/slot_vector.h"
+#include "common/thermal_governor.h"
 #include "video_core/memory_manager.h"
 #include "video_core/nx2.h"
 #include "video_core/control/channel_state.h"
@@ -38,6 +44,7 @@
 #include "video_core/texture_cache/memory_budget.h"
 #include "video_core/texture_cache/storm_mvcc_radix.h"
 #include "video_core/texture_cache/clear_targets.h"
+#include "video_core/texture_cache/transcode_bcn_etc2.h"
 #include "video_core/texture_cache/util.h"
 #include "video_core/textures/decoders.h"
 #include "video_core/textures/nx2_compression.h"
@@ -90,6 +97,39 @@ inline void RemoveFakeTracker(const void* cache) {
     std::scoped_lock lk{*map_mutex};
     trackers.erase(cache);
 }
+
+[[nodiscard]] inline bool IsLowRamTextureHost() noexcept {
+    static const bool low_ram = [] {
+        const u64 host_ram = Common::GetMemInfo().TotalPhysicalMemory;
+        return host_ram > 0 && host_ram <= (4608ULL * 1024ULL * 1024ULL);
+    }();
+    return low_ram;
+}
+
+inline void ReleaseTextureScratchIfOversized(Common::ScratchBuffer<u8>& buf,
+                                             size_t max_bytes) noexcept {
+    const size_t cap = buf.capacity();
+    if (cap <= max_bytes) {
+        return;
+    }
+#if defined(__linux__) || defined(__ANDROID__)
+    if (buf.data() != nullptr && cap >= 4096) {
+        static const size_t page_size = [] {
+            const long ps = sysconf(_SC_PAGESIZE);
+            return ps > 0 ? static_cast<size_t>(ps) : size_t{4096};
+        }();
+        const uintptr_t raw_begin = reinterpret_cast<uintptr_t>(buf.data());
+        const uintptr_t raw_end = raw_begin + cap;
+        const uintptr_t aligned_begin = Common::AlignUp(raw_begin, page_size);
+        const uintptr_t aligned_end = Common::AlignDown(raw_end, page_size);
+        if (aligned_end > aligned_begin) {
+            (void)madvise(reinterpret_cast<void*>(aligned_begin),
+                          static_cast<size_t>(aligned_end - aligned_begin), MADV_DONTNEED);
+        }
+    }
+#endif
+    buf.release();
+}
 } // namespace detail
 
 template <class P>
@@ -102,11 +142,12 @@ TextureCache<P>::TextureCache(Runtime& runtime_, Tegra::MaxwellDeviceMemoryManag
     sampler_descriptor.mipmap_filter.Assign(Tegra::Texture::TextureMipmapFilter::Linear);
     sampler_descriptor.cubemap_anisotropy.Assign(1);
 
-    // These values were chosen based on typical peak swizzle data sizes seen in some titles
-    constexpr size_t SWIZZLE_DATA_BUFFER_INITIAL_CAPACITY = 8_MiB;
-    constexpr size_t UNSWIZZLE_DATA_BUFFER_INITIAL_CAPACITY = 1_MiB;
-    swizzle_data_buffer.resize_destructive(SWIZZLE_DATA_BUFFER_INITIAL_CAPACITY);
-    unswizzle_data_buffer.resize_destructive(UNSWIZZLE_DATA_BUFFER_INITIAL_CAPACITY);
+    // Keep initial scratch allocations modest on <= 4.5 GiB devices to preserve PSS headroom.
+    const bool low_ram_init = detail::IsLowRamTextureHost();
+    const size_t swizzle_init_cap = low_ram_init ? 2_MiB : 8_MiB;
+    const size_t unswizzle_init_cap = low_ram_init ? 512_KiB : 1_MiB;
+    swizzle_data_buffer.resize_destructive(swizzle_init_cap);
+    unswizzle_data_buffer.resize_destructive(unswizzle_init_cap);
 
     // Make sure the first index is reserved for the null resources
     // This way the null resource becomes a compile time constant
@@ -269,6 +310,7 @@ void TextureCache<P>::RunGarbageCollector(bool force_flush) {
     }
 
     const bool vram_gc = Settings::values.vram_garbage_collection.GetValue();
+    const bool is_low_ram = detail::IsLowRamTextureHost();
     bool high_priority_mode = false;
     bool aggressive_mode = false;
     u64 ticks_to_destroy = 0;
@@ -299,10 +341,20 @@ void TextureCache<P>::RunGarbageCollector(bool force_flush) {
         const u64 used_memory = EffectiveUsedMemory();
         high_priority_mode = force_flush || used_memory >= target_expected;
         aggressive_mode = force_flush || (allow_aggressive && (used_memory >= target_critical || lowend_turbo));
-        ticks_to_destroy = force_flush ? 4ULL : (aggressive_mode ? 60ULL : (high_priority_mode ? 180ULL : 300ULL));
-        num_iterations = force_flush ? 256 : (aggressive_mode ? 30 : (high_priority_mode ? 15 : 10));
+        if (force_flush) {
+            ticks_to_destroy = 1ULL;
+            num_iterations = 256;
+        } else if (is_low_ram) {
+            ticks_to_destroy = aggressive_mode ? 30ULL : (high_priority_mode ? 90ULL : 180ULL);
+            num_iterations = aggressive_mode ? 48 : (high_priority_mode ? 24 : 16);
+        } else {
+            ticks_to_destroy = aggressive_mode ? 60ULL : (high_priority_mode ? 180ULL : 300ULL);
+            num_iterations = aggressive_mode ? 30 : (high_priority_mode ? 15 : 10);
+        }
     };
-    const auto Cleanup = [this, &num_iterations, &high_priority_mode, &aggressive_mode, &sync_downloads, vram_gc, is_s2, &EffectiveUsedMemory](ImageId image_id) {
+    const auto Cleanup = [this, &num_iterations, &high_priority_mode, &aggressive_mode,
+                          &sync_downloads, vram_gc, is_s2, force_flush, is_low_ram,
+                          &EffectiveUsedMemory](ImageId image_id) {
         if (num_iterations == 0) {
             return true;
         }
@@ -321,58 +373,65 @@ void TextureCache<P>::RunGarbageCollector(bool force_flush) {
             lru_cache.Touch(image.lru_index, frame_tick);
             return false;
         }
-        const bool is_live_rt_or_gpu =
-            True(image.flags & (ImageFlagBits::RenderTarget | ImageFlagBits::GpuModified));
-        const u64 min_active_age =
-            is_s2 ? (aggressive_mode ? (is_live_rt_or_gpu ? 60ULL : 32ULL) : 180ULL) : 32ULL;
-        if (True(image.flags & ImageFlagBits::IsDecoding) ||
-            frame_tick < image.last_frame_tick + min_active_age) {
+        if (True(image.flags & ImageFlagBits::IsDecoding)) {
             lru_cache.Touch(image.lru_index, frame_tick);
             return false;
         }
-        if (is_live_rt_or_gpu && image.guest_size_bytes > static_cast<u64>(16_MiB) &&
-            frame_tick < image.last_frame_tick + 60ULL) {
-            lru_cache.Touch(image.lru_index, frame_tick);
-            return false;
-        }
-        // Generational VRAM Recycling: Active (0) -> Standby (1) -> Eviction Candidate (2)
-        // Protect active recently-used 2D Color RTs / dynamic UI font atlases from premature GC eviction in D2R
-        const bool is_color_2d = image.info.type == ImageType::e2D &&
-                                 image.info.num_samples == 1 &&
-                                 image.info.size.width <= 4096 &&
-                                 image.info.size.height <= 4096 &&
-                                 image.info.format < PixelFormat::MaxColorFormat;
-        const bool protect_2d_rt_lru = Common::Compat::HasQuirk(
-            Settings::GetCurrentProgramID(), Common::Compat::Quirk::Protect2DRenderTargetsFromLru);
-        const u64 d2r_max_age = aggressive_mode ? 1800ULL : 3600ULL;
-        if (protect_2d_rt_lru && is_color_2d &&
-            image.guest_size_bytes <= static_cast<u64>(16_MiB) &&
-            frame_tick < image.last_frame_tick + d2r_max_age &&
-            True(image.flags & (ImageFlagBits::RenderTarget | ImageFlagBits::GpuModified | ImageFlagBits::CpuModified))) {
-            lru_cache.Touch(image.lru_index, frame_tick);
-            return false;
-        }
-        // Protect active recently-used 2D/3D RTs and CPU-uploaded dynamic UI/font atlases within protection window
-        const u64 active_tick = (std::max)(image.last_frame_tick, image.modification_tick);
-        const bool is_cpu_font_or_ui =
-            True(image.flags & ImageFlagBits::CpuModified) &&
-            False(image.flags & ImageFlagBits::GpuModified);
-        const u64 protection_window =
-            is_cpu_font_or_ui
-                ? ((EffectiveUsedMemory() < critical_memory) ? 3600ULL : 600ULL)
-                : RT_PROTECTION_WINDOW;
-        if ((image.info.type == ImageType::e2D || image.info.type == ImageType::e3D) &&
-            (True(image.flags & ImageFlagBits::RenderTarget) ||
-             True(image.flags & ImageFlagBits::GpuModified) ||
-             True(image.flags & ImageFlagBits::CpuModified))) {
-            if (frame_tick < active_tick + protection_window) {
+        if (!force_flush) {
+            const bool is_live_rt_or_gpu =
+                True(image.flags & (ImageFlagBits::RenderTarget | ImageFlagBits::GpuModified));
+            const u64 min_active_age =
+                is_s2 ? (aggressive_mode ? (is_live_rt_or_gpu ? 60ULL : 32ULL) : 180ULL) : 32ULL;
+            if (frame_tick < image.last_frame_tick + min_active_age) {
                 lru_cache.Touch(image.lru_index, frame_tick);
                 return false;
             }
-        }
-        if (!aggressive_mode && image.generation < 2) {
-            image.generation++;
-            return false;
+            if (is_live_rt_or_gpu && image.guest_size_bytes > static_cast<u64>(16_MiB) &&
+                frame_tick < image.last_frame_tick + 60ULL) {
+                lru_cache.Touch(image.lru_index, frame_tick);
+                return false;
+            }
+            // Generational VRAM Recycling: Active (0) -> Standby (1) -> Eviction Candidate (2)
+            // Protect active recently-used 2D Color RTs / dynamic UI font atlases from premature GC eviction in D2R
+            const bool is_color_2d = image.info.type == ImageType::e2D &&
+                                     image.info.num_samples == 1 &&
+                                     image.info.size.width <= 4096 &&
+                                     image.info.size.height <= 4096 &&
+                                     image.info.format < PixelFormat::MaxColorFormat;
+            const bool protect_2d_rt_lru = Common::Compat::HasQuirk(
+                Settings::GetCurrentProgramID(), Common::Compat::Quirk::Protect2DRenderTargetsFromLru);
+            const u64 d2r_max_age = aggressive_mode ? 1800ULL : 3600ULL;
+            if (protect_2d_rt_lru && is_color_2d &&
+                image.guest_size_bytes <= static_cast<u64>(16_MiB) &&
+                frame_tick < image.last_frame_tick + d2r_max_age &&
+                True(image.flags & (ImageFlagBits::RenderTarget | ImageFlagBits::GpuModified | ImageFlagBits::CpuModified))) {
+                lru_cache.Touch(image.lru_index, frame_tick);
+                return false;
+            }
+            // Protect active recently-used 2D/3D RTs and CPU-uploaded dynamic UI/font atlases within protection window
+            const u64 active_tick = (std::max)(image.last_frame_tick, image.modification_tick);
+            const bool is_cpu_font_or_ui =
+                True(image.flags & ImageFlagBits::CpuModified) &&
+                False(image.flags & ImageFlagBits::GpuModified);
+            const u64 effective_rt_window = is_low_ram ? 45ULL : RT_PROTECTION_WINDOW;
+            const u64 protection_window =
+                is_cpu_font_or_ui
+                    ? (is_low_ram ? 300ULL
+                                  : ((EffectiveUsedMemory() < critical_memory) ? 3600ULL : 600ULL))
+                    : effective_rt_window;
+            if ((image.info.type == ImageType::e2D || image.info.type == ImageType::e3D) &&
+                (True(image.flags & ImageFlagBits::RenderTarget) ||
+                 True(image.flags & ImageFlagBits::GpuModified) ||
+                 True(image.flags & ImageFlagBits::CpuModified))) {
+                if (frame_tick < active_tick + protection_window) {
+                    lru_cache.Touch(image.lru_index, frame_tick);
+                    return false;
+                }
+            }
+            if (!aggressive_mode && image.generation < 2) {
+                image.generation++;
+                return false;
+            }
         }
         const bool must_download = image.IsSafeDownload() && False(image.flags & ImageFlagBits::BadOverlap);
         if ((!aggressive_mode && True(image.flags & ImageFlagBits::CostlyLoad)) || (!high_priority_mode && must_download)) {
@@ -467,7 +526,7 @@ void TextureCache<P>::RunGarbageCollector(bool force_flush) {
             pressure_triggered = true;
         }
     }
-    if (is_s2 && !pressure_triggered && EffectiveUsedMemory() < expected_memory) {
+    if (is_s2 && !force_flush && !pressure_triggered && EffectiveUsedMemory() < expected_memory) {
 #ifdef __ANDROID__
         constexpr u64 PERIODIC_SWEEP_THRESHOLD = 1536_MiB;
 #else
@@ -510,10 +569,12 @@ void TextureCache<P>::RunGarbageCollector(bool force_flush) {
         }
         return;
     }
-    if (frame_tick > ticks_to_destroy) {
+    if (force_flush) {
+        lru_cache.ForEachItemBelow(frame_tick, Cleanup);
+    } else if (frame_tick > ticks_to_destroy) {
         lru_cache.ForEachItemBelow(frame_tick - ticks_to_destroy, Cleanup);
     }
-    if (pressure_triggered || EffectiveUsedMemory() >= critical_memory) {
+    if (!force_flush && (pressure_triggered || EffectiveUsedMemory() >= critical_memory)) {
         Configure(true);
         if (frame_tick > ticks_to_destroy) {
             lru_cache.ForEachItemBelow(frame_tick - ticks_to_destroy, Cleanup);
@@ -606,7 +667,8 @@ void TextureCache<P>::TickFrame() {
     const bool use_lru = Settings::values.use_lru_cache.GetValue();
     const bool vram_gc = Settings::values.vram_garbage_collection.GetValue();
     const bool budget_gov = Settings::values.vram_budget_governor.GetValue();
-    const u64 gc_cadence = Settings::IsCurrentProgramSwitch2() ? 60ULL : 60ULL;
+    const bool is_low_ram = detail::IsLowRamTextureHost();
+    const u64 gc_cadence = is_low_ram ? 15ULL : 60ULL;
     const auto& fake_tracker = detail::GetFakeTracker(this);
     if (use_lru) {
         if (used_memory > critical_memory) {
@@ -615,7 +677,8 @@ void TextureCache<P>::TickFrame() {
                    (fake_tracker.images.size() > 32 || fake_tracker.total_bytes > 64_MiB ||
                     (frame_tick % 10 == 0))) {
             RunGarbageCollector();
-        } else if ((budget_gov || vram_gc) && used_memory > expected_memory &&
+        } else if ((budget_gov || vram_gc || is_low_ram) &&
+                   used_memory > (is_low_ram ? (expected_memory * 3ULL / 4ULL) : expected_memory) &&
                    (frame_tick % gc_cadence == 0)) {
             RunGarbageCollector();
         }
@@ -623,17 +686,25 @@ void TextureCache<P>::TickFrame() {
     sentenced_images.Tick();
     sentenced_framebuffers.Tick();
     sentenced_image_view.Tick();
+    // On <= 4.5 GiB RAM, advance the 8-bucket destruction ring twice per frame (effective 3+ full
+    // frames in flight before destruction) to halve stale sentenced texture residency.
+    if constexpr (TICKS_TO_DESTROY >= 8) {
+        if (is_low_ram) {
+            sentenced_images.Tick();
+            sentenced_framebuffers.Tick();
+            sentenced_image_view.Tick();
+        }
+    }
     TickAsyncDecode();
     TickAsyncUnswizzle();
     TickAsyncSparseUpload();
-    // Shrink oversized swizzle scratch buffers once idle to curb Switch 2 host RAM growth.
-    if (async_decodes.empty() && sparse_upload_queue.empty() && (frame_tick % 120ULL == 0ULL)) {
-        if (swizzle_data_buffer.size() > 32_MiB) {
-            swizzle_data_buffer.release();
-        }
-        if (unswizzle_data_buffer.size() > 32_MiB) {
-            unswizzle_data_buffer.release();
-        }
+    // Shrink oversized swizzle scratch buffers once idle (checking .capacity(), not .size()).
+    const u64 scratch_trim_cadence = is_low_ram ? 30ULL : 120ULL;
+    const size_t scratch_max_cap = is_low_ram ? 4_MiB : 32_MiB;
+    if (async_decodes.empty() && sparse_upload_queue.empty() &&
+        (frame_tick % scratch_trim_cadence == 0ULL)) {
+        detail::ReleaseTextureScratchIfOversized(swizzle_data_buffer, scratch_max_cap);
+        detail::ReleaseTextureScratchIfOversized(unswizzle_data_buffer, scratch_max_cap);
     }
 
     runtime.TickFrame();
@@ -662,6 +733,8 @@ void TextureCache<P>::ForceFlushMemory() {
         }
         async_buffers_death_ring.clear();
     }
+    detail::ReleaseTextureScratchIfOversized(swizzle_data_buffer, 0);
+    detail::ReleaseTextureScratchIfOversized(unswizzle_data_buffer, 0);
 }
 
 template <class P>
@@ -2453,7 +2526,11 @@ void TextureCache<P>::UploadImageContents(Image& image, StagingBuffer& staging) 
         const auto recompression = EffectiveAstcRecompression(image.info);
         unswizzle_data_buffer.resize_destructive(image.unswizzled_size_bytes);
         auto copies = FixSmallVectorADL(UnswizzleImage(*gpu_memory, gpu_addr, image.info, swizzle_data, unswizzle_data_buffer));
-        ConvertImage(unswizzle_data_buffer, image.info, mapped_span, copies, recompression);
+        if (ShouldTranscodeBcnToEtc2(image.info)) {
+            TranscodeBcnToEtc2Image(unswizzle_data_buffer, image.info, mapped_span, copies);
+        } else {
+            ConvertImage(unswizzle_data_buffer, image.info, mapped_span, copies, recompression);
+        }
         image.UploadMemory(staging, copies);
     } else {
         const auto copies = FixSmallVectorADL(UnswizzleImage(*gpu_memory, gpu_addr, image.info, swizzle_data, mapped_span));
@@ -2473,11 +2550,12 @@ void TextureCache<P>::UploadLargeImage(Image& image) {
     const u32 layer_stride = CalculateLayerStride(info);
     const bool is_converted = True(image.flags & ImageFlagBits::Converted);
     const bool is_astc = VideoCore::Surface::IsPixelFormatASTC(info.format);
+    const bool is_etc2_bcn = is_converted && ShouldTranscodeBcnToEtc2(info);
     const s32 num_levels = (std::min)(info.resources.levels, static_cast<s32>(MAX_MIP_LEVELS));
 
     const auto recompression = EffectiveAstcRecompression(info);
     const bool align_bcn_row =
-        is_astc && recompression != Settings::AstcRecompression::Uncompressed;
+        is_etc2_bcn || (is_astc && recompression != Settings::AstcRecompression::Uncompressed);
 
     bool any_uploaded = false;
     u64 uploaded_since_flush = 0;
@@ -2497,7 +2575,7 @@ void TextureCache<P>::UploadLargeImage(Image& image) {
         const size_t host_bytes_per_layer =
             static_cast<size_t>(CalculateSliceUnswizzledSizeBytes(info, level));
         const size_t out_bytes_per_layer =
-            is_converted
+            (is_converted && !is_etc2_bcn)
                 ? static_cast<size_t>(CalculateSliceConvertedSizeBytes(info, level, recompression))
                 : host_bytes_per_layer;
 
@@ -2583,8 +2661,13 @@ void TextureCache<P>::UploadLargeImage(Image& image) {
             } else if (is_converted) {
                 unswizzle_data_buffer.resize_destructive(host_bytes_per_layer);
                 copy = UnswizzleSlice(*gpu_memory, info, level, slice_swizzle, unswizzle_data_buffer);
-                ConvertImage(unswizzle_data_buffer, info, dst_span, std::span{&copy, 1},
-                             recompression);
+                if (is_etc2_bcn) {
+                    TranscodeBcnToEtc2Image(unswizzle_data_buffer, info, dst_span,
+                                            std::span{&copy, 1});
+                } else {
+                    ConvertImage(unswizzle_data_buffer, info, dst_span, std::span{&copy, 1},
+                                 recompression);
+                }
                 copy.image_subresource.base_layer = layer;
             } else {
                 copy = UnswizzleSlice(*gpu_memory, info, level, slice_swizzle, dst_span);
@@ -2900,19 +2983,28 @@ void TextureCache<P>::QueueAsyncDecode(Image& image, ImageId image_id, u32 retry
 
     const size_t out_size = MapSizeBytes(image);
     const size_t est_bytes = static_cast<size_t>(image.unswizzled_size_bytes) + out_size;
+    const bool is_low_ram = detail::IsLowRamTextureHost();
+    const bool thermal_throttled =
+        Common::ThermalGovernor::Instance().Level() >= Common::ThermalLevel::Moderate;
 #ifdef __ANDROID__
-    constexpr size_t MAX_ASYNC_DECODE_BYTES = 256ULL * 1024 * 1024;
-    constexpr size_t MAX_ASYNC_DECODE_COUNT = 64;
+    size_t max_async_decode_bytes = is_low_ram ? (48ULL * 1024 * 1024) : (256ULL * 1024 * 1024);
+    size_t max_async_decode_count = is_low_ram ? 16ULL : 64ULL;
     constexpr size_t PREALLOC_STAGING_MIN_BYTES = 4ULL * 1024 * 1024;
-    constexpr size_t PREALLOC_STAGING_MAX_BYTES = 32ULL * 1024 * 1024;
+    const size_t prealloc_staging_max_bytes =
+        is_low_ram ? (8ULL * 1024 * 1024) : (32ULL * 1024 * 1024);
 #else
-    constexpr size_t MAX_ASYNC_DECODE_BYTES = 512ULL * 1024 * 1024;
-    constexpr size_t MAX_ASYNC_DECODE_COUNT = 128;
+    size_t max_async_decode_bytes = is_low_ram ? (48ULL * 1024 * 1024) : (512ULL * 1024 * 1024);
+    size_t max_async_decode_count = is_low_ram ? 16ULL : 128ULL;
     constexpr size_t PREALLOC_STAGING_MIN_BYTES = 4ULL * 1024 * 1024;
-    constexpr size_t PREALLOC_STAGING_MAX_BYTES = 64ULL * 1024 * 1024;
+    const size_t prealloc_staging_max_bytes =
+        is_low_ram ? (8ULL * 1024 * 1024) : (64ULL * 1024 * 1024);
 #endif
-    if (async_decode_pending_bytes + est_bytes > MAX_ASYNC_DECODE_BYTES ||
-        async_decodes.size() >= MAX_ASYNC_DECODE_COUNT) {
+    if (thermal_throttled) {
+        max_async_decode_bytes = (std::max<size_t>)(24ULL * 1024 * 1024, max_async_decode_bytes / 2);
+        max_async_decode_count = (std::max<size_t>)(4ULL, max_async_decode_count / 2);
+    }
+    if (async_decode_pending_bytes + est_bytes > max_async_decode_bytes ||
+        async_decodes.size() >= max_async_decode_count) {
         upload_sync(out_size);
         return;
     }
@@ -2931,7 +3023,7 @@ void TextureCache<P>::QueueAsyncDecode(Image& image, ImageId image_id, u32 retry
     std::span<u8> preallocated_span{};
     if constexpr (requires { runtime.SupportsDeferredUploadStaging(); }) {
         if (runtime.SupportsDeferredUploadStaging() && out_size >= PREALLOC_STAGING_MIN_BYTES &&
-            out_size <= PREALLOC_STAGING_MAX_BYTES) {
+            out_size <= prealloc_staging_max_bytes) {
             auto staging = runtime.UploadStagingBuffer(out_size, true);
             if (!staging.mapped_span.empty() && staging.mapped_span.size() >= out_size) {
                 preallocated_span = staging.mapped_span.subspan(0, out_size);
@@ -2959,7 +3051,8 @@ void TextureCache<P>::QueueAsyncDecode(Image& image, ImageId image_id, u32 retry
     auto copies = UnswizzleImage(*gpu_memory, image.gpu_addr, image.info, swizzle_data, local_unswizzle_data_buffer);
 
     const auto recompression = EffectiveAstcRecompression(image.info);
-    auto func = [out_size, copies, info = image.info, recompression,
+    const bool use_etc2_bcn = ShouldTranscodeBcnToEtc2(image.info);
+    auto func = [out_size, copies, info = image.info, recompression, use_etc2_bcn,
                  input = std::move(local_unswizzle_data_buffer), preallocated_span,
                  async_decode = decode_ptr]() mutable {
         try {
@@ -2971,10 +3064,19 @@ void TextureCache<P>::QueueAsyncDecode(Image& image, ImageId image_id, u32 retry
             }
             std::span copies_span{copies.data(), copies.size()};
             if (!preallocated_span.empty()) {
-                ConvertImage(input, info, preallocated_span, copies_span, recompression);
+                if (use_etc2_bcn) {
+                    TranscodeBcnToEtc2Image(input, info, preallocated_span, copies_span);
+                } else {
+                    ConvertImage(input, info, preallocated_span, copies_span, recompression);
+                }
             } else {
                 async_decode->decoded_data.resize_destructive(out_size);
-                ConvertImage(input, info, async_decode->decoded_data, copies_span, recompression);
+                if (use_etc2_bcn) {
+                    TranscodeBcnToEtc2Image(input, info, async_decode->decoded_data, copies_span);
+                } else {
+                    ConvertImage(input, info, async_decode->decoded_data, copies_span,
+                                 recompression);
+                }
             }
             // Release intermediate unswizzle copy immediately once conversion completes
             input = {};
@@ -3466,10 +3568,11 @@ void TextureCache<P>::TickAsyncSparseUpload() {
 
             const Extent3D level_size = MipSize(info.size, static_cast<u32>(level));
             const auto recompression = EffectiveAstcRecompression(info);
+            const bool is_etc2_bcn = task.is_converted && ShouldTranscodeBcnToEtc2(info);
             const size_t host_bytes_per_layer =
                 static_cast<size_t>(CalculateSliceUnswizzledSizeBytes(info, level));
             const size_t out_bytes_per_layer =
-                task.is_converted
+                (task.is_converted && !is_etc2_bcn)
                     ? static_cast<size_t>(
                           CalculateSliceConvertedSizeBytes(info, level, recompression))
                     : host_bytes_per_layer;
@@ -3489,13 +3592,19 @@ void TextureCache<P>::TickAsyncSparseUpload() {
                 task.inflight_slice = slice;
                 advance_slice();
                 texture_decode_worker.QueueWork(
-                    [slice = std::move(slice), info, recompression, layer]() mutable {
+                    [slice = std::move(slice), info, recompression, is_etc2_bcn, layer]() mutable {
                         try {
                             if (!slice->cancelled.load(std::memory_order_acquire)) {
                                 slice->decoded_data.resize_destructive(slice->out_bytes);
-                                ConvertImage(slice->unswizzled, info,
-                                             slice->decoded_data, std::span{&slice->copy, 1},
-                                             recompression);
+                                if (is_etc2_bcn) {
+                                    TranscodeBcnToEtc2Image(slice->unswizzled, info,
+                                                            slice->decoded_data,
+                                                            std::span{&slice->copy, 1});
+                                } else {
+                                    ConvertImage(slice->unswizzled, info,
+                                                 slice->decoded_data, std::span{&slice->copy, 1},
+                                                 recompression);
+                                }
                                 slice->copy.image_subresource.base_layer = layer;
                             }
                         } catch (const std::exception& e) {
@@ -3523,7 +3632,8 @@ void TextureCache<P>::TickAsyncSparseUpload() {
             if (all_zero) {
                 std::memset(dst_span.data(), 0, dst_span.size());
                 const bool align_bcn_row =
-                    task.is_astc && recompression != Settings::AstcRecompression::Uncompressed;
+                    is_etc2_bcn ||
+                    (task.is_astc && recompression != Settings::AstcRecompression::Uncompressed);
                 copy = task.is_converted ? BufferImageCopy{
                                                .buffer_offset = 0,
                                                .buffer_size = out_bytes_per_layer,

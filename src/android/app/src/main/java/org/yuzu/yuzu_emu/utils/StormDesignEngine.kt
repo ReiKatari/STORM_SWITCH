@@ -213,16 +213,15 @@ object StormDesignEngine {
     }
 
     private fun styleTextViewFont(tv: android.widget.TextView) {
-        val fontIdx = ThemeHelper.getSelectedUiFontIndex()
-        if (fontIdx > 0) {
-            val baseTf = ThemeHelper.getUiTypeface(tv.context) ?: return
+        val baseTf = ThemeHelper.getUiTypeface(tv.context)
+        if (baseTf != null) {
             val style = tv.typeface?.style ?: android.graphics.Typeface.NORMAL
             tv.setTypeface(baseTf, style)
         }
         val txt = tv.text?.toString()?.trim() ?: ""
         if (txt.endsWith(":") && txt.length in 2..42) {
-            val baseTf = tv.typeface ?: android.graphics.Typeface.DEFAULT
-            tv.setTypeface(baseTf, android.graphics.Typeface.BOLD)
+            val boldBase = tv.typeface ?: android.graphics.Typeface.DEFAULT
+            tv.setTypeface(boldBase, android.graphics.Typeface.BOLD)
         }
     }
 
@@ -312,7 +311,7 @@ object StormDesignEngine {
             resolveColor(context, com.google.android.material.R.attr.colorSurface, 0xFF161E2E.toInt())
         )
 
-        // STORM HYPER VELVET 2.0.0: Thin 1dp crisp visible faceted bevel + compact 9dp radius
+        // STORM HYPERION 2026 (3.0.0) / DEF-010: Thin 1dp crisp bevel + card radius strictly <= 8dp
         val outlineCol = resolveColor(context, com.google.android.material.R.attr.colorOutline, 0xFF392F63.toInt())
         val isDay = ThemeHelper.isLightTheme()
         card.strokeWidth = (1f * density).roundToInt().coerceAtLeast(1)
@@ -320,7 +319,7 @@ object StormDesignEngine {
 
         when (design) {
             DESIGN_HYPERION_GLASS_3D -> {
-                card.radius = 9f * density
+                card.radius = 8f * density
                 card.cardElevation = 3f * density
                 card.setCardBackgroundColor(setAlpha(surfaceContainer, 0xF5))
             }
@@ -330,12 +329,12 @@ object StormDesignEngine {
                 card.setCardBackgroundColor(surfaceContainer)
             }
             DESIGN_AURORA_QUANTUM -> {
-                card.radius = 18f * density
+                card.radius = 8f * density
                 card.cardElevation = 4f * density
                 card.setCardBackgroundColor(setAlpha(surfaceContainer, 0xF2))
             }
             DESIGN_ORBITAL_SPATIAL_UI -> {
-                card.radius = 16f * density
+                card.radius = 8f * density
                 card.cardElevation = 5f * density
                 card.setCardBackgroundColor(setAlpha(surfaceContainer, 0xF0))
             }
@@ -368,7 +367,7 @@ object StormDesignEngine {
         val context = button.context
         val density = context.resources.displayMetrics.density
 
-        // STORM HYPER VELVET 2.0.0: Compact 7dp radius, thin 1dp subtle bevel, harmonized #FFFFFF primary fg
+        // STORM HYPERION 2026 (3.0.0) / DEF-010: Button radius strictly <= 6dp, thin 1dp subtle bevel
         val outlineCol = resolveColor(context, com.google.android.material.R.attr.colorOutline, 0xFF392F63.toInt())
         val isDay = ThemeHelper.isLightTheme()
         button.strokeWidth = (1f * density).roundToInt().coerceAtLeast(1)
@@ -377,10 +376,8 @@ object StormDesignEngine {
         )
         button.insetTop = 0
         button.insetBottom = 0
-        if (ThemeHelper.getSelectedUiFontIndex() > 0) {
-            ThemeHelper.getUiTypeface(context)?.let { tf ->
-                button.setTypeface(tf, button.typeface?.style ?: android.graphics.Typeface.BOLD)
-            }
+        ThemeHelper.getUiTypeface(context)?.let { tf ->
+            button.setTypeface(tf, button.typeface?.style ?: android.graphics.Typeface.BOLD)
         }
         val bgTint = button.backgroundTintList?.defaultColor ?: Color.TRANSPARENT
         if (bgTint != Color.TRANSPARENT && Color.alpha(bgTint) > 200) {
@@ -391,25 +388,26 @@ object StormDesignEngine {
             }
         }
 
+        val btnRadiusPx = (6f * density).roundToInt()
         when (design) {
             DESIGN_HYPERION_GLASS_3D -> {
-                button.cornerRadius = (7f * density).roundToInt()
+                button.cornerRadius = btnRadiusPx
                 button.elevation = 2f * density
             }
             DESIGN_CYBER_DECK_TACTILE -> {
-                button.cornerRadius = (6f * density).roundToInt()
+                button.cornerRadius = btnRadiusPx
                 button.elevation = 2f * density
             }
             DESIGN_AURORA_QUANTUM -> {
-                button.cornerRadius = (18f * density).roundToInt()
+                button.cornerRadius = btnRadiusPx
                 button.elevation = 2f * density
             }
             DESIGN_ORBITAL_SPATIAL_UI -> {
-                button.cornerRadius = (14f * density).roundToInt()
+                button.cornerRadius = btnRadiusPx
                 button.elevation = 3f * density
             }
             DESIGN_CHRONO_NEXUS_COMMANDER -> {
-                button.cornerRadius = (8f * density).roundToInt()
+                button.cornerRadius = btnRadiusPx
                 button.elevation = 2f * density
             }
         }
@@ -421,7 +419,7 @@ object StormDesignEngine {
         val context = layout.context
         val density = context.resources.displayMetrics.density
 
-        val radius = 7f * density
+        val radius = 6f * density
         val strokePx = (1f * density).roundToInt().coerceAtLeast(1)
         layout.boxBackgroundMode = TextInputLayout.BOX_BACKGROUND_OUTLINE
         layout.setBoxCornerRadii(radius, radius, radius, radius)
@@ -454,13 +452,7 @@ object StormDesignEngine {
         val density = context.resources.displayMetrics.density
 
         chip.chipStrokeWidth = 1f * density
-        when (design) {
-            DESIGN_HYPERION_GLASS_3D -> chip.chipCornerRadius = 7f * density
-            DESIGN_CYBER_DECK_TACTILE -> chip.chipCornerRadius = 6f * density
-            DESIGN_AURORA_QUANTUM -> chip.chipCornerRadius = 18f * density
-            DESIGN_ORBITAL_SPATIAL_UI -> chip.chipCornerRadius = 14f * density
-            DESIGN_CHRONO_NEXUS_COMMANDER -> chip.chipCornerRadius = 8f * density
-        }
+        chip.chipCornerRadius = 6f * density
 
         applyTouchFeedback(chip, design, density)
     }
@@ -540,14 +532,7 @@ object StormDesignEngine {
             com.google.android.material.R.attr.colorSurfaceVariant,
             resolveColor(context, com.google.android.material.R.attr.colorSurface, 0xFF182234.toInt())
         )
-        val r = when (design) {
-            DESIGN_HYPERION_GLASS_3D -> 12f * density
-            DESIGN_CYBER_DECK_TACTILE -> 6f * density
-            DESIGN_AURORA_QUANTUM -> 16f * density
-            DESIGN_ORBITAL_SPATIAL_UI -> 14f * density
-            DESIGN_CHRONO_NEXUS_COMMANDER -> 8f * density
-            else -> 10f * density
-        }
+        val r = 6f * density
 
         runCatching {
             val padH = (12f * density).roundToInt()

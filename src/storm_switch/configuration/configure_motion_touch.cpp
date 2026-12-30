@@ -22,6 +22,7 @@
 CalibrationConfigurationDialog::CalibrationConfigurationDialog(QWidget* parent,
                                                                const std::string& host, u16 port)
     : QDialog(parent) {
+    setProperty("_stormNoControllerNav", true);
     layout = new QVBoxLayout(this);
     status_label = new QLabel(tr("Communicating with the server..."));
     cancel_button = new QPushButton(tr("Cancel"));
@@ -83,6 +84,7 @@ ConfigureMotionTouch::ConfigureMotionTouch(QWidget* parent,
     : QDialog(parent), input_subsystem{input_subsystem_},
       ui(std::make_unique<Ui::ConfigureMotionTouch>()) {
     ui->setupUi(this);
+    setProperty("_stormNoControllerNav", true);
     SetConfiguration();
     UpdateUiDisplay();
     ConnectEvents();

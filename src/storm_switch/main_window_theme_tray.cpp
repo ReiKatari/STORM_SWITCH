@@ -19,6 +19,7 @@ void MainWindow::SaveFooterSettings() {
     const std::vector<std::pair<QString, QWidget*>> btns = {
         {QStringLiteral("refresh"), refresh_button},
         {QStringLiteral("addons"), addons_status_button},
+        {QStringLiteral("gamefix"), gamefix_status_button},
         {QStringLiteral("fullscreen"), fullscreen_button},
         {QStringLiteral("renderer"), renderer_status_button},
         {QStringLiteral("gpu_acc"), gpu_accuracy_button},
@@ -56,6 +57,7 @@ void MainWindow::LoadFooterSettings() {
     const std::vector<std::pair<QString, QWidget*>> btns = {
         {QStringLiteral("refresh"), refresh_button},
         {QStringLiteral("addons"), addons_status_button},
+        {QStringLiteral("gamefix"), gamefix_status_button},
         {QStringLiteral("fullscreen"), fullscreen_button},
         {QStringLiteral("renderer"), renderer_status_button},
         {QStringLiteral("gpu_acc"), gpu_accuracy_button},
@@ -577,7 +579,7 @@ void MainWindow::SetMouseCaptureState(bool active, bool show_osd) {
                 QStringLiteral("已释放鼠标 (Ctrl+F9 / 点击以捕获)"),
                 QStringLiteral("マウスを解放しました (Ctrl+F9 / クリックで再キャプチャ)"));
             in_game_notification->ShowNotification(osd_title, osd_msg, QColor(245, 158, 11),
-                                                   QStringLiteral("🖱️"), 2200);
+                                                   QString{}, 2200);
         }
         return;
     }
@@ -600,7 +602,7 @@ void MainWindow::SetMouseCaptureState(bool active, bool show_osd) {
             QStringLiteral("已捕获鼠标 (Esc / Ctrl+F9 释放)"),
             QStringLiteral("マウスをキャプチャ中 (Esc / Ctrl+F9 で解放)"));
         in_game_notification->ShowNotification(osd_title, osd_msg, QColor(0, 229, 255),
-                                               QStringLiteral("🖱️"), 2600);
+                                               QString{}, 2600);
     }
 }
 
@@ -625,13 +627,14 @@ void MainWindow::OnCheckFirmwareDecryption() {
         ));
         msg.setIcon(QMessageBox::Question);
         auto* online_btn = msg.addButton(StormLang(
-            QStringLiteral("🌐 Установить онлайн"),
-            QStringLiteral("🌐 Install Online"),
-            QStringLiteral("🌐 Online installieren"),
-            QStringLiteral("🌐 Installer en ligne"),
-            QStringLiteral("🌐 在线安装"),
-            QStringLiteral("🌐 オンラインでインストール")
+            QStringLiteral("Установить онлайн"),
+            QStringLiteral("Install Online"),
+            QStringLiteral("Online installieren"),
+            QStringLiteral("Installer en ligne"),
+            QStringLiteral("在线安装"),
+            QStringLiteral("オンラインでインストール")
         ), QMessageBox::ActionRole);
+        online_btn->setIcon(StormIcons::Get(StormIcons::IconId::DownloadArrow, 16));
         auto* file_btn = msg.addButton(StormLang(
             QStringLiteral("Выбрать файл"),
             QStringLiteral("Select File"),
@@ -1345,13 +1348,15 @@ void MainWindow::UpdateUITheme() {
             const int b = acc.blue();
             const QString rgb_str = QStringLiteral("%1, %2, %3").arg(r).arg(g).arg(b);
 
-            // Universal primary accent replacement across all 11 themes
+            // Universal primary accent replacement across all 13 themes
             for (const QString& token : {
                 QStringLiteral("#8B5CF6"), QStringLiteral("#b388ff"), QStringLiteral("#7c4dff"),
-                QStringLiteral("#7c3aed"), QStringLiteral("#9d71fa"), QStringLiteral("#00f2fe"),
-                QStringLiteral("#00F0FF"), QStringLiteral("#00e5ff"), QStringLiteral("#00d2ff"),
-                QStringLiteral("#00c6ff"), QStringLiteral("#0284c7"), QStringLiteral("#38bdf8"),
-                QStringLiteral("#3b82f6"), QStringLiteral("#06b6d4"), QStringLiteral("#6366f1")
+                QStringLiteral("#7c3aed"), QStringLiteral("#9d71fa"), QStringLiteral("#A855F7"),
+                QStringLiteral("#00f2fe"), QStringLiteral("#00F0FF"), QStringLiteral("#00e5ff"),
+                QStringLiteral("#00d2ff"), QStringLiteral("#00c6ff"), QStringLiteral("#0284c7"),
+                QStringLiteral("#38bdf8"), QStringLiteral("#3b82f6"), QStringLiteral("#06b6d4"),
+                QStringLiteral("#6366f1"), QStringLiteral("#10B981"), QStringLiteral("#F59E0B"),
+                QStringLiteral("#D97706")
             }) {
                 stylesheet.replace(token, accent_color, Qt::CaseInsensitive);
             }
@@ -1362,7 +1367,8 @@ void MainWindow::UpdateUITheme() {
                 QStringLiteral("#c4b5fd"), QStringLiteral("#ddd6fe"), QStringLiteral("#38f8ff"),
                 QStringLiteral("#4df6fe"), QStringLiteral("#5efce8"), QStringLiteral("#66f6ff"),
                 QStringLiteral("#7dd3fc"), QStringLiteral("#60a5fa"), QStringLiteral("#818cf8"),
-                QStringLiteral("#22d3ee"), QStringLiteral("#c084fc")
+                QStringLiteral("#22d3ee"), QStringLiteral("#c084fc"), QStringLiteral("#34d399"),
+                QStringLiteral("#059669"), QStringLiteral("#fbbf24"), QStringLiteral("#f0c954")
             }) {
                 stylesheet.replace(token, accent_light, Qt::CaseInsensitive);
             }
@@ -1370,31 +1376,37 @@ void MainWindow::UpdateUITheme() {
             // Dark / pressed accent replacements
             for (const QString& token : {
                 QStringLiteral("#6d28d9"), QStringLiteral("#5b21b6"), QStringLiteral("#4c1d95"),
-                QStringLiteral("#581c87"), QStringLiteral("#6b21a8"), QStringLiteral("#0369a1"),
-                QStringLiteral("#075985"), QStringLiteral("#1d4ed8"), QStringLiteral("#1e40af"),
-                QStringLiteral("#2563eb"), QStringLiteral("#0088cc"), QStringLiteral("#006699")
+                QStringLiteral("#581c87"), QStringLiteral("#6b21a8"), QStringLiteral("#7e22ce"),
+                QStringLiteral("#0369a1"), QStringLiteral("#075985"), QStringLiteral("#1d4ed8"),
+                QStringLiteral("#1e40af"), QStringLiteral("#2563eb"), QStringLiteral("#0088cc"),
+                QStringLiteral("#006699"), QStringLiteral("#0e7490"), QStringLiteral("#155e75"),
+                QStringLiteral("#047857"), QStringLiteral("#065f46"), QStringLiteral("#b45309"),
+                QStringLiteral("#92400e")
             }) {
                 stylesheet.replace(token, accent_dark, Qt::CaseInsensitive);
             }
 
-            // Translucent RGBA replacements across all themes
+            // Translucent RGBA replacements across all 13 themes
             for (const QString& rgba_token : {
                 QStringLiteral("179, 136, 255"), QStringLiteral("139, 92, 246"), QStringLiteral("124, 58, 237"),
-                QStringLiteral("0, 240, 255"), QStringLiteral("0, 242, 254"), QStringLiteral("0, 229, 255"),
-                QStringLiteral("0, 210, 255"), QStringLiteral("14, 165, 233"), QStringLiteral("56, 189, 248"),
-                QStringLiteral("2, 132, 199")
+                QStringLiteral("168, 85, 247"), QStringLiteral("0, 240, 255"), QStringLiteral("0, 242, 254"),
+                QStringLiteral("0, 229, 255"), QStringLiteral("0, 210, 255"), QStringLiteral("14, 165, 233"),
+                QStringLiteral("56, 189, 248"), QStringLiteral("2, 132, 199"), QStringLiteral("59, 130, 246"),
+                QStringLiteral("6, 182, 212"), QStringLiteral("16, 185, 129"), QStringLiteral("245, 158, 11"),
+                QStringLiteral("217, 119, 6")
             }) {
                 stylesheet.replace(rgba_token, rgb_str, Qt::CaseInsensitive);
             }
 
             const auto jewel = StormTheme::JewelButtonGradient(accent_color);
+            const QString sel_bg = QStringLiteral("rgba(%1, %2)").arg(rgb_str, pal.is_light ? QStringLiteral("0.14") : QStringLiteral("0.22"));
             stylesheet += QStringLiteral(
-                "\n/* Dynamic Accent & Focus Rules (STORM HYPER VELVET 2.0.0) */\n"
-                "QLineEdit:focus, QComboBox:focus, QSpinBox:focus, QDoubleSpinBox:focus, QPushButton:focus { border-color: %1 !important; }\n"
-                "QMenu::item:selected { background-color: %2 !important; color: #FFFFFF !important; }\n"
-                "QScrollBar::handle:vertical:hover, QScrollBar::handle:horizontal:hover { background: %1 !important; }\n"
-                "QProgressBar::chunk { background-color: %2 !important; }\n"
-            ).arg(accent_color, jewel.top);
+                "\n/* Dynamic Accent & Focus Rules (STORM HYPERION 2026 3.0.0) */\n"
+                "QLineEdit:focus, QComboBox:focus, QSpinBox:focus, QDoubleSpinBox:focus, QPushButton:focus { border-color: %1; }\n"
+                "QMenu::item:selected { background-color: %3; color: %4; border: 1.5px solid %1; }\n"
+                "QScrollBar::handle:vertical:hover, QScrollBar::handle:horizontal:hover { background: %1; }\n"
+                "QProgressBar::chunk { background-color: %2; }\n"
+            ).arg(accent_color, jewel.top, sel_bg, pal.textPrimary);
 
             stylesheet.replace(
                 QStringLiteral("font-family: \"Segoe UI\", \"Outfit\", -apple-system, BlinkMacSystemFont, Roboto, sans-serif;"),

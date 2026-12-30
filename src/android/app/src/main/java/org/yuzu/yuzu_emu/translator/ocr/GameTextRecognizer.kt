@@ -19,11 +19,35 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import org.yuzu.yuzu_emu.translator.model.TranslatedTextBlock
 import org.yuzu.yuzu_emu.translator.model.TranslationRegion
+import org.yuzu.yuzu_emu.utils.MemoryUtil
+import java.util.Collections
+import java.util.WeakHashMap
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.coroutines.resumeWithException
-import kotlin.math.max
-import kotlin.math.min
+import kotlin.math.roundToInt
 
 class GameTextRecognizer {
+
+    companion object {
+        private val activeInstances = Collections.synchronizedSet(
+            Collections.newSetFromMap(WeakHashMap<GameTextRecognizer, Boolean>())
+        )
+
+        fun closeAllIdle() {
+            val snapshot = synchronized(activeInstances) { activeInstances.toList() }
+            for (instance in snapshot) {
+                if (instance.inFlightCalls.get() == 0) {
+                    runCatching { instance.close() }
+                }
+            }
+        }
+    }
+
+    init {
+        activeInstances.add(this)
+    }
+
+    private val inFlightCalls = AtomicInteger(0)
 
     var lastOcrError: String? = null
         private set
@@ -61,53 +85,67 @@ class GameTextRecognizer {
         sourceLang: String,
         regions: List<TranslationRegion> = emptyList()
     ): List<TranslatedTextBlock> = withContext(Dispatchers.Default) {
+        inFlightCalls.incrementAndGet()
         lastOcrError = null
         val safeBitmap = ensureSoftwareBitmap(bitmap)
+        val shouldRecycleSafeCopy = (safeBitmap !== bitmap)
+        try {
+            if (regions.isNotEmpty()) {
+                val allRegionBlocks = mutableListOf<TranslatedTextBlock>()
+                val imgW = safeBitmap.width
+                val imgH = safeBitmap.height
 
-        if (regions.isNotEmpty()) {
-            val allRegionBlocks = mutableListOf<TranslatedTextBlock>()
-            val imgW = safeBitmap.width
-            val imgH = safeBitmap.height
+                for (region in regions) {
+                    val leftPx = (region.rect.left * imgW).toInt().coerceIn(0, imgW - 1)
+                    val topPx = (region.rect.top * imgH).toInt().coerceIn(0, imgH - 1)
+                    val rightPx = (region.rect.right * imgW).toInt().coerceIn(leftPx + 1, imgW)
+                    val bottomPx = (region.rect.bottom * imgH).toInt().coerceIn(topPx + 1, imgH)
 
-            for (region in regions) {
-                val leftPx = (region.rect.left * imgW).toInt().coerceIn(0, imgW - 1)
-                val topPx = (region.rect.top * imgH).toInt().coerceIn(0, imgH - 1)
-                val rightPx = (region.rect.right * imgW).toInt().coerceIn(leftPx + 1, imgW)
-                val bottomPx = (region.rect.bottom * imgH).toInt().coerceIn(topPx + 1, imgH)
+                    val cropW = rightPx - leftPx
+                    val cropH = bottomPx - topPx
+                    if (cropW < 6 || cropH < 6) continue
 
-                val cropW = rightPx - leftPx
-                val cropH = bottomPx - topPx
-                if (cropW < 6 || cropH < 6) continue
+                    val cropBitmap = try {
+                        Bitmap.createBitmap(safeBitmap, leftPx, topPx, cropW, cropH)
+                    } catch (err: Exception) {
+                        org.yuzu.yuzu_emu.utils.Log.warning("[GameTextRecognizer] ${err.message ?: "error"}")
+                        null
+                    } ?: continue
 
-                val cropBitmap = try {
-                    Bitmap.createBitmap(safeBitmap, leftPx, topPx, cropW, cropH)
-                } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[GameTextRecognizer] ${err.message ?: "error"}")
-                    null
-                } ?: continue
+                    val localBlocks = try {
+                        recognizeWithMultiPass(cropBitmap, sourceLang)
+                    } finally {
+                        if (!cropBitmap.isRecycled) {
+                            cropBitmap.recycle()
+                        }
+                    }
 
-                val localBlocks = recognizeWithMultiPass(cropBitmap, sourceLang)
-                cropBitmap.recycle()
+                    val regionWidthRel = region.rect.width()
+                    val regionHeightRel = region.rect.height()
 
-                val regionWidthRel = region.rect.width()
-                val regionHeightRel = region.rect.height()
+                    for (lb in localBlocks) {
+                        val globalBox = RectF(
+                            region.rect.left + lb.boundingBox.left * regionWidthRel,
+                            region.rect.top + lb.boundingBox.top * regionHeightRel,
+                            region.rect.left + lb.boundingBox.right * regionWidthRel,
+                            region.rect.top + lb.boundingBox.bottom * regionHeightRel
+                        )
+                        allRegionBlocks.add(lb.copy(boundingBox = globalBox))
+                    }
+                }
 
-                for (lb in localBlocks) {
-                    val globalBox = RectF(
-                        region.rect.left + lb.boundingBox.left * regionWidthRel,
-                        region.rect.top + lb.boundingBox.top * regionHeightRel,
-                        region.rect.left + lb.boundingBox.right * regionWidthRel,
-                        region.rect.top + lb.boundingBox.bottom * regionHeightRel
-                    )
-                    allRegionBlocks.add(lb.copy(boundingBox = globalBox))
+                if (allRegionBlocks.isNotEmpty()) {
+                    return@withContext allRegionBlocks
                 }
             }
 
-            if (allRegionBlocks.isNotEmpty()) {
-                return@withContext allRegionBlocks
+            recognizeWithMultiPass(safeBitmap, sourceLang)
+        } finally {
+            if (shouldRecycleSafeCopy && !safeBitmap.isRecycled) {
+                safeBitmap.recycle()
             }
+            inFlightCalls.decrementAndGet()
         }
-
-        recognizeWithMultiPass(safeBitmap, sourceLang)
     }
 
     private suspend fun recognizeWithMultiPass(
@@ -120,18 +158,36 @@ class GameTextRecognizer {
             return convertMlKitBlocks(pass1, bitmap)
         }
 
-        // Pass 2: Upscaling x2 for small pixel font rendering
+        // Pass 2: Cap OCR upscale on <= 4.5 GB RAM devices (1.0f for large frames, 1.5f for small crops)
+        val isLowRam = MemoryUtil.isLowRamDevice(4.5)
+        val scaleFactor = if (isLowRam) {
+            if (bitmap.width <= 640 && bitmap.height <= 480) 1.5f else 1.0f
+        } else {
+            2.0f
+        }
+        if (scaleFactor <= 1.0f) {
+            return emptyList()
+        }
+
+        val targetW = (bitmap.width * scaleFactor).roundToInt().coerceAtLeast(1)
+        val targetH = (bitmap.height * scaleFactor).roundToInt().coerceAtLeast(1)
         val upscaled = try {
-            Bitmap.createScaledBitmap(bitmap, bitmap.width * 2, bitmap.height * 2, true)
-        } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[GameTextRecognizer] ${err.message ?: "error"}")
+            Bitmap.createScaledBitmap(bitmap, targetW, targetH, true)
+        } catch (err: Exception) {
+            org.yuzu.yuzu_emu.utils.Log.warning("[GameTextRecognizer] ${err.message ?: "error"}")
             null
         }
 
         if (upscaled != null) {
-            val pass2 = runOcr(recognizer, upscaled)
-            val result = convertMlKitBlocks(pass2, upscaled)
-            upscaled.recycle()
-            if (result.isNotEmpty()) return result
+            try {
+                val pass2 = runOcr(recognizer, upscaled)
+                val result = convertMlKitBlocks(pass2, upscaled)
+                if (result.isNotEmpty()) return result
+            } finally {
+                if (upscaled !== bitmap && !upscaled.isRecycled) {
+                    upscaled.recycle()
+                }
+            }
         }
 
         return emptyList()

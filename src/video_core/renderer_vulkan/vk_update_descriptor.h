@@ -80,6 +80,11 @@ public:
     static constexpr size_t MAX_CHUNKS_PER_FRAME = 16;
 #endif
     static constexpr size_t COMPUTE_FRAME_PAYLOAD_SIZE = 0x20000;
+    static constexpr size_t LOW_RAM_GUEST_FRAME_PAYLOAD_SIZE = 0x10000;
+    static constexpr size_t LOW_RAM_COMPUTE_FRAME_PAYLOAD_SIZE = 0x2000;
+
+    [[nodiscard]] static size_t GuestFramePayloadSize(const Device& device) noexcept;
+    [[nodiscard]] static size_t ComputeFramePayloadSize(const Device& device) noexcept;
 
     explicit UpdateDescriptorQueue(const Device& device_, size_t frame_payload_size_,
                                    bool supports_descriptor_buffer_ = false);

@@ -3,17 +3,144 @@
 // SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 
+#include <atomic>
+
 #include "common/settings.h"
+#include "shader_recompiler/backend/spirv/emit_spirv.h"
 #include "shader_recompiler/backend/spirv/emit_spirv_instructions.h"
 #include "shader_recompiler/backend/spirv/spirv_emit_context.h"
 #include "shader_recompiler/frontend/ir/modifiers.h"
+#include "shader_recompiler/frontend/ir/opcodes.h"
 
 namespace Shader::Backend::SPIRV {
 namespace {
-Id Decorate(EmitContext& ctx, IR::Inst* inst, Id op) {
+std::atomic<bool> g_prefer_relaxed_precision_fragment{false};
+
+[[nodiscard]] bool IsUnsafeRelaxedSourceOpcode(IR::Opcode op) noexcept {
+    switch (op) {
+    case IR::Opcode::GetAttribute:
+    case IR::Opcode::GetAttributeU32:
+    case IR::Opcode::GetAttributeIndexed:
+    case IR::Opcode::ImageSampleDrefImplicitLod:
+    case IR::Opcode::ImageSampleDrefExplicitLod:
+    case IR::Opcode::BindlessImageSampleDrefImplicitLod:
+    case IR::Opcode::BindlessImageSampleDrefExplicitLod:
+    case IR::Opcode::BoundImageSampleDrefImplicitLod:
+    case IR::Opcode::BoundImageSampleDrefExplicitLod:
+    case IR::Opcode::FPRecip32:
+    case IR::Opcode::FPRecipSqrt32:
+        return true;
+    default:
+        return false;
+    }
+}
+
+[[nodiscard]] bool IsColorShadingSource(const IR::Inst* src, int depth = 0) noexcept {
+    if (src == nullptr || depth > 2) {
+        return false;
+    }
+    const IR::Opcode op = src->GetOpcode();
+    if (IsUnsafeRelaxedSourceOpcode(op)) {
+        return false;
+    }
+    switch (op) {
+    case IR::Opcode::ImageSampleImplicitLod:
+    case IR::Opcode::ImageSampleExplicitLod:
+    case IR::Opcode::BindlessImageSampleImplicitLod:
+    case IR::Opcode::BindlessImageSampleExplicitLod:
+    case IR::Opcode::BoundImageSampleImplicitLod:
+    case IR::Opcode::BoundImageSampleExplicitLod:
+    case IR::Opcode::ImageFetch:
+    case IR::Opcode::BindlessImageFetch:
+    case IR::Opcode::BoundImageFetch:
+    case IR::Opcode::FPSaturate32:
+    case IR::Opcode::FPClamp32:
+        return true;
+    case IR::Opcode::CompositeExtractF32x2:
+    case IR::Opcode::CompositeExtractF32x3:
+    case IR::Opcode::CompositeExtractF32x4: {
+        if (src->NumArgs() == 0) {
+            return false;
+        }
+        const IR::Value arg0 = src->Arg(0);
+        if (arg0.IsImmediate()) {
+            return false;
+        }
+        return IsColorShadingSource(arg0.TryInstRecursive(), depth + 1);
+    }
+    case IR::Opcode::FPAdd32:
+    case IR::Opcode::FPMul32:
+    case IR::Opcode::FPFma32:
+    case IR::Opcode::FPMax32:
+    case IR::Opcode::FPMin32:
+    case IR::Opcode::FPAbs32:
+    case IR::Opcode::FPNeg32: {
+        if (depth >= 2) {
+            return false;
+        }
+        bool has_color_src = false;
+        const size_t n = src->NumArgs();
+        for (size_t i = 0; i < n; ++i) {
+            const IR::Value arg = src->Arg(i);
+            if (arg.IsImmediate()) {
+                continue;
+            }
+            const IR::Inst* parent = arg.TryInstRecursive();
+            if (parent == nullptr) {
+                continue;
+            }
+            if (IsUnsafeRelaxedSourceOpcode(parent->GetOpcode())) {
+                return false;
+            }
+            if (IsColorShadingSource(parent, depth + 1)) {
+                has_color_src = true;
+            }
+        }
+        return has_color_src;
+    }
+    default:
+        return false;
+    }
+}
+
+[[nodiscard]] bool CanDecorateRelaxedFragmentFp32(const EmitContext& ctx, IR::Inst* inst) noexcept {
+    if (inst == nullptr || ctx.stage != Stage::Fragment || ctx.profile.need_fastmath_off ||
+        !g_prefer_relaxed_precision_fragment.load(std::memory_order_relaxed)) {
+        return false;
+    }
+    const auto flags{inst->Flags<IR::FpControl>()};
+    if (flags.no_contraction || flags.rounding != IR::FpRounding::DontCare) {
+        return false;
+    }
+    // Only relax post-texture-sample / saturated fragment shading ops so UVs, positions,
+    // depth, and memory addresses always remain exact FP32.
+    bool has_color_src = false;
+    const size_t n = inst->NumArgs();
+    for (size_t i = 0; i < n; ++i) {
+        const IR::Value arg = inst->Arg(i);
+        if (arg.IsImmediate()) {
+            continue;
+        }
+        const IR::Inst* parent = arg.TryInstRecursive();
+        if (parent == nullptr) {
+            continue;
+        }
+        if (IsUnsafeRelaxedSourceOpcode(parent->GetOpcode())) {
+            return false;
+        }
+        if (IsColorShadingSource(parent, 0)) {
+            has_color_src = true;
+        }
+    }
+    return has_color_src;
+}
+
+Id Decorate(EmitContext& ctx, IR::Inst* inst, Id op, bool allow_relaxed_fp32 = false) {
     const auto flags{inst->Flags<IR::FpControl>()};
     if (flags.no_contraction) {
         ctx.Decorate(op, spv::Decoration::NoContraction);
+    } else if (allow_relaxed_fp32 && CanDecorateRelaxedFragmentFp32(ctx, inst)) {
+        ctx.Decorate(op, spv::Decoration::RelaxedPrecision);
     }
     return op;
 }
@@ -56,6 +183,10 @@ Id SanitizeFiniteF16(EmitContext& ctx, Id value) {
 }
 } // Anonymous namespace
 
+void SetPreferRelaxedPrecisionFragment(bool enabled) noexcept {
+    g_prefer_relaxed_precision_fragment.store(enabled, std::memory_order_relaxed);
+}
+
 Id EmitFPAbs16(EmitContext& ctx, Id value) {
     return ctx.OpFAbs(ctx.F16[1], value);
 }
@@ -74,7 +205,7 @@ Id EmitFPAdd16(EmitContext& ctx, IR::Inst* inst, Id a, Id b) {
 }
 
 Id EmitFPAdd32(EmitContext& ctx, IR::Inst* inst, Id a, Id b) {
-    const Id res{Decorate(ctx, inst, ctx.OpFAdd(ctx.F32[1], a, b))};
+    const Id res{Decorate(ctx, inst, ctx.OpFAdd(ctx.F32[1], a, b), true)};
     return ctx.fix_bloom_effects ? SanitizeFiniteF32(ctx, res) : res;
 }
 
@@ -88,7 +219,7 @@ Id EmitFPFma16(EmitContext& ctx, IR::Inst* inst, Id a, Id b, Id c) {
 }
 
 Id EmitFPFma32(EmitContext& ctx, IR::Inst* inst, Id a, Id b, Id c) {
-    const Id res{Decorate(ctx, inst, ctx.OpFma(ctx.F32[1], a, b, c))};
+    const Id res{Decorate(ctx, inst, ctx.OpFma(ctx.F32[1], a, b, c), true)};
     return ctx.fix_bloom_effects ? SanitizeFiniteF32(ctx, res) : res;
 }
 
@@ -124,7 +255,7 @@ Id EmitFPMul16(EmitContext& ctx, IR::Inst* inst, Id a, Id b) {
 }
 
 Id EmitFPMul32(EmitContext& ctx, IR::Inst* inst, Id a, Id b) {
-    const Id res{Decorate(ctx, inst, ctx.OpFMul(ctx.F32[1], a, b))};
+    const Id res{Decorate(ctx, inst, ctx.OpFMul(ctx.F32[1], a, b), true)};
     return ctx.fix_bloom_effects ? SanitizeFiniteF32(ctx, res) : res;
 }
 

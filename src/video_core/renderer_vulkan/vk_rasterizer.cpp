@@ -248,9 +248,9 @@ RasterizerVulkan::RasterizerVulkan(Core::Frontend::EmuWindow& emu_window_, Tegra
     : gpu{gpu_}, device_memory{device_memory_}, device{device_},
       memory_allocator{memory_allocator_}, state_tracker{state_tracker_}, scheduler{scheduler_},
       staging_pool(device, memory_allocator, scheduler), descriptor_pool(device, scheduler),
-      guest_descriptor_queue(device, UpdateDescriptorQueue::GUEST_FRAME_PAYLOAD_SIZE,
+      guest_descriptor_queue(device, UpdateDescriptorQueue::GuestFramePayloadSize(device),
                              device.IsExtDescriptorBufferSupported()),
-      compute_pass_descriptor_queue(device, UpdateDescriptorQueue::COMPUTE_FRAME_PAYLOAD_SIZE),
+      compute_pass_descriptor_queue(device, UpdateDescriptorQueue::ComputeFramePayloadSize(device)),
       descriptor_buffer_ring(device, memory_allocator),
       blit_image(device, scheduler, state_tracker, descriptor_pool), render_pass_cache(device),
       texture_cache_runtime{
@@ -270,6 +270,7 @@ RasterizerVulkan::RasterizerVulkan(Core::Frontend::EmuWindow& emu_window_, Tegra
       fence_manager(*this, gpu, texture_cache, buffer_cache, query_cache, device, scheduler),
       wfi_event(device.GetLogical().CreateEvent()) {
     scheduler.SetQueryCache(query_cache);
+    scheduler.SetRenderPassCache(&render_pass_cache);
     active_res_up_scale = Settings::values.resolution_info.up_scale;
     active_res_down_shift = Settings::values.resolution_info.down_shift;
     RefreshOotNetworkBypass();
@@ -961,9 +962,14 @@ void RasterizerVulkan::Clear(u32 layer_count) {
                      (!framebuffer->HasAspectStencilBit() || use_stencil) && !stencil_partial);
     const bool layer_covers_clear =
         is_switch2 ? clear_layers.covers_all_layers : (regs.clear_surface.layer == 0);
+    const bool scissor_covers_render_area =
+        !regs.clear_control.use_scissor ||
+        (clear_rect.rect.offset.x == 0 && clear_rect.rect.offset.y == 0 &&
+         clear_rect.rect.extent.width == render_area.width &&
+         clear_rect.rect.extent.height == render_area.height);
     const bool can_defer_clear = ENABLE_DEFERRED_CLEAR && !is_adreno_proprietary &&
                                  regs.render_enable.mode == Maxwell::RenderEnable::Mode::True &&
-                                 !regs.clear_control.use_scissor &&
+                                 scissor_covers_render_area &&
                                  layer_covers_clear &&
                                  !scheduler.IsRenderPassActive() &&
                                  (!use_color || color_full_channels) && ds_deferrable;
@@ -1160,13 +1166,13 @@ void RasterizerVulkan::DispatchCompute() {
         }
         publish_collision_map();
         static constexpr VkMemoryBarrier POST_COMPUTE_BARRIER{
-            .sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER,
-            .pNext = nullptr,
-            .srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT,
-            .dstAccessMask = VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_TRANSFER_READ_BIT |
-                             VK_ACCESS_INDIRECT_COMMAND_READ_BIT | VK_ACCESS_INDEX_READ_BIT |
-                             VK_ACCESS_VERTEX_ATTRIBUTE_READ_BIT | VK_ACCESS_UNIFORM_READ_BIT,
-        };
+            VK_STRUCTURE_TYPE_MEMORY_BARRIER, nullptr, VK_ACCESS_SHADER_WRITE_BIT,
+            VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT |
+                VK_ACCESS_TRANSFER_READ_BIT | VK_ACCESS_TRANSFER_WRITE_BIT |
+                VK_ACCESS_INDIRECT_COMMAND_READ_BIT | VK_ACCESS_INDEX_READ_BIT |
+                VK_ACCESS_VERTEX_ATTRIBUTE_READ_BIT | VK_ACCESS_UNIFORM_READ_BIT |
+                VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT |
+                VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT};
         scheduler.Record([](vk::CommandBuffer cmdbuf) {
             cmdbuf.PipelineBarrier(
                 VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
@@ -1201,14 +1207,13 @@ void RasterizerVulkan::DispatchCompute() {
     }
     publish_collision_map();
     static constexpr VkMemoryBarrier DIRECT_POST_COMPUTE_BARRIER{
-        .sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER,
-        .pNext = nullptr,
-        .srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT,
-        .dstAccessMask = VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_TRANSFER_READ_BIT |
-                         VK_ACCESS_INDIRECT_COMMAND_READ_BIT |
-                         VK_ACCESS_VERTEX_ATTRIBUTE_READ_BIT | VK_ACCESS_INDEX_READ_BIT |
-                         VK_ACCESS_UNIFORM_READ_BIT,
-    };
+        VK_STRUCTURE_TYPE_MEMORY_BARRIER, nullptr, VK_ACCESS_SHADER_WRITE_BIT,
+        VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT |
+            VK_ACCESS_TRANSFER_READ_BIT | VK_ACCESS_TRANSFER_WRITE_BIT |
+            VK_ACCESS_INDIRECT_COMMAND_READ_BIT | VK_ACCESS_INDEX_READ_BIT |
+            VK_ACCESS_VERTEX_ATTRIBUTE_READ_BIT | VK_ACCESS_UNIFORM_READ_BIT |
+            VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT |
+            VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT};
     scheduler.Record([](vk::CommandBuffer cmdbuf) {
         cmdbuf.PipelineBarrier(
             VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
@@ -1713,8 +1718,12 @@ void RasterizerVulkan::CancelPendingAsyncWork() {
 void RasterizerVulkan::FlushMemoryCaches() {
     const bool can_report = device.CanReportMemoryUsage();
     const u64 before_bytes = can_report ? device.GetDeviceMemoryUsage() : 0ULL;
-    // Ensure all in-flight GPU ticks complete so deferred deletions and staging buffers can be freed safely.
-    scheduler.Finish();
+    // Pause-safe drain: finish in-flight GPU ticks if the device is alive so deferred deletions,
+    // SPIR-V/GPL caches, and staging buffers can be reclaimed safely.
+    if (!scheduler.IsLost()) {
+        scheduler.Finish();
+    }
+    pipeline_cache.TrimMemory();
     {
         std::scoped_lock lock{texture_cache.mutex};
         texture_cache.ForceFlushMemory();
@@ -1723,11 +1732,19 @@ void RasterizerVulkan::FlushMemoryCaches() {
         std::scoped_lock lock{buffer_cache.mutex};
         buffer_cache.ForceFlushMemory();
     }
-    staging_pool.TrimUnusedBuffers();
+    staging_pool.PurgeAllUnusedBuffers();
 #if defined(__GLIBC__)
     malloc_trim(0);
-#elif defined(__ANDROID__) && defined(M_PURGE)
+#elif defined(__ANDROID__)
+#if defined(M_PURGE_ALL)
+    if (mallopt(M_PURGE_ALL, 0) == 0) {
+        (void)mallopt(M_PURGE, 0);
+    }
+#elif defined(M_PURGE)
     (void)mallopt(M_PURGE, 0);
+#else
+    (void)mallopt(-101, 0);
+#endif
 #endif
     if (can_report) {
         const u64 after_bytes = device.GetDeviceMemoryUsage();
@@ -1736,7 +1753,8 @@ void RasterizerVulkan::FlushMemoryCaches() {
                  "FlushMemoryCaches: freed {} MiB VRAM ({} MiB -> {} MiB)",
                  freed_bytes >> 20, before_bytes >> 20, after_bytes >> 20);
     } else {
-        LOG_INFO(Render_Vulkan, "FlushMemoryCaches: trimmed texture/buffer caches and staging buffers");
+        LOG_INFO(Render_Vulkan,
+                 "FlushMemoryCaches: trimmed pipeline, texture, buffer caches and staging buffers");
     }
 }
 

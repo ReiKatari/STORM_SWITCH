@@ -53,19 +53,26 @@ FSR::FSR(const Device& device, MemoryAllocator& memory_allocator, size_t image_c
 }
 
 void FSR::CreateImages(const Device& device) {
-    m_dynamic_images.resize(m_image_count);
+    m_dynamic_images.resize((std::max<size_t>)(1, m_image_count));
+    // Allocate only 1 shared transient EASU image (reused across frames with layout barriers)
+    // to drastically reduce FSR memory footprint on 4 GB RAM devices.
+    m_dynamic_images[0].images[Easu] =
+        CreateWrappedImage(m_memory_allocator, m_extent, m_intermediate_format);
+    m_dynamic_images[0].image_views[Easu] =
+        CreateWrappedImageView(device, m_dynamic_images[0].images[Easu], m_intermediate_format);
     for (auto& images : m_dynamic_images) {
-        images.images[Easu] = CreateWrappedImage(m_memory_allocator, m_extent, m_intermediate_format);
         images.images[Rcas] = CreateWrappedImage(m_memory_allocator, m_extent, m_intermediate_format);
-        images.image_views[Easu] = CreateWrappedImageView(device, images.images[Easu], m_intermediate_format);
         images.image_views[Rcas] = CreateWrappedImageView(device, images.images[Rcas], m_intermediate_format);
     }
 }
 
 void FSR::CreateRenderPasses(const Device& device) {
-    m_renderpass = CreateWrappedRenderPass(device, m_intermediate_format);
+    // Use LOAD_OP_DONT_CARE (VK_IMAGE_LAYOUT_UNDEFINED) to eliminate redundant TBDR tile loads.
+    m_renderpass = CreateWrappedRenderPass(device, m_intermediate_format,
+                                           VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_GENERAL);
+    m_dynamic_images[0].framebuffers[Easu] =
+        CreateWrappedFramebuffer(device, m_renderpass, m_dynamic_images[0].image_views[Easu], m_extent);
     for (auto& images : m_dynamic_images) {
-        images.framebuffers[Easu] = CreateWrappedFramebuffer(device, m_renderpass, images.image_views[Easu], m_extent);
         images.framebuffers[Rcas] = CreateWrappedFramebuffer(device, m_renderpass, images.image_views[Rcas], m_extent);
     }
 }
@@ -133,7 +140,7 @@ void FSR::UpdateDescriptorSets(const Device& device, VkImageView image_view, siz
     Images& images = m_dynamic_images[image_index];
     const std::array<VkDescriptorImageInfo, 2> image_infos{{
         {.sampler = *m_sampler, .imageView = image_view, .imageLayout = VK_IMAGE_LAYOUT_GENERAL},
-        {.sampler = *m_sampler, .imageView = *images.image_views[Easu], .imageLayout = VK_IMAGE_LAYOUT_GENERAL},
+        {.sampler = *m_sampler, .imageView = *m_dynamic_images[0].image_views[Easu], .imageLayout = VK_IMAGE_LAYOUT_GENERAL},
     }};
     const std::array<VkWriteDescriptorSet, 2> updates{{
         {
@@ -168,9 +175,9 @@ void FSR::UploadImages(const Device& device, Scheduler& scheduler) {
     if (!m_images_ready) {
         m_images_ready = true;
         std::vector<VkImage> images_to_clear;
-        images_to_clear.reserve(m_dynamic_images.size() * 2);
+        images_to_clear.reserve(m_dynamic_images.size() + 1);
+        images_to_clear.push_back(*m_dynamic_images[0].images[Easu]);
         for (const auto& image : m_dynamic_images) {
-            images_to_clear.push_back(*image.images[Easu]);
             images_to_clear.push_back(*image.images[Rcas]);
         }
         scheduler.RequestOutsideRenderPassOperationContext();
@@ -197,11 +204,11 @@ VkImageView FSR::Draw(const Device& device, Scheduler& scheduler, size_t image_i
                       const Common::Rectangle<f32>& crop_rect) {
     Images& images = m_dynamic_images[image_index];
 
-    VkImage easu_image = *images.images[Easu];
+    VkImage easu_image = *m_dynamic_images[0].images[Easu];
     VkImage rcas_image = *images.images[Rcas];
     VkDescriptorSet easu_descriptor_set = images.descriptor_sets[Easu];
     VkDescriptorSet rcas_descriptor_set = images.descriptor_sets[Rcas];
-    VkFramebuffer easu_framebuffer = *images.framebuffers[Easu];
+    VkFramebuffer easu_framebuffer = *m_dynamic_images[0].framebuffers[Easu];
     VkFramebuffer rcas_framebuffer = *images.framebuffers[Rcas];
     VkPipeline easu_pipeline = *m_easu_pipeline;
     VkPipeline rcas_pipeline = *m_rcas_pipeline;
@@ -225,11 +232,8 @@ VkImageView FSR::Draw(const Device& device, Scheduler& scheduler, size_t image_i
                      input_image_height, output_image_width, output_image_height, viewport_x,
                      viewport_y);
 
-    const auto fsr2_cfg = FSR2::GetQualityConfig(Settings::values.fsr2_quality_mode.GetValue());
-    const float sharpening = std::clamp(
-        (static_cast<float>(Settings::values.fsr_sharpening_slider.GetValue()) / 100.0f) +
-            fsr2_cfg.sharpness_bias,
-        0.0f, 1.0f);
+    const float slider_val = static_cast<float>(Settings::values.fsr_sharpening_slider.GetValue());
+    const float sharpening = 2.0f * (1.0f - std::clamp(slider_val / 100.0f, 0.0f, 1.0f));
     FsrRcasCon(rcas_con.data(), sharpening);
 
     UploadImages(device, scheduler);

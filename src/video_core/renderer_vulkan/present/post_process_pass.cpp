@@ -8,7 +8,6 @@
 #include "common/common_types.h"
 #include "common/settings.h"
 #include "video_core/host_shaders/full_screen_triangle_vert_spv.h"
-#include "common/settings.h"
 #include "video_core/host_shaders/vulkan_post_process_stack_frag_spv.h"
 #include "video_core/renderer_vulkan/present/post_process_pass.h"
 #include "video_core/renderer_vulkan/present/util.h"
@@ -170,11 +169,10 @@ static_assert(sizeof(PostProcessPushConstants) <= 128,
 
 PostProcessPass::~PostProcessPass() = default;
 
-namespace {
-
-// Issue #120: Returns 0..1 independent CAS sharpening for scaling filters that do not run
-// native FSR/FSR3/SGSR sharpening inside Layer (preventing double-sharpening).
-[[nodiscard]] f32 EffectiveIndependentSharpness() noexcept {
+// Issue #120 / P0-07: Returns 0..1 independent CAS sharpening for scaling filters that do not run
+// native FSR/FSR3/SGSR/CAS sharpening inside Layer (preventing double-sharpening).
+// Direct 0..100 polarity on both Desktop and Android (0 = OFF, 100 = MAX).
+f32 PostProcessPass::EffectiveIndependentSharpness() noexcept {
     const auto& v = Settings::values;
     const auto filter = v.scaling_filter.GetValue();
     if (filter == Settings::ScalingFilter::Fsr ||
@@ -185,21 +183,15 @@ namespace {
         filter == Settings::ScalingFilter::Cas) {
         return 0.0f;
     }
-    const int raw = v.fsr_sharpening_slider.GetValue();
-#ifdef ANDROID
+    const int raw = std::clamp(v.fsr_sharpening_slider.GetValue(), 0, 100);
+#ifdef __ANDROID__
     return std::clamp(static_cast<f32>(raw) / 100.0f, 0.0f, 1.0f);
 #else
-    // Desktop ReverseSlider maps UI 0% -> 200, UI 100% -> 0.
-    return std::clamp(static_cast<f32>(200 - std::clamp(raw, 0, 200)) / 200.0f, 0.0f, 1.0f);
+    return std::clamp(static_cast<f32>(raw) / 100.0f, 0.0f, 1.0f);
 #endif
 }
 
-} // namespace
-
-bool PostProcessPass::IsActive() noexcept {
-    if (EffectiveIndependentSharpness() > 0.001f) {
-        return true;
-    }
+bool PostProcessPass::IsStackActive() noexcept {
     const auto& v = Settings::values;
     if (!v.post_proc_enabled.GetValue()) {
         return false;
@@ -216,6 +208,10 @@ bool PostProcessPass::IsActive() noexcept {
            v.post_proc_vignette.GetValue() != 0 ||
            v.post_proc_deband.GetValue() != 0 ||
            v.post_proc_scanlines.GetValue() != 0;
+}
+
+bool PostProcessPass::IsActive() noexcept {
+    return IsStackActive() || EffectiveIndependentSharpness() > 0.001f;
 }
 
 void PostProcessPass::Release() {
@@ -357,7 +353,8 @@ PostProcessPass::SourceTarget PostProcessPass::PrepareSourceTarget(
     };
 }
 
-void PostProcessPass::Apply(const Device&, Scheduler& scheduler, size_t image_index, Frame* dst) {
+void PostProcessPass::Apply(const Device&, Scheduler& scheduler, size_t image_index, Frame* dst,
+                            u32 output_colorspace) {
     if (!pipeline || !dst || slots.empty()) {
         return;
     }
@@ -401,7 +398,7 @@ void PostProcessPass::Apply(const Device&, Scheduler& scheduler, size_t image_in
             1.0f / static_cast<f32>((std::max)(1U, slot.width)),
             1.0f / static_cast<f32>((std::max)(1U, slot.height)),
             static_cast<f32>((std::max)(1U, dst->height)),
-            0.0f,
+            static_cast<f32>(output_colorspace),
         },
     };
 

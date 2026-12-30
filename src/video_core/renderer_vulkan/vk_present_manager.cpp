@@ -7,6 +7,7 @@
 #include <chrono>
 #include <thread>
 #include <boost/container/static_vector.hpp>
+#include "common/memory_detect.h"
 #include "common/settings.h"
 #include "common/thread.h"
 #include "core/frontend/emu_window.h"
@@ -150,6 +151,13 @@ PresentManager::PresentManager(const vk::Instance& instance_,
     , use_present_thread{Settings::values.async_presentation.GetValue()}
 {
     last_frame_gen_enabled = Settings::values.frame_gen.GetValue() || Settings::values.enable_frame_interpolation.GetValue();
+    last_eco_pacing_enabled = Settings::values.eco_frame_pacing.GetValue();
+    const auto& init_layout = render_window.GetFramebufferLayout();
+    if (init_layout.width > 0 && init_layout.height > 0) {
+        Settings::values.active_window_aspect_ratio.store(
+            static_cast<f32>(init_layout.width) / static_cast<f32>(init_layout.height),
+            std::memory_order_relaxed);
+    }
     SetImageCount();
 
     auto& dld = device.GetLogical();
@@ -201,10 +209,17 @@ PresentManager::~PresentManager() {
 }
 
 Frame* PresentManager::GetRenderFrame() {
-
-    // Wait for free presentation frames
+    // Wait passively for free presentation frames (zero busy polling).
+    // When Eco Frame Pacing is active (and FrameGen is OFF), cap buffered frames cleanly.
     std::unique_lock lock{free_mutex};
-    free_cv.wait(lock, [this] { return !free_queue.empty(); });
+    const bool fg_active = Settings::values.frame_gen.GetValue() ||
+                           Settings::values.enable_frame_interpolation.GetValue();
+    const bool eco_pacing = Settings::values.eco_frame_pacing.GetValue() && !fg_active;
+    const size_t sc_images = swapchain.GetImageCount();
+    const size_t eco_cap = std::clamp<size_t>(sc_images > 0 ? sc_images : 2, 2, 3);
+    const size_t min_free_required =
+        (eco_pacing && frames.size() > eco_cap) ? (frames.size() - eco_cap + 1) : 1;
+    free_cv.wait(lock, [this, min_free_required] { return free_queue.size() >= min_free_required; });
 
     // Take the frame from the queue
     Frame* frame = free_queue.front();
@@ -239,7 +254,11 @@ void PresentManager::Present(Frame* frame) {
 }
 
 size_t PresentManager::MaxExtraFrames() const {
-    return image_count - 1;
+    return image_count > 0 ? (image_count - 1) : 0;
+}
+
+VkColorSpaceKHR PresentManager::GetSwapchainColorSpace() const noexcept {
+    return swapchain.GetColorSpace();
 }
 
 void PresentManager::RecreateFrame(Frame* frame, u32 width, u32 height, VkFormat image_view_format,
@@ -378,13 +397,33 @@ void PresentManager::WaitPresent() {
 
 void PresentManager::PresentThread(std::stop_token token) {
     Common::SetCurrentThreadName("VulkanPresent");
-    Common::SetCurrentThreadPriority(Common::ThreadPriority::High);
-    Common::SetCurrentThreadToPerformanceCores();
+    const auto apply_present_thread_affinity = [](bool eco_cores) {
+        if (eco_cores) {
+            Common::SetCurrentThreadPriority(Common::ThreadPriority::Normal);
+            Common::SetCurrentThreadToEfficiencyCores();
+        } else {
+            Common::SetCurrentThreadPriority(Common::ThreadPriority::High);
+            Common::SetCurrentThreadToPerformanceCores();
+        }
+    };
+    bool last_eco_cores = Settings::values.eco_frame_pacing.GetValue() ||
+                          Settings::values.eco_thermal_mode.GetValue() ||
+                          device.IsTiler();
+    apply_present_thread_affinity(last_eco_cores);
+
     while (!token.stop_requested()) {
         std::unique_lock lock{queue_mutex};
-        // Wait for presentation frames
+        // Wait passively for presentation frames (zero busy polling)
         frame_cv.wait(lock, token, [this] { return !present_queue.empty(); });
         if (!token.stop_requested()) {
+            const bool want_eco_cores = Settings::values.eco_frame_pacing.GetValue() ||
+                                        Settings::values.eco_thermal_mode.GetValue() ||
+                                        device.IsTiler();
+            if (want_eco_cores != last_eco_cores) {
+                last_eco_cores = want_eco_cores;
+                apply_present_thread_affinity(last_eco_cores);
+            }
+
             // Take the frame and notify anyone waiting
             Frame* frame = present_queue.front();
             present_queue.pop_front();
@@ -466,6 +505,11 @@ void PresentManager::RecreateSwapchain(Frame* frame) {
     last_requested_h = target_h;
     swapchain.Create(*surface, target_w, target_h); // Pass raw pointer
     const auto actual_extent = swapchain.GetExtent();
+    if (actual_extent.width > 0 && actual_extent.height > 0) {
+        Settings::values.active_window_aspect_ratio.store(
+            static_cast<f32>(actual_extent.width) / static_cast<f32>(actual_extent.height),
+            std::memory_order_relaxed);
+    }
     if (actual_extent.width > 0 && actual_extent.height > 0 &&
         (actual_extent.width != layout.width || actual_extent.height != layout.height)) {
         render_window.UpdateCurrentFramebufferLayout(actual_extent.width, actual_extent.height);
@@ -494,12 +538,25 @@ void PresentManager::SetImageCount() {
             image_count = std::min(image_count, size_t{6});
         }
     } else {
-        const size_t min_count = use_present_thread ? 4ULL : swapchain.GetImageCount();
-        const size_t target_count = use_present_thread ? (swapchain.GetImageCount() + 1) : swapchain.GetImageCount();
-        image_count = std::clamp<size_t>((std::max)(target_count, min_count), swapchain.GetImageCount(), MAX_FRAMES_IN_FLIGHT);
+        const size_t sc_count = (std::max<size_t>)(1, swapchain.GetImageCount());
+        constexpr u64 LOW_RAM_THRESHOLD_BYTES = (4ULL << 30) + (512ULL << 20); // 4.5 GiB
+        const u64 total_ram = Common::GetMemInfo().TotalPhysicalMemory;
+        const bool is_low_ram = total_ram > 0 && total_ram <= LOW_RAM_THRESHOLD_BYTES;
+        const bool eco_pacing = Settings::values.eco_frame_pacing.GetValue();
+
+        if (is_low_ram) {
+            image_count = (std::min<size_t>)(sc_count, 3);
+        } else if (eco_pacing && !Settings::values.low_latency_display.GetValue()) {
+            image_count = std::clamp<size_t>(sc_count, 2, 3);
+        } else {
+            const size_t min_count = use_present_thread ? 4ULL : sc_count;
+            const size_t target_count = use_present_thread ? (sc_count + 1) : sc_count;
+            image_count = std::clamp<size_t>((std::max)(target_count, min_count), sc_count,
+                                             MAX_FRAMES_IN_FLIGHT);
+        }
 #ifdef __ANDROID__
         if (use_present_thread && Settings::values.vsync_mode.GetValue() == Settings::VSyncMode::Mailbox) {
-            image_count = std::min(image_count, size_t{2});
+            image_count = (std::min)(image_count, size_t{2});
         }
 #endif
     }
@@ -670,6 +727,12 @@ void PresentManager::CopyToSwapchainImpl(Frame* frame) {
     if (fg_changed) {
         last_frame_gen_enabled = current_fg_impl;
     }
+    const bool current_eco_impl = Settings::values.eco_frame_pacing.GetValue();
+    if (current_eco_impl != last_eco_pacing_enabled) {
+        last_eco_pacing_enabled = current_eco_impl;
+        SetImageCount();
+        free_cv.notify_all();
+    }
     const bool is_suboptimal = swapchain.NeedsRecreation() || fg_changed;
     const auto& fb_layout = render_window.GetFramebufferLayout();
     const u32 target_w = (fb_layout.width > 0) ? fb_layout.width : frame->width;
@@ -795,7 +858,14 @@ void PresentManager::CopyToSwapchainImpl(Frame* frame) {
     }
 
     if (!can_blit || frame->width != extent.width || frame->height != extent.height) {
-        static constexpr VkClearColorValue black_clear{.float32 = {0.0f, 0.0f, 0.0f, 1.0f}};
+        const VkClearColorValue bg_clear{
+            .float32 = {
+                static_cast<f32>(Settings::values.bg_red.GetValue()) / 255.0f,
+                static_cast<f32>(Settings::values.bg_green.GetValue()) / 255.0f,
+                static_cast<f32>(Settings::values.bg_blue.GetValue()) / 255.0f,
+                1.0f,
+            },
+        };
         static constexpr std::array<VkImageSubresourceRange, 1> subresources{{{
             .aspectMask = VK_IMAGE_ASPECT_COLOR_BIT,
             .baseMipLevel = 0,
@@ -803,7 +873,7 @@ void PresentManager::CopyToSwapchainImpl(Frame* frame) {
             .baseArrayLayer = 0,
             .layerCount = 1,
         }}};
-        cmdbuf.ClearColorImage(image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, black_clear,
+        cmdbuf.ClearColorImage(image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, bg_clear,
                                subresources);
         static constexpr std::array<VkMemoryBarrier, 1> clear_barriers{{{
             .sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER,
@@ -820,7 +890,9 @@ void PresentManager::CopyToSwapchainImpl(Frame* frame) {
                          VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
                          MakeImageBlit(frame->width, frame->height, extent.width, extent.height),
                          VK_FILTER_LINEAR);
-    } else {
+    } else if (frame->image_view_format == VK_FORMAT_UNDEFINED ||
+               frame->image_view_format == swapchain.GetImageFormat() ||
+               AreFormatsViewCompatible(frame->image_view_format, swapchain.GetImageFormat())) {
         cmdbuf.CopyImage(*frame->image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, image,
                          VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
                          MakeImageCopy(frame->width, frame->height, extent.width, extent.height));

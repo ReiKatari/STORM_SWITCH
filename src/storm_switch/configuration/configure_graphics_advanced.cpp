@@ -49,9 +49,6 @@ ConfigureGraphicsAdvanced::~ConfigureGraphicsAdvanced() = default;
 void ConfigureGraphicsAdvanced::SetConfiguration() {
     UpdateCustomFpsLimitState();
     UpdateCustomGpuClockState();
-    if (flush_memory_btn) {
-        flush_memory_btn->setEnabled(system.IsPoweredOn());
-    }
 }
 
 void ConfigureGraphicsAdvanced::UpdateCustomGpuClockState() {
@@ -101,8 +98,9 @@ void ConfigureGraphicsAdvanced::Setup(const ConfigurationShared::Builder& builde
 
     for (auto setting :
          Settings::values.linkage.by_category[Settings::Category::RendererAdvanced]) {
-        // Hide duplicate setting (controlled via Graphics -> Frame Generation)
-        if (setting->Id() == Settings::values.enable_frame_interpolation.Id()) {
+        // P0-22: Hide duplicate settings controlled via Graphics -> Frame Generation / Frame Skip
+        if (setting->Id() == Settings::values.enable_frame_interpolation.Id() ||
+            setting->Id() == Settings::values.enable_frame_skipping.Id()) {
             continue;
         }
 
@@ -220,41 +218,9 @@ void ConfigureGraphicsAdvanced::Setup(const ConfigurationShared::Builder& builde
         }
     }
 
-    // Live Flush Memory action row (Issue #115)
-    auto* flush_row = new QWidget(memory_card);
-    auto* flush_row_layout = new QHBoxLayout(flush_row);
-    flush_row_layout->setContentsMargins(2, 4, 2, 2);
-    flush_row_layout->setSpacing(8);
-
-    flush_memory_btn = new QPushButton(tr("Flush Memory Now"), flush_row);
-    flush_memory_btn->setObjectName(QStringLiteral("flushMemoryNowBtn"));
-    flush_memory_btn->setCursor(Qt::PointingHandCursor);
-    flush_memory_btn->setEnabled(system.IsPoweredOn());
-    flush_memory_btn->setToolTip(
-        tr("Requests immediate VRAM, texture cache, and buffer cache cleanup at the end of the current frame."));
-    StormDesign::ApplyDynamicProperty(flush_memory_btn, "stormVariant",
-                                      QStringLiteral("secondary"));
-
-    flush_memory_status_label = new QLabel(flush_row);
-    flush_memory_status_label->setObjectName(QStringLiteral("flushMemoryStatusLabel"));
-    StormDesign::ApplyDynamicProperty(flush_memory_status_label, "stormTone",
-                                      QStringLiteral("accent"));
-
-    connect(flush_memory_btn, &QPushButton::clicked, this, [this]() {
-        if (!system.IsPoweredOn()) {
-            return;
-        }
-        const_cast<VideoCore::RendererBase&>(system.GPU().Renderer()).RequestMemoryFlush();
-        if (flush_memory_status_label) {
-            flush_memory_status_label->setText(tr("Memory flush requested."));
-            StormDesign::ApplyDynamicProperty(flush_memory_status_label, "stormTone",
-                                              QStringLiteral("success"));
-        }
-    });
-
-    flush_row_layout->addWidget(flush_memory_btn);
-    flush_row_layout->addWidget(flush_memory_status_label, 1);
-    mem_lay->addWidget(flush_row);
+    // P0-22: Redundant Flush Memory Now button removed from Advanced Graphics (lives in Tools menu)
+    flush_memory_btn = nullptr;
+    flush_memory_status_label = nullptr;
 
     normal_layout.addWidget(sync_card);
     if (mem_lay->count() > 0) {
@@ -297,11 +263,6 @@ void ConfigureGraphicsAdvanced::RetranslateUI() {
         memory_card->setTitle(StormLang(
             QStringLiteral("Видеопамять и конвейеры"),
             QStringLiteral("VRAM and Pipeline Management")));
-    }
-    if (flush_memory_btn) {
-        flush_memory_btn->setText(tr("Flush Memory Now"));
-        flush_memory_btn->setToolTip(
-            tr("Requests immediate VRAM, texture cache, and buffer cache cleanup at the end of the current frame."));
     }
 }
 

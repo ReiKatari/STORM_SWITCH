@@ -96,14 +96,21 @@ object MemoryUtil {
 
     fun isLessThan(minimum: Int, size: Float): Boolean =
         when (size) {
-            Kb -> totalMemory < Mb && totalMemory < minimum
-            Mb -> totalMemory < Gb && (totalMemory / Mb) < minimum
-            Gb -> totalMemory < Tb && (totalMemory / Gb) < minimum
-            Tb -> totalMemory < Pb && (totalMemory / Tb) < minimum
-            Pb -> totalMemory < Eb && (totalMemory / Pb) < minimum
-            Eb -> totalMemory / Eb < minimum
-            else -> totalMemory < Kb && totalMemory < minimum
+            Kb -> ceil(totalMemory / Kb) < minimum
+            Mb -> ceil(totalMemory / Mb) < minimum
+            Gb -> ceil(totalMemory / Gb) < minimum
+            Tb -> ceil(totalMemory / Tb) < minimum
+            Pb -> ceil(totalMemory / Pb) < minimum
+            Eb -> ceil(totalMemory / Eb) < minimum
+            else -> if (size > 0f) {
+                ceil(size / Gb) < minimum
+            } else {
+                ceil(totalMemory / Gb) < minimum
+            }
         }
+
+    fun isLowRamDevice(thresholdGb: Double = 4.5): Boolean =
+        runCatching { (totalMemory / Gb) <= thresholdGb }.getOrDefault(false)
 
     // Devices are unlikely to have 0.5GB increments of memory so we'll just round up to account for
     // the potential error created by memInfo.totalMem

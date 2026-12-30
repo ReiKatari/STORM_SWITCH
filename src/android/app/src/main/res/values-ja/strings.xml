@@ -2799,4 +2799,12 @@ Atmosphere DMNT VM チートエンジン: 有効 (60Hz / I-Cache 同期)</string
     <string name="enable_panvk_magenta_fix_description">バッチ毎にテクスチャコピー行ストライドをリセットし、PanVKとMaliのマゼンタ化を防ぎます。</string>
     <string name="enable_panvk_foliage_fix">PanVK 植生頂点アライメント</string>
     <string name="enable_panvk_foliage_fix_description">Arm MaliおよびPanVKドライバ向けに植生頂点属性を保護・再パックします。</string>
+    <string name="renderer_bg_color">背景色</string>
+    <string name="renderer_bg_color_description">ゲーム画面の周囲に表示される背景色を設定します。</string>
+    <string name="bg_color_black">ブラック</string>
+    <string name="bg_color_charcoal">チャコール</string>
+    <string name="bg_color_midnight">ミッドナイト</string>
+    <string name="bg_color_navy">ディープネイビー</string>
+    <string name="bg_color_slate">スレート</string>
+    <string name="bg_color_white">ホワイト</string>
 </resources>

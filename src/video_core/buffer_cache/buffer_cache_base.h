@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <bit>
 #include <functional>
 #include <memory>
@@ -44,6 +45,12 @@
 #include "video_core/texture_cache/types.h"
 
 namespace VideoCommon {
+
+// Runtime hints populated by the active graphics backend (e.g. Vulkan TBDR GPUs) so
+// BufferCache<P>::BindHostIndexBuffer can perform small Uint8/Quad index expansion on CPU
+// into StreamBuf without splitting an active render pass.
+inline std::atomic<bool> g_prefer_cpu_index_expansion{false};
+inline std::atomic<bool> g_host_supports_uint8_index{true};
 
 using BufferId = Common::SlotId;
 
@@ -533,7 +540,9 @@ private:
     Tegra::MaxwellDeviceMemoryManager& device_memory;
 
     Common::SlotVector<Buffer> slot_buffers;
-#ifdef YUZU_LEGACY
+#if defined(__ANDROID__)
+    static constexpr size_t TICKS_TO_DESTROY = 3;
+#elif defined(YUZU_LEGACY)
     static constexpr size_t TICKS_TO_DESTROY = 6;
 #else
     static constexpr size_t TICKS_TO_DESTROY = 8;
@@ -618,9 +627,7 @@ private:
     u64 minimum_memory = 0;
     u64 critical_memory = 0;
     BufferId inline_buffer_id;
-#ifdef YUZU_LEGACY
     bool immediately_free = false;
-#endif
 
     std::vector<BufferId> page_table{((1ULL << 36) >> CACHING_PAGEBITS), BufferId{}};
     Common::ScratchBuffer<u8> tmp_buffer;

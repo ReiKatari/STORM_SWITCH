@@ -227,16 +227,6 @@ class SettingsFragmentPresenter(
 
     private fun addConfigSettings(sl: ArrayList<SettingsItem>) {
         sl.apply {
-            if (!NativeConfig.isPerGameConfigLoaded()) {
-                add(
-                    SubmenuSetting(
-                        titleId = R.string.app_settings,
-                        descriptionId = R.string.app_settings_description,
-                        iconId = R.drawable.ic_storm_settings,
-                        menuKey = MenuTag.SECTION_APP_SETTINGS
-                    )
-                )
-            }
             add(
                 SubmenuSetting(
                     titleId = R.string.preferences_system,
@@ -253,14 +243,16 @@ class SettingsFragmentPresenter(
                     menuKey = MenuTag.SECTION_RENDERER
                 )
             )
-            add(
-                SubmenuSetting(
-                    titleId = R.string.preferences_controls,
-                    descriptionId = R.string.preferences_controls_description,
-                    iconId = R.drawable.ic_storm_controls,
-                    menuKey = MenuTag.SECTION_INPUT
+            if (NativeConfig.isPerGameConfigLoaded()) {
+                add(
+                    SubmenuSetting(
+                        titleId = R.string.preferences_controls,
+                        descriptionId = R.string.preferences_controls_description,
+                        iconId = R.drawable.ic_storm_controls,
+                        menuKey = MenuTag.SECTION_INPUT
+                    )
                 )
-            )
+            }
             if (!NativeConfig.isPerGameConfigLoaded()) {
                 add(
                     SubmenuSetting(
@@ -488,7 +480,6 @@ class SettingsFragmentPresenter(
             add(IntSetting.THERMAL_EMERGENCY_LIMIT.key)
             add(BooleanSetting.RENDERER_EARLY_RELEASE_FENCES.key)
             add(IntSetting.RENDERER_OPTIMIZE_SPIRV_OUTPUT.key)
-            add(BooleanSetting.ENABLE_FRAME_SKIPPING.key)
 
             add(HeaderSetting(R.string.hacks))
 
@@ -519,6 +510,7 @@ class SettingsFragmentPresenter(
             add(IntSetting.RENDERER_SCREEN_LAYOUT.key)
             add(IntSetting.RENDERER_ASPECT_RATIO.key)
             add(IntSetting.VERTICAL_ALIGNMENT.key)
+            add(SettingsItem.BG_COLOR_COMBINED)
             add(BooleanSetting.PICTURE_IN_PICTURE.key)
         }
     }
@@ -1323,13 +1315,13 @@ class SettingsFragmentPresenter(
                 override val key = "translator_enable_floating_button"
                 override fun getBoolean(needsGlobal: Boolean): Boolean {
                     val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
-                    return prefs.getBoolean("translator_enable_floating_button", true)
+                    return prefs.getBoolean("translator_enable_floating_button", false)
                 }
                 override fun setBoolean(value: Boolean) {
                     val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
                     prefs.edit().putBoolean("translator_enable_floating_button", value).apply()
                 }
-                override val defaultValue = true
+                override val defaultValue = false
                 override fun getValueAsString(needsGlobal: Boolean): String = getBoolean().toString()
                 override fun reset() = setBoolean(defaultValue)
                 override var global = true
@@ -1555,14 +1547,14 @@ class SettingsFragmentPresenter(
                     defaultPathGetter = { defaultNand },
                     currentPathGetter = {
                         val cur = NativeConfig.getSaveDir()
-                        if (cur.isBlank() || cur.contains("dev.storm_switch/files") || cur.endsWith("/nand/user/save") || cur.equals(NativeConfig.getDefaultSaveDir(), ignoreCase = true)) {
+                        if (cur.isBlank() || DirectoryInitialization.isLegacyAppPrivatePath(cur) || cur.endsWith("/nand/user/save") || cur.equals(NativeConfig.getDefaultSaveDir(), ignoreCase = true)) {
                             defaultNand
                         } else {
                             cur
                         }
                     },
                     pathSetter = { path ->
-                        val cleanPath = if (path.contains("dev.storm_switch/files")) defaultNand else path
+                        val cleanPath = if (DirectoryInitialization.isLegacyAppPrivatePath(path)) defaultNand else path
                         NativeConfig.setSaveDir(cleanPath)
                         try {
                             NativeConfig.saveGlobalConfig()
@@ -1579,10 +1571,10 @@ class SettingsFragmentPresenter(
                     defaultPathGetter = { defaultNand },
                     currentPathGetter = {
                         val cur = NativeConfig.getNandDir()
-                        if (cur.isBlank() || cur.contains("dev.storm_switch/files")) defaultNand else cur
+                        if (cur.isBlank() || DirectoryInitialization.isLegacyAppPrivatePath(cur)) defaultNand else cur
                     },
                     pathSetter = { path ->
-                        val cleanPath = if (path.contains("dev.storm_switch/files")) defaultNand else path
+                        val cleanPath = if (DirectoryInitialization.isLegacyAppPrivatePath(path)) defaultNand else path
                         NativeConfig.setNandDir(cleanPath)
                         try {
                             NativeConfig.saveGlobalConfig()
@@ -1599,10 +1591,10 @@ class SettingsFragmentPresenter(
                     defaultPathGetter = { defaultSdmc },
                     currentPathGetter = {
                         val cur = NativeConfig.getSdmcDir()
-                        if (cur.isBlank() || cur.contains("dev.storm_switch/files")) defaultSdmc else cur
+                        if (cur.isBlank() || DirectoryInitialization.isLegacyAppPrivatePath(cur)) defaultSdmc else cur
                     },
                     pathSetter = { path ->
-                        val cleanPath = if (path.contains("dev.storm_switch/files")) defaultSdmc else path
+                        val cleanPath = if (DirectoryInitialization.isLegacyAppPrivatePath(path)) defaultSdmc else path
                         NativeConfig.setSdmcDir(cleanPath)
                         try {
                             NativeConfig.saveGlobalConfig()

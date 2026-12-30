@@ -448,7 +448,59 @@ std::filesystem::path StaticPipelineCacheFilename() {
     return shader_dir / "vulkan_static_pipelines.bin";
 }
 
+#if defined(__ANDROID__)
+u64 ReadAndroidMemAvailableBytes() noexcept {
+    std::ifstream file("/proc/meminfo");
+    if (!file.is_open()) {
+        return 0ULL;
+    }
+    std::string line;
+    while (std::getline(file, line)) {
+        if (line.rfind("MemAvailable:", 0) == 0) {
+            const char* p = line.c_str() + 13;
+            while (*p == ' ' || *p == '\t') {
+                ++p;
+            }
+            const u64 kib = std::strtoull(p, nullptr, 10);
+            return kib * 1024ULL;
+        }
+    }
+    return 0ULL;
+}
+#endif
+
 } // Anonymous namespace
+
+bool Device::IsMaliValhallOrNewer() const noexcept {
+    if (!IsMali()) {
+        return false;
+    }
+    const std::string_view name{properties.properties.deviceName};
+    if (name.find("Immortalis") != std::string_view::npos) {
+        return true;
+    }
+    size_t pos = name.find("Mali-G");
+    if (pos == std::string_view::npos) {
+        pos = name.find("Mali G");
+    }
+    if (pos == std::string_view::npos) {
+        return false;
+    }
+    pos += 6;
+    u32 model = 0;
+    size_t digits = 0;
+    while (pos < name.size() && name[pos] >= '0' && name[pos] <= '9') {
+        model = model * 10U + static_cast<u32>(name[pos] - '0');
+        ++pos;
+        ++digits;
+    }
+    if (digits == 0) {
+        return false;
+    }
+    // Valhall: G57, G68, G77, G78, G310, G510, G610, G710, G715; 5th-Gen: G620, G720, G725, G925.
+    // Legacy Bifrost (G31, G51, G52, G71, G72, G76) returns false.
+    return model == 57U || model == 68U || model == 77U || model == 78U || model >= 310U;
+}
 
 void Device::RemoveExtension(bool& extension, const std::string& extension_name) {
     extension = false;
@@ -492,6 +544,10 @@ Device::Device(VkInstance instance_, vk::PhysicalDevice physical_, VkSurfaceKHR 
     : instance{instance_}, dld{dld_}, physical{physical_} {
     // Get suitability and device properties.
     const bool is_suitable = GetSuitability(surface != VkSurfaceKHR{});
+    if (instance_version < VK_API_VERSION_1_1 || !dld.vkGetPhysicalDeviceFeatures2 ||
+        !dld.vkGetPhysicalDeviceProperties2) {
+        throw vk::Exception(VK_ERROR_INCOMPATIBLE_DRIVER);
+    }
     format_properties = GetFormatProperties(physical, properties.properties);
 
     const VkDriverId driver_id = properties.driver.driverID;
@@ -753,12 +809,17 @@ Device::Device(VkInstance instance_, vk::PhysicalDevice physical_, VkSurfaceKHR 
         LOG_WARNING(Render_Vulkan, "Intel has broken float16 math");
         features.shader_float16_int8.shaderFloat16 = false;
     }
+    const bool is_mali_valhall = IsMaliValhallOrNewer();
     if (features.shader_float16_int8.shaderFloat16 &&
         ((is_turnip && Settings::values.fix_bloom_effects.GetValue()) ||
-         (!is_turnip && (is_adreno_5xx || is_mali || is_powervr ||
+         (!is_turnip && (is_adreno_5xx || (is_mali && !is_mali_valhall) || is_powervr ||
                          is_qualcomm || is_adreno_8xx || is_adreno_x1 || is_xclipse)))) {
         LOG_WARNING(Render_Vulkan, "Mobile GPU auto-optimization: Disabling shaderFloat16 to prevent FP16 lighting and post-process artifacts");
         features.shader_float16_int8.shaderFloat16 = false;
+    } else if (is_mali_valhall && features.shader_float16_int8.shaderFloat16) {
+        LOG_INFO(Render_Vulkan,
+                 "Mali Valhall/5th-Gen GPU detected ('{}'): keeping native shaderFloat16 enabled",
+                 properties.properties.deviceName);
     }
 
     if (is_intel_windows) {
@@ -816,6 +877,27 @@ Device::Device(VkInstance instance_, vk::PhysicalDevice physical_, VkSurfaceKHR 
                  "BCn patching mode={} (panvk={}, malisx2={}): textureCompressionBC={}",
                  static_cast<int>(bcn_mode), is_panvk, is_malisx2,
                  features.features.textureCompressionBC != 0);
+    }
+
+    use_etc2_bcn_transcode = false;
+    if (!IsOptimalBcnSupported() && IsOptimalEtc2Supported()) {
+        constexpr VkFormatFeatureFlags req_etc2 =
+            VK_FORMAT_FEATURE_SAMPLED_IMAGE_BIT |
+            VK_FORMAT_FEATURE_SAMPLED_IMAGE_FILTER_LINEAR_BIT |
+            VK_FORMAT_FEATURE_TRANSFER_DST_BIT;
+        use_etc2_bcn_transcode =
+            IsFormatSupported(VK_FORMAT_ETC2_R8G8B8A1_UNORM_BLOCK, req_etc2, FormatType::Optimal) &&
+            IsFormatSupported(VK_FORMAT_ETC2_R8G8B8A1_SRGB_BLOCK, req_etc2, FormatType::Optimal) &&
+            IsFormatSupported(VK_FORMAT_ETC2_R8G8B8A8_UNORM_BLOCK, req_etc2, FormatType::Optimal) &&
+            IsFormatSupported(VK_FORMAT_ETC2_R8G8B8A8_SRGB_BLOCK, req_etc2, FormatType::Optimal) &&
+            IsFormatSupported(VK_FORMAT_EAC_R11_UNORM_BLOCK, req_etc2, FormatType::Optimal) &&
+            IsFormatSupported(VK_FORMAT_EAC_R11_SNORM_BLOCK, req_etc2, FormatType::Optimal) &&
+            IsFormatSupported(VK_FORMAT_EAC_R11G11_UNORM_BLOCK, req_etc2, FormatType::Optimal) &&
+            IsFormatSupported(VK_FORMAT_EAC_R11G11_SNORM_BLOCK, req_etc2, FormatType::Optimal);
+        if (use_etc2_bcn_transcode) {
+            LOG_INFO(Render_Vulkan,
+                     "Hardware ETC2/EAC BCn transcoding enabled (BC1-BC5 -> ETC2/EAC)");
+        }
     }
 
     const auto dyna_state = Settings::values.dyna_state.GetValue();
@@ -980,6 +1062,10 @@ Device::Device(VkInstance instance_, vk::PhysicalDevice physical_, VkSurfaceKHR 
 
     graphics_queue = logical.GetQueue(graphics_family);
     present_queue = logical.GetQueue(present_family);
+    transfer_queue = (transfer_family == graphics_family) ? graphics_queue
+                                                          : logical.GetQueue(transfer_family);
+    compute_queue = (compute_family == graphics_family) ? graphics_queue
+                                                        : logical.GetQueue(compute_family);
 
     VmaVulkanFunctions functions{};
     functions.vkGetInstanceProcAddr = dld.vkGetInstanceProcAddr;
@@ -993,8 +1079,14 @@ Device::Device(VkInstance instance_, vk::PhysicalDevice physical_, VkSurfaceKHR 
         flags |= VMA_ALLOCATOR_CREATE_BUFFER_DEVICE_ADDRESS_BIT;
     }
 #ifdef __ANDROID__
-    constexpr VkDeviceSize large_heap_block_size = 16u * 1024u * 1024u;
+    const u64 host_ram_vma = Common::GetMemInfo().TotalPhysicalMemory;
+    is_low_ram_android = host_ram_vma > 0 && host_ram_vma <= (4608ULL * 1024ULL * 1024ULL);
+    const bool is_mid_ram_android = host_ram_vma > 0 && host_ram_vma <= (6656ULL * 1024ULL * 1024ULL);
+    const VkDeviceSize large_heap_block_size =
+        is_low_ram_android ? (4u * 1024u * 1024u)
+                           : (is_mid_ram_android ? (8u * 1024u * 1024u) : (16u * 1024u * 1024u));
 #else
+    is_low_ram_android = false;
     const VkDeviceSize large_heap_block_size =
         is_integrated ? (64u * 1024u * 1024u) : (256u * 1024u * 1024u);
 #endif
@@ -1334,8 +1426,14 @@ bool Device::GetSuitability(bool requires_swapchain) {
     // Set instance version.
     instance_version = properties.properties.apiVersion;
 
-    // Minimum of API version 1.1 is required. (This is well-supported.)
-    ASSERT(instance_version >= VK_API_VERSION_1_1);
+    // Minimum of API version 1.1 is required. Return unsuitable gracefully on legacy Android 8.x.
+    if (instance_version < VK_API_VERSION_1_1) {
+        LOG_ERROR(Render_Vulkan,
+                  "Physical device Vulkan API version {}.{}.{} is below required 1.1.0",
+                  VK_VERSION_MAJOR(instance_version), VK_VERSION_MINOR(instance_version),
+                  VK_VERSION_PATCH(instance_version));
+        return false;
+    }
 
     // Get available extensions.
     auto extension_properties = physical.EnumerateDeviceExtensionProperties();
@@ -1478,6 +1576,10 @@ bool Device::GetSuitability(bool requires_swapchain) {
 #undef FEATURE
 
     // Perform the feature test.
+    if (!dld.vkGetPhysicalDeviceFeatures2) {
+        LOG_ERROR(Render_Vulkan, "Missing vkGetPhysicalDeviceFeatures2 dispatch function");
+        return false;
+    }
     physical.GetFeatures2(features2);
 
     // Base Vulkan 1.0 features are always valid regardless of instance version.
@@ -1590,6 +1692,10 @@ bool Device::GetSuitability(bool requires_swapchain) {
     }
 
     // Perform the property fetch.
+    if (!dld.vkGetPhysicalDeviceProperties2) {
+        LOG_ERROR(Render_Vulkan, "Missing vkGetPhysicalDeviceProperties2 dispatch function");
+        return false;
+    }
     physical.GetProperties2(properties2);
 
     if (extensions.external_memory_host) {
@@ -1633,32 +1739,7 @@ bool Device::GetSuitability(bool requires_swapchain) {
     // Driver detection variables for workarounds in GetSuitability
     const VkDriverId driver_id = properties.driver.driverID;
     const bool is_qualcomm_suit = driver_id == VK_DRIVER_ID_QUALCOMM_PROPRIETARY;
-    const bool is_turnip_suit = driver_id == VK_DRIVER_ID_MESA_TURNIP;
     const std::string_view dev_name_suit{properties.properties.deviceName};
-    const bool is_adreno_suit = is_turnip_suit || is_qualcomm_suit ||
-                                properties.properties.vendorID == 0x5143 ||
-                                dev_name_suit.find("Adreno") != std::string_view::npos;
-    const bool is_adreno_5xx_suit = is_adreno_suit &&
-        (dev_name_suit.find("Adreno (TM) 5") != std::string_view::npos ||
-         dev_name_suit.find("Adreno 5") != std::string_view::npos ||
-         dev_name_suit.find("FD5") != std::string_view::npos ||
-         dev_name_suit.find("adreno 5") != std::string_view::npos);
-    const bool is_adreno_7xx_suit = is_adreno_suit &&
-        (dev_name_suit.find("Adreno (TM) 7") != std::string_view::npos ||
-         dev_name_suit.find("Adreno 7") != std::string_view::npos ||
-         dev_name_suit.find("FD7") != std::string_view::npos ||
-         dev_name_suit.find("adreno 7") != std::string_view::npos);
-    const bool is_adreno_8xx_suit = is_adreno_suit &&
-        (dev_name_suit.find("Adreno (TM) 8") != std::string_view::npos ||
-         dev_name_suit.find("Adreno 8") != std::string_view::npos ||
-         dev_name_suit.find("FD8") != std::string_view::npos ||
-         dev_name_suit.find("adreno 8") != std::string_view::npos ||
-         dev_name_suit.find("SM8750") != std::string_view::npos ||
-         dev_name_suit.find("SM-S938") != std::string_view::npos);
-    const bool is_adreno_x1_suit = is_adreno_suit &&
-        (dev_name_suit.find("Adreno (TM) X1") != std::string_view::npos ||
-         dev_name_suit.find("Adreno X1") != std::string_view::npos ||
-         dev_name_suit.find("Snapdragon X") != std::string_view::npos);
     const bool is_mali_suitability = driver_id == VK_DRIVER_ID_ARM_PROPRIETARY ||
                                     driver_id == VK_DRIVER_ID_MESA_PANVK ||
                                     properties.properties.vendorID == 0x13B5 ||
@@ -1976,23 +2057,7 @@ void Device::RemoveUnsuitableExtensions() {
     // VK_EXT_transform_feedback
     const VkDriverId driver_id = properties.driver.driverID;
     const bool is_qualcomm = driver_id == VK_DRIVER_ID_QUALCOMM_PROPRIETARY;
-    const bool is_turnip = driver_id == VK_DRIVER_ID_MESA_TURNIP;
     const std::string_view dev_name{properties.properties.deviceName};
-    const bool is_adreno_5xx = (is_turnip || is_qualcomm || properties.properties.vendorID == 0x5143) &&
-        (dev_name.find("Adreno (TM) 5") != std::string_view::npos ||
-         dev_name.find("Adreno 5") != std::string_view::npos ||
-         dev_name.find("FD5") != std::string_view::npos);
-    const bool is_adreno_8xx = (is_turnip || is_qualcomm || properties.properties.vendorID == 0x5143) &&
-        (dev_name.find("Adreno (TM) 8") != std::string_view::npos ||
-         dev_name.find("Adreno 8") != std::string_view::npos ||
-         dev_name.find("FD8") != std::string_view::npos ||
-         dev_name.find("adreno 8") != std::string_view::npos ||
-         dev_name.find("SM8750") != std::string_view::npos ||
-         dev_name.find("SM-S938") != std::string_view::npos);
-    const bool is_adreno_x1 = (is_turnip || is_qualcomm || properties.properties.vendorID == 0x5143) &&
-        (dev_name.find("Adreno (TM) X1") != std::string_view::npos ||
-         dev_name.find("Adreno X1") != std::string_view::npos ||
-         dev_name.find("Snapdragon X") != std::string_view::npos);
     const bool is_mali = driver_id == VK_DRIVER_ID_ARM_PROPRIETARY ||
                          driver_id == VK_DRIVER_ID_MESA_PANVK ||
                          properties.properties.vendorID == 0x13B5 ||
@@ -2098,21 +2163,34 @@ void Device::SetupFamilies(VkSurfaceKHR surface) {
     const std::vector queue_family_properties = physical.GetQueueFamilyProperties();
     std::optional<u32> graphics;
     std::optional<u32> present;
+    std::optional<u32> dedicated_transfer;
+    std::optional<u32> alt_transfer;
+    std::optional<u32> dedicated_compute;
+
     for (u32 index = 0; index < static_cast<u32>(queue_family_properties.size()); ++index) {
-        if (graphics && (present || !surface)) {
-            break;
-        }
         const VkQueueFamilyProperties& queue_family = queue_family_properties[index];
         if (queue_family.queueCount == 0) {
             continue;
         }
-        if (queue_family.queueFlags & VK_QUEUE_GRAPHICS_BIT) {
+        const VkQueueFlags flags = queue_family.queueFlags;
+        const bool has_gfx = (flags & VK_QUEUE_GRAPHICS_BIT) != 0;
+        const bool has_compute = (flags & VK_QUEUE_COMPUTE_BIT) != 0;
+        const bool has_transfer = (flags & VK_QUEUE_TRANSFER_BIT) != 0;
+        if (has_gfx) {
             if (!graphics || (surface && physical.GetSurfaceSupportKHR(index, surface))) {
                 graphics = index;
             }
         }
-        if (surface && physical.GetSurfaceSupportKHR(index, surface)) {
+        if (surface && !present && physical.GetSurfaceSupportKHR(index, surface)) {
             present = index;
+        }
+        if (has_transfer && !has_gfx && !has_compute && !dedicated_transfer) {
+            dedicated_transfer = index;
+        } else if (has_transfer && !has_gfx && !alt_transfer) {
+            alt_transfer = index;
+        }
+        if (has_compute && !has_gfx && !dedicated_compute) {
+            dedicated_compute = index;
         }
     }
     if (!graphics) {
@@ -2123,16 +2201,34 @@ void Device::SetupFamilies(VkSurfaceKHR surface) {
         LOG_WARNING(Render_Vulkan, "Device lacks a dedicated present queue, falling back to graphics queue");
         present = graphics;
     }
-    if (graphics) {
-        graphics_family = *graphics;
-        graphics_queue_supports_sparse =
-            (queue_family_properties[graphics_family].queueFlags & VK_QUEUE_SPARSE_BINDING_BIT) != 0;
-    }
-    if (present) {
-        present_family = *present;
+    graphics_family = *graphics;
+    graphics_queue_supports_sparse =
+        (queue_family_properties[graphics_family].queueFlags & VK_QUEUE_SPARSE_BINDING_BIT) != 0;
+    present_family = present ? *present : graphics_family;
+
+    if (dedicated_transfer) {
+        transfer_family = *dedicated_transfer;
+        has_dedicated_transfer_queue = true;
+    } else if (alt_transfer) {
+        transfer_family = *alt_transfer;
+        has_dedicated_transfer_queue = true;
     } else {
-        present_family = graphics_family;
+        transfer_family = graphics_family;
+        has_dedicated_transfer_queue = false;
     }
+
+    if (dedicated_compute) {
+        compute_family = *dedicated_compute;
+        has_dedicated_compute_queue = true;
+    } else {
+        compute_family = graphics_family;
+        has_dedicated_compute_queue = false;
+    }
+
+    LOG_INFO(Render_Vulkan,
+             "Queue families: graphics={} present={} transfer={} (dedicated={}) compute={} (dedicated={})",
+             graphics_family, present_family, transfer_family, has_dedicated_transfer_queue,
+             compute_family, has_dedicated_compute_queue);
 }
 
 bool Device::TryReserveCustomBorderColorSamplers(size_t count) const {
@@ -2238,10 +2334,22 @@ void Device::CollectPhysicalMemoryInfo() {
         const auto vram_mode = Settings::values.vram_usage_mode.GetValue();
         const bool is_switch2 = Settings::IsCurrentProgramSwitch2();
         const u64 host_ram_vk = Common::GetMemInfo().TotalPhysicalMemory;
-        const bool is_low_ram_android = host_ram_vk > 0 && host_ram_vk < (5500ULL * 1024ULL * 1024ULL);
+        const bool is_low_ram_4gb = host_ram_vk > 0 && host_ram_vk <= (4608ULL * 1024ULL * 1024ULL);
+        const bool is_low_ram_android_cap =
+            host_ram_vk > 0 && host_ram_vk < (5500ULL * 1024ULL * 1024ULL);
         const u64 avail_u64 = available_memory > 0 ? static_cast<u64>(available_memory) : 0ULL;
-        u64 max_mobile_cap = is_low_ram_android ? (1536ULL * 1024ULL * 1024ULL) : 4_GiB;
-        if (!is_low_ram_android) {
+        const u64 live_avail_ram = ReadAndroidMemAvailableBytes();
+        u64 max_mobile_cap = 4_GiB;
+        if (is_low_ram_4gb) {
+            const u64 ram_basis =
+                live_avail_ram > 0 ? live_avail_ram : (avail_u64 > 0 ? avail_u64 : host_ram_vk);
+            max_mobile_cap = std::clamp<u64>((ram_basis * 35ULL) / 100ULL, 256_MiB, 768_MiB);
+            LOG_INFO(Render_Vulkan,
+                     "Low-RAM Android (<= 4.5 GiB): MemAvailable={} MiB -> VRAM cap={} MiB",
+                     live_avail_ram >> 20, max_mobile_cap >> 20);
+        } else if (is_low_ram_android_cap) {
+            max_mobile_cap = 1536ULL * 1024ULL * 1024ULL;
+        } else {
             if (vram_mode == Settings::VramUsageMode::Aggressive) {
                 max_mobile_cap = (avail_u64 > 8_GiB)
                                      ? (std::min<u64>)((avail_u64 * 3ULL) / 4ULL, 10_GiB)
@@ -2257,7 +2365,10 @@ void Device::CollectPhysicalMemoryInfo() {
             }
         }
         memory_size = (std::min<u64>)(memory_size, max_mobile_cap);
-        const s64 min_clamp_mem = is_low_ram_android ? static_cast<s64>(512_MiB) : static_cast<s64>(2_GiB);
+        const s64 min_clamp_mem = is_low_ram_4gb
+                                      ? static_cast<s64>(256_MiB)
+                                      : (is_low_ram_android_cap ? static_cast<s64>(512_MiB)
+                                                                : static_cast<s64>(2_GiB));
 #else
         const s64 min_clamp_mem = static_cast<s64>(2_GiB);
 #endif
@@ -2312,7 +2423,8 @@ void Device::CollectToolingInfo() {
 std::vector<VkDeviceQueueCreateInfo> Device::GetDeviceQueueCreateInfos() const {
     static constexpr float QUEUE_PRIORITY = 1.0f;
 
-    ankerl::unordered_dense::set<u32> unique_queue_families{graphics_family, present_family};
+    ankerl::unordered_dense::set<u32> unique_queue_families{graphics_family, present_family,
+                                                            transfer_family, compute_family};
     std::vector<VkDeviceQueueCreateInfo> queue_cis;
     queue_cis.reserve(unique_queue_families.size());
 

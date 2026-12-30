@@ -97,6 +97,34 @@ struct ControllerAnimState {
     float battery_level = 1.0f;
     Common::Vec3f gyro_euler{};
     bool apply_gyro_tilt = false;
+
+    bool NearlyEquals(const ControllerAnimState& o, float eps = 0.0005f) const {
+        auto eq = [eps](float lhs, float rhs) { return std::fabs(lhs - rhs) <= eps; };
+        return eq(a, o.a) && eq(b, o.b) && eq(x, o.x) && eq(y, o.y) &&
+               eq(l, o.l) && eq(r, o.r) && eq(zl, o.zl) && eq(zr, o.zr) &&
+               eq(plus, o.plus) && eq(minus, o.minus) && eq(home, o.home) &&
+               eq(capture, o.capture) && eq(c_btn, o.c_btn) && eq(gl, o.gl) &&
+               eq(gr, o.gr) && eq(sl, o.sl) && eq(sr, o.sr) &&
+               eq(d_up, o.d_up) && eq(d_down, o.d_down) &&
+               eq(d_left, o.d_left) && eq(d_right, o.d_right) &&
+               eq(l_stick_click, o.l_stick_click) && eq(r_stick_click, o.r_stick_click) &&
+               eq(l_stick_x, o.l_stick_x) && eq(l_stick_y, o.l_stick_y) &&
+               eq(r_stick_x, o.r_stick_x) && eq(r_stick_y, o.r_stick_y) &&
+               eq(rumble_left, o.rumble_left) && eq(rumble_right, o.rumble_right) &&
+               eq(rumble_phase, o.rumble_phase) &&
+               mapping_highlight_button == o.mapping_highlight_button &&
+               mapping_highlight_stick == o.mapping_highlight_stick &&
+               eq(mapping_pulse, o.mapping_pulse) &&
+               is_connected == o.is_connected &&
+               is_charging == o.is_charging &&
+               player_led_mask == o.player_led_mask &&
+               eq(battery_level, o.battery_level) &&
+               apply_gyro_tilt == o.apply_gyro_tilt &&
+               (!apply_gyro_tilt ||
+                (eq(gyro_euler.x, o.gyro_euler.x) &&
+                 eq(gyro_euler.y, o.gyro_euler.y) &&
+                 eq(gyro_euler.z, o.gyro_euler.z)));
+    }
 };
 
 struct Vec3 {
@@ -180,36 +208,38 @@ enum class PartId : u8 {
 
 enum class RegionId : u8 {
     Shell = 0,
-    LeftGrip,
-    RightGrip,
-    TopBezel,
-    Rail,
-    ButtonFace,
-    ButtonA,
-    ButtonB,
-    ButtonX,
-    ButtonY,
-    ButtonZ,
-    ButtonDark,
-    DPad,
-    StickRingL,
-    StickRingR,
-    StickCap,
-    StickShaft,
-    Trigger,
-    InternalPcb,
-    InternalBattery,
-    InternalMotorL,
-    InternalMotorR,
-    ScreenGlass,
-    LedHome,
-    LedPlayer0,
-    LedPlayer1,
-    LedPlayer2,
-    LedPlayer3,
-    PortMetal,
-    IrWindow,
-    PaddleRear,
+    LeftGrip = 1,
+    RightGrip = 2,
+    TopBezel = 3,
+    Rail = 4,
+    ButtonFace = 5,
+    ButtonA = 6,
+    ButtonB = 7,
+    ButtonX = 8,
+    ButtonY = 9,
+    ButtonZ = 10,
+    ButtonDark = 11,
+    DPad = 12,
+    StickRingL = 13,
+    StickRingR = 14,
+    StickCap = 15,
+    StickShaft = 16,
+    Trigger = 17,
+    InternalPcb = 18,
+    InternalBattery = 19,
+    InternalMotorL = 20,
+    InternalMotorR = 21,
+    ScreenGlass = 22,
+    LedHome = 23,
+    LedPlayer0 = 24,
+    LedPlayer1 = 25,
+    LedPlayer2 = 26,
+    LedPlayer3 = 27,
+    PortMetal = 28,
+    IrWindow = 29,
+    PaddleRear = 30,
+    InternalRib = 31,
+    InternalBrass = 32,
 };
 
 struct Vertex {
@@ -242,6 +272,7 @@ struct PartTransform {
 struct ControllerMesh {
     std::vector<Vertex> vertices;
     std::vector<Triangle> opaque_tris;
+    std::vector<Triangle> internal_tris;
     std::vector<Triangle> translucent_tris;
     std::array<Vec3, static_cast<size_t>(PartId::Count)> pivots{};
     std::array<Vec3, static_cast<size_t>(PartId::Count)> normals{};
@@ -273,8 +304,8 @@ struct EditionPalette {
     Vec3 accent_secondary{};
     Vec3 home_led{};
     float shell_opacity = 1.0f;
-    float shell_roughness = 0.34f;
-    float grip_roughness = 0.66f;
+    float shell_roughness = 0.30f;
+    float grip_roughness = 0.68f;
     float shell_metallic = 0.04f;
     bool translucent_shell = false;
     bool glossy_body = false;
@@ -308,9 +339,21 @@ public:
     static size_t StyleToCacheSlot(Core::HID::NpadStyleIndex style);
 
 private:
+    struct XformedVtx {
+        Vec3 cam_pos{};
+        Vec3 cam_n{};
+        float u = 0.0f;
+        float v = 0.0f;
+        float ao = 1.0f;
+        float sx = 0.0f;
+        float sy = 0.0f;
+        float depth = 0.0f;
+    };
+
     const ControllerMesh& GetOrBuildMesh(Core::HID::NpadStyleIndex style);
 
     std::vector<float> z_buffer_;
+    std::vector<XformedVtx> xformed_verts_;
     std::array<ControllerMesh, 7> mesh_cache_{};
     std::array<bool, 7> mesh_built_{};
 };

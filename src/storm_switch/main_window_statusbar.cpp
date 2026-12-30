@@ -352,7 +352,7 @@ void MainWindow::UpdateStatusBar() {
     const double ft_ms = (std::isfinite(results.frametime) && results.frametime >= 0.0)
                              ? (results.frametime * 1000.0)
                              : 0.0;
-    const QString ms_str = QString::number(ft_ms, 'f', 2);
+    const QString ms_str = StormFormat::FloatNumber(ft_ms, 2);
     set_text_if_changed(emu_frametime_label, StormLangStorm11(
         QStringLiteral("%1 мс"), QStringLiteral("%1 ms"), QStringLiteral("%1 ms"), QStringLiteral("%1 ms"),
         QStringLiteral("%1 毫秒"), QStringLiteral("%1 ms"), QStringLiteral("%1 ms"), QStringLiteral("%1 ms"),
@@ -381,9 +381,9 @@ void MainWindow::UpdateStatusBar() {
 #endif
     if (emu_ram_label) {
         if (sample_ram_now) {
-            const QString p_gb = QString::number(proc_ram_gb, 'f', 2);
-            const QString u_gb = QString::number(sys_used_gb, 'f', 1);
-            const QString t_gb = QString::number(sys_total_gb, 'f', 1);
+            const QString p_gb = StormFormat::FloatNumber(proc_ram_gb, 2);
+            const QString u_gb = StormFormat::FloatNumber(sys_used_gb, 1);
+            const QString t_gb = StormFormat::FloatNumber(sys_total_gb, 1);
             set_text_if_changed(emu_ram_label, StormLangStorm11(
                 QStringLiteral("Память: %1 ГБ (%2/%3)").arg(p_gb, u_gb, t_gb),
                 QStringLiteral("Memory: %1 GB (%2/%3)").arg(p_gb, u_gb, t_gb),
@@ -994,12 +994,12 @@ void MainWindow::UpdateVramText() {
         QStringLiteral("显存: %1"), QStringLiteral("VRAM: %1"), QStringLiteral("VRAM: %1"), QStringLiteral("VRAM: %1"),
         QStringLiteral("VRAM: %1"), QStringLiteral("VRAM: %1"), QStringLiteral("VRAM: %1")).arg(val_text));
     vram_mode_button->setToolTip(StormLang(
-        QStringLiteral("Режим использования видеопамяти (VRAM)\n• Экономный: жесткое ограничение VRAM\n• Нормальный: полное выделение физической VRAM с резервом для ОС\n• Агрессивный: 100% мощности и физической памяти видеокарты без ограничений"),
-        QStringLiteral("Video Memory (VRAM) usage mode\n• Conservative: strict VRAM limit\n• Normal: full physical VRAM allocation with OS reserve\n• Aggressive: 100% GPU memory allocation without limits"),
-        QStringLiteral("Videospeicher (VRAM)-Nutzungsmodus\n• Sparsam: striktes VRAM-Limit\n• Normal: volle physische VRAM-Zuweisung mit OS-Reserve\n• Aggressiv: 100% GPU-Speicherzuweisung ohne Einschränkungen"),
-        QStringLiteral("Mode d'utilisation de la mémoire vidéo (VRAM)\n• Économe : limite stricte de VRAM\n• Normal : allocation complète avec réserve pour l'OS\n• Agressif : 100% de la puissance et de la mémoire sans limites"),
-        QStringLiteral("显存 (VRAM) 使用模式\n• 保守: 严格限制显存使用\n• 正常: 完整分配物理显存并保留系统冗余\n• 激进: 无限制榨干 100% 显存性能"),
-        QStringLiteral("ビデオメモリ (VRAM) 使用モード\n• 省メモリ: 厳格なVRAM制限\n• 通常: OS用の予約を確保しつつ全物理VRAMを割り当て\n• アグレッシブ: 制限なしで100%のGPUメモリパワーを使用")
+        QStringLiteral("Режим использования видеопамяти (VRAM)\n- Экономный: жесткое ограничение VRAM\n- Нормальный: полное выделение физической VRAM с резервом для ОС\n- Агрессивный: 100% мощности и физической памяти видеокарты без ограничений"),
+        QStringLiteral("Video Memory (VRAM) usage mode\n- Conservative: strict VRAM limit\n- Normal: full physical VRAM allocation with OS reserve\n- Aggressive: 100% GPU memory allocation without limits"),
+        QStringLiteral("Videospeicher (VRAM)-Nutzungsmodus\n- Sparsam: striktes VRAM-Limit\n- Normal: volle physische VRAM-Zuweisung mit OS-Reserve\n- Aggressiv: 100% GPU-Speicherzuweisung ohne Einschränkungen"),
+        QStringLiteral("Mode d'utilisation de la mémoire vidéo (VRAM)\n- Économe : limite stricte de VRAM\n- Normal : allocation complète avec réserve pour l'OS\n- Agressif : 100% de la puissance et de la mémoire sans limites"),
+        QStringLiteral("显存 (VRAM) 使用模式\n- 保守: 严格限制显存使用\n- 正常: 完整分配物理显存并保留系统冗余\n- 激进: 无限制榨干 100% 显存性能"),
+        QStringLiteral("ビデオメモリ (VRAM) 使用モード\n- 省メモリ: 厳格なVRAM制限\n- 通常: OS用の予約を確保しつつ全物理VRAMを割り当て\n- アグレッシブ: 制限なしで100%のGPUメモリパワーを使用")
     ));
     ScheduleStatusBarResponsiveUpdate();
 }
@@ -1162,12 +1162,12 @@ void MainWindow::UpdateAddonsStatusButton(u64 title_id, const QString& game_name
         }
 
         addons_status_button->setToolTip(StormLang(
-            QStringLiteral("Дополнения (DLC):\n• В файле игры: %1\n• В базе Tinfoil: %2\nИгра: %3 (ID: 0x%4)\n\nНажмите для просмотра подробного списка всех дополнений и модов"),
-            QStringLiteral("Add-ons (DLC):\n• In game file: %1\n• In Tinfoil database: %2\nGame: %3 (ID: 0x%4)\n\nClick to view full list of add-ons and mods"),
-            QStringLiteral("Add-ons (DLC):\n• In Spieledatei: %1\n• In Tinfoil-Datenbank: %2\nSpiel: %3 (ID: 0x%4)\n\nKlicken für vollständige Liste aller Add-ons und Mods"),
-            QStringLiteral("Extensions (DLC) :\n• Dans le fichier du jeu : %1\n• Dans la base Tinfoil : %2\nJeu : %3 (ID : 0x%4)\n\nCliquer pour voir la liste complète des extensions et mods"),
-            QStringLiteral("附加组件 (DLC):\n• 游戏文件中: %1\n• Tinfoil 数据库中: %2\n游戏: %3 (ID: 0x%4)\n\n点击查看所有附加组件和模组详细列表"),
-            QStringLiteral("アドオン (DLC):\n• ゲームファイル内: %1\n• Tinfoil データベース内: %2\nゲーム: %3 (ID: 0x%4)\n\nクリックしてすべてのアドオンとModの詳細リストを表示")
+            QStringLiteral("Дополнения (DLC):\n- В файле игры: %1\n- В базе Tinfoil: %2\nИгра: %3 (ID: 0x%4)\n\nНажмите для просмотра подробного списка всех дополнений и модов"),
+            QStringLiteral("Add-ons (DLC):\n- In game file: %1\n- In Tinfoil database: %2\nGame: %3 (ID: 0x%4)\n\nClick to view full list of add-ons and mods"),
+            QStringLiteral("Add-ons (DLC):\n- In Spieledatei: %1\n- In Tinfoil-Datenbank: %2\nSpiel: %3 (ID: 0x%4)\n\nKlicken für vollständige Liste aller Add-ons und Mods"),
+            QStringLiteral("Extensions (DLC) :\n- Dans le fichier du jeu : %1\n- Dans la base Tinfoil : %2\nJeu : %3 (ID : 0x%4)\n\nCliquer pour voir la liste complète des extensions et mods"),
+            QStringLiteral("附加组件 (DLC):\n- 游戏文件中: %1\n- Tinfoil 数据库中: %2\n游戏: %3 (ID: 0x%4)\n\n点击查看所有附加组件和模组详细列表"),
+            QStringLiteral("アドオン (DLC):\n- ゲームファイル内: %1\n- Tinfoil データベース内: %2\nゲーム: %3 (ID: 0x%4)\n\nクリックしてすべてのアドオンとModの詳細リストを表示")
         ).arg(file_dlc_count)
          .arg(tinfoil_dlc_count)
          .arg(cur_name.isEmpty() ? StormLang(QStringLiteral("игре"), QStringLiteral("game"), QStringLiteral("Spiel"), QStringLiteral("jeu"), QStringLiteral("游戏"), QStringLiteral("ゲーム")) : cur_name,

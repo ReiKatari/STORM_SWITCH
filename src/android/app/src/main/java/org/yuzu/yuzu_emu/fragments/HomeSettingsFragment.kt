@@ -158,25 +158,6 @@ class HomeSettingsFragment : Fragment() {
                 driverViewModel.selectedDriverTitle
             )
         ))
-        LosslessScalingHelper.refreshStatus()
-        itemsList.add(HomeSettingListItem.OptionItem(
-            HomeSetting(
-                R.string.lossless_scaling,
-                R.string.lossless_scaling_description,
-                R.drawable.ic_storm_graphics,
-                {
-                    val action = HomeNavigationDirections.actionGlobalSettingsSubscreenActivity(
-                        SettingsSubscreen.LOSSLESS_MANAGER,
-                        null
-                    )
-                    binding.root.findNavController().navigate(action)
-                },
-                { true },
-                0,
-                0,
-                LosslessScalingHelper.statusText
-            )
-        ))
         if (GpuDriverHelper.isAdrenoGpu()) {
             itemsList.add(HomeSettingListItem.OptionItem(
                 HomeSetting(

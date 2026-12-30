@@ -9,9 +9,17 @@
 #include <cstddef>
 #include <vector>
 
+#include <QByteArray>
+#include <QColor>
 #include <QMatrix4x4>
 #include <QOpenGLContext>
+#include <QOpenGLFramebufferObjectFormat>
+#include <QPainter>
+#include <QPaintEvent>
+#include <QResizeEvent>
 #include <QSurfaceFormat>
+#include <QVector2D>
+#include <QVector3D>
 
 namespace Storm3D {
 
@@ -19,6 +27,10 @@ namespace {
 
 constexpr float kPi = 3.14159265358979323846f;
 constexpr float kDegToRad = kPi / 180.0f;
+
+// GL_EXT_texture_filter_anisotropic / GL_ARB_texture_filter_anisotropic tokens
+constexpr GLenum kGLTextureMaxAnisotropyExt = 0x84FE;
+constexpr GLenum kGLMaxTextureMaxAnisotropyExt = 0x84FF;
 
 struct GLVertexPacked {
     float px, py, pz;
@@ -44,23 +56,34 @@ in vec2 vUV;
 out vec4 FragColor;
 uniform vec2 uResolution;
 uniform float uZoom;
+uniform float uRotX;
+uniform float uRotY;
 
 void main() {
-    vec2 p = vUV - vec2(0.5, 0.48);
+    vec2 p = vUV - vec2(0.5, 0.49);
     float aspect = uResolution.x / max(1.0, uResolution.y);
     vec2 ap = vec2(p.x * aspect, p.y);
     float r = length(ap);
 
-    vec3 center_col = vec3(0.11, 0.13, 0.21);
-    vec3 edge_col = vec3(0.045, 0.055, 0.095);
-    vec3 col = mix(center_col, edge_col, smoothstep(0.0, 0.78, r));
+    // Subtle photography cyclorama sweep
+    vec3 center_col = vec3(0.115, 0.132, 0.195);
+    vec3 edge_col = vec3(0.042, 0.050, 0.082);
+    vec3 col = mix(center_col, edge_col, smoothstep(0.0, 0.80, r));
+    col += vec3(0.024, 0.030, 0.048) * smoothstep(0.45, 0.0, abs(vUV.y - 0.62));
 
-    // Soft studio floor reflection & contact shadow ellipse under gamepad
-    vec2 sp = vec2((vUV.x - 0.5) / (0.28 * clamp(uZoom, 0.7, 1.3)),
-                   (vUV.y - 0.20) / (0.085 * clamp(uZoom, 0.7, 1.3)));
+    // Camera yaw/pitch reactive studio floor contact shadow
+    float yaw = radians(uRotY);
+    float pitch = radians(uRotX);
+    float zc = clamp(uZoom, 0.70, 1.35);
+    float pitch_top = clamp(-sin(pitch), 0.0, 1.0);
+    float yaw_width = mix(0.62, 1.0, abs(cos(yaw)));
+    vec2 sh_center = vec2(0.5 + sin(yaw) * 0.025, mix(0.20, 0.30, pitch_top * 0.85));
+    vec2 sh_rad = vec2(0.285 * zc * yaw_width, 0.082 * zc * mix(0.88, 1.45, pitch_top));
+    vec2 sp = (vUV - sh_center) / max(vec2(0.01), sh_rad);
     float d2 = dot(sp, sp);
     if (d2 < 1.0) {
-        float sh = (1.0 - d2) * (1.0 - d2) * 0.52;
+        float core = (1.0 - d2);
+        float sh = core * core * mix(0.52, 0.40, pitch_top);
         col *= (1.0 - sh);
     }
 
@@ -81,6 +104,7 @@ uniform mat4 uViewProj;
 uniform mat4 uModel;
 uniform mat4 uPartMats[24];
 
+out vec3 vLocalPos;
 out vec3 vCamPos;
 out vec3 vNormal;
 out vec3 vTangent;
@@ -99,6 +123,7 @@ void main() {
 
     vec4 cam_p = uModel * local_p;
     mat3 mnorm = mat3(uModel);
+    vLocalPos = local_p.xyz;
     vCamPos = cam_p.xyz;
     vNormal = normalize(mnorm * local_n);
     vTangent = normalize(mnorm * local_t);
@@ -111,6 +136,7 @@ void main() {
 )";
 
 const char* kMeshFragmentSrc = R"(#version 330 core
+in vec3 vLocalPos;
 in vec3 vCamPos;
 in vec3 vNormal;
 in vec3 vTangent;
@@ -120,7 +146,6 @@ flat in int vRegion;
 in float vAO;
 
 uniform sampler2D uAlbedoTex;
-uniform sampler2D uNormalTex;
 uniform sampler2D uMaterialTex;
 
 uniform float uPressed[24];
@@ -130,30 +155,141 @@ uniform int uLedMask;
 uniform float uRumbleL;
 uniform float uRumbleR;
 uniform vec3 uHomeLedColor;
+uniform vec3 uShellBaseColor;
 uniform float uShellOpacity;
 uniform int uTranslucentShell;
+uniform int uGlassPass;
 uniform vec3 uCamPos;
 
 out vec4 FragColor;
 
 const float PI = 3.14159265359;
 
+// Fast deterministic 3D value noise for fwidth-clamped object-space micro-grain
+float Hash31(vec3 p) {
+    p = fract(p * 0.1031);
+    p += dot(p, p.yzx + 33.33);
+    return fract((p.x + p.y) * p.z);
+}
+
+float ValueNoise3D(vec3 p) {
+    vec3 i = floor(p);
+    vec3 f = fract(p);
+    vec3 u = f * f * (3.0 - 2.0 * f);
+    float n000 = Hash31(i + vec3(0.0, 0.0, 0.0));
+    float n100 = Hash31(i + vec3(1.0, 0.0, 0.0));
+    float n010 = Hash31(i + vec3(0.0, 1.0, 0.0));
+    float n110 = Hash31(i + vec3(1.0, 1.0, 0.0));
+    float n001 = Hash31(i + vec3(0.0, 0.0, 1.0));
+    float n101 = Hash31(i + vec3(1.0, 0.0, 1.0));
+    float n011 = Hash31(i + vec3(0.0, 1.0, 1.0));
+    float n111 = Hash31(i + vec3(1.0, 1.0, 1.0));
+    float nx00 = mix(n000, n100, u.x);
+    float nx10 = mix(n010, n110, u.x);
+    float nx01 = mix(n001, n101, u.x);
+    float nx11 = mix(n011, n111, u.x);
+    return mix(mix(nx00, nx10, u.y), mix(nx01, nx11, u.y), u.z);
+}
+
+// Analytical 3D micro-grain gradient perturbed onto TBN frame with strict fwidth AA clamp
+vec2 EvalProceduralMicroBump(vec3 lp, float freq, float amp, float aniso_y) {
+    vec3 fw = fwidth(lp);
+    float pixel_foot = max(max(fw.x, fw.y), fw.z) * freq;
+    float aa = 1.0 - smoothstep(0.18, 0.72, pixel_foot);
+    if (aa <= 0.005) {
+        return vec2(0.0);
+    }
+    vec3 sp = vec3(lp.x * freq, lp.y * freq * aniso_y, lp.z * freq);
+    float eps = 0.22;
+    float h0 = ValueNoise3D(sp);
+    float hx = ValueNoise3D(sp + vec3(eps, 0.0, 0.0)) - h0;
+    float hy = ValueNoise3D(sp + vec3(0.0, eps, 0.0)) - h0;
+    return vec2(hx, hy) * (amp * aa);
+}
+
 float D_GGX(float ndh, float rough) {
-    float a = max(0.04, rough * rough);
+    float a = max(0.025, rough * rough);
     float a2 = a * a;
     float d = ndh * ndh * (a2 - 1.0) + 1.0;
     return a2 / (PI * d * d + 1e-5);
 }
 
 float G_Smith(float ndv, float ndl, float rough) {
-    float k = (rough + 1.0) * (rough + 1.0) * 0.125;
+    float r = rough + 1.0;
+    float k = (r * r) * 0.125;
     float gv = ndv / (ndv * (1.0 - k) + k);
     float gl = ndl / (ndl * (1.0 - k) + k);
     return gv * gl;
 }
 
 vec3 F_Schlick(float cosT, vec3 f0) {
-    return f0 + (1.0 - f0) * pow(clamp(1.0 - cosT, 0.0, 1.0), 5.0);
+    float x = clamp(1.0 - cosT, 0.0, 1.0);
+    float x2 = x * x;
+    return f0 + (1.0 - f0) * (x2 * x2 * x);
+}
+
+vec3 F_SchlickRoughness(float cosT, vec3 f0, float rough) {
+    float x = clamp(1.0 - cosT, 0.0, 1.0);
+    float x2 = x * x;
+    return f0 + (max(vec3(1.0 - rough), f0) - f0) * (x2 * x2 * x);
+}
+
+float ComputeSpecOcclusion(float ndv, float ao, float rough) {
+    return clamp(pow(ndv + ao, exp2(-16.0 * rough - 1.0)) - 1.0 + ao, 0.0, 1.0);
+}
+
+// Split Diffuse Studio Irradiance (soft lightbox wrap without blowing out darks)
+vec3 EvalStudioDiffuse(vec3 N) {
+    float up_t = clamp(N.y * 0.5 + 0.5, 0.0, 1.0);
+    vec3 sky_floor = mix(vec3(0.042, 0.048, 0.064), vec3(0.36, 0.39, 0.46), up_t);
+    float warm_key = max(0.0, dot(N, normalize(vec3(-0.52, 0.62, 0.58))));
+    float cool_fill = max(0.0, dot(N, normalize(vec3(0.76, 0.24, 0.58))));
+    float back_rim = max(0.0, dot(N, normalize(vec3(0.04, 0.62, -0.78))));
+    return sky_floor + vec3(0.24, 0.22, 0.19) * warm_key +
+           vec3(0.11, 0.16, 0.24) * cool_fill +
+           vec3(0.14, 0.17, 0.22) * back_rim;
+}
+
+// Roughness-filtered Specular Studio IBL with overhead rectangular softbox strip,
+// warm key, cool fill, DARK negative-fill horizon band, and crisp back-top rim light
+vec3 EvalStudioSpec(vec3 R, float rough) {
+    float r_lin = clamp(rough, 0.03, 0.95);
+    float r_blur = mix(0.025, 0.52, r_lin * r_lin);
+
+    // Base studio cyclorama + DARK negative-fill black flags around horizon (|R.y| < 0.18)
+    float up_t = smoothstep(-0.45, 0.72, R.y);
+    vec3 env = mix(vec3(0.045, 0.052, 0.072), vec3(0.24, 0.27, 0.34), up_t);
+    float neg_band = exp(-(R.y * R.y) / mix(0.026, 0.12, r_lin));
+    env = mix(env, vec3(0.012, 0.015, 0.022), neg_band * mix(0.92, 0.45, r_lin));
+
+    // Overhead rectangular softbox light strip on ceiling plane y = +1
+    if (R.y > 0.04) {
+        vec2 ceil_p = R.xz / max(0.08, R.y);
+        vec2 half_box = vec2(1.18, 0.38);
+        vec2 d_box = abs(ceil_p - vec2(0.0, 0.14)) - half_box;
+        float dist_box = length(max(d_box, vec2(0.0))) + min(max(d_box.x, d_box.y), 0.0);
+        float soft_edge = mix(0.05, 0.95, r_lin);
+        float strip = 1.0 - smoothstep(-soft_edge * 0.25, soft_edge, dist_box);
+        float strip_gain = mix(2.55, 0.58, r_lin);
+        env += vec3(0.98, 0.99, 1.02) * strip * strip_gain * smoothstep(0.04, 0.24, R.y);
+    }
+
+    // Warm left-front key softbox
+    vec3 key_dir = normalize(vec3(-0.52, 0.62, 0.58));
+    float key_lobe = smoothstep(0.96 - r_blur * 1.15, 0.995 - r_blur * 0.15, dot(R, key_dir));
+    env += vec3(1.65, 1.54, 1.38) * key_lobe * mix(1.0, 0.36, r_lin);
+
+    // Cool right-front fill card
+    vec3 fill_dir = normalize(vec3(0.76, 0.24, 0.58));
+    float fill_lobe = smoothstep(0.93 - r_blur * 1.10, 0.992 - r_blur * 0.15, dot(R, fill_dir));
+    env += vec3(0.58, 0.82, 1.24) * fill_lobe * mix(0.95, 0.35, r_lin);
+
+    // Crisp back-top rim strip carving out shoulder contours & thumbstick crowns
+    vec3 rim_dir = normalize(vec3(0.04, 0.64, -0.76));
+    float rim_lobe = smoothstep(0.92 - r_blur * 1.05, 0.992 - r_blur * 0.12, dot(R, rim_dir));
+    env += vec3(1.45, 1.68, 2.15) * rim_lobe * mix(1.15, 0.42, r_lin);
+
+    return env;
 }
 
 vec3 ACESFilmic(vec3 x) {
@@ -161,18 +297,78 @@ vec3 ACESFilmic(vec3 x) {
 }
 
 void main() {
-    vec3 albedo_srgb = texture(uAlbedoTex, vUV).rgb;
-    vec3 albedo = pow(albedo_srgb, vec3(2.2));
+    // tex_albedo_ is uploaded as GL_SRGB8_ALPHA8 -> already decoded to true linear RGB!
+    vec3 albedo = texture(uAlbedoTex, vUV).rgb;
     vec4 mat_samp = texture(uMaterialTex, vUV);
-    float rough = clamp(mat_samp.r, 0.05, 0.95);
+    float rough = clamp(mat_samp.r, 0.04, 0.95);
     float metallic = clamp(mat_samp.g, 0.0, 1.0);
     float clearcoat = clamp(mat_samp.b, 0.0, 1.0);
 
     vec3 N0 = normalize(vNormal);
     vec3 T0 = normalize(vTangent - N0 * dot(N0, vTangent));
     vec3 B0 = cross(N0, T0);
-    vec3 nm = texture(uNormalTex, vUV).xyz * 2.0 - 1.0;
-    vec3 N = normalize(T0 * nm.x + B0 * nm.y + N0 * nm.z);
+
+    // Region-specific authentic CMF profiles + fwidth-clamped procedural object-space micro-grain
+    vec2 micro_grad = vec2(0.0);
+    float grain_r = ValueNoise3D(vLocalPos * 2.4);
+    bool is_elastomer_grip = false;
+    bool is_acrylic_btn = (vRegion >= 5 && vRegion <= 10);
+
+    if (vRegion == 1 || vRegion == 2) {
+        // Diamond / pebble elastomer palm grips (keep glossy if GameCube glossy edition)
+        if (mat_samp.r >= 0.35) {
+            is_elastomer_grip = true;
+            vec3 rot_p = vec3(vLocalPos.x * 0.707 + vLocalPos.y * 0.707,
+                              -vLocalPos.x * 0.707 + vLocalPos.y * 0.707,
+                              vLocalPos.z);
+            micro_grad = EvalProceduralMicroBump(rot_p, 1.85, 0.24, 1.0);
+            float diam = abs(sin(rot_p.x * 2.6) * sin(rot_p.y * 2.6));
+            float fw_d = max(max(fwidth(vLocalPos.x), fwidth(vLocalPos.y)), fwidth(vLocalPos.z));
+            float aa_d = 1.0 - smoothstep(0.12, 0.52, fw_d * 1.85);
+            rough = clamp(mix(0.62, 0.78, mix(0.5, 0.45 * grain_r + 0.55 * diam, aa_d)), 0.62, 0.78);
+            clearcoat = 0.04;
+        }
+    } else if (vRegion == 15) {
+        // Fine rubber thumbstick cap stipple (rough 0.78..0.88)
+        micro_grad = EvalProceduralMicroBump(vLocalPos, 2.95, 0.22, 1.0);
+        rough = clamp(mix(0.78, 0.88, grain_r), 0.78, 0.88);
+        metallic = 0.0;
+        clearcoat = 0.02;
+    } else if (vRegion == 0) {
+        // Frosted polycarbonate micro-bead shell (rough 0.24..0.32 + clearcoat 0.55)
+        micro_grad = EvalProceduralMicroBump(vLocalPos, 3.60, 0.055, 1.0);
+        if (metallic < 0.25 && mat_samp.r > 0.21) {
+            rough = clamp(mix(0.24, 0.32, grain_r), 0.24, 0.32);
+            clearcoat = max(clearcoat, 0.55);
+        }
+    } else if (is_acrylic_btn) {
+        // Optical crystal-clear double-shot acrylic ABXY / Z caps
+        rough = 0.04;
+        metallic = 0.0;
+        clearcoat = 1.0;
+    } else if (vRegion == 4 || vRegion == 16 || vRegion == 28 || vRegion == 32) {
+        // Brushed directional metal (metallic 0.90, rough 0.22..0.30)
+        micro_grad = EvalProceduralMicroBump(vLocalPos, 5.20, 0.075, 0.14);
+        metallic = 0.90;
+        float streak = ValueNoise3D(vec3(vLocalPos.x * 5.2, vLocalPos.y * 0.55, vLocalPos.z * 5.2));
+        rough = clamp(mix(0.22, 0.30, streak), 0.22, 0.30);
+        clearcoat = 0.15;
+        if (vRegion == 32) {
+            // Warm machined brass internal standoffs
+            albedo = vec3(0.74, 0.52, 0.16);
+        }
+    } else if (vRegion == 31) {
+        // Subtle dark internal molded reinforcing ribs
+        albedo = vec3(0.015, 0.016, 0.020);
+        rough = 0.62;
+        metallic = 0.0;
+        clearcoat = 0.0;
+    } else if (vRegion == 12 || vRegion == 17 || vRegion == 30 || vRegion == 11) {
+        // Satin molded ABS (D-Pad, bumpers, triggers, dark system buttons)
+        micro_grad = EvalProceduralMicroBump(vLocalPos, 3.80, 0.06, 1.0);
+    }
+
+    vec3 N = normalize(N0 + T0 * micro_grad.x + B0 * micro_grad.y);
     if (!gl_FrontFacing) {
         N = -N;
     }
@@ -180,17 +376,17 @@ void main() {
     vec3 V = normalize(uCamPos - vCamPos);
     float ndv = max(0.001, dot(N, V));
 
-    // RegionIds: 20=MotorL, 21=MotorR, 23=LedHome, 24..27=LedPlayer0..3
+    // Emissive regions: Home LED (23), Player LEDs 0..3 (24..27), active Rumble LRAs (20..21)
     bool is_led = false;
     vec3 led_rad = vec3(0.0);
     if (vRegion == 23) {
         is_led = true;
-        led_rad = uHomeLedColor * 2.3;
+        led_rad = uHomeLedColor * 2.25;
     } else if (vRegion >= 24 && vRegion <= 27) {
         int bit = 1 << (vRegion - 24);
         if ((uLedMask & bit) != 0) {
             is_led = true;
-            led_rad = vec3(0.0, 0.92, 0.62) * 2.2;
+            led_rad = vec3(0.0, 0.92, 0.62) * 2.20;
         }
     } else if (vRegion == 20 && uRumbleL > 0.05) {
         is_led = true;
@@ -200,80 +396,136 @@ void main() {
         led_rad = mix(vec3(0.45), vec3(1.0, 0.25, 0.72), clamp(uRumbleR * 1.4, 0.0, 1.0)) * 1.85;
     }
 
-    vec3 lit = vec3(0.0);
-    float out_alpha = 1.0;
-
     if (is_led) {
-        lit = led_rad;
-    } else {
-        vec3 F0 = mix(vec3(0.04), albedo, metallic);
-        vec3 l_dirs[3] = vec3[3](
-            normalize(vec3(-0.46, 0.72, 0.86)),
-            normalize(vec3(0.78, 0.28, 0.62)),
-            normalize(vec3(0.0, 0.65, -0.78))
-        );
-        vec3 l_cols[3] = vec3[3](
-            vec3(2.45, 2.38, 2.28),
-            vec3(0.78, 0.98, 1.38),
-            vec3(1.42, 1.65, 2.05)
-        );
+        vec3 mapped = ACESFilmic(led_rad);
+        FragColor = vec4(pow(mapped, vec3(1.0 / 2.2)), 1.0);
+        return;
+    }
 
-        vec3 direct = vec3(0.0);
-        vec3 cc_acc = vec3(0.0);
-        for (int i = 0; i < 3; ++i) {
-            vec3 L = l_dirs[i];
-            float ndl = max(0.0, dot(N, L));
-            if (ndl > 0.0) {
-                vec3 H = normalize(L + V);
-                float ndh = max(0.0, dot(N, H));
-                float vdh = max(0.0, dot(V, H));
-                vec3 F = F_Schlick(vdh, F0);
-                float D = D_GGX(ndh, rough);
-                float G = G_Smith(ndv, ndl, rough);
-                vec3 spec = (D * G * F) / (4.0 * ndv * ndl + 0.001);
-                vec3 kd = (1.0 - F) * (1.0 - metallic) * albedo / PI;
-                direct += (kd + spec) * l_cols[i] * ndl;
+    vec3 F0 = mix(vec3(0.042), albedo, metallic);
+    vec3 l_dirs[3] = vec3[3](
+        normalize(vec3(-0.52, 0.68, 0.78)),
+        normalize(vec3(0.78, 0.24, 0.58)),
+        normalize(vec3(0.04, 0.64, -0.76))
+    );
+    vec3 l_cols[3] = vec3[3](
+        vec3(2.30, 2.22, 2.10),
+        vec3(0.68, 0.90, 1.32),
+        vec3(1.48, 1.70, 2.18)
+    );
 
-                if (clearcoat > 0.05) {
-                    vec3 ccF = F_Schlick(vdh, vec3(0.04));
-                    float ccD = D_GGX(ndh, 0.06);
-                    float ccG = G_Smith(ndv, ndl, 0.06);
-                    cc_acc += (ccD * ccG * ccF) / (4.0 * ndv * ndl + 0.001) * l_cols[i] * ndl * clearcoat * 0.9;
+    vec3 direct_diff = vec3(0.0);
+    vec3 direct_spec = vec3(0.0);
+    vec3 cc_spec = vec3(0.0);
+    for (int i = 0; i < 3; ++i) {
+        vec3 L = l_dirs[i];
+        float ndl_raw = dot(N, L);
+        float ndl = max(0.0, ndl_raw);
+        float ndl_diff = is_elastomer_grip ? max(0.0, (ndl_raw + 0.28) / 1.28) : ndl;
+        if (ndl > 0.0) {
+            vec3 H = normalize(L + V);
+            float ndh = max(0.0, dot(N, H));
+            float vdh = max(0.0, dot(V, H));
+            vec3 F = F_Schlick(vdh, F0);
+            float D = D_GGX(ndh, rough);
+            float G = G_Smith(ndv, ndl, rough);
+            direct_spec += ((D * G * F) / (4.0 * ndv * ndl + 0.001)) * l_cols[i] * ndl;
+            vec3 kd = (1.0 - F) * (1.0 - metallic) * albedo / PI;
+            direct_diff += kd * l_cols[i] * ndl_diff;
+
+            if (clearcoat > 0.05) {
+                float cc_r = is_acrylic_btn ? 0.032 : 0.065;
+                vec3 ccF = F_Schlick(vdh, vec3(0.048));
+                float ccD = D_GGX(ndh, cc_r);
+                float ccG = G_Smith(ndv, ndl, cc_r);
+                cc_spec += ((ccD * ccG * ccF) / (4.0 * ndv * ndl + 0.001)) * l_cols[i] * ndl * clearcoat;
+                if (is_acrylic_btn) {
+                    // Secondary broader internal-refraction specular lobe on double-shot acrylic domes
+                    float ccD2 = D_GGX(ndh, 0.14);
+                    float ccG2 = G_Smith(ndv, ndl, 0.14);
+                    cc_spec += ((ccD2 * ccG2 * ccF) / (4.0 * ndv * ndl + 0.001)) * l_cols[i] * ndl * 0.28;
                 }
             }
-        }
-
-        // Procedural 3-softbox studio IBL reflection
-        vec3 R = reflect(-V, N);
-        float sky_t = clamp(R.y * 0.5 + 0.5, 0.0, 1.0);
-        vec3 env_col = mix(vec3(0.07, 0.09, 0.13), vec3(0.30, 0.35, 0.44), sky_t);
-        float softbox1 = smoothstep(0.62, 0.96, dot(R, normalize(vec3(-0.35, 0.80, 0.48))));
-        float softbox2 = smoothstep(0.68, 0.98, dot(R, normalize(vec3(0.65, 0.55, 0.52))));
-        env_col += vec3(0.95, 0.97, 1.0) * softbox1 * (0.45 + clearcoat * 0.85);
-        env_col += vec3(0.55, 0.78, 1.0) * softbox2 * (0.30 + clearcoat * 0.55);
-
-        vec3 F_env = F_Schlick(ndv, F0);
-        vec3 ambient = albedo * (1.0 - metallic * 0.5) * env_col * 0.38 +
-                       env_col * F_env * (0.32 + clearcoat * 0.45);
-        lit = (direct + cc_acc + ambient) * vAO;
-
-        float pressed = clamp(uPressed[vPart], 0.0, 1.0);
-        if (pressed > 0.02) {
-            lit = mix(lit, vec3(0.0, 0.85, 1.0), pressed * 0.42);
-        }
-        if (vPart == uHighlightPart) {
-            lit = mix(lit, vec3(1.0, 0.72, 0.08), uHighlightPulse * 0.72);
-        }
-
-        if (uTranslucentShell != 0 && vRegion == 0) {
-            float fres = pow(1.0 - ndv, 2.5);
-            out_alpha = clamp(uShellOpacity + fres * 0.24, 0.35, 0.96);
+        } else if (is_elastomer_grip && ndl_diff > 0.0) {
+            // Soft wrap-diffuse rolloff sculpting smooth 3D palm curvature on elastomer grips
+            vec3 kd_wrap = (1.0 - F0) * (1.0 - metallic) * albedo / PI;
+            direct_diff += kd_wrap * l_cols[i] * ndl_diff * 0.85;
         }
     }
 
-    vec3 mapped = ACESFilmic(lit);
+    vec3 R = reflect(-V, N);
+    vec3 diff_ibl = EvalStudioDiffuse(N);
+    vec3 spec_ibl = EvalStudioSpec(R, rough);
+    vec3 F_env = F_SchlickRoughness(ndv, F0, rough);
+    float spec_ao = ComputeSpecOcclusion(ndv, vAO, rough);
+
+    vec3 body_lit = (direct_diff + albedo * (1.0 - metallic) * (1.0 - F_env) * diff_ibl * 0.85) * vAO;
+    vec3 spec_lit = (direct_spec + spec_ibl * F_env * 0.82) * spec_ao;
+
+    if (is_elastomer_grip) {
+        // Subtle Fresnel microfiber sheen for velvety tactile elastomer catchlights
+        float sheen_f = pow(clamp(1.0 - ndv, 0.0, 1.0), 3.0);
+        spec_lit += mix(vec3(0.92, 0.95, 1.0), albedo * 1.15, 0.40) * sheen_f * 0.16 * spec_ao;
+    }
+
+    if (is_acrylic_btn) {
+        // Subtle recessed optical depth inside crystal double-shot acrylic button caps
+        body_lit *= mix(0.84, 1.04, smoothstep(0.15, 0.85, ndv));
+    }
+
+    if (clearcoat > 0.05) {
+        float cc_r = is_acrylic_btn ? 0.032 : 0.065;
+        vec3 cc_ibl = EvalStudioSpec(R, cc_r);
+        vec3 cc_fres = F_Schlick(ndv, vec3(0.048));
+        float cc_rim = is_acrylic_btn ? 1.45 : 0.85;
+        spec_lit += (cc_spec + cc_ibl * cc_fres * cc_rim) * clearcoat * mix(0.65, 1.0, spec_ao);
+        if (is_acrylic_btn) {
+            vec3 cc_ibl2 = EvalStudioSpec(R, 0.15);
+            spec_lit += cc_ibl2 * cc_fres * 0.30 * mix(0.65, 1.0, spec_ao);
+        }
+    }
+
+    // Active button press & mapping highlight feedback
+    float pressed = clamp(uPressed[vPart], 0.0, 1.0);
+    if (pressed > 0.02) {
+        body_lit = mix(body_lit, vec3(0.0, 0.82, 1.0), pressed * 0.44);
+    }
+    if (vPart == uHighlightPart) {
+        body_lit = mix(body_lit, vec3(1.0, 0.72, 0.08), uHighlightPulse * 0.72);
+    }
+
+    // 2-Pass Premultiplied Beer-Lambert Translucent Smoked Polycarbonate Shading
+    if (uTranslucentShell != 0 && vRegion == 0 && uGlassPass > 0) {
+        // Detect opaque silkscreen graphics (Smash cross, TotK white/gold, Splatoon ink, Xenoblade emblem)
+        float ink_delta = length(albedo - uShellBaseColor);
+        float ink_mask = smoothstep(0.045, 0.22, ink_delta);
+
+        // Optical path thickness increases toward grazing shell fillets (Beer-Lambert transmittance)
+        float inv_ndv = 1.0 / max(0.32, ndv);
+        float density = -log(max(0.06, 1.0 - clamp(uShellOpacity, 0.25, 0.94)));
+        float beer_alpha = clamp(1.0 - exp(-density * mix(0.84, 1.18, clamp(inv_ndv - 1.0, 0.0, 1.5))), 0.36, 0.94);
+
+        if (uGlassPass == 1) {
+            // Pass 1 (GL_FRONT culled -> interior back wall): subtle smoked absorption + faint inner reflection
+            float back_a = clamp(beer_alpha * 0.36, 0.12, 0.42) * (1.0 - ink_mask * 0.68);
+            vec3 back_srgb = pow(ACESFilmic(body_lit * 0.62 + spec_lit * 0.16), vec3(1.0 / 2.2));
+            FragColor = vec4(back_srgb * back_a, back_a);
+            return;
+        } else {
+            // Pass 2 (GL_BACK culled -> front outer surface):
+            // Premultiplied alpha (GL_ONE, GL_ONE_MINUS_SRC_ALPHA) keeps front specular/clearcoat 100% crisp!
+            float out_a = mix(beer_alpha, 0.96, ink_mask);
+            vec3 body_srgb = pow(ACESFilmic(body_lit), vec3(1.0 / 2.2));
+            vec3 spec_srgb = pow(ACESFilmic(spec_lit), vec3(1.0 / 2.2));
+            vec3 premul = clamp(body_srgb * out_a + spec_srgb, 0.0, 1.0);
+            FragColor = vec4(premul, out_a);
+            return;
+        }
+    }
+
+    vec3 mapped = ACESFilmic(body_lit + spec_lit);
     vec3 srgb = pow(mapped, vec3(1.0 / 2.2));
-    FragColor = vec4(srgb, out_alpha);
+    FragColor = vec4(srgb, 1.0);
 }
 )";
 
@@ -306,58 +558,73 @@ int HighlightButtonToPartId(const ControllerAnimState& a) {
     }
 }
 
-void UploadTextureRGBA(QOpenGLFunctions_3_3_Core* gl, GLuint tex, const QImage& img, bool linear) {
+void UploadTexture2D(QOpenGLFunctions_3_3_Core* gl, GLuint tex, const QImage& img,
+                     GLint internal_fmt, bool use_mipmaps, bool aniso_supported, float aniso_level) {
     gl->glBindTexture(GL_TEXTURE_2D, tex);
-    gl->glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, img.width(), img.height(), 0,
+    gl->glTexImage2D(GL_TEXTURE_2D, 0, internal_fmt, img.width(), img.height(), 0,
                      GL_RGBA, GL_UNSIGNED_BYTE, img.constBits());
     gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER,
-                        linear ? GL_LINEAR_MIPMAP_LINEAR : GL_LINEAR);
+                        use_mipmaps ? GL_LINEAR_MIPMAP_LINEAR : GL_LINEAR);
     gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
     gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
     gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-    if (linear) {
+    if (use_mipmaps) {
         gl->glGenerateMipmap(GL_TEXTURE_2D);
+        if (aniso_supported && aniso_level > 1.0f) {
+            gl->glTexParameterf(GL_TEXTURE_2D, kGLTextureMaxAnisotropyExt, aniso_level);
+        }
     }
 }
 
 } // namespace
 
-Controller3DGLViewport::Controller3DGLViewport(QWidget* parent) : QOpenGLWidget(parent) {
-    QSurfaceFormat fmt = QSurfaceFormat::defaultFormat();
-    fmt.setRenderableType(QSurfaceFormat::OpenGL);
-    fmt.setVersion(3, 3);
-    fmt.setProfile(QSurfaceFormat::CoreProfile);
-    fmt.setSamples(4);
-    fmt.setDepthBufferSize(24);
-    fmt.setAlphaBufferSize(8);
-    setFormat(fmt);
+Controller3DGLViewport::Controller3DGLViewport(QWidget* parent) : QWidget(parent) {
     setAttribute(Qt::WA_TransparentForMouseEvents);
+    setAttribute(Qt::WA_OpaquePaintEvent);
 }
 
 Controller3DGLViewport::~Controller3DGLViewport() {
     CleanupGL();
 }
 
-void Controller3DGLViewport::CleanupGL() {
-    if (!gl_initialized_ || !context() || !isValid()) {
-        return;
+void Controller3DGLViewport::FailGL() {
+    CleanupGL();
+    if (gl_available_) {
+        gl_available_ = false;
+        emit glUnavailable();
     }
-    makeCurrent();
-    if (mesh_vao_) glDeleteVertexArrays(1, &mesh_vao_);
-    if (mesh_vbo_) glDeleteBuffers(1, &mesh_vbo_);
-    if (mesh_ibo_) glDeleteBuffers(1, &mesh_ibo_);
-    if (bg_vao_) glDeleteVertexArrays(1, &bg_vao_);
-    if (bg_vbo_) glDeleteBuffers(1, &bg_vbo_);
-    if (tex_albedo_) glDeleteTextures(1, &tex_albedo_);
-    if (tex_normal_) glDeleteTextures(1, &tex_normal_);
-    if (tex_material_) glDeleteTextures(1, &tex_material_);
-    mesh_vao_ = mesh_vbo_ = mesh_ibo_ = 0;
-    bg_vao_ = bg_vbo_ = 0;
-    tex_albedo_ = tex_normal_ = tex_material_ = 0;
+}
+
+void Controller3DGLViewport::CleanupGL() {
+    if (gl_context_ && offscreen_surface_) {
+        if (gl_initialized_ && gl_context_->makeCurrent(offscreen_surface_.get())) {
+            msaa_fbo_.reset();
+            resolve_fbo_.reset();
+            if (mesh_vao_) glDeleteVertexArrays(1, &mesh_vao_);
+            if (mesh_vbo_) glDeleteBuffers(1, &mesh_vbo_);
+            if (mesh_ibo_) glDeleteBuffers(1, &mesh_ibo_);
+            if (bg_vao_) glDeleteVertexArrays(1, &bg_vao_);
+            if (bg_vbo_) glDeleteBuffers(1, &bg_vbo_);
+            if (tex_albedo_) glDeleteTextures(1, &tex_albedo_);
+            if (tex_material_) glDeleteTextures(1, &tex_material_);
+            mesh_vao_ = mesh_vbo_ = mesh_ibo_ = 0;
+            bg_vao_ = bg_vbo_ = 0;
+            tex_albedo_ = tex_material_ = 0;
+            mesh_prog_.reset();
+            bg_prog_.reset();
+            gl_context_->doneCurrent();
+        }
+    }
+    msaa_fbo_.reset();
+    resolve_fbo_.reset();
     mesh_prog_.reset();
     bg_prog_.reset();
     gl_initialized_ = false;
-    doneCurrent();
+    use_msaa_fbo_ = false;
+    fbo_size_ = QSize(0, 0);
+    // Destroy QOpenGLContext strictly BEFORE QOffscreenSurface
+    gl_context_.reset();
+    offscreen_surface_.reset();
 }
 
 void Controller3DGLViewport::SetState(Controller3DRenderer* renderer,
@@ -367,6 +634,17 @@ void Controller3DGLViewport::SetState(Controller3DRenderer* renderer,
                                       float rot_y_deg,
                                       float zoom,
                                       const ControllerAnimState& anim) {
+    if (state_initialized_ &&
+        renderer_ == renderer &&
+        style_ == style &&
+        edition_ == edition &&
+        std::fabs(rot_x_deg_ - rot_x_deg) <= 0.0005f &&
+        std::fabs(rot_y_deg_ - rot_y_deg) <= 0.0005f &&
+        std::fabs(zoom_ - zoom) <= 0.0005f &&
+        anim_.NearlyEquals(anim)) {
+        return;
+    }
+
     renderer_ = renderer;
     style_ = style;
     edition_ = edition;
@@ -374,6 +652,9 @@ void Controller3DGLViewport::SetState(Controller3DRenderer* renderer,
     rot_y_deg_ = rot_y_deg;
     zoom_ = zoom;
     anim_ = anim;
+    state_initialized_ = true;
+    frame_dirty_ = true;
+
     if (gl_available_) {
         update();
     }
@@ -398,26 +679,64 @@ bool Controller3DGLViewport::BuildShaders() {
     return true;
 }
 
-void Controller3DGLViewport::initializeGL() {
-    if (!QOpenGLContext::currentContext() || !initializeOpenGLFunctions()) {
-        gl_available_ = false;
-        emit glUnavailable();
-        return;
+bool Controller3DGLViewport::EnsureGLInitialized() {
+    if (gl_initialized_) {
+        return true;
     }
-    const QSurfaceFormat actual = context()->format();
+    if (!gl_available_ || gl_attempted_) {
+        return false;
+    }
+    gl_attempted_ = true;
+
+    // Request OpenGL 3.3 Core without requiring MSAA on the offscreen surface itself;
+    // MSAA is allocated safely on msaa_fbo_ with graceful fallback to samples=0.
+    QSurfaceFormat fmt;
+    fmt.setRenderableType(QSurfaceFormat::OpenGL);
+    fmt.setVersion(3, 3);
+    fmt.setProfile(QSurfaceFormat::CoreProfile);
+    fmt.setDepthBufferSize(24);
+    fmt.setAlphaBufferSize(8);
+
+    offscreen_surface_ = std::make_unique<QOffscreenSurface>();
+    offscreen_surface_->setFormat(fmt);
+    offscreen_surface_->create();
+    if (!offscreen_surface_->isValid()) {
+        FailGL();
+        return false;
+    }
+
+    gl_context_ = std::make_unique<QOpenGLContext>();
+    gl_context_->setFormat(fmt);
+    if (!gl_context_->create() || gl_context_->isOpenGLES()) {
+        FailGL();
+        return false;
+    }
+
+    if (!gl_context_->makeCurrent(offscreen_surface_.get())) {
+        FailGL();
+        return false;
+    }
+
+    const QSurfaceFormat actual = gl_context_->format();
     if (actual.majorVersion() < 3 || (actual.majorVersion() == 3 && actual.minorVersion() < 3)) {
-        gl_available_ = false;
-        emit glUnavailable();
-        return;
+        gl_context_->doneCurrent();
+        FailGL();
+        return false;
     }
 
-    connect(context(), &QOpenGLContext::aboutToBeDestroyed, this,
-            &Controller3DGLViewport::CleanupGL, Qt::UniqueConnection);
+    if (!initializeOpenGLFunctions() || !BuildShaders()) {
+        gl_context_->doneCurrent();
+        FailGL();
+        return false;
+    }
 
-    if (!BuildShaders()) {
-        gl_available_ = false;
-        emit glUnavailable();
-        return;
+    aniso_supported_ =
+        gl_context_->hasExtension(QByteArrayLiteral("GL_EXT_texture_filter_anisotropic")) ||
+        gl_context_->hasExtension(QByteArrayLiteral("GL_ARB_texture_filter_anisotropic"));
+    if (aniso_supported_) {
+        GLfloat max_aniso = 1.0f;
+        glGetFloatv(kGLMaxTextureMaxAnisotropyExt, &max_aniso);
+        max_anisotropy_ = std::clamp(static_cast<float>(max_aniso), 1.0f, 8.0f);
     }
 
     glGenVertexArrays(1, &bg_vao_);
@@ -442,22 +761,71 @@ void Controller3DGLViewport::initializeGL() {
     glGenBuffers(1, &mesh_ibo_);
 
     glGenTextures(1, &tex_albedo_);
-    glGenTextures(1, &tex_normal_);
     glGenTextures(1, &tex_material_);
 
     gl_initialized_ = true;
+    gl_context_->doneCurrent();
+    return true;
 }
 
-void Controller3DGLViewport::resizeGL(int w, int h) {
-    if (!gl_available_ || !gl_initialized_) return;
-    const qreal dpr = devicePixelRatioF();
-    glViewport(0, 0, std::max(1, static_cast<int>(w * dpr)),
-               std::max(1, static_cast<int>(h * dpr)));
+bool Controller3DGLViewport::EnsureFBOs(int pw, int ph) {
+    const QSize target(pw, ph);
+    if (fbo_size_ == target && resolve_fbo_ && resolve_fbo_->isValid() &&
+        (!use_msaa_fbo_ || (msaa_fbo_ && msaa_fbo_->isValid()))) {
+        return true;
+    }
+
+    msaa_fbo_.reset();
+    resolve_fbo_.reset();
+    use_msaa_fbo_ = false;
+    fbo_size_ = QSize(0, 0);
+
+    GLint max_samples = 0;
+    glGetIntegerv(GL_MAX_SAMPLES, &max_samples);
+    if (max_samples >= 2) {
+        QOpenGLFramebufferObjectFormat msaa_fmt;
+        msaa_fmt.setAttachment(QOpenGLFramebufferObject::Depth);
+        msaa_fmt.setSamples(std::min<int>(4, static_cast<int>(max_samples)));
+        msaa_fmt.setInternalTextureFormat(GL_RGBA8);
+        auto try_msaa = std::make_unique<QOpenGLFramebufferObject>(target, msaa_fmt);
+
+        QOpenGLFramebufferObjectFormat res_fmt;
+        res_fmt.setAttachment(QOpenGLFramebufferObject::NoAttachment);
+        res_fmt.setSamples(0);
+        res_fmt.setInternalTextureFormat(GL_RGBA8);
+        auto try_res = std::make_unique<QOpenGLFramebufferObject>(target, res_fmt);
+
+        if (try_msaa->isValid() && try_res->isValid()) {
+            msaa_fbo_ = std::move(try_msaa);
+            resolve_fbo_ = std::move(try_res);
+            use_msaa_fbo_ = true;
+            fbo_size_ = target;
+            return true;
+        }
+    }
+
+    // Graceful fallback to single-sampled offscreen FBO (samples = 0)
+    QOpenGLFramebufferObjectFormat fallback_fmt;
+    fallback_fmt.setAttachment(QOpenGLFramebufferObject::Depth);
+    fallback_fmt.setSamples(0);
+    fallback_fmt.setInternalTextureFormat(GL_RGBA8);
+    resolve_fbo_ = std::make_unique<QOpenGLFramebufferObject>(target, fallback_fmt);
+    if (!resolve_fbo_ || !resolve_fbo_->isValid()) {
+        resolve_fbo_.reset();
+        return false;
+    }
+    fbo_size_ = target;
+    return true;
+}
+
+void Controller3DGLViewport::resizeEvent(QResizeEvent* event) {
+    QWidget::resizeEvent(event);
+    frame_dirty_ = true;
 }
 
 void Controller3DGLViewport::EnsureMeshUploaded() {
     if (!renderer_) return;
-    if (uploaded_style_ == style_ && (opaque_count_ + translucent_count_) > 0) {
+    if (uploaded_style_ == style_ && (opaque_count_ + internal_count_ + translucent_count_) > 0) {
         return;
     }
 
@@ -479,14 +847,22 @@ void Controller3DGLViewport::EnsureMeshUploaded() {
         });
     }
 
+    const size_t total_tris =
+        mesh.opaque_tris.size() + mesh.internal_tris.size() + mesh.translucent_tris.size();
     std::vector<u32> indices;
-    indices.reserve((mesh.opaque_tris.size() + mesh.translucent_tris.size()) * 3);
+    indices.reserve(total_tris * 3);
     for (const auto& t : mesh.opaque_tris) {
         indices.push_back(t.i0);
         indices.push_back(t.i1);
         indices.push_back(t.i2);
     }
     opaque_count_ = static_cast<GLsizei>(mesh.opaque_tris.size() * 3);
+    for (const auto& t : mesh.internal_tris) {
+        indices.push_back(t.i0);
+        indices.push_back(t.i1);
+        indices.push_back(t.i2);
+    }
+    internal_count_ = static_cast<GLsizei>(mesh.internal_tris.size() * 3);
     for (const auto& t : mesh.translucent_tris) {
         indices.push_back(t.i0);
         indices.push_back(t.i1);
@@ -526,152 +902,265 @@ void Controller3DGLViewport::EnsureAtlasUploaded() {
         return;
     }
     uploaded_atlas_rev_ = atlas->revision;
-    UploadTextureRGBA(this, tex_albedo_, atlas->albedo, true);
-    UploadTextureRGBA(this, tex_normal_, atlas->normal, true);
-    UploadTextureRGBA(this, tex_material_, atlas->material, false);
+    // Albedo uploaded as GL_SRGB8_ALPHA8 with mipmaps + 8x anisotropic filtering
+    UploadTexture2D(this, tex_albedo_, atlas->albedo, GL_SRGB8_ALPHA8,
+                    true, aniso_supported_, max_anisotropy_);
+    // Material uploaded as linear GL_RGBA8 with mipmaps + anisotropic filtering
+    UploadTexture2D(this, tex_material_, atlas->material, GL_RGBA8,
+                    true, aniso_supported_, max_anisotropy_);
 }
 
-void Controller3DGLViewport::paintGL() {
-    if (!gl_available_ || !gl_initialized_ || !renderer_ || !mesh_prog_ || !bg_prog_) {
-        return;
+bool Controller3DGLViewport::RenderOffscreen(int pw, int ph) {
+    if (!gl_available_ || !renderer_) {
+        return false;
+    }
+    if (!EnsureGLInitialized()) {
+        return false;
+    }
+    if (!gl_context_ || !offscreen_surface_ || !mesh_prog_ || !bg_prog_) {
+        FailGL();
+        return false;
+    }
+    if (!gl_context_->makeCurrent(offscreen_surface_.get())) {
+        FailGL();
+        return false;
     }
 
-    EnsureMeshUploaded();
-    EnsureAtlasUploaded();
-    if (opaque_count_ + translucent_count_ == 0) {
+    bool fbo_failed = false;
+    {
+        struct ContextGuard {
+            QOpenGLContext* ctx;
+            ~ContextGuard() {
+                if (ctx) {
+                    ctx->doneCurrent();
+                }
+            }
+        } guard{gl_context_.get()};
+
+        if (!EnsureFBOs(pw, ph)) {
+            fbo_failed = true;
+        } else {
+            EnsureMeshUploaded();
+            EnsureAtlasUploaded();
+            if (opaque_count_ + internal_count_ + translucent_count_ == 0) {
+                return false;
+            }
+
+            QOpenGLFramebufferObject* render_fbo =
+                use_msaa_fbo_ ? msaa_fbo_.get() : resolve_fbo_.get();
+            if (!render_fbo || !render_fbo->bind()) {
+                fbo_failed = true;
+            } else {
+                const float fpw = static_cast<float>(pw);
+                const float fph = static_cast<float>(ph);
+
+                glViewport(0, 0, pw, ph);
+                if (use_msaa_fbo_) {
+                    glEnable(GL_MULTISAMPLE);
+                } else {
+                    glDisable(GL_MULTISAMPLE);
+                }
+                glClearColor(0.045f, 0.052f, 0.085f, 1.0f);
+                glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
+                // 1. Studio cyclorama backdrop + yaw/pitch reactive floor contact shadow
+                glDisable(GL_DEPTH_TEST);
+                glDepthMask(GL_FALSE);
+                glDisable(GL_CULL_FACE);
+                glDisable(GL_BLEND);
+
+                bg_prog_->bind();
+                bg_prog_->setUniformValue("uResolution", QVector2D(fpw, fph));
+                bg_prog_->setUniformValue("uZoom", zoom_);
+                bg_prog_->setUniformValue("uRotX", rot_x_deg_);
+                bg_prog_->setUniformValue("uRotY", rot_y_deg_);
+                glBindVertexArray(bg_vao_);
+                glDrawArrays(GL_TRIANGLES, 0, 6);
+                glBindVertexArray(0);
+                bg_prog_->release();
+
+                // 2. 3D PBR Controller Passes
+                const ControllerMesh& mesh = renderer_->GetMesh(style_);
+                const EditionPalette pal = Controller3DRenderer::GetPalette(edition_, style_);
+
+                std::array<PartTransform, static_cast<size_t>(PartId::Count)> part_tf{};
+                Controller3DRenderer::ComputePartTransforms(mesh, anim_, part_tf);
+
+                std::array<QMatrix4x4, 24> part_mats{};
+                std::array<float, 24> pressed_arr{};
+                for (size_t i = 0; i < part_mats.size(); ++i) {
+                    const auto& tf = part_tf[i];
+                    QMatrix4x4 m;
+                    if (!tf.identity) {
+                        m.translate(tf.pivot.x + tf.translate.x,
+                                    tf.pivot.y + tf.translate.y,
+                                    tf.pivot.z + tf.translate.z);
+                        const QMatrix4x4 r(
+                            tf.rot.m[0], tf.rot.m[1], tf.rot.m[2], 0.0f,
+                            tf.rot.m[3], tf.rot.m[4], tf.rot.m[5], 0.0f,
+                            tf.rot.m[6], tf.rot.m[7], tf.rot.m[8], 0.0f,
+                            0.0f, 0.0f, 0.0f, 1.0f);
+                        m = m * r;
+                        m.translate(-tf.pivot.x, -tf.pivot.y, -tf.pivot.z);
+                    }
+                    part_mats[i] = m;
+                    pressed_arr[i] =
+                        Controller3DRenderer::PartPressedAmount(static_cast<PartId>(i), anim_);
+                }
+
+                float cam_rx = rot_x_deg_ * kDegToRad;
+                float cam_ry = rot_y_deg_ * kDegToRad;
+                float cam_rz = 0.0f;
+                if (anim_.apply_gyro_tilt) {
+                    cam_rx += std::clamp(anim_.gyro_euler.x * 0.5f, -0.6f, 0.6f);
+                    cam_rz += std::clamp(-anim_.gyro_euler.z * 0.5f, -0.6f, 0.6f);
+                }
+                const Mat3 vr = Mat3::RotX(cam_rx) * Mat3::RotY(cam_ry) * Mat3::RotZ(cam_rz);
+                const float rumble_amp = (anim_.rumble_left + anim_.rumble_right) * 1.9f;
+
+                QMatrix4x4 model(
+                    vr.m[0], vr.m[1], vr.m[2], rumble_amp * std::sin(anim_.rumble_phase * 47.0f),
+                    vr.m[3], vr.m[4], vr.m[5], rumble_amp * std::cos(anim_.rumble_phase * 53.0f),
+                    vr.m[6], vr.m[7], vr.m[8], 0.0f,
+                    0.0f, 0.0f, 0.0f, 1.0f);
+
+                const float focal = std::min(fpw, fph) * 1.72f * std::clamp(zoom_, 0.65f, 1.8f);
+                const float fov_deg =
+                    2.0f * std::atan((fph * 0.5f) / std::max(1.0f, focal)) * (180.0f / kPi);
+                QMatrix4x4 proj;
+                proj.perspective(fov_deg, fpw / fph, 20.0f, 1200.0f);
+                QMatrix4x4 view;
+                view.lookAt(QVector3D(0.0f, -6.0f, uploaded_cam_dist_),
+                            QVector3D(0.0f, -6.0f, 0.0f),
+                            QVector3D(0.0f, 1.0f, 0.0f));
+                const QMatrix4x4 view_proj = proj * view;
+
+                glEnable(GL_DEPTH_TEST);
+                glDepthMask(GL_TRUE);
+                glFrontFace(GL_CCW);
+                glEnable(GL_CULL_FACE);
+                glCullFace(GL_BACK);
+
+                mesh_prog_->bind();
+                mesh_prog_->setUniformValue("uViewProj", view_proj);
+                mesh_prog_->setUniformValue("uModel", model);
+                mesh_prog_->setUniformValueArray("uPartMats", part_mats.data(), 24);
+                mesh_prog_->setUniformValueArray("uPressed", pressed_arr.data(), 24, 1);
+                mesh_prog_->setUniformValue("uHighlightPart", HighlightButtonToPartId(anim_));
+                mesh_prog_->setUniformValue("uHighlightPulse", anim_.mapping_pulse);
+                mesh_prog_->setUniformValue("uLedMask", static_cast<int>(anim_.player_led_mask));
+                mesh_prog_->setUniformValue("uRumbleL", anim_.rumble_left);
+                mesh_prog_->setUniformValue("uRumbleR", anim_.rumble_right);
+                mesh_prog_->setUniformValue(
+                    "uHomeLedColor", QVector3D(pal.home_led.x, pal.home_led.y, pal.home_led.z));
+                mesh_prog_->setUniformValue(
+                    "uShellBaseColor", QVector3D(pal.shell.x, pal.shell.y, pal.shell.z));
+                mesh_prog_->setUniformValue("uShellOpacity", pal.shell_opacity);
+                mesh_prog_->setUniformValue("uTranslucentShell", pal.translucent_shell ? 1 : 0);
+                mesh_prog_->setUniformValue("uGlassPass", 0);
+                mesh_prog_->setUniformValue("uCamPos", QVector3D(0.0f, -6.0f, uploaded_cam_dist_));
+
+                glActiveTexture(GL_TEXTURE0);
+                glBindTexture(GL_TEXTURE_2D, tex_albedo_);
+                mesh_prog_->setUniformValue("uAlbedoTex", 0);
+
+                glActiveTexture(GL_TEXTURE1);
+                glBindTexture(GL_TEXTURE_2D, tex_material_);
+                mesh_prog_->setUniformValue("uMaterialTex", 1);
+
+                glBindVertexArray(mesh_vao_);
+
+                // Pass A: Opaque external body parts (grips, controls, sticks, buttons, triggers)
+                if (opaque_count_ > 0) {
+                    glDrawElements(GL_TRIANGLES, opaque_count_, GL_UNSIGNED_INT, nullptr);
+                }
+
+                // Pass B: Internal PCB, ribs, brass standoffs & grip LRAs ONLY when translucent
+                if (pal.translucent_shell && internal_count_ > 0) {
+                    const auto internal_off = reinterpret_cast<const void*>(
+                        static_cast<uintptr_t>(opaque_count_) * sizeof(u32));
+                    glDrawElements(GL_TRIANGLES, internal_count_, GL_UNSIGNED_INT, internal_off);
+                }
+
+                // Pass C: Polycarbonate central shell (2-pass Beer-Lambert glass if translucent)
+                if (translucent_count_ > 0) {
+                    const auto shell_off = reinterpret_cast<const void*>(
+                        static_cast<uintptr_t>(opaque_count_ + internal_count_) * sizeof(u32));
+                    if (pal.translucent_shell) {
+                        glEnable(GL_BLEND);
+                        glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
+                        glDepthMask(GL_FALSE);
+
+                        // Glass pass 1: back-face smoked absorption
+                        mesh_prog_->setUniformValue("uGlassPass", 1);
+                        glCullFace(GL_FRONT);
+                        glDrawElements(GL_TRIANGLES, translucent_count_, GL_UNSIGNED_INT, shell_off);
+
+                        // Glass pass 2: front-face premultiplied Beer-Lambert + crisp clearcoat
+                        mesh_prog_->setUniformValue("uGlassPass", 2);
+                        glCullFace(GL_BACK);
+                        glDrawElements(GL_TRIANGLES, translucent_count_, GL_UNSIGNED_INT, shell_off);
+
+                        glDepthMask(GL_TRUE);
+                        glDisable(GL_BLEND);
+                        mesh_prog_->setUniformValue("uGlassPass", 0);
+                    } else {
+                        glDrawElements(GL_TRIANGLES, translucent_count_, GL_UNSIGNED_INT, shell_off);
+                    }
+                }
+
+                glBindVertexArray(0);
+                mesh_prog_->release();
+                render_fbo->release();
+
+                if (use_msaa_fbo_) {
+                    QOpenGLFramebufferObject::blitFramebuffer(
+                        resolve_fbo_.get(), msaa_fbo_.get(), GL_COLOR_BUFFER_BIT, GL_NEAREST);
+                }
+
+                QImage img = resolve_fbo_->toImage(true);
+                if (img.isNull()) {
+                    fbo_failed = true;
+                } else {
+                    cached_frame_ = std::move(img);
+                    frame_dirty_ = false;
+                }
+            }
+        }
+    }
+
+    if (fbo_failed) {
+        FailGL();
+        return false;
+    }
+    return true;
+}
+
+void Controller3DGLViewport::paintEvent(QPaintEvent* event) {
+    Q_UNUSED(event);
+    if (width() <= 0 || height() <= 0) {
         return;
     }
 
     const qreal dpr = devicePixelRatioF();
-    const float pw = std::max(1.0f, static_cast<float>(width() * dpr));
-    const float ph = std::max(1.0f, static_cast<float>(height() * dpr));
+    const int pw = std::clamp(static_cast<int>(std::lround(width() * dpr)), 64, 1920);
+    const int ph = std::clamp(static_cast<int>(std::lround(height() * dpr)), 64, 1280);
 
-    glEnable(GL_MULTISAMPLE);
-    glClearColor(0.05f, 0.06f, 0.10f, 1.0f);
-    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-
-    // 1. Studio radial backdrop + floor contact shadow
-    glDisable(GL_DEPTH_TEST);
-    glDepthMask(GL_FALSE);
-    glDisable(GL_CULL_FACE);
-    glDisable(GL_BLEND);
-
-    bg_prog_->bind();
-    bg_prog_->setUniformValue("uResolution", QVector2D(pw, ph));
-    bg_prog_->setUniformValue("uZoom", zoom_);
-    glBindVertexArray(bg_vao_);
-    glDrawArrays(GL_TRIANGLES, 0, 6);
-    glBindVertexArray(0);
-    bg_prog_->release();
-
-    // 2. 3D PBR Controller Passes
-    const ControllerMesh& mesh = renderer_->GetMesh(style_);
-    const EditionPalette pal = Controller3DRenderer::GetPalette(edition_, style_);
-
-    std::array<PartTransform, static_cast<size_t>(PartId::Count)> part_tf{};
-    Controller3DRenderer::ComputePartTransforms(mesh, anim_, part_tf);
-
-    std::array<QMatrix4x4, 24> part_mats{};
-    std::array<float, 24> pressed_arr{};
-    for (size_t i = 0; i < part_mats.size(); ++i) {
-        const auto& tf = part_tf[i];
-        QMatrix4x4 m;
-        if (!tf.identity) {
-            m.translate(tf.pivot.x + tf.translate.x,
-                        tf.pivot.y + tf.translate.y,
-                        tf.pivot.z + tf.translate.z);
-            const QMatrix4x4 r(
-                tf.rot.m[0], tf.rot.m[1], tf.rot.m[2], 0.0f,
-                tf.rot.m[3], tf.rot.m[4], tf.rot.m[5], 0.0f,
-                tf.rot.m[6], tf.rot.m[7], tf.rot.m[8], 0.0f,
-                0.0f, 0.0f, 0.0f, 1.0f);
-            m = m * r;
-            m.translate(-tf.pivot.x, -tf.pivot.y, -tf.pivot.z);
-        }
-        part_mats[i] = m;
-        pressed_arr[i] = Controller3DRenderer::PartPressedAmount(static_cast<PartId>(i), anim_);
+    // Zero GPU/CPU work when idle: re-render offscreen FBO ONLY on dirty state or size change
+    if (gl_available_ && renderer_ &&
+        (frame_dirty_ || cached_frame_.isNull() || fbo_size_.width() != pw ||
+         fbo_size_.height() != ph)) {
+        RenderOffscreen(pw, ph);
     }
 
-    float cam_rx = rot_x_deg_ * kDegToRad;
-    float cam_ry = rot_y_deg_ * kDegToRad;
-    float cam_rz = 0.0f;
-    if (anim_.apply_gyro_tilt) {
-        cam_rx += std::clamp(anim_.gyro_euler.x * 0.5f, -0.6f, 0.6f);
-        cam_rz += std::clamp(-anim_.gyro_euler.z * 0.5f, -0.6f, 0.6f);
+    QPainter p(this);
+    if (!cached_frame_.isNull()) {
+        p.setRenderHint(QPainter::SmoothPixmapTransform,
+                        cached_frame_.width() != static_cast<int>(std::lround(width() * dpr)));
+        p.drawImage(rect(), cached_frame_);
+    } else {
+        p.fillRect(rect(), QColor(11, 13, 22));
     }
-    const Mat3 vr = Mat3::RotX(cam_rx) * Mat3::RotY(cam_ry) * Mat3::RotZ(cam_rz);
-    const float rumble_amp = (anim_.rumble_left + anim_.rumble_right) * 1.9f;
-
-    QMatrix4x4 model(
-        vr.m[0], vr.m[1], vr.m[2], rumble_amp * std::sin(anim_.rumble_phase * 47.0f),
-        vr.m[3], vr.m[4], vr.m[5], rumble_amp * std::cos(anim_.rumble_phase * 53.0f),
-        vr.m[6], vr.m[7], vr.m[8], 0.0f,
-        0.0f, 0.0f, 0.0f, 1.0f);
-
-    const float focal = std::min(pw, ph) * 1.72f * std::clamp(zoom_, 0.65f, 1.8f);
-    const float fov_deg = 2.0f * std::atan((ph * 0.5f) / std::max(1.0f, focal)) * (180.0f / kPi);
-    QMatrix4x4 proj;
-    proj.perspective(fov_deg, pw / ph, 20.0f, 1200.0f);
-    QMatrix4x4 view;
-    view.lookAt(QVector3D(0.0f, -6.0f, uploaded_cam_dist_),
-                QVector3D(0.0f, -6.0f, 0.0f),
-                QVector3D(0.0f, 1.0f, 0.0f));
-    const QMatrix4x4 view_proj = proj * view;
-
-    glEnable(GL_DEPTH_TEST);
-    glDepthMask(GL_TRUE);
-    glFrontFace(GL_CCW);
-    glEnable(GL_CULL_FACE);
-    glCullFace(GL_BACK);
-
-    mesh_prog_->bind();
-    mesh_prog_->setUniformValue("uViewProj", view_proj);
-    mesh_prog_->setUniformValue("uModel", model);
-    mesh_prog_->setUniformValueArray("uPartMats", part_mats.data(), 24);
-    mesh_prog_->setUniformValueArray("uPressed", pressed_arr.data(), 24, 1);
-    mesh_prog_->setUniformValue("uHighlightPart", HighlightButtonToPartId(anim_));
-    mesh_prog_->setUniformValue("uHighlightPulse", anim_.mapping_pulse);
-    mesh_prog_->setUniformValue("uLedMask", static_cast<int>(anim_.player_led_mask));
-    mesh_prog_->setUniformValue("uRumbleL", anim_.rumble_left);
-    mesh_prog_->setUniformValue("uRumbleR", anim_.rumble_right);
-    mesh_prog_->setUniformValue("uHomeLedColor", QVector3D(pal.home_led.x, pal.home_led.y, pal.home_led.z));
-    mesh_prog_->setUniformValue("uShellOpacity", pal.shell_opacity);
-    mesh_prog_->setUniformValue("uTranslucentShell", pal.translucent_shell ? 1 : 0);
-    mesh_prog_->setUniformValue("uCamPos", QVector3D(0.0f, -6.0f, uploaded_cam_dist_));
-
-    glActiveTexture(GL_TEXTURE0);
-    glBindTexture(GL_TEXTURE_2D, tex_albedo_);
-    mesh_prog_->setUniformValue("uAlbedoTex", 0);
-
-    glActiveTexture(GL_TEXTURE1);
-    glBindTexture(GL_TEXTURE_2D, tex_normal_);
-    mesh_prog_->setUniformValue("uNormalTex", 1);
-
-    glActiveTexture(GL_TEXTURE2);
-    glBindTexture(GL_TEXTURE_2D, tex_material_);
-    mesh_prog_->setUniformValue("uMaterialTex", 2);
-
-    glBindVertexArray(mesh_vao_);
-    if (opaque_count_ > 0) {
-        glDrawElements(GL_TRIANGLES, opaque_count_, GL_UNSIGNED_INT, nullptr);
-    }
-
-    if (translucent_count_ > 0) {
-        const auto offset = reinterpret_cast<const void*>(static_cast<uintptr_t>(opaque_count_) * sizeof(u32));
-        if (pal.translucent_shell) {
-            glEnable(GL_BLEND);
-            glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-            glDepthMask(GL_FALSE);
-            glDrawElements(GL_TRIANGLES, translucent_count_, GL_UNSIGNED_INT, offset);
-            glDepthMask(GL_TRUE);
-            glDisable(GL_BLEND);
-        } else {
-            glDrawElements(GL_TRIANGLES, translucent_count_, GL_UNSIGNED_INT, offset);
-        }
-    }
-
-    glBindVertexArray(0);
-    mesh_prog_->release();
 }
 
 } // namespace Storm3D

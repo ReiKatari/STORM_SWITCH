@@ -142,6 +142,8 @@ add_executable(yuzu
     configuration/controller_3d_atlas.h
     configuration/controller_3d_gl_viewport.cpp
     configuration/controller_3d_gl_viewport.h
+    configuration/controller_3d_mesh.cpp
+    configuration/controller_3d_mesh.h
     configuration/controller_3d_renderer.cpp
     configuration/controller_3d_renderer.h
     configuration/configure_input_profile_dialog.cpp

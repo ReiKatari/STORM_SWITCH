@@ -38,6 +38,8 @@ constexpr u32 RENDERAREA_LAYOUT_OFFSET =
 constexpr u32 GS_GENERATION_LAYOUT_OFFSET =
     static_cast<u32>(sizeof(RescalingLayout) + sizeof(RenderAreaLayout));
 
+void SetPreferRelaxedPrecisionFragment(bool enabled) noexcept;
+
 [[nodiscard]] std::vector<u32> EmitSPIRV(const Profile& profile, const RuntimeInfo& runtime_info, IR::Program& program, Bindings& bindings);
 [[nodiscard]] inline std::vector<u32> EmitSPIRV(const Profile& profile, IR::Program& program) {
     Bindings binding;

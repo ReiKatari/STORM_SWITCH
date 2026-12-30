@@ -54,7 +54,7 @@ ConfigureDebug::ConfigureDebug(const Core::System& system_, QWidget* parent)
 
     const auto pal = StormTheme::GetThemePalette();
     ui->homebrew_args_edit->setStyleSheet(QStringLiteral(
-        "QLineEdit { border: 1px solid %1; border-radius: 7px; padding: 6px 10px; background: %2; color: %3; font-family: 'Consolas', 'Cascadia Mono', monospace; font-size: 12.5px; }"
+        "QLineEdit { border: 1px solid %1; border-radius: 6px; padding: 6px 10px; background: %2; color: %3; font-family: 'Consolas', 'Cascadia Mono', monospace; font-size: 12.5px; }"
         "QLineEdit:focus { border: 1px solid %4; }"
     ).arg(pal.border, pal.inputBg, pal.textPrimary, pal.accent));
 
@@ -76,8 +76,8 @@ ConfigureDebug::ConfigureDebug(const Core::System& system_, QWidget* parent)
         btn->setCursor(Qt::PointingHandCursor);
         btn->setStyleSheet(QStringLiteral(
             "QPushButton { background: %1; border: 1px solid %2; border-radius: 5px; padding: 3px 10px; color: %3; font-family: 'Consolas', 'Cascadia Mono', monospace; font-size: 11.5px; font-weight: 600; }"
-            "QPushButton:hover { background: %4; border: 1px solid %5; color: %5; }"
-        ).arg(pal.surface, pal.border, pal.textSecondary, pal.cardAlt, pal.accent));
+            "QPushButton:hover { background: %4; border: 1px solid %5; color: %3; }"
+        ).arg(pal.surface, pal.border, pal.textPrimary, pal.cardAlt, pal.accent));
         connect(btn, &QPushButton::clicked, this, [this, arg]() {
             QString current = ui->homebrew_args_edit->text().trimmed();
             if (current.isEmpty()) {
@@ -129,7 +129,6 @@ void ConfigureDebug::SetConfiguration() {
     }
     ui->enable_all_controllers->setChecked(Settings::values.enable_all_controllers.GetValue());
     ui->extended_logging->setChecked(Settings::values.extended_logging.GetValue());
-    ui->perform_vulkan_check->setChecked(Settings::values.perform_vulkan_check.GetValue());
     ui->serial_battery_edit->setText(
         QString::number(Settings::values.serial_battery.GetValue())
     );

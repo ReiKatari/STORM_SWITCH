@@ -9,13 +9,27 @@
 #include <algorithm>
 #include <atomic>
 #include <cstdlib>
+#include <cstring>
 #include <boost/container/small_vector.hpp>
 #include <memory>
 #include <numeric>
 #include <stdexcept>
 
+#if defined(__linux__) || defined(__ANDROID__)
+#include <sys/mman.h>
+#include <unistd.h>
+#endif
+
+#if defined(__ARM_NEON) || defined(__aarch64__)
+#include <arm_neon.h>
+#elif defined(__AVX2__) || defined(__SSE2__) || defined(_M_X64)
+#include <immintrin.h>
+#endif
+
+#include "common/alignment.h"
 #include "common/memory_detect.h"
 #include "common/range_sets.inc"
+#include "core/perf_bottleneck.h"
 #include "shader_recompiler/shader_info.h"
 #include "video_core/buffer_cache/buffer_cache_base.h"
 #include "video_core/guest_memory.h"
@@ -25,6 +39,120 @@
 #include "video_core/texture_cache/util.h"
 
 namespace VideoCommon {
+
+namespace detail {
+
+[[nodiscard]] inline bool IsLowRamBufferHost() noexcept {
+    static const bool low_ram = [] {
+        const u64 host_ram = Common::GetMemInfo().TotalPhysicalMemory;
+        return host_ram > 0 && host_ram <= (4608ULL * 1024ULL * 1024ULL);
+    }();
+    return low_ram;
+}
+
+inline void ReleaseScratchBufferIfOversized(Common::ScratchBuffer<u8>& buf,
+                                            size_t max_bytes) noexcept {
+    const size_t cap = buf.capacity();
+    if (cap <= max_bytes) {
+        return;
+    }
+#if defined(__linux__) || defined(__ANDROID__)
+    if (buf.data() != nullptr && cap >= 4096) {
+        static const size_t page_size = [] {
+            const long ps = sysconf(_SC_PAGESIZE);
+            return ps > 0 ? static_cast<size_t>(ps) : size_t{4096};
+        }();
+        const uintptr_t raw_begin = reinterpret_cast<uintptr_t>(buf.data());
+        const uintptr_t raw_end = raw_begin + cap;
+        const uintptr_t aligned_begin = Common::AlignUp(raw_begin, page_size);
+        const uintptr_t aligned_end = Common::AlignDown(raw_end, page_size);
+        if (aligned_end > aligned_begin) {
+            (void)madvise(reinterpret_cast<void*>(aligned_begin),
+                          static_cast<size_t>(aligned_end - aligned_begin), MADV_DONTNEED);
+        }
+    }
+#endif
+    buf.release();
+}
+
+inline void ExpandUint8IndicesToUint16(const u8* src, u16* dst, u32 count) noexcept {
+    u32 i = 0;
+#if defined(__ARM_NEON) || defined(__aarch64__)
+    for (; i + 16U <= count; i += 16U) {
+        const uint8x16_t v = vld1q_u8(src + i);
+        vst1q_u16(dst + i, vmovl_u8(vget_low_u8(v)));
+        vst1q_u16(dst + i + 8U, vmovl_u8(vget_high_u8(v)));
+    }
+#elif defined(__AVX2__)
+    for (; i + 16U <= count; i += 16U) {
+        const __m128i v = _mm_loadu_si128(reinterpret_cast<const __m128i*>(src + i));
+        const __m256i widened = _mm256_cvtepu8_epi16(v);
+        _mm256_storeu_si256(reinterpret_cast<__m256i*>(dst + i), widened);
+    }
+#elif defined(__SSE2__) || defined(_M_X64)
+    const __m128i zero = _mm_setzero_si128();
+    for (; i + 16U <= count; i += 16U) {
+        const __m128i v = _mm_loadu_si128(reinterpret_cast<const __m128i*>(src + i));
+        _mm_storeu_si128(reinterpret_cast<__m128i*>(dst + i), _mm_unpacklo_epi8(v, zero));
+        _mm_storeu_si128(reinterpret_cast<__m128i*>(dst + i + 8U), _mm_unpackhi_epi8(v, zero));
+    }
+#endif
+    for (; i < count; ++i) {
+        dst[i] = static_cast<u16>(src[i]);
+    }
+}
+
+inline void ExpandQuadIndicesToTrianglesU32(const u8* src, u32* dst, u32 num_prims, u32 elem_size,
+                                            bool is_strip) noexcept {
+    const u32 stride = is_strip ? 2U : 4U;
+    const u32 s0 = 0U;
+    const u32 s1 = is_strip ? 3U : 1U;
+    const u32 s2 = is_strip ? 1U : 2U;
+    const u32 s3 = 0U;
+    const u32 s4 = 2U;
+    const u32 s5 = 3U;
+    if (elem_size == 2U) {
+        for (u32 p = 0; p < num_prims; ++p) {
+            const u32 base = p * stride;
+            u16 idx[4];
+            std::memcpy(idx, src + static_cast<size_t>(base) * sizeof(u16), sizeof(idx));
+            u32* out = dst + static_cast<size_t>(p) * 6U;
+            out[0] = idx[s0];
+            out[1] = idx[s1];
+            out[2] = idx[s2];
+            out[3] = idx[s3];
+            out[4] = idx[s4];
+            out[5] = idx[s5];
+        }
+    } else if (elem_size == 4U) {
+        for (u32 p = 0; p < num_prims; ++p) {
+            const u32 base = p * stride;
+            u32 idx[4];
+            std::memcpy(idx, src + static_cast<size_t>(base) * sizeof(u32), sizeof(idx));
+            u32* out = dst + static_cast<size_t>(p) * 6U;
+            out[0] = idx[s0];
+            out[1] = idx[s1];
+            out[2] = idx[s2];
+            out[3] = idx[s3];
+            out[4] = idx[s4];
+            out[5] = idx[s5];
+        }
+    } else {
+        for (u32 p = 0; p < num_prims; ++p) {
+            const u32 base = p * stride;
+            const u8* in = src + base;
+            u32* out = dst + static_cast<size_t>(p) * 6U;
+            out[0] = in[s0];
+            out[1] = in[s1];
+            out[2] = in[s2];
+            out[3] = in[s3];
+            out[4] = in[s4];
+            out[5] = in[s5];
+        }
+    }
+}
+
+} // namespace detail
 
 using Core::DEVICE_PAGESIZE;
 
@@ -40,9 +168,10 @@ BufferCache<P>::BufferCache(Tegra::MaxwellDeviceMemoryManager& device_memory_, R
     use_optimized_vertex_buffers = true;
 #endif
     inline_buffer_id = NULL_BUFFER_ID;
-#ifdef YUZU_LEGACY
-    immediately_free = (Settings::values.vram_usage_mode.GetValue() == Settings::VramUsageMode::Aggressive);
-#endif
+    const auto vram_mode = Settings::values.vram_usage_mode.GetValue();
+    immediately_free = detail::IsLowRamBufferHost() ||
+                       vram_mode == Settings::VramUsageMode::Conservative ||
+                       vram_mode == Settings::VramUsageMode::Aggressive;
     if (!runtime.CanReportMemoryUsage()) {
         minimum_memory = DEFAULT_EXPECTED_MEMORY;
         critical_memory = DEFAULT_CRITICAL_MEMORY;
@@ -131,6 +260,7 @@ void BufferCache<P>::TickFrame() {
     }
     const bool use_lru = Settings::values.use_lru_cache.GetValue();
     const bool vram_gc = Settings::values.vram_garbage_collection.GetValue();
+    const bool is_low_ram = detail::IsLowRamBufferHost();
     if (use_lru) {
         if (gpu_memory != nullptr && gpu_memory->UsesNativeTiling()) {
 #ifdef __ANDROID__
@@ -138,8 +268,8 @@ void BufferCache<P>::TickFrame() {
             const u64 gc_threshold = vram_gc ? s2.expected : s2.critical;
             if (buffer_bytes >= gc_threshold) {
                 RunGarbageCollector(buffer_bytes >= s2.critical);
-            } else if (vram_gc && (frame_tick % 30) == 0) {
-                RunGarbageCollector(false, 1200);
+            } else if ((vram_gc || is_low_ram) && (frame_tick % 30) == 0) {
+                RunGarbageCollector(false, is_low_ram ? 300ULL : 1200ULL);
             }
 #else
             const u64 dev_mem = runtime.GetDeviceLocalMemory();
@@ -150,7 +280,7 @@ void BufferCache<P>::TickFrame() {
             if (buffer_bytes >= gc_threshold || vram_pressure) {
                 RunGarbageCollector(buffer_bytes >= s2.critical || vram_pressure);
             } else if ((frame_tick % (vram_gc ? 60 : 120)) == 0) {
-                RunGarbageCollector(false, vram_gc ? 3600 : 7200);
+                RunGarbageCollector(false, is_low_ram ? 300ULL : (vram_gc ? 3600ULL : 7200ULL));
             }
 #endif
         } else {
@@ -158,18 +288,27 @@ void BufferCache<P>::TickFrame() {
             const u64 gc_threshold = vram_gc ? minimum_memory : critical_memory;
             if (buffer_bytes >= gc_threshold) {
                 RunGarbageCollector(buffer_bytes >= critical_memory);
-            } else if (vram_gc && (frame_tick % 60) == 0) {
-                RunGarbageCollector(false, 3600);
+            } else if ((vram_gc || is_low_ram) && (frame_tick % (is_low_ram ? 30 : 60)) == 0) {
+                RunGarbageCollector(false, is_low_ram ? 300ULL : 3600ULL);
             }
 #else
             const u64 gc_threshold = vram_gc ? minimum_memory : critical_memory;
             if (buffer_bytes >= gc_threshold ||
                 (total_used_memory >= critical_memory && buffer_bytes >= minimum_memory)) {
                 RunGarbageCollector(total_used_memory >= critical_memory);
-            } else if ((frame_tick % 60) == 0) {
-                RunGarbageCollector(false, 3600);
+            } else if ((frame_tick % (is_low_ram ? 30 : 60)) == 0) {
+                RunGarbageCollector(false, is_low_ram ? 300ULL : 3600ULL);
             }
 #endif
+        }
+    }
+    const u64 scratch_trim_cadence = is_low_ram ? 30ULL : 120ULL;
+    if ((frame_tick % scratch_trim_cadence) == 0) {
+        const size_t max_scratch = is_low_ram ? 2_MiB : 16_MiB;
+        detail::ReleaseScratchBufferIfOversized(tmp_buffer, max_scratch);
+        if (immediate_buffer_alloc.capacity() > max_scratch) {
+            detail::ReleaseScratchBufferIfOversized(immediate_buffer_alloc, max_scratch);
+            immediate_buffer_capacity = 0;
         }
     }
     ++frame_tick;
@@ -189,6 +328,9 @@ void BufferCache<P>::ForceFlushMemory() {
         runtime.FreeDeferredStagingBuffer(buffer);
     }
     async_buffers_death_ring.clear();
+    detail::ReleaseScratchBufferIfOversized(tmp_buffer, 0);
+    detail::ReleaseScratchBufferIfOversized(immediate_buffer_alloc, 0);
+    immediate_buffer_capacity = 0;
 }
 
 template <class P>
@@ -1118,6 +1260,79 @@ void BufferCache<P>::BindHostIndexBuffer() {
     const u32 offset = buffer.Offset(channel_state->index_buffer.device_addr);
     const u32 size = channel_state->index_buffer.size;
     const auto& draw_state = maxwell3d->draw_manager.draw_state;
+    if constexpr (!IS_OPENGL && !HAS_FULL_INDEX_AND_PRIMITIVE_SUPPORT &&
+                  USE_MEMORY_MAPS_FOR_UPLOADS && requires { runtime.MaxStreamUploadSize(); }) {
+        using PrimitiveTopology = Tegra::Engines::Maxwell3D::Regs::PrimitiveTopology;
+        using IndexFormat = Tegra::Engines::Maxwell3D::Regs::IndexFormat;
+        const bool prefer_cpu_expand =
+            g_prefer_cpu_index_expansion.load(std::memory_order_relaxed) ||
+            Core::PerfBottleneck::Instance().IsGpuBound();
+        const u32 num_indices = draw_state.index_buffer.count;
+        const bool is_quad = draw_state.topology == PrimitiveTopology::Quads;
+        const bool is_quad_strip = draw_state.topology == PrimitiveTopology::QuadStrip;
+        const bool needs_quad_expand = (is_quad || is_quad_strip) && num_indices >= 4U;
+        const bool needs_u8_expand =
+            !is_quad && !is_quad_strip &&
+            draw_state.index_buffer.format == IndexFormat::UnsignedByte &&
+            !g_host_supports_uint8_index.load(std::memory_order_relaxed);
+        const bool has_inline = !draw_state.inline_index_draw_indexes.empty();
+        if (prefer_cpu_expand && (needs_quad_expand || needs_u8_expand) && num_indices > 0U &&
+            num_indices <= 16384U && draw_state.index_buffer.first == 0U &&
+            (has_inline || !IsRegionGpuModified(channel_state->index_buffer.device_addr, size))) {
+            const u32 elem_size = static_cast<u32>(draw_state.index_buffer.FormatSizeInBytes());
+            const size_t src_needed = static_cast<size_t>(num_indices) * elem_size;
+            const size_t avail_src = has_inline ? draw_state.inline_index_draw_indexes.size() : size;
+            if (src_needed > 0 && src_needed <= avail_src) {
+                const auto fetch_src = [&]() -> const u8* {
+                    if (has_inline) {
+                        return draw_state.inline_index_draw_indexes.data();
+                    }
+                    tmp_buffer.resize_destructive(src_needed);
+                    device_memory.ReadBlockUnsafe(channel_state->index_buffer.device_addr,
+                                                  tmp_buffer.data(), src_needed);
+                    return tmp_buffer.data();
+                };
+                if (needs_quad_expand) {
+                    const u32 num_prims =
+                        is_quad_strip ? ((num_indices - 2U) / 2U) : (num_indices / 4U);
+                    const u32 num_tri_indices = num_prims * 6U;
+                    const size_t out_bytes = static_cast<size_t>(num_tri_indices) * sizeof(u32);
+                    if (num_tri_indices > 0 && out_bytes <= runtime.MaxStreamUploadSize()) {
+                        auto upload = runtime.UploadStagingBuffer(out_bytes);
+                        if (upload.buffer != decltype(upload.buffer){} &&
+                            upload.mapped_span.size() >= out_bytes) {
+                            const u8* src_ptr = fetch_src();
+                            detail::ExpandQuadIndicesToTrianglesU32(
+                                src_ptr, reinterpret_cast<u32*>(upload.mapped_span.data()),
+                                num_prims, elem_size, is_quad_strip);
+                            runtime.BindIndexBuffer(PrimitiveTopology::Triangles,
+                                                    IndexFormat::UnsignedInt, 0U, num_tri_indices,
+                                                    upload.buffer, static_cast<u32>(upload.offset),
+                                                    static_cast<u32>(out_bytes));
+                            return;
+                        }
+                    }
+                } else if (needs_u8_expand) {
+                    const size_t out_bytes = static_cast<size_t>(num_indices) * sizeof(u16);
+                    if (out_bytes <= runtime.MaxStreamUploadSize()) {
+                        auto upload = runtime.UploadStagingBuffer(out_bytes);
+                        if (upload.buffer != decltype(upload.buffer){} &&
+                            upload.mapped_span.size() >= out_bytes) {
+                            const u8* src_ptr = fetch_src();
+                            detail::ExpandUint8IndicesToUint16(
+                                src_ptr, reinterpret_cast<u16*>(upload.mapped_span.data()),
+                                num_indices);
+                            runtime.BindIndexBuffer(draw_state.topology,
+                                                    IndexFormat::UnsignedShort, 0U, num_indices,
+                                                    upload.buffer, static_cast<u32>(upload.offset),
+                                                    static_cast<u32>(out_bytes));
+                            return;
+                        }
+                    }
+                }
+            }
+        }
+    }
     if (draw_state.inline_index_draw_indexes.empty()) {
         SynchronizeBuffer(buffer, channel_state->index_buffer.device_addr, size);
     } else {
@@ -2111,10 +2326,9 @@ void BufferCache<P>::JoinOverlap(BufferId new_buffer_id, BufferId overlap_id,
     });
     new_buffer.MarkUsage(copies[0].dst_offset, copies[0].size);
     runtime.CopyBuffer(new_buffer, overlap, FixSmallVectorADL(copies), true);
-#ifdef YUZU_LEGACY
-    if (immediately_free)
+    if (immediately_free) {
         runtime.Finish();
-#endif
+    }
     DeleteBuffer(overlap_id, true);
 }
 
@@ -2706,10 +2920,9 @@ void BufferCache<P>::DeleteBuffer(BufferId buffer_id, bool do_not_mark) {
     ++buffer_deletions;
     Unregister(buffer_id);
 
-#ifdef YUZU_LEGACY
-    if (!do_not_mark || !immediately_free)
-#endif
+    if (!do_not_mark || !immediately_free) {
         delayed_destruction_ring.Push(std::move(slot_buffers[buffer_id]));
+    }
 
     slot_buffers.erase(buffer_id);
     if constexpr (requires { runtime.InvalidateBoundBufferCache(); }) {

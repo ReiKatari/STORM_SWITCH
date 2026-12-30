@@ -758,7 +758,7 @@ class StormGamesWorldDialogFragment : DialogFragment() {
         for (p in sortedPages) {
             if (prev != 0 && p > prev + 1) {
                 val ellipsis = android.widget.TextView(ctx).apply {
-                    text = "…"
+                    text = "..."
                     setTextColor(onSurfaceVariantColor)
                     textSize = 11f
                     setPadding(margin * 2, 0, margin * 2, 0)
@@ -805,8 +805,21 @@ class StormGamesWorldDialogFragment : DialogFragment() {
     }
 
     private fun onGameSelected(game: StormWorldGameItem) {
+        val isLandscape = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+        if (!isLandscape && selectedGame?.id == game.id && binding.cardDetailsPanel.isVisible) {
+            binding.cardDetailsPanel.isVisible = false
+            selectedGame = null
+            return
+        }
         selectedGame = game
         binding.cardDetailsPanel.isVisible = true
+        if (!isLandscape) {
+            val maxPortraitDetailH = (resources.displayMetrics.heightPixels * 0.34f).toInt()
+            (binding.cardDetailsPanel.layoutParams as? android.widget.LinearLayout.LayoutParams)?.let { lp ->
+                lp.height = maxPortraitDetailH
+                binding.cardDetailsPanel.layoutParams = lp
+            }
+        }
 
         val dispTitle = if (game.title.isNotBlank()) game.title else game.finalTitle
         binding.detailGameTitle.text = dispTitle
@@ -1264,13 +1277,20 @@ class StormGamesWorldDialogFragment : DialogFragment() {
                     lp.bottomMargin = (4 * density).toInt()
                 } else {
                     lp.width = ViewGroup.LayoutParams.MATCH_PARENT
-                    lp.height = ViewGroup.LayoutParams.WRAP_CONTENT
+                    lp.height = if (b.cardDetailsPanel.isVisible) {
+                        (resources.displayMetrics.heightPixels * 0.34f).toInt()
+                    } else {
+                        ViewGroup.LayoutParams.WRAP_CONTENT
+                    }
                     lp.weight = 0f
                     lp.marginStart = (12 * density).toInt()
                     lp.marginEnd = (12 * density).toInt()
-                    lp.bottomMargin = (8 * density).toInt()
+                    lp.bottomMargin = (6 * density).toInt()
                 }
                 b.cardDetailsPanel.layoutParams = lp
+                if (!isLandscape && selectedGame == null) {
+                    b.cardDetailsPanel.isVisible = false
+                }
             }
             (gamesContainer.layoutParams as? android.widget.LinearLayout.LayoutParams)?.let { lp ->
                 if (isLandscape) {
@@ -1619,58 +1639,21 @@ class StormGamesWorldDialogFragment : DialogFragment() {
         val SWITCH_CDN_ICONS get() = StormWorldCatalogRepository.SWITCH_CDN_ICONS
         val sharedHttpClient get() = StormWorldCatalogRepository.sharedHttpClient
 
-        fun loadDiskInstalledLibraryIndex(context: Context) =
-            StormWorldCatalogRepository.loadDiskInstalledLibraryIndex(context)
-
-        fun saveDiskInstalledLibraryIndex(
-            context: Context,
-            index: StormWorldCatalogRepository.InstalledLibraryIndex
-        ) = StormWorldCatalogRepository.saveDiskInstalledLibraryIndex(context, index)
-
-        fun buildInstalledLibraryIndex(ctx: Context) =
-            StormWorldCatalogRepository.buildInstalledLibraryIndex(ctx)
-
-        fun prewarmInstalledLibraryIndex(context: Context) =
-            StormWorldCatalogRepository.prewarmInstalledLibraryIndex(context)
-
-        fun applyDownloadedStatus(
-            games: List<StormWorldGameItem>,
-            index: StormWorldCatalogRepository.InstalledLibraryIndex,
-            installedGamesList: List<org.yuzu.yuzu_emu.model.Game> = emptyList()
-        ) = StormWorldCatalogRepository.applyDownloadedStatus(games, index, installedGamesList)
-
+        fun loadDiskInstalledLibraryIndex(context: Context) = StormWorldCatalogRepository.loadDiskInstalledLibraryIndex(context)
+        fun saveDiskInstalledLibraryIndex(context: Context, index: StormWorldCatalogRepository.InstalledLibraryIndex) = StormWorldCatalogRepository.saveDiskInstalledLibraryIndex(context, index)
+        fun buildInstalledLibraryIndex(ctx: Context) = StormWorldCatalogRepository.buildInstalledLibraryIndex(ctx)
+        fun prewarmInstalledLibraryIndex(context: Context) = StormWorldCatalogRepository.prewarmInstalledLibraryIndex(context)
+        fun applyDownloadedStatus(games: List<StormWorldGameItem>, index: StormWorldCatalogRepository.InstalledLibraryIndex, installedGamesList: List<org.yuzu.yuzu_emu.model.Game> = emptyList()) = StormWorldCatalogRepository.applyDownloadedStatus(games, index, installedGamesList)
         fun cleanEmoji(text: String): String = StormWorldCatalogRepository.cleanEmoji(text)
-
-        fun formatSizeBytes(bytes: Long, context: Context? = null): String =
-            StormWorldCatalogRepository.formatSizeBytes(bytes, context)
-
-        fun parseSizeToBytes(sizeStr: String): Long =
-            StormWorldCatalogRepository.parseSizeToBytes(sizeStr)
-
-        fun localizeSizeString(sizeStr: String): String =
-            StormWorldCatalogRepository.localizeSizeString(sizeStr)
-
-        fun compareVersions(v1: String, v2: String): Int =
-            StormWorldCatalogRepository.compareVersions(v1, v2)
-
-        fun prewarmCatalogCache(context: Context, onReady: (() -> Unit)? = null) =
-            StormWorldCatalogRepository.prewarmCatalogCache(context, onReady)
-
-        fun getCachedCatalogItem(context: Context, serialIdHex: String): StormWorldGameItem? =
-            StormWorldCatalogRepository.getCachedCatalogItem(context, serialIdHex)
-
-        fun getCachedCatalog(context: Context): List<StormWorldGameItem> =
-            StormWorldCatalogRepository.getCachedCatalog(context)
-
-        fun saveCatalogCache(context: Context, games: List<StormWorldGameItem>) =
-            StormWorldCatalogRepository.saveCatalogCache(context, games)
-
-        suspend fun syncCatalogInBackground(
-            context: Context,
-            forceRefresh: Boolean = false
-        ): List<StormWorldGameItem> =
-            StormWorldCatalogRepository.syncCatalogInBackground(context, forceRefresh)
-
+        fun formatSizeBytes(bytes: Long, context: Context? = null): String = StormWorldCatalogRepository.formatSizeBytes(bytes, context)
+        fun parseSizeToBytes(sizeStr: String): Long = StormWorldCatalogRepository.parseSizeToBytes(sizeStr)
+        fun localizeSizeString(sizeStr: String): String = StormWorldCatalogRepository.localizeSizeString(sizeStr)
+        fun compareVersions(v1: String, v2: String): Int = StormWorldCatalogRepository.compareVersions(v1, v2)
+        fun prewarmCatalogCache(context: Context, onReady: (() -> Unit)? = null) = StormWorldCatalogRepository.prewarmCatalogCache(context, onReady)
+        fun getCachedCatalogItem(context: Context, serialIdHex: String): StormWorldGameItem? = StormWorldCatalogRepository.getCachedCatalogItem(context, serialIdHex)
+        fun getCachedCatalog(context: Context): List<StormWorldGameItem> = StormWorldCatalogRepository.getCachedCatalog(context)
+        fun saveCatalogCache(context: Context, games: List<StormWorldGameItem>) = StormWorldCatalogRepository.saveCatalogCache(context, games)
+        suspend fun syncCatalogInBackground(context: Context, forceRefresh: Boolean = false): List<StormWorldGameItem> = StormWorldCatalogRepository.syncCatalogInBackground(context, forceRefresh)
         fun newInstance(): StormGamesWorldDialogFragment = StormGamesWorldDialogFragment()
     }
 }

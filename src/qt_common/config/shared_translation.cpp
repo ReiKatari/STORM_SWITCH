@@ -396,7 +396,7 @@ static QString TranslateConfigText(const char* text, const char* disambiguation 
         {"Performance (50% - 2.0x)", "Производительность (50% - 2.0x)", "الأداء (50% - 2.0x)", "Leistung (50% - 2.0x)", "Performance (50% - 2.0x)", "性能 (50% - 2.0x)", "パフォーマンス (50% - 2.0x)", "Rendimiento (50% - 2.0x)", "성능 (50% - 2.0x)", "Prestazioni (50% - 2.0x)", "Desempenho (50% - 2.0x)", "प्रदर्शन (50% - 2.0x)"},
         {"Ultra Performance (33% - 3.0x)", "Ультра-производительность (33% - 3.0x)", "أداء فائق (33% - 3.0x)", "Ultra-Leistung (33% - 3.0x)", "Ultra performance (33% - 3.0x)", "超高性能 (33% - 3.0x)", "ウルトラパフォーマンス (33% - 3.0x)", "Rendimiento ultra (33% - 3.0x)", "울트라 성능 (33% - 3.0x)", "Prestazioni ultra (33% - 3.0x)", "Desempenho ultra (33% - 3.0x)", "अल्ट्रा प्रदर्शन (33% - 3.0x)"},
         {"AMD FSR 3 (Temporal Upscaling + RCAS)", "AMD FSR 3 (Темпоральный апскейлинг + RCAS)", "AMD FSR 3 (ترقية زمنية + RCAS)", "AMD FSR 3 (Temporales Upscaling + RCAS)", "AMD FSR 3 (Mise à l'échelle temporelle + RCAS)", "AMD FSR 3 (时间超分辨率 + RCAS)", "AMD FSR 3 (テンポラルアップスケーリング + RCAS)", "AMD FSR 3 (Reescalado temporal + RCAS)", "AMD FSR 3 (시간적 업스케일링 + RCAS)", "AMD FSR 3 (Upscaling temporale + RCAS)", "AMD FSR 3 (Upscaling temporal + RCAS)", "AMD FSR 3 (टेम्पोरल अपस्केलिंग + RCAS)"},
-        {"AMD FSR 2.0 (Temporal Upscaling)", "AMD FSR 2.0 (Темпоральный апскейлинг)", "AMD FSR 2.0 (ترقية زمنية)", "AMD FSR 2.0 (Temporales Upscaling)", "AMD FSR 2.0 (Mise à l'échelle temporelle)", "AMD FSR 2.0 (时间超分辨率)", "AMD FSR 2.0 (テンポラルアップスケーリング)", "AMD FSR 2.0 (Reescalado temporal)", "AMD FSR 2.0 (시간적 업스케일링)", "AMD FSR 2.0 (Upscaling temporale)", "AMD FSR 2.0 (Upscaling temporal)", "AMD FSR 2.0 (टेम्पोरल अपस्केलिंग)"},
+        {"AMD FSR 1.0 (Spatial EASU + RCAS)", "AMD FSR 1.0 (Пространственный EASU + RCAS)", "AMD FSR 1.0 (ترقية مكانية EASU + RCAS)", "AMD FSR 1.0 (Räumliches EASU + RCAS)", "AMD FSR 1.0 (Mise à l'échelle spatiale EASU + RCAS)", "AMD FSR 1.0 (空间超分辨率 EASU + RCAS)", "AMD FSR 1.0 (空間アップスケーリング EASU + RCAS)", "AMD FSR 1.0 (Reescalado espacial EASU + RCAS)", "AMD FSR 1.0 (공간 업스케일링 EASU + RCAS)", "AMD FSR 1.0 (Upscaling spaziale EASU + RCAS)", "AMD FSR 1.0 (Upscaling espacial EASU + RCAS)", "AMD FSR 1.0 (स्पेशियल EASU + RCAS)"},
         {"Ocarina of Time Anti-Aliasing:", "Сглаживание Ocarina of Time:", "مضاد التعرج لـ Ocarina of Time:", "Ocarina of Time Kantenglättung:", "Anticrénelage Ocarina of Time :", "时之笛抗锯齿:", "時のオカリナ アンチエイリアス:", "Antialiasing de Ocarina of Time:", "시간의 오카리나 안티앨리어싱:", "Anti-aliasing Ocarina of Time:", "Antisserrilhamento Ocarina of Time:", "Ocarina of Time एंटी-अलियासिंग:"},
         {"Applies the game's sharpening anti-aliasing network or uses the clean tonemapped image directly.", "Применяет встроенное сглаживание с повышением резкости игры или выводит чистое тонально-отображённое изображение напрямую.", "يطبّق تنعيم الحدة المدمج في اللعبة أو يعرض الصورة النظيفة مباشرة.", "Wendet das spielinterne Schärfe-Antialiasing an oder gibt das saubere Tonemapping-Bild direkt aus.", "Applique l'anticrénelage à accentuation du jeu ou utilise directement l'image propre.", "应用游戏内置的锐化抗锯齿网络，或直接输出纯净的色调映射画面。", "ゲーム内蔵のシャープネス付きアンチエイリアスを適用するか、クリーンな映像を直接出力します。", "Aplica la red de antialiasing con nitidez del juego o usa directamente la imagen limpia.", "게임의 샤프닝 안티앨리어싱 네트워크를 적용하거나 원본 톤매핑 이미지를 직접 출력합니다.", "Applica la rete anti-aliasing nitida del gioco o usa direttamente l'immagine tonemapped pulita.", "Aplica a rede de antisserrilhamento com nitidez do jogo ou usa a imagem limpa diretamente.", "गेम के शार्पनिंग एंटी-अलियासिंग नेटवर्क को लागू करता है या सीधे स्वच्छ टोनमैप्ड छवि उपयोग करता है।"},
         {"Game default", "По умолчанию игры", "افتراضي اللعبة", "Spielstandard", "Par défaut du jeu", "游戏默认", "ゲーム既定", "Predeterminado del juego", "게임 기본값", "Predefinito del gioco", "Padrão do jogo", "गेम डिफ़ॉल्ट"},
@@ -768,8 +768,6 @@ INSERT(Settings, memory_layout_mode, tr("Memory Layout (DRAM)"),
     INSERT(Settings, bg_blue, QString(), QString());
 
     // Renderer (Advanced Graphics)
-    INSERT(Settings, use_asynchronous_gpu_emulation, QString(), QString());
-
     INSERT(Settings, sync_memory_operations, tr("Sync Memory Operations"),
            tr("Ensures data consistency between compute and memory operations.\nThis option fixes "
               "issues in games, but may degrade performance.\nUnreal Engine 4 games often see the "
@@ -992,8 +990,6 @@ INSERT(Settings, memory_layout_mode, tr("Memory Layout (DRAM)"),
            tr("Maximizes smoothness on entry-level multi-core processors and weak GPUs."));
     INSERT(Settings, storm_thermal_governor, tr("Thermal Governor"),
            tr("Reduces CPU and GPU temperatures by 10-15°C during frame wait intervals without dropping target frame rate."));
-    INSERT(Settings, renderer_force_max_clock, tr("Force Maximum Clocks (PC and Mobile)"),
-           tr("Locks maximum performance for CPU and GPU, disables aggressive throttling and power saving."));
     INSERT(Settings, enable_hdr10, tr("Enable HDR10"),
            tr("Enables HDR10 (BT.2020 PQ / ST2084) color space for compatible HDR and OLED displays."));
     INSERT(Settings, low_latency_display, tr("Low Latency Display"),
@@ -1223,7 +1219,7 @@ std::unique_ptr<ComboboxTranslationMap> ComboboxEnumeration(QObject* parent) {
                               PAIR(ScalingFilter, Gaussian, tr("Gaussian")),
                               PAIR(ScalingFilter, Lanczos, tr("Lanczos 3 (Anti-Ringing EWA)")),
                               PAIR(ScalingFilter, ScaleForce, tr("ScaleForce")),
-                              PAIR(ScalingFilter, Fsr, tr("AMD FSR 2.0 (Temporal Upscaling)")),
+                              PAIR(ScalingFilter, Fsr, tr("AMD FSR 1.0 (Spatial EASU + RCAS)")),
                               PAIR(ScalingFilter, Fsr3, tr("AMD FSR 3 (Temporal Upscaling + RCAS)")),
                               PAIR(ScalingFilter, Fsr31, tr("AMD FSR 3.1 (Refined Temporal + RCAS)")),
                               PAIR(ScalingFilter, Area, tr("Area (Pixel Area Super-Sampling)")),

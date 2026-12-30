@@ -3252,7 +3252,7 @@
       "tag": "TODO",
       "subsystem": "video_core",
       "file": "src/video_core/buffer_cache/buffer_cache.h",
-      "line": 1798,
+      "line": 2013,
       "owner": "",
       "summary": "Analyze stride and number of vertices",
       "status": "open"
@@ -3571,7 +3571,7 @@
       "tag": "TODO",
       "subsystem": "video_core",
       "file": "src/video_core/renderer_opengl/present/layer.cpp",
-      "line": 163,
+      "line": 179,
       "owner": "Rodrigo",
       "summary": "Read this from HLE",
       "status": "open"
@@ -3626,7 +3626,7 @@
       "tag": "TODO",
       "subsystem": "video_core",
       "file": "src/video_core/renderer_vulkan/present/layer.cpp",
-      "line": 543,
+      "line": 586,
       "owner": "Rodrigo",
       "summary": "Read this from HLE",
       "status": "open"
@@ -3637,7 +3637,7 @@
       "tag": "TODO",
       "subsystem": "video_core",
       "file": "src/video_core/renderer_vulkan/vk_graphics_pipeline.cpp",
-      "line": 392,
+      "line": 430,
       "owner": "crueter",
       "summary": "This is the worst-formatted code I have EVER seen",
       "status": "open"
@@ -3648,7 +3648,7 @@
       "tag": "TODO",
       "subsystem": "video_core",
       "file": "src/video_core/renderer_vulkan/vk_graphics_pipeline.cpp",
-      "line": 1294,
+      "line": 1397,
       "owner": "alekpop",
       "summary": "Transfer from regs",
       "status": "open"
@@ -3659,7 +3659,7 @@
       "tag": "TODO",
       "subsystem": "video_core",
       "file": "src/video_core/renderer_vulkan/vk_rasterizer.cpp",
-      "line": 1589,
+      "line": 1594,
       "owner": "",
       "summary": "Implementing tiled barriers requires rewriting a good chunk of the Vulkan backend",
       "status": "open"
@@ -3670,7 +3670,7 @@
       "tag": "TODO",
       "subsystem": "video_core",
       "file": "src/video_core/renderer_vulkan/vk_texture_cache.cpp",
-      "line": 710,
+      "line": 736,
       "owner": "",
       "summary": "Move this to another API",
       "status": "open"
@@ -3681,7 +3681,7 @@
       "tag": "TODO",
       "subsystem": "video_core",
       "file": "src/video_core/renderer_vulkan/vk_texture_cache.cpp",
-      "line": 3065,
+      "line": 3215,
       "owner": "",
       "summary": "Move this to another API",
       "status": "open"
@@ -3692,7 +3692,7 @@
       "tag": "TODO",
       "subsystem": "video_core",
       "file": "src/video_core/renderer_vulkan/vk_update_descriptor.h",
-      "line": 201,
+      "line": 206,
       "owner": "",
       "summary": "should these be separate classes instead?",
       "status": "open"
@@ -3725,7 +3725,7 @@
       "tag": "TODO",
       "subsystem": "video_core",
       "file": "src/video_core/texture_cache/texture_cache.h",
-      "line": 3842,
+      "line": 3952,
       "owner": "",
       "summary": "Only upload what we need",
       "status": "open"
@@ -3857,7 +3857,7 @@
       "tag": "TODO",
       "subsystem": "android",
       "file": "src/android/app/src/main/java/org/yuzu/yuzu_emu/features/settings/ui/SettingsFragmentPresenter.kt",
-      "line": 393,
+      "line": 385,
       "owner": "crueter",
       "summary": "Nested menus?",
       "status": "open"
@@ -3868,7 +3868,7 @@
       "tag": "TODO",
       "subsystem": "android",
       "file": "src/android/app/src/main/java/org/yuzu/yuzu_emu/fragments/HomeSettingsFragment.kt",
-      "line": 510,
+      "line": 491,
       "owner": "",
       "summary": "Make the click action for this notification lead to a help article",
       "status": "open"
@@ -3901,7 +3901,7 @@
       "tag": "TODO",
       "subsystem": "android",
       "file": "src/android/app/src/main/jni/native.cpp",
-      "line": 2772,
+      "line": 2760,
       "owner": "",
       "summary": "Pass in a selected user once we get the relevant UI working",
       "status": "open"
@@ -3912,7 +3912,7 @@
       "tag": "TODO",
       "subsystem": "android",
       "file": "src/android/app/src/main/jni/native.cpp",
-      "line": 2790,
+      "line": 2778,
       "owner": "",
       "summary": "Pass in a selected user once we get the relevant UI working",
       "status": "open"
@@ -4616,7 +4616,7 @@
       "tag": "TODO",
       "subsystem": "storm_switch",
       "file": "src/storm_switch/bootmanager.cpp",
-      "line": 475,
+      "line": 480,
       "owner": "",
       "summary": "These keys can't be obtained with Qt::KeyboardModifier",
       "status": "open"
@@ -4627,7 +4627,7 @@
       "tag": "TODO",
       "subsystem": "storm_switch",
       "file": "src/storm_switch/bootmanager.cpp",
-      "line": 851,
+      "line": 856,
       "owner": "",
       "summary": "Capture directly in the format and resolution needed",
       "status": "open"
@@ -4638,7 +4638,7 @@
       "tag": "TODO",
       "subsystem": "storm_switch",
       "file": "src/storm_switch/bootmanager.cpp",
-      "line": 1171,
+      "line": 1176,
       "owner": "",
       "summary": "One of these flags might be interesting: WA_OpaquePaintEvent, WA_NoBackground,",
       "status": "open"
@@ -4781,7 +4781,7 @@
       "tag": "TODO",
       "subsystem": "storm_switch",
       "file": "src/storm_switch/main_window.cpp",
-      "line": 389,
+      "line": 372,
       "owner": "crueter",
       "summary": "carboxyl does this, is it needed in qml?",
       "status": "open"
@@ -4880,7 +4880,7 @@
       "tag": "TODO",
       "subsystem": "storm_switch",
       "file": "src/storm_switch/main_window_theme_tray.cpp",
-      "line": 191,
+      "line": 193,
       "owner": "crueter",
       "summary": "Use this for game list stuff",
       "status": "open"

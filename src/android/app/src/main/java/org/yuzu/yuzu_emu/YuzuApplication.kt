@@ -15,6 +15,7 @@ import org.yuzu.yuzu_emu.features.input.NativeInput
 import java.io.File
 import java.io.FileOutputStream
 import android.content.res.Configuration
+import android.os.Build
 import android.os.LocaleList
 import org.yuzu.yuzu_emu.features.settings.model.IntSetting
 import org.yuzu.yuzu_emu.utils.DirectoryInitialization
@@ -30,6 +31,9 @@ fun Context.getPublicFilesDir(): File = File(android.os.Environment.getExternalS
 
 class YuzuApplication : Application() {
     internal fun createNotificationChannels() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+            return
+        }
         val name: CharSequence = getString(R.string.app_notification_channel_name)
         val description = getString(R.string.app_notification_channel_description)
         val foregroundService = NotificationChannel(
@@ -72,42 +76,55 @@ class YuzuApplication : Application() {
         org.yuzu.yuzu_emu.utils.CrashHandler.install(base)
     }
 
+    private fun trimAppMemoryCaches(level: Int, aggressive: Boolean) {
+        try {
+            org.yuzu.yuzu_emu.utils.GameIconUtils.clearMemoryCache()
+        } catch (err: Throwable) {
+            Log.warning("[YuzuApplication] memory trim Coil clear failed: ${err.message}")
+        }
+        try {
+            org.yuzu.yuzu_emu.translator.ocr.GameTextRecognizer.closeAllIdle()
+        } catch (err: Throwable) {
+            Log.warning("[YuzuApplication] memory trim OCR close failed: ${err.message}")
+        }
+        try {
+            org.yuzu.yuzu_emu.translator.GameTranslatorManager.trimAllMemoryCaches()
+        } catch (err: Throwable) {
+            Log.warning("[YuzuApplication] memory trim translator cache clear failed: ${err.message}")
+        }
+        try {
+            org.yuzu.yuzu_emu.fragments.StormWorldCoverLoader.clearCoverCache()
+        } catch (err: Throwable) {
+            Log.warning("[YuzuApplication] memory trim cover cache clear failed: ${err.message}")
+        }
+        try {
+            org.yuzu.yuzu_emu.fragments.EmulationFragment.trimMemoryCaches()
+        } catch (err: Throwable) {
+            Log.warning("[YuzuApplication] memory trim pausedFrameBitmap recycle failed: ${err.message}")
+        }
+        try {
+            if (NativeLibrary.isNativeLoaded && (aggressive || NativeLibrary.isRunning())) {
+                NativeLibrary.flushMemoryCachesWithLevel(level)
+            }
+        } catch (err: Throwable) {
+            Log.warning("[YuzuApplication] memory trim native flush failed: ${err.message}")
+        }
+    }
+
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
         if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_MODERATE ||
             level == android.content.ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN
         ) {
-            Log.info("[YuzuApplication] onTrimMemory(level=$level): flushing native GPU/VRAM and Coil caches")
-            try {
-                org.yuzu.yuzu_emu.utils.GameIconUtils.clearMemoryCache()
-            } catch (err: Throwable) {
-                Log.warning("[YuzuApplication] onTrimMemory Coil clear failed: ${err.message}")
-            }
-            try {
-                if (NativeLibrary.isRunning()) {
-                    NativeLibrary.flushMemoryCaches()
-                }
-            } catch (err: Throwable) {
-                Log.warning("[YuzuApplication] onTrimMemory flush failed: ${err.message}")
-            }
+            Log.info("[YuzuApplication] onTrimMemory(level=$level): flushing native GPU/VRAM, OCR, cover, bitmap and Coil caches")
+            trimAppMemoryCaches(level, aggressive = level >= android.content.ComponentCallbacks2.TRIM_MEMORY_BACKGROUND)
         }
     }
 
     override fun onLowMemory() {
         super.onLowMemory()
-        Log.warning("[YuzuApplication] onLowMemory(): aggressively flushing native and Coil caches to prevent LMKD kill")
-        try {
-            org.yuzu.yuzu_emu.utils.GameIconUtils.clearMemoryCache()
-        } catch (err: Throwable) {
-            Log.warning("[YuzuApplication] onLowMemory Coil clear failed: ${err.message}")
-        }
-        try {
-            if (NativeLibrary.isRunning()) {
-                NativeLibrary.flushMemoryCaches()
-            }
-        } catch (err: Throwable) {
-            Log.warning("[YuzuApplication] onLowMemory flush failed: ${err.message}")
-        }
+        Log.warning("[YuzuApplication] onLowMemory(): aggressively flushing native, OCR, cover, bitmap and Coil caches to prevent LMKD kill")
+        trimAppMemoryCaches(android.content.ComponentCallbacks2.TRIM_MEMORY_COMPLETE, aggressive = true)
     }
 
     override fun onCreate() {
@@ -117,6 +134,7 @@ class YuzuApplication : Application() {
         org.yuzu.yuzu_emu.utils.StormDesignEngine.install(this)
 
         try {
+            val startedActivities = java.util.concurrent.atomic.AtomicInteger(0)
             val fragmentCallbacksByActivity = java.util.WeakHashMap<
                 androidx.fragment.app.FragmentActivity,
                 androidx.fragment.app.FragmentManager.FragmentLifecycleCallbacks
@@ -146,6 +164,9 @@ class YuzuApplication : Application() {
                 }
 
                 override fun onActivityStarted(activity: android.app.Activity) {
+                    if (startedActivities.incrementAndGet() == 1) {
+                        PowerStateUpdater.resume()
+                    }
                     FullscreenHelper.applyToActivity(activity)
                 }
 
@@ -154,7 +175,12 @@ class YuzuApplication : Application() {
                 }
 
                 override fun onActivityPaused(activity: android.app.Activity) {}
-                override fun onActivityStopped(activity: android.app.Activity) {}
+                override fun onActivityStopped(activity: android.app.Activity) {
+                    if (startedActivities.decrementAndGet().coerceAtLeast(0) == 0) {
+                        startedActivities.set(0)
+                        PowerStateUpdater.pause()
+                    }
+                }
                 override fun onActivitySaveInstanceState(activity: android.app.Activity, outState: android.os.Bundle) {}
                 override fun onActivityDestroyed(activity: android.app.Activity) {
                     if (activity is androidx.fragment.app.FragmentActivity) {

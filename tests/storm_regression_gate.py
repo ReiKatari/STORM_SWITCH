@@ -287,7 +287,7 @@ class TestFeatures1880(unittest.TestCase):
         self.assertIn("SDL_RumbleGamepadTriggers", sdl)
         self.assertIn("RequestsJoyDual2", read_src("src/hid_core/hid_types.h"))
         self.assertIn("smoothed_mouse_stick", read_src("src/input_common/drivers/mouse.cpp"))
-        self.assertIn("Settings::IsDockedMode()", read_src("src/video_core/renderer_vulkan/vk_swapchain.cpp"))
+        self.assertIn("Settings::values.enable_hdr10.GetValue()", read_src("src/video_core/renderer_vulkan/vk_swapchain.cpp"))
         self.assertIn("YUZU_ENABLE_PGO_GENERATE", read_src("CMakeLists.txt"))
         self.assertIn("device.IsXclipse()", read_src("src/video_core/renderer_vulkan/renderer_vulkan.cpp"))
 
@@ -383,7 +383,7 @@ class TestRegressions1881(unittest.TestCase):
         self.assertIn("std::bad_alloc", util_cpp)
 
         tc_h = read_src("src/video_core/texture_cache/texture_cache.h")
-        m_qad = re.search(r"void\s+TextureCache<P>::QueueAsyncDecode\([\s\S]{0,6000}", tc_h)
+        m_qad = re.search(r"void\s+TextureCache<P>::QueueAsyncDecode\([\s\S]{0,8000}", tc_h)
         self.assertIsNotNone(m_qad, "QueueAsyncDecode missing")
         qad = m_qad.group(0)
         self.assertIn("try {", qad)
@@ -534,7 +534,7 @@ class TestRegressions1881(unittest.TestCase):
         self.assertLess(pos_pre, pos_setup)
 
         pc_cpp = read_src("src/video_core/renderer_vulkan/vk_pipeline_cache.cpp")
-        m_nfl = re.search(r"NotifyFrameTimeMs\([\s\S]{0,600}", pc_cpp)
+        m_nfl = re.search(r"NotifyFrameTimeMs\([\s\S]{0,1100}", pc_cpp)
         self.assertIsNotNone(m_nfl)
         self.assertIn("Settings::IsCurrentProgramSwitch2()", m_nfl.group(0))
         self.assertIn("screen_sized_overlay", pc_cpp)
@@ -636,13 +636,13 @@ class TestRegressions1881(unittest.TestCase):
             self.assertIn("0x04007ef01f8ae800", [a.lower() for a in fe.get("alt_title_ids", [])])
             fe_ini = fe.get("ini_settings", {})
             self.assertEqual(fe_ini.get(r"Renderer\vram_garbage_collection"), "true")
-            self.assertEqual(fe_ini.get(r"Renderer\vram_budget_governor"), "true")
+            self.assertEqual(fe_ini.get(r"Renderer\vram_budget_governor"), "false")
             self.assertEqual(fe_ini.get(r"Renderer\use_reactive_flushing"), "true")
             self.assertEqual(fe_ini.get(r"Renderer\nx2_sparse_texture_mode"), "0")
 
         sbp = read_src("src/video_core/renderer_vulkan/vk_staging_buffer_pool.cpp")
         self.assertIn("for (size_t i = 16; i < NUM_LEVELS; ++i)", sbp)
-        self.assertIn("ReleaseLevel(download_cache, i, true, i < reclaim_start_level)", sbp)
+        self.assertIn("ReleaseLevel(download_cache, i, true, !is_low_ram && i < reclaim_start_level)", sbp)
 
         vr = read_src("src/video_core/renderer_vulkan/vk_rasterizer.cpp")
         m_gfa = re.search(r"GetFlushArea\(DAddr[\s\S]{0,500}", vr)
@@ -3829,7 +3829,7 @@ class TestRelease20110QualityAndFixes(unittest.TestCase):
         self.assertIn("src(0.0,-2.0)", mmpx)
         self.assertNotIn("textureSize(sam, 0).x", spline1)
         self.assertIn("texture(color_texture, frag_tex_coord).a", cas)
-        self.assertIn("200 - raw_slider", sgsr)
+        self.assertIn("std::clamp(slider_val / 50.0f, 0.0f, 2.0f)", sgsr)
         self.assertIn("DrainAllPresentWork()", blit)
         self.assertIn("Settings::ScalingFilter::Cas", pp)
         self.assertIn("glProgramUniform2ui(frag.handle, 1,", gl_wap)
@@ -3871,12 +3871,13 @@ class TestRelease20120Comprehensive(unittest.TestCase):
     def test_02_true_3d_controller_renderer_and_editions(self):
         r_h = read_src("src/storm_switch/configuration/controller_3d_renderer.h")
         r_cpp = read_src("src/storm_switch/configuration/controller_3d_renderer.cpp")
+        m_cpp = read_src("src/storm_switch/configuration/controller_3d_mesh.cpp")
         w_h = read_src("src/storm_switch/configuration/configure_input_player_widget.h")
         w_cpp = read_src("src/storm_switch/configuration/configure_input_player_widget.cpp")
         cmake = read_src("src/storm_switch/CMakeLists.txt")
         self.assertIn("Controller3DRenderer", r_h)
         self.assertIn("z_buffer_", r_cpp)
-        self.assertIn("AddSweptGrip", r_cpp)
+        self.assertIn("AddCatmullRomGrip", m_cpp)
         self.assertIn("GameCubeEmerald", r_h)
         self.assertIn("Switch2Official", w_h)
         self.assertNotIn("CyberStorm", w_h)
@@ -4006,7 +4007,7 @@ class TestRelease20130StormTeamWaveABC(unittest.TestCase):
         sdl = self._read("src/input_common/drivers/sdl_driver.cpp")
         npad = self._read("src/hid_core/resources/npad/npad.cpp")
         turbo = self._read("src/video_core/renderer_vulkan/vk_turbo_mode.cpp")
-        c3d = self._read("src/storm_switch/configuration/controller_3d_renderer.cpp")
+        c3d_mesh = self._read("src/storm_switch/configuration/controller_3d_mesh.cpp")
         self.assertIn("STORM_QA_SILENT_BG", sdet)
         self.assertIn("soft_limit_s16", sstream)
         self.assertIn("0x00FFFFFFFFFFFFFFULL", mem)
@@ -4014,7 +4015,7 @@ class TestRelease20130StormTeamWaveABC(unittest.TestCase):
         self.assertIn("btn::GR | btn::C", npad)
         self.assertIn("btn::GL", npad)
         self.assertIn("saved_sysfs_nodes", turbo)
-        self.assertIn("{0.0f, 6.0f, 26.4f}", c3d)
+        self.assertIn("BuildProControllerMesh", c3d_mesh)
         list_fn = cubeb[cubeb.index("ListCubebSinkDevices"):]
         self.assertLess(list_fn.index("SCOPE_EXIT"), list_fn.index("cubeb_enumerate_devices"))
 
@@ -4176,7 +4177,7 @@ class TestRelease20150StormTeamAudit(unittest.TestCase):
             self.assertIsNotNone(fe, rel)
             ini = fe.get("ini_settings", {})
             self.assertEqual(ini.get(r"Renderer\vram_garbage_collection"), "true")
-            self.assertEqual(ini.get(r"Renderer\vram_budget_governor"), "true")
+            self.assertEqual(ini.get(r"Renderer\vram_budget_governor"), "false")
             self.assertEqual(ini.get(r"Renderer\use_reactive_flushing"), "true")
             self.assertEqual(ini.get(r"Renderer\nx2_sparse_texture_mode"), "0")
 
@@ -4251,7 +4252,8 @@ class TestRelease20150StormTeamAudit(unittest.TestCase):
         at_h = self._read("src/storm_switch/configuration/controller_3d_atlas.h")
         self.assertIn("Controller3DAtlas", at_h)
         c3d = self._read("src/storm_switch/configuration/controller_3d_renderer.cpp")
-        self.assertIn("ComputeTangent", c3d)
+        c3d_mesh = self._read("src/storm_switch/configuration/controller_3d_mesh.cpp")
+        self.assertIn("ComputeTangent", c3d_mesh)
         self.assertIn("controller_3d_atlas.h", c3d)
         pw = self._read("src/storm_switch/configuration/configure_input_player_widget.cpp")
         self.assertIn("Controller3DGLViewport", pw)
@@ -4367,6 +4369,615 @@ class TestRelease20150StormTeamAudit(unittest.TestCase):
         enum_body = cal[enum_start:cal.index("}", enum_start)]
         self.assertLess(enum_body.index("BUDGET,"), enum_body.index("FLAGSHIP_ELITE"))
         self.assertIn("isVersionUpgrade", cal)
+
+
+class TestRelease20160StormTeamAudit(unittest.TestCase):
+    """Release 20.16.0 STORM TEAM v7.0 comprehensive verification across Tracks 1-5."""
+
+    @staticmethod
+    def _read(rel_path: str) -> str:
+        return (REPO / rel_path).read_text(encoding="utf-8", errors="replace")
+
+    def test_01_desktop_3d_controller_pbr_cad_mesh_and_viewport(self):
+        cm = self._read("src/storm_switch/CMakeLists.txt")
+        self.assertIn("controller_3d_mesh.cpp", cm)
+        self.assertIn("controller_3d_mesh.h", cm)
+        mesh_h = self._read("src/storm_switch/configuration/controller_3d_mesh.h")
+        mesh_cpp = self._read("src/storm_switch/configuration/controller_3d_mesh.cpp")
+        for tok in ("BuildProControllerMesh", "AddCatmullRomGrip", "BakeCreviceAO", "EvalProFrontZ"):
+            self.assertIn(tok, mesh_h)
+            self.assertIn(tok, mesh_cpp)
+        self.assertIn("ComputeTangent", mesh_cpp)
+        gl_h = self._read("src/storm_switch/configuration/controller_3d_gl_viewport.h")
+        gl_cpp = self._read("src/storm_switch/configuration/controller_3d_gl_viewport.cpp")
+        for tok in (
+            "glGenerateMipmap",
+            "kGLTextureMaxAnisotropyExt",
+            "devicePixelRatio",
+            "QOffscreenSurface",
+            "QOpenGLFramebufferObject",
+            "QOpenGLContext",
+        ):
+            self.assertIn(tok, gl_cpp)
+        gl_h_code = re.sub(r"//.*", "", gl_h)
+        gl_cpp_code = re.sub(r"//.*", "", gl_cpp)
+        self.assertNotIn("QOpenGLWidget", gl_h_code)
+        self.assertNotIn("QOpenGLWidget", gl_cpp_code)
+        # P0-30: rear UV flip for CTR-003 battery label
+        self.assertIn("n.z < -0.25f", mesh_cpp)
+        # P0-31: front-on ResetView (-6.0f, 0.0f) and live Gyroscope horizon dial
+        wid_h = self._read("src/storm_switch/configuration/configure_input_player_widget.h")
+        wid_cpp = self._read("src/storm_switch/configuration/configure_input_player_widget.cpp")
+        self.assertIn("rot_y_{0.0f}", wid_h) if "rot_y_{0.0f}" in wid_h else self.assertIn("0.0f", wid_h)
+        self.assertIn("-6.0f", wid_cpp)
+        self.assertIn("ГИРОСКОП", wid_cpp)
+        # P0-32: 2048px atlas and authentic HAC-013 PCB
+        atlas_h = self._read("src/storm_switch/configuration/controller_3d_atlas.h")
+        atlas_cpp = self._read("src/storm_switch/configuration/controller_3d_atlas.cpp")
+        self.assertTrue("2048" in atlas_h or "2048" in atlas_cpp)
+        self.assertIn("HAC-013", atlas_cpp)
+        ren_cpp = self._read("src/storm_switch/configuration/controller_3d_renderer.cpp")
+        for tok in ("controller_3d_mesh.h", "ColorLuts", "ACES", "clearcoat", "IBL"):
+            self.assertIn(tok, ren_cpp)
+
+    def test_02_vulkan_present_screenshot3_parity_and_frame_gen_fallback(self):
+        fg_shader = self._read("src/video_core/host_shaders/vulkan_frame_gen_fallback.comp")
+        for tok in ("layout(local_size_x", "imageStore", "mix(", "main()"):
+            self.assertIn(tok, fg_shader)
+        hs_cm = self._read("src/video_core/host_shaders/CMakeLists.txt")
+        self.assertIn("vulkan_frame_gen_fallback.comp", hs_cm)
+        fg_cpp = self._read("src/video_core/renderer_vulkan/present/frame_gen.cpp")
+        self.assertIn("vulkan_frame_gen_fallback_comp_spv.h", fg_cpp)
+        self.assertIn("LiveReloadProbe", fg_cpp)
+        sgsr_cpp = self._read("src/video_core/renderer_vulkan/present/sgsr.cpp")
+        self.assertIn("std::clamp(slider_val / 50.0f, 0.0f, 2.0f)", sgsr_cpp)
+        fsr_cpp = self._read("src/video_core/renderer_vulkan/present/fsr.cpp")
+        self.assertIn("fsr_sharpening_slider", fsr_cpp)
+        swap_cpp = self._read("src/video_core/renderer_vulkan/vk_swapchain.cpp")
+        for tok in ("NeedsHdrOrVrrUpdate", "VK_COLOR_SPACE_HDR10_ST2084_EXT", "enable_vrr", "active_window_aspect_ratio"):
+            self.assertIn(tok, swap_cpp)
+        wap_cpp = self._read("src/video_core/renderer_vulkan/present/window_adapt_pass.cpp")
+        for tok in ("single_pass_cas_sharpness", "bg_red", "bg_green", "bg_blue"):
+            self.assertIn(tok, wap_cpp)
+
+    def test_03_desktop_hyperion_2026_and_settings_deduplication(self):
+        sde = self._read("src/storm_switch/common/storm_design_engine.cpp")
+        for tok in ("STORM HYPERION 2026", "3.0.0", "border-radius: 6px", "border-radius: 8px", "accentSelBg"):
+            self.assertIn(tok, sde)
+        cd = self._read("src/storm_switch/configuration/configure_dialog.cpp")
+        self.assertIn("CheckConflicts()", cd)
+        mwm = self._read("src/storm_switch/main_window_menus.cpp")
+        self.assertIn("CreateVectorMenuIcon", mwm)
+        self.assertIn("StormIcons::Get", mwm)
+        cg = self._read("src/storm_switch/configuration/configure_graphics.cpp")
+        for tok in ("fsr_sharpening_slider", "enable_vrr", "bg_button"):
+            self.assertIn(tok, cg)
+
+    def test_04_low_ram_4gb_breakthrough_hybrid_and_thermal_governor(self):
+        tg_h = self._read("src/common/thermal_governor.h")
+        tg_cpp = self._read("src/common/thermal_governor.cpp")
+        for tok in ("class ThermalGovernor", "enum class ThermalLevel", "SetExternalThermalLevel", "ShouldEcoThrottle"):
+            self.assertIn(tok, tg_h)
+        for tok in ("AThermal_acquireManager", "GetSystemPowerStatus", "SetExternalThermalLevel"):
+            self.assertIn(tok, tg_cpp)
+        self.assertIn("thermal_governor.cpp", self._read("src/common/CMakeLists.txt"))
+        self.assertIn("transcode_bcn_etc2.cpp", self._read("src/video_core/CMakeLists.txt"))
+        self.assertIn("ETC2", self._read("src/video_core/texture_cache/transcode_bcn_etc2.h"))
+        dyn = self._read("src/core/arm/dynarmic/arm_dynarmic_64.cpp")
+        self.assertIn("is_low_ram_4gb", dyn)
+        self.assertIn("48_MiB", dyn)
+        kmm = self._read("src/core/hle/kernel/k_memory_manager.cpp")
+        self.assertIn("reclaim_threshold_pages", kmm)
+        vma = self._read("src/video_core/vulkan_common/vulkan_memory_allocator.cpp")
+        self.assertIn("VMA_ALLOCATION_CREATE_STRATEGY_MIN_MEMORY_BIT", vma)
+        ud = self._read("src/video_core/renderer_vulkan/vk_update_descriptor.cpp")
+        self.assertIn("IsLowRamDescriptorHost", ud)
+        self.assertIn("ThermalGovernor", self._read("src/video_core/renderer_vulkan/vk_turbo_mode.cpp"))
+        self.assertIn("ThermalGovernor", self._read("src/video_core/renderer_vulkan/vk_pipeline_cache.cpp"))
+        self.assertIn("ThermalGovernor", self._read("src/common/adpf.cpp"))
+        self.assertIn("GetHostDisplayRefreshRateHz", self._read("src/core/hle/service/vi/conductor.cpp"))
+
+    def test_05_android_p0_23_api26_29_and_foreground_service_safety(self):
+        ma = self._read("src/android/app/src/main/java/org/yuzu/yuzu_emu/ui/main/MainActivity.kt")
+        self.assertIn("Build.VERSION.SDK_INT >= Build.VERSION_CODES.R", ma)
+        self.assertIn("windowManager.defaultDisplay", ma)
+        self.assertIn("physicalWidth", ma)
+        self.assertIn("physicalHeight", ma)
+        ea = self._read("src/android/app/src/main/java/org/yuzu/yuzu_emu/activities/EmulationActivity.kt")
+        self.assertIn("Build.VERSION.SDK_INT >= Build.VERSION_CODES.R", ea)
+        self.assertIn("FEATURE_PICTURE_IN_PICTURE", ea)
+        self.assertIn("activity.stopService(stopIntent)", ea)
+        self.assertNotIn("ACTION_STOP)\n            activity.startForegroundService", ea)
+        fgs = self._read("src/android/app/src/main/java/org/yuzu/yuzu_emu/utils/ForegroundService.kt")
+        self.assertIn("ServiceCompat.startForeground", fgs)
+        self.assertIn("FOREGROUND_SERVICE_TYPE_SPECIAL_USE", fgs)
+        sds = self._read("src/android/app/src/main/java/org/yuzu/yuzu_emu/services/StormDownloadService.kt")
+        self.assertIn("ServiceCompat.startForeground", sds)
+        self.assertIn("FOREGROUND_SERVICE_TYPE_SPECIAL_USE", sds)
+        self.assertNotIn("\u26a0", sds)
+        gradle = self._read("src/android/app/build.gradle.kts")
+        self.assertIn('error.add("NewApi")', gradle)
+        self.assertIn("abortOnError = true", gradle)
+        self.assertNotIn("text-recognition-devanagari", gradle)
+
+    def test_06_android_p0_24_legacy_sdk27_overlays_and_package_migration(self):
+        import xml.etree.ElementTree as ET
+
+        for flavor in ("legacy", "sdk27"):
+            p = REPO / f"src/android/app/src/{flavor}/AndroidManifest.xml"
+            self.assertTrue(p.is_file(), f"Missing flavor manifest overlay: {p}")
+            txt = p.read_text(encoding="utf-8")
+            ET.fromstring(txt)
+            self.assertIn("android.hardware.vulkan.version", txt)
+            self.assertIn("0x400000", txt)
+            self.assertIn('android:required="false"', txt)
+            self.assertIn('tools:replace="android:version,android:required"', txt)
+        di = self._read("src/android/app/src/main/java/org/yuzu/yuzu_emu/utils/DirectoryInitialization.kt")
+        self.assertIn("fun isLegacyAppPrivatePath(", di)
+        self.assertIn("dev\\.storm_switch", di)
+        self.assertIn("com\\.miHoYo\\.Yuanshen", di)
+        ac = self._read("src/android/app/src/main/jni/android_config.cpp")
+        self.assertIn("IsLegacyAppPrivatePath", ac)
+        self.assertIn("dev\\.storm_switch", ac)
+        sp = self._read("src/android/app/src/main/java/org/yuzu/yuzu_emu/features/settings/ui/SettingsFragmentPresenter.kt")
+        self.assertIn("DirectoryInitialization.isLegacyAppPrivatePath(", sp)
+        self.assertNotIn('"dev.storm_switch/files"', sp)
+
+    def test_07_android_p0_25_pause_safe_trim_4gb_calibrator_and_memory_util(self):
+        nat = self._read("src/android/app/src/main/jni/native.cpp")
+        self.assertIn("LOW_RAM_THRESHOLD_BYTES", nat)
+        ntm = self._read("src/android/app/src/main/jni/native_thermal_memory.cpp")
+        for tok in ("FlushMemoryCachesImpl", "mallopt", "flushMemoryCachesWithLevel"):
+            self.assertIn(tok, ntm)
+        self.assertIn("native_thermal_memory.cpp", self._read("src/android/app/src/main/jni/CMakeLists.txt"))
+        nl = self._read("src/android/app/src/main/java/org/yuzu/yuzu_emu/NativeLibrary.kt")
+        self.assertIn("fun flushMemoryCachesWithLevel(level: Int)", nl)
+        self.assertIn("fun setThermalLevel(level: Int)", nl)
+        ya = self._read("src/android/app/src/main/java/org/yuzu/yuzu_emu/YuzuApplication.kt")
+        for tok in (
+            "GameTextRecognizer.closeAllIdle()",
+            "GameTranslatorManager.trimAllMemoryCaches()",
+            "StormWorldCoverLoader.clearCoverCache()",
+            "EmulationFragment.trimMemoryCaches()",
+            "NativeLibrary.flushMemoryCachesWithLevel(",
+        ):
+            self.assertIn(tok, ya)
+        ocr = self._read("src/android/app/src/main/java/org/yuzu/yuzu_emu/translator/ocr/GameTextRecognizer.kt")
+        self.assertIn("closeAllIdle()", ocr)
+        self.assertIn("isLowRamDevice", ocr)
+        giu = self._read("src/android/app/src/main/java/org/yuzu/yuzu_emu/utils/GameIconUtils.kt")
+        self.assertIn("Bitmap.Config.RGB_565", giu)
+        mu = self._read("src/android/app/src/main/java/org/yuzu/yuzu_emu/utils/MemoryUtil.kt")
+        self.assertIn("ceil(totalMemory / Gb) < minimum", mu)
+        self.assertIn("ceil(size / Gb) < minimum", mu)
+        self.assertIn("fun isLowRamDevice(", mu)
+        bs = self._read("src/android/app/src/main/java/org/yuzu/yuzu_emu/features/settings/model/BooleanSetting.kt")
+        self.assertIn("VRAM_BUDGET_GOVERNOR", bs)
+        cal = self._read("src/android/app/src/main/java/org/yuzu/yuzu_emu/utils/StormHardwareCalibrator.kt")
+        self.assertIn("VRAM_BUDGET_GOVERNOR", cal)
+        self.assertIn("USE_LRU_CACHE", cal)
+        self.assertIn("0.75X", cal)
+        self.assertNotIn("\u2022", cal)
+
+    def test_08_android_p0_26_thermal_controller_adpf_and_zero_idle_drain(self):
+        ea = self._read("src/android/app/src/main/java/org/yuzu/yuzu_emu/activities/EmulationActivity.kt")
+        self.assertIn("StormThermalController", ea)
+        self.assertIn("BooleanSetting.USE_DEVICE_SENSORS.getBoolean()", ea)
+        stc = self._read("src/android/app/src/main/java/org/yuzu/yuzu_emu/utils/StormThermalController.kt")
+        for tok in (
+            "getThermalHeadroom(10)",
+            "BatteryManager.EXTRA_TEMPERATURE",
+            "NativeLibrary.setThermalLevel(",
+            "updateSustainedPerformance(true)",
+        ):
+            self.assertIn(tok, stc)
+        psu = self._read("src/android/app/src/main/java/org/yuzu/yuzu_emu/utils/PowerStateUpdater.kt")
+        self.assertIn("fun pause()", psu)
+        self.assertIn("fun resume()", psu)
+        ntm = self._read("src/android/app/src/main/jni/native_thermal_memory.cpp")
+        self.assertIn("Common::ThermalGovernor::Instance().SetExternalThermalLevel(", ntm)
+        self.assertIn("/proc/self/task", ntm)
+        adpf = self._read("src/android/app/src/main/java/org/yuzu/yuzu_emu/utils/AdpfManager.kt")
+        self.assertIn("Process.setThreadPriority", adpf)
+        self.assertIn("updateTargetFps(", adpf)
+        ov = self._read("src/android/app/src/main/java/org/yuzu/yuzu_emu/fragments/EmulationStatsOverlayController.kt")
+        self.assertIn("SEV", ov)
+        self.assertIn("MOD", ov)
+        self.assertIn("NORM", ov)
+
+    def test_09_android_p1_08_p1_09_hyperion_2026_and_14_deduplications(self):
+        lsh = self._read("src/android/app/src/main/java/org/yuzu/yuzu_emu/utils/LosslessScalingHelper.kt")
+        refresh_body = lsh[lsh.index("fun refreshStatus()"):lsh.index("fun install(")]
+        self.assertNotIn("BooleanSetting.RENDERER_FRAME_GEN.setBoolean(false)", refresh_body)
+        by = self._read("src/android/app/src/main/java/org/yuzu/yuzu_emu/features/settings/model/ByteSetting.kt")
+        for tok in ("BG_RED", "BG_GREEN", "BG_BLUE"):
+            self.assertIn(tok, by)
+        self.assertIn("object BgColorCombinedSetting", self._read("src/android/app/src/main/java/org/yuzu/yuzu_emu/features/settings/model/BgColorCombinedSetting.kt"))
+        ints = self._read("src/android/app/src/main/java/org/yuzu/yuzu_emu/features/settings/model/IntSetting.kt")
+        self.assertIn("FSR_SHARPENING_SLIDER -> 0", ints)
+        ew = self._read("src/android/app/src/main/jni/emu_window/emu_window.cpp")
+        self.assertIn("Settings::values.enable_vrr.GetValue()", ew)
+        th_xml = self._read("src/android/app/src/main/res/values/themes.xml")
+        self.assertIn('<item name="postSplashScreenTheme">@style/Theme.Storm.Day</item>', th_xml)
+        self.assertIn('<item name="windowSplashScreenBackground">@color/storm_day_background</item>', th_xml)
+        self.assertIn('<item name="colorPrimary">@color/storm_day_primary</item>', th_xml)
+        qs_chip = self._read("src/android/app/src/main/res/drawable/qs_chip_bg.xml")
+        self.assertIn("colorPrimaryContainer", qs_chip)
+        self.assertIn("1.5dp", qs_chip)
+        sw_item = self._read("src/android/app/src/main/res/layout/list_item_setting_switch.xml")
+        self.assertIn('app:strokeWidth="1dp"', sw_item)
+        sgw = self._read("src/android/app/src/main/java/org/yuzu/yuzu_emu/fragments/StormGamesWorldDialogFragment.kt")
+        self.assertIn("maxPortraitDetailH", sgw)
+        self.assertIn("b.cardDetailsPanel.isVisible = false", sgw)
+        man = self._read("src/android/app/src/main/AndroidManifest.xml")
+        self.assertIn("@string/quick_resume_tile_label", man)
+        menu_ig = self._read("src/android/app/src/main/res/menu/menu_in_game.xml")
+        for dup in ("menu_quick_save", "menu_quick_load", "menu_load_amiibo", "menu_translate_screen", "menu_post_processing"):
+            self.assertNotIn(dup, menu_ig)
+        hsf = self._read("src/android/app/src/main/java/org/yuzu/yuzu_emu/fragments/HomeSettingsFragment.kt")
+        self.assertNotIn("R.string.lossless_scaling", hsf)
+        gpf = self._read("src/android/app/src/main/java/org/yuzu/yuzu_emu/fragments/GamePropertiesFragment.kt")
+        self.assertNotIn("R.string.frame_gen", gpf)
+        emc = self._read("src/android/app/src/main/java/org/yuzu/yuzu_emu/fragments/EmulationMenuController.kt")
+        for dead in ("fun showQuickResolutionDialog", "fun showQuickScalingFilterDialog", "IntSetting.CPU_BACKEND"):
+            self.assertNotIn(dead, emc)
+        arr = self._read("src/android/app/src/main/res/values/arrays.xml")
+        self.assertNotIn("windowAdaptingFilterNames", arr)
+        self.assertIn("bgColorNames", arr)
+
+    def test_10_storm_installer_p1_10_and_version_bump_20160(self):
+        prog = (REPO.parent / "installer" / "Program.cs").read_text(encoding="utf-8")
+        self.assertIn("GetRoundedRectPath(rect, 6)", prog)
+        self.assertNotIn("GetRoundedRectPath(rect, 7)", prog)
+        self.assertNotIn("GetRoundedRectPath(rect, 9)", prog)
+        self.assertIn("CreateRoundedTrackPath(trackRect, 6f)", prog)
+        self.assertIn("Color cbBg = inputBg;", prog)
+        self.assertIn("SetInstallControlsEnabled(", prog)
+        self.assertIn("CancellationTokenSource", prog)
+        self.assertIn("EnsureSufficientDiskSpace(", prog)
+        self.assertIn("DriveInfo", prog)
+        self.assertIn("CleanupOldStormFiles(", prog)
+        self.assertIn("ProcessCmdKey(", prog)
+        self.assertIn("Keys.Escape", prog)
+        self.assertIn("cmbTheme.SetCommittedIndex(tidx)", prog)
+        self.assertIn("cmbAccent.SetCommittedIndex(i)", prog)
+        self.assertIn("cmbFont.SetCommittedIndex(fidx)", prog)
+        # Verify zero '&' inside BuildLanguages() LangPack definitions
+        m_lang = re.search(r"BuildLanguages\(\)\s*=>\s*new\[\]\s*\{([\s\S]*?)\n\s*\};", prog)
+        self.assertIsNotNone(m_lang)
+        self.assertNotIn("&", m_lang.group(1))
+        self.assertNotIn("\uff06", m_lang.group(1))
+        # Verify UTF-8 diacritics in ShowSingleInstanceNotice()
+        self.assertIn("wird bereits ausgef\u00fchrt.", prog)
+        self.assertIn("est d\u00e9j\u00e0 en cours d'ex\u00e9cution.", prog)
+        self.assertIn("en ejecuci\u00f3n.", prog)
+        self.assertIn("\u00e8 gi\u00e0 in esecuzione.", prog)
+        self.assertIn("j\u00e1 est\u00e1 em execu\u00e7\u00e3o.", prog)
+        self.assertIn("Tr\u00ecnh c\u00e0i \u0111\u1eb7t STORM SWITCH \u0111\u00e3 \u0111\u01b0\u1ee3c m\u1edf tr\u01b0\u1edbc \u0111\u00f3.", prog)
+        manifest = (REPO.parent / "installer" / "app.manifest").read_text(encoding="utf-8")
+        self.assertIn('version="20.16.0.0"', manifest)
+        self.assertEqual(self._read("GIT-TAG").strip(), "20.16.0")
+        self.assertEqual(self._read("GIT-RELEASE").strip(), "20.16.0")
+
+    def test_11_red_team_verifier_p0_p1_reproducers(self):
+        # P0-RED-01: native_thermal_memory.cpp header, shutdown re-check, JNIEXPORT/JNICALL
+        ntm = self._read("src/android/app/src/main/jni/native_thermal_memory.cpp")
+        self.assertIn('#include "video_core/renderer_base.h"', ntm)
+        self.assertIn("EmulationSession::GetInstance().IsShuttingDown() || !system.IsPoweredOn()", ntm)
+        for fn in (
+            "Java_org_yuzu_yuzu_1emu_NativeLibrary_setThermalThrottle",
+            "Java_org_yuzu_yuzu_1emu_NativeLibrary_setThermalLevel",
+            "Java_org_yuzu_yuzu_1emu_NativeLibrary_flushMemoryCaches",
+            "Java_org_yuzu_yuzu_1emu_NativeLibrary_flushMemoryCachesWithLevel",
+        ):
+            self.assertRegex(ntm, r"JNIEXPORT\s+void\s+JNICALL\s+" + fn)
+
+        # P0-RED-02: vulkan_device.cpp early return when instance_version < VK_API_VERSION_1_1
+        vkd = self._read("src/video_core/vulkan_common/vulkan_device.cpp")
+        m_v11 = re.search(r"if\s*\(instance_version\s*<\s*VK_API_VERSION_1_1\)\s*\{[\s\S]{0,450}?\n\s*\}", vkd)
+        self.assertIsNotNone(m_v11)
+        self.assertIn("return false;", m_v11.group(0))
+        self.assertNotIn("suitable = false;", m_v11.group(0))
+
+        # P0-RED-03: AdpfManager.kt Any? field storage (no API 31 type verification error on API 26-30)
+        adpf = self._read("src/android/app/src/main/java/org/yuzu/yuzu_emu/utils/AdpfManager.kt")
+        self.assertIn("private var hintSession: Any? = null", adpf)
+        self.assertNotIn("private var hintSession: PerformanceHintManager.Session?", adpf)
+        self.assertIn("hintSession as? PerformanceHintManager.Session", adpf)
+
+        # P0-RED-04: NewApi XML tools:targetApi + EmulationActivity @RequiresApi + YuzuApplication API 26 guard
+        th_xml = self._read("src/android/app/src/main/res/values/themes.xml")
+        self.assertIn('xmlns:tools="http://schemas.android.com/tools"', th_xml)
+        self.assertIn('name="android:windowLayoutInDisplayCutoutMode" tools:targetApi="27"', th_xml)
+        self.assertIn('name="android:enforceStatusBarContrast" tools:targetApi="29"', th_xml)
+        self.assertIn('name="android:enforceNavigationBarContrast" tools:targetApi="29"', th_xml)
+        st_xml = self._read("src/android/app/src/main/res/values/styles.xml")
+        self.assertIn('name="android:lineHeight" tools:targetApi="28"', st_xml)
+        sgw_xml = self._read("src/android/app/src/main/res/layout/dialog_storm_games_world.xml")
+        self.assertGreaterEqual(sgw_xml.count('tools:targetApi="26"'), 5)
+        ea = self._read("src/android/app/src/main/java/org/yuzu/yuzu_emu/activities/EmulationActivity.kt")
+        self.assertGreaterEqual(ea.count("@RequiresApi(Build.VERSION_CODES.O)"), 2)
+        ya = self._read("src/android/app/src/main/java/org/yuzu/yuzu_emu/YuzuApplication.kt")
+        self.assertIn("if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O)", ya)
+
+        # P0-RED-05: BooleanSetting USE_DEVICE_SENSORS defaults to false & returns defVal on catch
+        bs = self._read("src/android/app/src/main/java/org/yuzu/yuzu_emu/features/settings/model/BooleanSetting.kt")
+        self.assertNotIn("val defVal = (this == USE_DEVICE_SENSORS)", bs)
+        self.assertNotIn("this == USE_DEVICE_SENSORS\n", bs)
+        self.assertIn("val defVal = false", bs)
+        self.assertIn("defVal", bs[bs.index("Failed to read pref"):])
+
+        # P0-RED-06 & P1-RED-09: EmulationFragment keeps SustainedPerf on thermal>=1 & never resets RENDERER_FRAME_GEN
+        ef = self._read("src/android/app/src/main/java/org/yuzu/yuzu_emu/fragments/EmulationFragment.kt")
+        self.assertIn("EmulationActivity.currentThermalLevel >= 1", ef)
+        self.assertNotIn("BooleanSetting.RENDERER_FRAME_GEN.setBoolean(false)", ef)
+
+        # P0-RED-07: StartupInitializers does not unconditionally start PowerStateUpdater
+        si = self._read("src/android/app/src/main/java/org/yuzu/yuzu_emu/utils/StartupInitializers.kt")
+        self.assertNotIn("PowerStateUpdater.start()", si)
+
+        # P0-RED-08: native.cpp applies low-RAM 4.5 GiB safety floor before early return on unknown title_id
+        nat = self._read("src/android/app/src/main/jni/native.cpp")
+        m_early = re.search(r"if\s*\(effective_tid\s*==\s*0\s*&&\s*!is_wonder_match\)\s*\{[\s\S]{0,160}?\}", nat)
+        self.assertIsNotNone(m_early)
+        self.assertIn("apply_low_ram_floor();", m_early.group(0))
+
+        # P1-RED-10: StormDownloadManager stops StormDownloadService cleanly on completion
+        sdm = self._read("src/android/app/src/main/java/org/yuzu/yuzu_emu/services/StormDownloadManager.kt")
+        self.assertNotIn("StormDownloadService.ACTION_COMPLETE", sdm)
+        self.assertIn("appContext.stopService(Intent(appContext, StormDownloadService::class.java))", sdm)
+
+        # P1-RED-11: SGW ASCII ellipsis, 19 mandatoryLocales in build.gradle.kts, installer language profile sync
+        sgw_kt = self._read("src/android/app/src/main/java/org/yuzu/yuzu_emu/fragments/StormGamesWorldDialogFragment.kt")
+        self.assertNotIn("\u2026", sgw_kt)
+        gradle = self._read("src/android/app/build.gradle.kts")
+        for loc in ("values-ar", "values-uk", "values-vi", "values-be", "values-ur", "values-bn"):
+            self.assertIn(f'"{loc}"', gradle)
+        prog = (REPO.parent / "installer" / "Program.cs").read_text(encoding="utf-8")
+        self.assertIn("if (!isPreview) { currentPack = lp; SaveEcosystemProfile(); }", prog)
+
+    def test_12_p0_27_qss_placeholder_parity_and_disabled_menu_items(self):
+        sde = self._read("src/storm_switch/common/storm_design_engine.cpp")
+        issues = []
+        checked_calls = 0
+        i = 0
+        n = len(sde)
+        while True:
+            idx = sde.find("QStringLiteral(", i)
+            if idx == -1:
+                break
+            line_no = sde.count("\n", 0, idx) + 1
+            j = idx + len("QStringLiteral(")
+            depth = 1
+            in_str = False
+            esc = False
+            lit_chars = []
+            while j < n and depth > 0:
+                ch = sde[j]
+                if in_str:
+                    if esc:
+                        lit_chars.append(ch)
+                        esc = False
+                    elif ch == "\\":
+                        esc = True
+                    elif ch == '"':
+                        in_str = False
+                    else:
+                        lit_chars.append(ch)
+                else:
+                    if ch == '"':
+                        in_str = True
+                    elif ch == "(":
+                        depth += 1
+                    elif ch == ")":
+                        depth -= 1
+                    elif ch == "/" and j + 1 < n and sde[j + 1] == "/":
+                        while j < n and sde[j] != "\n":
+                            j += 1
+                        continue
+                j += 1
+            lit = "".join(lit_chars)
+            k = j
+            arg_groups = []
+            while True:
+                while k < n and sde[k] in " \t\r\n":
+                    k += 1
+                if k < n and sde[k : k + 5] == ".arg(":
+                    k += 5
+                    d = 1
+                    in_s = False
+                    in_c = False
+                    es = False
+                    cur = []
+                    args = []
+                    while k < n and d > 0:
+                        ch = sde[k]
+                        if in_s:
+                            cur.append(ch)
+                            if es:
+                                es = False
+                            elif ch == "\\":
+                                es = True
+                            elif ch == '"':
+                                in_s = False
+                        elif in_c:
+                            cur.append(ch)
+                            if es:
+                                es = False
+                            elif ch == "\\":
+                                es = True
+                            elif ch == "'":
+                                in_c = False
+                        else:
+                            if ch == '"':
+                                in_s = True
+                                cur.append(ch)
+                            elif ch == "'":
+                                in_c = True
+                                cur.append(ch)
+                            elif ch == "(":
+                                d += 1
+                                cur.append(ch)
+                            elif ch == ")":
+                                d -= 1
+                                if d == 0:
+                                    tok = "".join(cur).strip()
+                                    if tok:
+                                        args.append(tok)
+                                else:
+                                    cur.append(ch)
+                            elif ch == "," and d == 1:
+                                args.append("".join(cur).strip())
+                                cur = []
+                            else:
+                                cur.append(ch)
+                        k += 1
+                    arg_groups.append(args)
+                else:
+                    break
+            if arg_groups:
+                checked_calls += 1
+                phs = sorted({int(m.group(1)) for m in re.finditer(r"%([0-9][0-9]?)", lit)})
+                total_args = 0
+                for grp in arg_groups:
+                    if len(grp) >= 2 and (
+                        re.match(r"^-?\d+$", grp[1])
+                        or (len(grp) >= 3 and re.match(r"^'[a-zA-Z]'$", grp[2]))
+                    ):
+                        total_args += 1
+                    else:
+                        total_args += len(grp)
+                expected = list(range(1, len(phs) + 1))
+                if phs != expected or total_args != len(phs):
+                    issues.append(f"line {line_no}: phs={phs} args={total_args}")
+            i = j
+
+        self.assertGreaterEqual(checked_calls, 30, "Parser must inspect all QStringLiteral().arg() blocks")
+        self.assertEqual(issues, [], f"Placeholder/arg mismatches in storm_design_engine.cpp: {issues}")
+        self.assertGreaterEqual(sde.count("QMenu::item:disabled {"), 2)
+        self.assertGreaterEqual(sde.count("QMenu::item:disabled:selected {"), 2)
+        self.assertIn("QMenu#StormSystemTrayMenu::item:disabled { color: %10;", sde)
+        self.assertIn("MixColors(QColor(pal.inputBg), QColor(pal.card), pal.is_light ? 0.55 : 0.48)", sde)
+
+        qss_files = sorted((REPO / "dist/qt_themes").glob("*/style.qss"))
+        self.assertGreaterEqual(len(qss_files), 13)
+        for qss_path in qss_files:
+            qss_txt = qss_path.read_text(encoding="utf-8")
+            m_dis = re.search(r"QMenu::item:disabled\s*\{([^}]*)\}", qss_txt)
+            self.assertIsNotNone(m_dis, f"Missing QMenu::item:disabled in {qss_path.parent.name}")
+            dis_body = m_dis.group(1).upper()
+            for forbidden in ("#A5B4FC", "#FFFFFF", "#CBD5E1"):
+                self.assertNotIn(
+                    forbidden,
+                    dis_body,
+                    f"Bright disabled menu color {forbidden} in {qss_path.parent.name}",
+                )
+            self.assertRegex(
+                qss_txt,
+                r"QMenu::item:disabled:selected\s*\{[^}]*background-color:\s*transparent",
+                f"Missing QMenu::item:disabled:selected in {qss_path.parent.name}",
+            )
+
+    def test_13_p0_29_gamepad_navigation_and_controls_dialog_guards(self):
+        cn = self._read("src/storm_switch/util/controller_navigation.cpp")
+        self.assertRegex(
+            cn,
+            r"ControllerNavigation::ControllerNavigation\([^)]*QWidget\*\s*parent\)\s*:\s*QObject\(parent\)",
+        )
+        self.assertIn("if (!is_controller_set || !Settings::values.controller_navigation)", cn)
+        m_unload = re.search(r"void ControllerNavigation::UnloadController\(\)\s*\{[\s\S]{0,900}?\n\}", cn)
+        self.assertIsNotNone(m_unload)
+        self.assertIn("std::scoped_lock lock{mutex};", m_unload.group(0))
+        self.assertLess(
+            m_unload.group(0).index("is_controller_set = false;"),
+            m_unload.group(0).index("DeleteCallback"),
+        )
+
+        sde = self._read("src/storm_switch/common/storm_design_engine.cpp")
+        self.assertIn('safe_dlg->property("_stormNoControllerNav").toBool()', sde)
+        self.assertIn("QWidget::keyboardGrabber() != nullptr", sde)
+        self.assertIn('QStringLiteral("ConfigureInput")', sde)
+        self.assertIn('QStringLiteral("controllerFrame")', sde)
+        m_fade = re.search(r"void StartPageFadeIn\([\s\S]{0,900}", sde)
+        self.assertIsNotNone(m_fade)
+        self.assertIn("ConfigureInputPlayer", m_fade.group(0))
+        self.assertIn("controllerFrame", m_fade.group(0))
+
+        for rel in (
+            "src/storm_switch/configuration/configure_dialog.cpp",
+            "src/storm_switch/configuration/configure_per_game.cpp",
+            "src/storm_switch/configuration/configure_debug_controller.cpp",
+            "src/storm_switch/configuration/configure_ringcon.cpp",
+            "src/storm_switch/configuration/configure_motion_touch.cpp",
+            "src/storm_switch/configuration/configure_vibration.cpp",
+            "src/storm_switch/configuration/configure_mouse_panning.cpp",
+            "src/storm_switch/configuration/configure_camera.cpp",
+            "src/storm_switch/configuration/configure_touchscreen_advanced.cpp",
+        ):
+            txt = self._read(rel)
+            self.assertIn('setProperty("_stormNoControllerNav", true);', txt, f"Missing guard in {rel}")
+
+        cip = self._read("src/storm_switch/configuration/configure_input_player.cpp")
+        self.assertIn("idx < 0 || idx >= static_cast<int>(input_devices.size())", cip)
+        self.assertIn("if (!abort && input_setter)", cip)
+        self.assertIn("if (input_subsystem && input_subsystem->GetMouse())", cip)
+        m_dtor = re.search(r"ConfigureInputPlayer::~ConfigureInputPlayer\(\)\s*\{[\s\S]{0,1200}?\n\}", cip)
+        self.assertIsNotNone(m_dtor)
+        self.assertIn("ui->controllerFrame->UnloadController()", m_dtor.group(0))
+        self.assertLess(
+            m_dtor.group(0).index("UnloadController()"),
+            m_dtor.group(0).index("DisableConfiguration()"),
+        )
+
+        sh = self._read("src/storm_switch/configuration/storm_ui_structure_helper.cpp")
+        m_esc = re.search(r"bool EscDismissFilter::eventFilter\([\s\S]{0,1200}?\n\}", sh)
+        self.assertIsNotNone(m_esc)
+        self.assertIn("QWidget::keyboardGrabber() != nullptr", m_esc.group(0))
+
+    def test_14_p0_33_fire_emblem_compute_barrier_and_profile(self):
+        import json
+        vkr = self._read("src/video_core/renderer_vulkan/vk_rasterizer.cpp")
+        self.assertGreaterEqual(vkr.count("VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT"), 2)
+        self.assertGreaterEqual(vkr.count("VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT"), 2)
+        self.assertGreaterEqual(vkr.count("VK_ACCESS_COLOR_ATTACHMENT_READ_BIT"), 2)
+        vks = self._read("src/video_core/renderer_vulkan/vk_scheduler.cpp")
+        m_c2g = re.search(r"COMPUTE_TO_GRAPHICS\s*\{[\s\S]{0,800}?\};", vks)
+        self.assertIsNotNone(m_c2g)
+        for tok in (
+            "VK_ACCESS_UNIFORM_READ_BIT",
+            "VK_ACCESS_COLOR_ATTACHMENT_READ_BIT",
+            "VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT",
+            "VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT",
+            "VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT",
+        ):
+            self.assertIn(tok, m_c2g.group(0))
+        vkgp = self._read("src/video_core/renderer_vulkan/vk_graphics_pipeline.cpp")
+        self.assertIn("const u64 draw_tick = scheduler.CurrentTick();", vkgp)
+        self.assertLess(
+            vkgp.index("const u64 draw_tick = scheduler.CurrentTick();"),
+            vkgp.index("const u64 worker_tick = draw_tick;"),
+        )
+        feu = self._read("src/video_core/fire_emblem_upscale.h")
+        for mode in ('"quality"', '"balanced"', '"performance"', '"temporal"'):
+            self.assertIn(mode, feu)
+        sc = self._read("src/video_core/shader_cache.cpp")
+        self.assertIn('EDEN_NX2_DLSS_REPLACEMENT', sc)
+        profiles_data = json.loads(
+            self._read("src/core/hle/service/game_fix_profiles.json")
+        )
+        fe = next(
+            p for p in profiles_data["profiles"] if p.get("title_id") == "0x04007EF01F8AE000"
+        )
+        ini = fe["ini_settings"]
+        self.assertEqual(ini.get("Renderer\\shader_forbid_async_compute_skip"), "true")
+        self.assertEqual(ini.get("Renderer\\barrier_feedback_loops"), "true")
+        self.assertEqual(ini.get("Renderer\\vram_budget_governor"), "false")
+        self.assertEqual(ini.get("Renderer\\use_reactive_flushing"), "true")
+        self.assertEqual(ini.get("Renderer\\vram_garbage_collection"), "true")
+        self.assertEqual(ini.get("Renderer\\nx2_sparse_texture_mode"), "0")
+        gfd = self._read("src/core/hle/service/game_fix_database.cpp")
+        self.assertIn("ShouldMigrateStaleSwitch2Setting", gfd)
+        self.assertIn("Migrated stale Switch 2 setting", gfd)
 
 
 if __name__ == "__main__":

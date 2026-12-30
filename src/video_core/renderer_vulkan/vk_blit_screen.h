@@ -102,6 +102,8 @@ private:
     Settings::AntiAliasing current_anti_aliasing{};
     int post_shader_id{0};
     bool depth_3d_active{false};
+    bool window_adapt_uses_present_frag{false};
+    bool post_process_was_active{false};
     u64 window_adapt_generation{0};
     u64 last_draw_tick{0};
 };

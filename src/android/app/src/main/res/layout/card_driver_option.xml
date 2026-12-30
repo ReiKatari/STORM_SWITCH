@@ -83,7 +83,7 @@
                 android:maxLines="3"
                 android:textColor="?attr/colorOnSurfaceVariant"
                 android:textSize="12.5sp"
-                tools:text="Snapdragon 8 Elite / Adreno 830, 7xx, 6xx • Universal Multi-Console and PC Emulation"
+                tools:text="Snapdragon 8 Elite / Adreno 830, 7xx, 6xx - Universal Multi-Console and PC Emulation"
     android:breakStrategy="simple"
     android:hyphenationFrequency="none"/>
 
@@ -99,6 +99,7 @@
             android:layout_marginStart="8dp"
             android:contentDescription="@string/delete"
             android:tooltipText="@string/delete"
+            tools:targetApi="26"
             app:icon="@drawable/ic_delete"
             app:iconSize="22dp"
             app:iconTint="?attr/colorError"

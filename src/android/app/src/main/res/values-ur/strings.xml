@@ -2665,4 +2665,12 @@
     <string name="enable_panvk_magenta_fix_description">PanVK اور Mali پر میجنٹا خرابیاں روکنے کے لیے ہر بیچ میں ٹیکسچر کاپی قطار کا فاصلہ ری سیٹ کرتا ہے۔</string>
     <string name="enable_panvk_foliage_fix">PanVK پودوں کے ورٹیکس کی ترتیب</string>
     <string name="enable_panvk_foliage_fix_description">Arm Mali اور PanVK ڈرائیورز کے لیے پودوں کے ورٹیکس اوصاف کی حفاظت اور ری پیکنگ کرتا ہے۔</string>
+    <string name="renderer_bg_color">پس منظر کا رنگ</string>
+    <string name="renderer_bg_color_description">گیم اسکرین کے پیچھے پس منظر کا رنگ متعین کرتا ہے۔</string>
+    <string name="bg_color_black">سیاہ</string>
+    <string name="bg_color_charcoal">چارکول</string>
+    <string name="bg_color_midnight">آدھی رات</string>
+    <string name="bg_color_navy">گہرا نیلا</string>
+    <string name="bg_color_slate">سلیٹی</string>
+    <string name="bg_color_white">سفید</string>
 </resources>

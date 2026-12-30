@@ -23,20 +23,24 @@ class SliderSetting(
 ) : SettingsItem(setting, titleId, titleString, descriptionId, descriptionString) {
     override val type = TYPE_SLIDER
 
-    fun getSelectedValue(needsGlobal: Boolean = false) =
-        when (setting) {
+    fun getSelectedValue(needsGlobal: Boolean = false): Int {
+        val raw = when (setting) {
             is AbstractByteSetting -> setting.getByte(needsGlobal).toUByte().toInt()
             is AbstractShortSetting -> setting.getShort(needsGlobal).toInt()
             is AbstractIntSetting -> setting.getInt(needsGlobal)
             is AbstractFloatSetting -> setting.getFloat(needsGlobal).roundToInt()
-            else -> -1
+            else -> return -1
         }
+        return raw.coerceIn(min, max)
+    }
 
-    fun setSelectedValue(value: Int) =
+    fun setSelectedValue(value: Int) {
+        val clamped = value.coerceIn(min, max)
         when (setting) {
-            is AbstractByteSetting -> setting.setByte(value.toByte())
-            is AbstractShortSetting -> setting.setShort(value.toShort())
-            is AbstractFloatSetting -> setting.setFloat(value.toFloat())
-            else -> (setting as AbstractIntSetting).setInt(value)
+            is AbstractByteSetting -> setting.setByte(clamped.toByte())
+            is AbstractShortSetting -> setting.setShort(clamped.toShort())
+            is AbstractFloatSetting -> setting.setFloat(clamped.toFloat())
+            else -> (setting as AbstractIntSetting).setInt(clamped)
         }
+    }
 }

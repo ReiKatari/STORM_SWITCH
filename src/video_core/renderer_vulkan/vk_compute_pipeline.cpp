@@ -128,6 +128,7 @@ ComputePipeline::ComputePipeline(const Device& device_, Scheduler& scheduler, vk
         };
         auto compile_impl = [&] {
             if (cancel_build.load(std::memory_order_acquire)) {
+                spv_module.reset();
                 return;
             }
             const VkPipelineShaderStageRequiredSubgroupSizeCreateInfoEXT subgroup_size_ci{
@@ -192,6 +193,8 @@ ComputePipeline::ComputePipeline(const Device& device_, Scheduler& scheduler, vk
                 LOG_CRITICAL(Render_Vulkan, "Compute pipeline {:016X} build unknown exception",
                              shader_hash);
             }
+            // Per Vulkan 1.0 spec sec. 9.1, VkShaderModule is not needed once pipeline creation finishes.
+            spv_module.reset();
         };
         if (compile_gate) {
             compile_gate->RunGated(compile_impl, &cancel_build);

@@ -24,6 +24,7 @@
 #include "frontend_common/firmware_manager.h"
 #include "qt_common/config/uisettings.h"
 #include "qt_common/util/content.h"
+#include "storm_switch/common/storm_design_engine.h"
 #include "storm_switch/common/storm_lang.h"
 #include "storm_switch/common/storm_ecosystem_profile.h"
 #include "storm_switch/common/storm_theme.h"
@@ -57,8 +58,8 @@ FirstRunWizard::FirstRunWizard(QWidget* parent, Core::System& system_,
     setAcceptDrops(true);
 
     // Custom button texts
-    setButtonText(QWizard::NextButton, StormLang(QStringLiteral("Далее →"), QStringLiteral("Next →")));
-    setButtonText(QWizard::BackButton, StormLang(QStringLiteral("← Назад"), QStringLiteral("← Back")));
+    setButtonText(QWizard::NextButton, StormLang(QStringLiteral("Далее"), QStringLiteral("Next")));
+    setButtonText(QWizard::BackButton, StormLang(QStringLiteral("Назад"), QStringLiteral("Back")));
     setButtonText(QWizard::FinishButton, StormLang(QStringLiteral("Завершить и начать"), QStringLiteral("Finish and Start")));
     setButtonText(QWizard::CancelButton, StormLang(QStringLiteral("Пропустить"), QStringLiteral("Skip")));
 
@@ -350,8 +351,8 @@ void FirstRunWizard::RetranslateUI() {
         QStringLiteral("STORM SWITCH - Assistant de configuration initiale"),
         QStringLiteral("STORM SWITCH - 初始设置向导"),
         QStringLiteral("STORM SWITCH - 初期セットアップウィザード")));
-    setButtonText(QWizard::NextButton, StormLang(QStringLiteral("Далее →"), QStringLiteral("Next →")));
-    setButtonText(QWizard::BackButton, StormLang(QStringLiteral("← Назад"), QStringLiteral("← Back")));
+    setButtonText(QWizard::NextButton, StormLang(QStringLiteral("Далее"), QStringLiteral("Next")));
+    setButtonText(QWizard::BackButton, StormLang(QStringLiteral("Назад"), QStringLiteral("Back")));
     setButtonText(QWizard::FinishButton, StormLang(QStringLiteral("Завершить и начать"), QStringLiteral("Finish and Start")));
     setButtonText(QWizard::CancelButton, StormLang(QStringLiteral("Пропустить"), QStringLiteral("Skip")));
     if (m_page_lang) {

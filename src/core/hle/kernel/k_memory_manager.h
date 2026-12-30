@@ -17,6 +17,7 @@
 #include "core/hle/result.h"
 
 namespace Core {
+class DeviceMemory;
 class System;
 }
 
@@ -99,21 +100,7 @@ public:
         }
     }
 
-    void Close(KPhysicalAddress address, size_t num_pages) {
-        // Repeatedly close references until we've done so for all pages.
-        while (num_pages) {
-            auto& manager = this->GetManager(address);
-            const size_t cur_pages = (std::min)(num_pages, manager.GetPageOffsetToEnd(address));
-
-            {
-                KScopedLightLock lk(m_pool_locks[static_cast<size_t>(manager.GetPool())]);
-                manager.Close(address, cur_pages);
-            }
-
-            num_pages -= cur_pages;
-            address += cur_pages * PageSize;
-        }
-    }
+    void Close(KPhysicalAddress address, size_t num_pages);
 
     size_t GetSize() {
         size_t total = 0;
@@ -286,38 +273,9 @@ private:
             }
         }
 
-        void Close(KPhysicalAddress address, size_t num_pages) {
-            size_t index = this->GetPageOffset(address);
-            const size_t end = index + num_pages;
-
-            size_t free_start = 0;
-            size_t free_count = 0;
-            while (index < end) {
-                ASSERT(m_page_reference_counts[index] > 0);
-                const RefCount ref_count = (--m_page_reference_counts[index]);
-
-                // Keep track of how many zero refcounts we see in a row, to minimize calls to free.
-                if (ref_count == 0) {
-                    if (free_count > 0) {
-                        free_count++;
-                    } else {
-                        free_start = index;
-                        free_count = 1;
-                    }
-                } else {
-                    if (free_count > 0) {
-                        this->Free(m_heap.GetAddress() + free_start * PageSize, free_count);
-                        free_count = 0;
-                    }
-                }
-
-                index++;
-            }
-
-            if (free_count > 0) {
-                this->Free(m_heap.GetAddress() + free_start * PageSize, free_count);
-            }
-        }
+        void Close(KPhysicalAddress address, size_t num_pages,
+                   Core::DeviceMemory* device_memory = nullptr,
+                   size_t reclaim_threshold_pages = 16);
 
     private:
         using RefCount = u16;

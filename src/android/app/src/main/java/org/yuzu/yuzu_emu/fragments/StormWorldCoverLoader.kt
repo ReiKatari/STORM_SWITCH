@@ -28,6 +28,25 @@ internal class StormWorldCoverLoader(
     private val scope: CoroutineScope,
     private val localGamesProvider: () -> List<Game>
 ) {
+    companion object {
+        private val activeLoaders = java.util.Collections.synchronizedSet(
+            java.util.Collections.newSetFromMap(java.util.WeakHashMap<StormWorldCoverLoader, Boolean>())
+        )
+
+        fun clearCoverCache() {
+            runCatching { StormWorldCatalogRepository.dynamicCoverCache.clear() }
+            runCatching { GameIconUtils.clearMemoryCache() }
+            val snapshot = synchronized(activeLoaders) { activeLoaders.toList() }
+            for (loader in snapshot) {
+                runCatching { loader.cancelAll() }
+            }
+        }
+    }
+
+    init {
+        activeLoaders.add(this)
+    }
+
     private val activeJobs = ConcurrentHashMap<Int, Job>()
 
     private fun normalizeTid(raw: String): String {

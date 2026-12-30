@@ -2852,4 +2852,12 @@ Atmosphere DMNT VM 金手指引擎: 已激活 (60Hz / I-Cache Sync)</string>
     <string name="enable_panvk_magenta_fix_description">按批次重置纹理拷贝行步幅，防止 PanVK 与 Mali 出现品红异常。</string>
     <string name="enable_panvk_foliage_fix">PanVK 植被顶点对齐</string>
     <string name="enable_panvk_foliage_fix_description">为 Arm Mali 和 PanVK 驱动保护并重排植被顶点属性。</string>
+    <string name="renderer_bg_color">背景颜色</string>
+    <string name="renderer_bg_color_description">设置游戏画面周围的背景填充颜色。</string>
+    <string name="bg_color_black">纯黑</string>
+    <string name="bg_color_charcoal">炭灰</string>
+    <string name="bg_color_midnight">午夜紫</string>
+    <string name="bg_color_navy">深海蓝</string>
+    <string name="bg_color_slate">石板灰</string>
+    <string name="bg_color_white">纯白</string>
 </resources>

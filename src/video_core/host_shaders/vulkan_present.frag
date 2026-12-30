@@ -23,6 +23,61 @@ float getLuma(vec3 c) {
     return dot(c, vec3(0.299, 0.587, 0.114));
 }
 
+vec3 sRGBToLinear(vec3 c) {
+    c = max(c, vec3(0.0));
+    vec3 low = c / 12.92;
+    vec3 high = pow((c + 0.055) / 1.055, vec3(2.4));
+    return mix(high, low, lessThanEqual(c, vec3(0.04045)));
+}
+
+vec3 Rec709ToRec2020(vec3 c) {
+    return vec3(
+        dot(c, vec3(0.6274040, 0.3292820, 0.0433140)),
+        dot(c, vec3(0.0690973, 0.9195404, 0.0113623)),
+        dot(c, vec3(0.0163914, 0.0880133, 0.8955953))
+    );
+}
+
+vec3 LinearToST2084PQ(vec3 y) {
+    const float m1 = 0.1593017578125;
+    const float m2 = 78.84375;
+    const float c1 = 0.8359375;
+    const float c2 = 18.8515625;
+    const float c3 = 18.6875;
+    vec3 ym1 = pow(clamp(y, 0.0, 1.0), vec3(m1));
+    return pow(clamp((c1 + c2 * ym1) / (1.0 + c3 * ym1), 0.0, 1.0), vec3(m2));
+}
+
+vec3 EncodeOutputColorSpace(vec3 c, int cs_mode) {
+    if (cs_mode == 1) {
+        vec3 lin = sRGBToLinear(c);
+        vec3 lin2020 = max(Rec709ToRec2020(lin), vec3(0.0));
+        // 280 nits SDR paper white with smooth highlight shoulder up to 1000 nits
+        vec3 nits = lin2020 * 280.0;
+        vec3 excess = max(nits - vec3(280.0), vec3(0.0));
+        nits = min(nits, vec3(280.0)) + (excess / (1.0 + excess / 720.0));
+        return LinearToST2084PQ(nits / 10000.0);
+    } else if (cs_mode == 2) {
+        // scRGB linear: 1.0 == 80 nits, 280 nits paper white == 3.5x
+        return sRGBToLinear(c) * (280.0 / 80.0);
+    }
+    return c;
+}
+
+vec3 ApplySinglePassCas(vec2 uv, vec2 inv_tex, vec3 c, float strength) {
+    vec3 n = texture(color_texture, uv + vec2(0.0, -inv_tex.y)).rgb;
+    vec3 s = texture(color_texture, uv + vec2(0.0, inv_tex.y)).rgb;
+    vec3 e = texture(color_texture, uv + vec2(inv_tex.x, 0.0)).rgb;
+    vec3 w = texture(color_texture, uv + vec2(-inv_tex.x, 0.0)).rgb;
+    vec3 avg_card = (n + s + e + w) * 0.25;
+    vec3 mn = min(min(min(n, s), min(e, w)), c);
+    vec3 mx = max(max(max(n, s), max(e, w)), c);
+    vec3 detail = c - avg_card;
+    vec3 local_contrast = clamp(mx - mn, 0.0, 1.0);
+    vec3 limit_weight = mix(vec3(1.0), 1.0 - local_contrast * 0.5, 0.65);
+    return clamp(c + detail * (strength * 1.45) * limit_weight, mn - 0.04, mx + 0.04);
+}
+
 float hash12(vec2 p) {
     vec3 p3 = fract(vec3(p.xyx) * 0.1031);
     p3 += dot(p3, p3.yzx + 33.33);
@@ -103,8 +158,16 @@ vec3 bicubicKernel(vec2 uv, vec2 tex_size, float B, float C) {
 
 void main() {
     int shader_id = int(round(modelview_matrix[2].x));
+    int cs_mode = int(round(modelview_matrix[0].z));
+    float cas_sharpness = clamp(modelview_matrix[0].w, 0.0, 1.0);
     if (shader_id <= 0) {
-        color = texture(color_texture, frag_tex_coord);
+        vec4 base_sample = texture(color_texture, frag_tex_coord);
+        vec3 c_out = base_sample.rgb;
+        if (cas_sharpness > 0.001) {
+            vec2 tex_size_cas = max(vec2(textureSize(color_texture, 0)), vec2(1.0));
+            c_out = ApplySinglePassCas(frag_tex_coord, 1.0 / tex_size_cas, c_out, cas_sharpness);
+        }
+        color = vec4(EncodeOutputColorSpace(c_out, cs_mode), base_sample.a);
         return;
     }
 
@@ -638,5 +701,5 @@ void main() {
         }
     }
 
-    color = vec4(c, base_sample.a);
+    color = vec4(EncodeOutputColorSpace(c, cs_mode), base_sample.a);
 }

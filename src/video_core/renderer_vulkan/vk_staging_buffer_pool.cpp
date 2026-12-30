@@ -43,6 +43,20 @@ constexpr VkDeviceSize DEFAULT_STREAM_BUFFER_SIZE = 32_MiB;
 constexpr VkDeviceSize DEFAULT_STREAM_BUFFER_SIZE = 64_MiB;
 #endif
 constexpr VkDeviceSize SCENE_UPLOAD_WATERMARK_BYTES = 256_MiB;
+constexpr VkDeviceSize LOW_RAM_SCENE_UPLOAD_WATERMARK_BYTES = 32_MiB;
+
+[[nodiscard]] bool IsLowRamStagingHost(const Device& device) noexcept {
+    if (device.IsLowRamAndroid()) {
+        return true;
+    }
+    const u64 host_ram = Common::GetMemInfo().TotalPhysicalMemory;
+    return host_ram > 0 && host_ram <= (4608ULL * 1024ULL * 1024ULL);
+}
+
+[[nodiscard]] VkDeviceSize EffectiveSceneUploadWatermark(const Device& device) noexcept {
+    return IsLowRamStagingHost(device) ? LOW_RAM_SCENE_UPLOAD_WATERMARK_BYTES
+                                       : SCENE_UPLOAD_WATERMARK_BYTES;
+}
 
 bool ShouldLimitSceneUploadMemory(const Device& device) {
     switch (Settings::values.limit_scene_upload_memory.GetValue()) {
@@ -52,6 +66,10 @@ bool ShouldLimitSceneUploadMemory(const Device& device) {
         return true;
     case Settings::SceneUploadMemoryLimit::Auto:
     default:
+        // Enable upload memory limiting for ALL Switch 1 & Switch 2 games on <= 4.5 GiB RAM.
+        if (IsLowRamStagingHost(device)) {
+            return true;
+        }
         if (Settings::GetCurrentProgramID() == 0x0400486024DEC000ULL) {
             return true;
         }
@@ -67,24 +85,27 @@ bool ShouldLimitSceneUploadMemory(const Device& device) {
 size_t GetStreamBufferSize(const Device& device) {
     const u64 device_vram = device.GetDeviceLocalMemory();
     const u64 host_ram = Common::GetMemInfo().TotalPhysicalMemory;
+    const bool is_low_ram = IsLowRamStagingHost(device);
     VkDeviceSize target_size = DEFAULT_STREAM_BUFFER_SIZE;
+    if (is_low_ram) {
+        target_size = 8_MiB;
+    } else {
 #if defined(__ANDROID__)
-    if (host_ram > 0 && host_ram <= (4608ULL * 1024ULL * 1024ULL)) {
-        target_size = 16_MiB;
-    } else if (device_vram >= 12_GiB) {
-        target_size = 64_MiB;
-    } else {
-        target_size = 32_MiB;
-    }
+        if (device_vram >= 12_GiB) {
+            target_size = 64_MiB;
+        } else {
+            target_size = 32_MiB;
+        }
 #else
-    if (device_vram >= 12_GiB && (host_ram == 0 || host_ram >= 16_GiB)) {
-        target_size = 128_MiB;
-    } else if (device_vram > 0 && device_vram <= 4_GiB) {
-        target_size = 32_MiB;
-    } else {
-        target_size = 64_MiB;
-    }
+        if (device_vram >= 12_GiB && (host_ram == 0 || host_ram >= 16_GiB)) {
+            target_size = 128_MiB;
+        } else if (device_vram > 0 && device_vram <= 4_GiB) {
+            target_size = 32_MiB;
+        } else {
+            target_size = 64_MiB;
+        }
 #endif
+    }
     if (!device.HasDebuggingToolAttached()) {
         return target_size;
     }
@@ -176,20 +197,21 @@ void StagingBufferPool::TickFrame() {
     ReleaseCache(MemoryUsage::Download);
 
     // Reclaim large completed host staging buffers on Switch 2 bursts or when
-    // limit_scene_upload_memory is active so Switch 1 keeps 4-32 MiB upload buffers warm
-    // across frames without per-frame VMA alloc/free thrashing.
+    // limit_scene_upload_memory is active. On <= 4.5 GiB RAM reclaim completed buffers >= 256 KiB.
+    const bool is_low_ram = IsLowRamStagingHost(device);
     const bool limit_uploads = ShouldLimitSceneUploadMemory(device);
+    const VkDeviceSize watermark_bytes = EffectiveSceneUploadWatermark(device);
     if (Settings::IsCurrentProgramSwitch2() || limit_uploads) {
 #ifdef __ANDROID__
-        const size_t reclaim_start_level = limit_uploads ? 22 : 23;
+        const size_t reclaim_start_level = is_low_ram ? 18 : (limit_uploads ? 22 : 23);
 #else
-        const size_t reclaim_start_level = limit_uploads ? 22 : 25;
+        const size_t reclaim_start_level = is_low_ram ? 18 : (limit_uploads ? 22 : 25);
 #endif
         for (size_t i = reclaim_start_level; i < NUM_LEVELS; ++i) {
-            ReleaseLevel(upload_cache, i, true, !limit_uploads);
+            ReleaseLevel(upload_cache, i, true, !limit_uploads && !is_low_ram);
         }
         for (size_t i = 16; i < NUM_LEVELS; ++i) {
-            ReleaseLevel(download_cache, i, true, i < reclaim_start_level);
+            ReleaseLevel(download_cache, i, true, !is_low_ram && i < reclaim_start_level);
         }
     }
     if (limit_uploads) {
@@ -197,7 +219,7 @@ void StagingBufferPool::TickFrame() {
         for (size_t i = 0; i < NUM_LEVELS; ++i) {
             total_upload_bytes += static_cast<u64>(upload_cache[i].entries.size()) * (1ULL << i);
         }
-        for (size_t i = NUM_LEVELS; i > 0 && total_upload_bytes > SCENE_UPLOAD_WATERMARK_BYTES; --i) {
+        for (size_t i = NUM_LEVELS; i > 0 && total_upload_bytes > watermark_bytes; --i) {
             const size_t level = i - 1;
             const size_t before_count = upload_cache[level].entries.size();
             ReleaseLevel(upload_cache, level, true, false);
@@ -293,14 +315,15 @@ StagingBufferRef StagingBufferPool::CreateStagingBuffer(size_t size, MemoryUsage
     }
     auto const log2_size = static_cast<u32>(log2_size_64);
     if (usage == MemoryUsage::Upload && ShouldLimitSceneUploadMemory(device)) {
+        const VkDeviceSize watermark_bytes = EffectiveSceneUploadWatermark(device);
         u64 total_upload_bytes = 0;
         for (size_t i = 0; i < NUM_LEVELS; ++i) {
             total_upload_bytes += static_cast<u64>(upload_cache[i].entries.size()) * (1ULL << i);
         }
         const u64 needed = 1ULL << log2_size;
-        if (total_upload_bytes + needed > SCENE_UPLOAD_WATERMARK_BYTES) {
+        if (total_upload_bytes + needed > watermark_bytes) {
             for (size_t i = NUM_LEVELS;
-                 i > 0 && total_upload_bytes + needed > SCENE_UPLOAD_WATERMARK_BYTES; --i) {
+                 i > 0 && total_upload_bytes + needed > watermark_bytes; --i) {
                 const size_t level = i - 1;
                 const size_t before_count = upload_cache[level].entries.size();
                 ReleaseLevel(upload_cache, level, true, false);
@@ -419,11 +442,12 @@ void StagingBufferPool::ReleaseCache(MemoryUsage usage) {
 }
 
 void StagingBufferPool::TrimUnusedBuffers() {
+    const bool is_low_ram = IsLowRamStagingHost(device);
     for (size_t i = 0; i < NUM_LEVELS; ++i) {
 #ifdef __ANDROID__
-        const bool keep_one_warm = (i <= 20);
+        const bool keep_one_warm = is_low_ram ? (i < 18) : (i <= 20);
 #else
-        const bool keep_one_warm = (i <= 22);
+        const bool keep_one_warm = is_low_ram ? (i < 18) : (i <= 22);
 #endif
         ReleaseLevel(device_local_cache, i, true, keep_one_warm);
         ReleaseLevel(upload_cache, i, true, keep_one_warm);

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
 
 
 
@@ -14,7 +14,7 @@
 
         <item name="android:layout_height">48dp</item>
 
-        <item name="android:textColor">@android:color/black</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
 
         <item name="android:textSize">16sp</item>
 
@@ -368,7 +368,7 @@
 
     <style name="StormShape.Dialog" parent="ShapeAppearance.Material3.Corner.Medium">
 
-        <item name="cornerSize">20dp</item>
+        <item name="cornerSize">8dp</item>
 
     </style>
 
@@ -396,7 +396,7 @@
 
         <item name="android:textSize">14sp</item>
 
-        <item name="android:lineHeight">20sp</item>
+        <item name="android:lineHeight" tools:targetApi="28">20sp</item>
 
     </style>
 
@@ -407,7 +407,7 @@
     <style name="StormButton.Faceted.Primary" parent="Widget.Material3.Button">
         <item name="android:breakStrategy">simple</item>
         <item name="android:hyphenationFrequency">none</item>
-        <item name="strokeWidth">0dp</item>
+        <item name="strokeWidth">1dp</item>
         <item name="strokeColor">?attr/colorPrimary</item>
 
         <item name="android:background">@drawable/storm_btn_3d_primary</item>
@@ -433,7 +433,7 @@
 
         <item name="android:paddingEnd">16dp</item>
 
-        <item name="cornerRadius">14dp</item>
+        <item name="cornerRadius">6dp</item>
 
     </style>
 
@@ -442,7 +442,7 @@
     <style name="StormButton.Faceted.Secondary" parent="Widget.Material3.Button.TonalButton">
         <item name="android:breakStrategy">simple</item>
         <item name="android:hyphenationFrequency">none</item>
-        <item name="strokeWidth">0dp</item>
+        <item name="strokeWidth">1dp</item>
         <item name="strokeColor">?attr/colorOutline</item>
 
         <item name="android:background">@drawable/storm_btn_3d_secondary</item>
@@ -450,7 +450,7 @@
         <item name="backgroundTint">@null</item>
 
 
-        <item name="android:textColor">#F1F5F9</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
 
         <item name="android:textAllCaps">false</item>
 
@@ -468,7 +468,7 @@
 
         <item name="android:paddingEnd">16dp</item>
 
-        <item name="cornerRadius">14dp</item>
+        <item name="cornerRadius">6dp</item>
 
     </style>
 
@@ -477,7 +477,7 @@
     <style name="StormButton.Faceted.Success" parent="Widget.Material3.Button">
         <item name="android:breakStrategy">simple</item>
         <item name="android:hyphenationFrequency">none</item>
-        <item name="strokeWidth">0dp</item>
+        <item name="strokeWidth">1dp</item>
         <item name="strokeColor">#10B981</item>
 
         <item name="android:background">@drawable/storm_btn_3d_success</item>
@@ -503,7 +503,7 @@
 
         <item name="android:paddingEnd">16dp</item>
 
-        <item name="cornerRadius">14dp</item>
+        <item name="cornerRadius">6dp</item>
 
     </style>
 
@@ -512,7 +512,7 @@
     <style name="StormButton.Faceted.Danger" parent="Widget.Material3.Button">
         <item name="android:breakStrategy">simple</item>
         <item name="android:hyphenationFrequency">none</item>
-        <item name="strokeWidth">0dp</item>
+        <item name="strokeWidth">1dp</item>
         <item name="strokeColor">#EF4444</item>
 
         <item name="android:background">@drawable/storm_btn_3d_danger</item>
@@ -538,7 +538,7 @@
 
         <item name="android:paddingEnd">16dp</item>
 
-        <item name="cornerRadius">14dp</item>
+        <item name="cornerRadius">6dp</item>
 
     </style>
 
@@ -547,7 +547,7 @@
     <style name="StormButton.Faceted.Tonal" parent="Widget.Material3.Button.TonalButton">
         <item name="android:breakStrategy">simple</item>
         <item name="android:hyphenationFrequency">none</item>
-        <item name="strokeWidth">0dp</item>
+        <item name="strokeWidth">1dp</item>
         <item name="strokeColor">?attr/colorOutline</item>
 
         <item name="android:background">@drawable/storm_btn_3d_tonal</item>
@@ -555,7 +555,7 @@
         <item name="backgroundTint">@null</item>
 
 
-        <item name="android:textColor">#FFFFFF</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
 
         <item name="android:textAllCaps">false</item>
 
@@ -573,7 +573,7 @@
 
         <item name="android:paddingEnd">16dp</item>
 
-        <item name="cornerRadius">14dp</item>
+        <item name="cornerRadius">6dp</item>
 
     </style>
 
@@ -615,7 +615,7 @@
     <style name="StormButton.Dialog.Negative" parent="Widget.Material3.Button.TonalButton">
         <item name="android:breakStrategy">simple</item>
         <item name="android:hyphenationFrequency">none</item>
-        <item name="strokeWidth">0dp</item>
+        <item name="strokeWidth">1dp</item>
         <item name="strokeColor">?attr/colorOutline</item>
 
         <item name="android:background">@drawable/storm_btn_3d_secondary</item>
@@ -623,7 +623,7 @@
         <item name="backgroundTint">@null</item>
 
 
-        <item name="android:textColor">#F1F5F9</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
 
         <item name="android:textStyle">bold</item>
 
@@ -640,6 +640,8 @@
         <item name="android:paddingStart">14dp</item>
 
         <item name="android:paddingEnd">14dp</item>
+
+        <item name="cornerRadius">6dp</item>
 
     </style>
 
@@ -648,7 +650,7 @@
     <style name="StormButton.Dialog.Neutral" parent="Widget.Material3.Button.TonalButton">
         <item name="android:breakStrategy">simple</item>
         <item name="android:hyphenationFrequency">none</item>
-        <item name="strokeWidth">0dp</item>
+        <item name="strokeWidth">1dp</item>
         <item name="strokeColor">?attr/colorOutline</item>
 
         <item name="android:background">@drawable/storm_btn_3d_tonal</item>
@@ -656,7 +658,7 @@
         <item name="backgroundTint">@null</item>
 
 
-        <item name="android:textColor">#FFFFFF</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
 
         <item name="android:textStyle">bold</item>
 
@@ -673,6 +675,8 @@
         <item name="android:paddingStart">14dp</item>
 
         <item name="android:paddingEnd">14dp</item>
+
+        <item name="cornerRadius">6dp</item>
 
     </style>
 
@@ -703,7 +707,7 @@
 
         <item name="shapeAppearanceOverlay">@style/StormShape.Dialog</item>
 
-        <item name="dialogCornerRadius">20dp</item>
+        <item name="dialogCornerRadius">8dp</item>
 
         <item name="elevationOverlayEnabled">false</item>
 
@@ -797,7 +801,7 @@
 
         <item name="backgroundTint">?attr/colorPrimary</item>
 
-        <item name="cornerRadius">12dp</item>
+        <item name="cornerRadius">6dp</item>
 
     </style>
 
@@ -819,7 +823,7 @@
 
         <item name="backgroundTint">?attr/colorPrimary</item>
 
-        <item name="cornerRadius">14dp</item>
+        <item name="cornerRadius">6dp</item>
 
     </style>
 
@@ -831,13 +835,13 @@
 
         <item name="strokeColor">?attr/colorPrimary</item>
 
-        <item name="strokeWidth">0dp</item>
+        <item name="strokeWidth">1dp</item>
 
         <item name="android:textColor">?attr/colorPrimary</item>
 
         <item name="android:textAllCaps">false</item>
 
-        <item name="cornerRadius">12dp</item>
+        <item name="cornerRadius">6dp</item>
 
         <item name="android:textStyle">bold</item>
 
@@ -853,13 +857,13 @@
 
         <item name="strokeColor">?attr/colorPrimary</item>
 
-        <item name="strokeWidth">0dp</item>
+        <item name="strokeWidth">1dp</item>
 
         <item name="android:textColor">?attr/colorPrimary</item>
 
         <item name="android:textAllCaps">false</item>
 
-        <item name="cornerRadius">10dp</item>
+        <item name="cornerRadius">6dp</item>
 
         <item name="android:textStyle">bold</item>
 
@@ -870,7 +874,7 @@
 
 
     <style name="StormCard" parent="Widget.Material3.CardView.Elevated">
-        <item name="cardCornerRadius">14dp</item>
+        <item name="cardCornerRadius">8dp</item>
         <item name="cardBackgroundColor">?attr/colorSurfaceVariant</item>
         <item name="cardElevation">2dp</item>
         <item name="strokeColor">?attr/colorOutline</item>
@@ -880,7 +884,7 @@
     </style>
 
     <style name="EdenCard" parent="StormCard">
-        <item name="cardCornerRadius">14dp</item>
+        <item name="cardCornerRadius">8dp</item>
         <item name="cardBackgroundColor">?attr/colorSurfaceVariant</item>
         <item name="cardElevation">2dp</item>
         <item name="strokeColor">?attr/colorOutline</item>

@@ -16,6 +16,7 @@
 #include <QMetaObject>
 #include <QPointer>
 #include <QPushButton>
+#include <QSignalBlocker>
 #include <QSpinBox>
 #include <QTcpSocket>
 #include <QtConcurrent/QtConcurrent>
@@ -23,6 +24,7 @@
 #include "common/settings.h"
 #include "core/core.h"
 #include "core/internal_network/network_interface.h"
+#include "storm_switch/common/storm_design_engine.h"
 #include "storm_switch/common/storm_lang.h"
 #include "storm_switch/configuration/configure_network.h"
 #include "ui_configure_network.h"
@@ -41,6 +43,9 @@ ConfigureNetwork::~ConfigureNetwork() = default;
 void ConfigureNetwork::BuildAdvancedCards() {
     auto* container = ui->scrollAreaWidgetContents;
 
+    // P0-22: Hide duplicate airplane_mode checkbox; m_network_mode dropdown is the single source of truth
+    ui->airplane_mode->setVisible(false);
+
     // Enhance General card (ui->gridLayout_2): Network Mode on row 0, Refresh button + live IPv4 badge
     m_mode_lbl = new QLabel(ui->groupBox_2);
     m_network_mode = new QComboBox(ui->groupBox_2);
@@ -50,27 +55,16 @@ void ConfigureNetwork::BuildAdvancedCards() {
     auto* iface_tools_row = new QHBoxLayout();
     m_refresh_iface_btn = new QPushButton(ui->groupBox_2);
     m_iface_status_lbl = new QLabel(ui->groupBox_2);
-    m_iface_status_lbl->setStyleSheet(QStringLiteral("color: #38BDF8; font-weight: 600;"));
+    StormDesign::ApplyDynamicProperty(m_iface_status_lbl, "stormTone", QStringLiteral("accent"));
     iface_tools_row->addWidget(m_refresh_iface_btn, 0);
     iface_tools_row->addWidget(m_iface_status_lbl, 1);
     ui->gridLayout_2->addLayout(iface_tools_row, 3, 0, 1, 2);
 
     connect(m_network_mode, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
             [this](int idx) {
-                if (idx == static_cast<int>(Settings::NetworkMode::Offline)) {
-                    ui->airplane_mode->setChecked(true);
-                } else if (ui->airplane_mode->isChecked()) {
-                    ui->airplane_mode->setChecked(false);
-                }
+                const QSignalBlocker blocker(ui->airplane_mode);
+                ui->airplane_mode->setChecked(idx == static_cast<int>(Settings::NetworkMode::Offline));
             });
-    connect(ui->airplane_mode, &QCheckBox::toggled, this, [this](bool checked) {
-        if (checked) {
-            m_network_mode->setCurrentIndex(static_cast<int>(Settings::NetworkMode::Offline));
-        } else if (m_network_mode->currentIndex() ==
-                   static_cast<int>(Settings::NetworkMode::Offline)) {
-            m_network_mode->setCurrentIndex(static_cast<int>(Settings::NetworkMode::LanLdn));
-        }
-    });
     connect(m_refresh_iface_btn, &QPushButton::clicked, this,
             [this]() { RefreshInterfacesAndStatus(true); });
     connect(ui->network_interface, &QComboBox::currentTextChanged, this,
@@ -145,7 +139,7 @@ void ConfigureNetwork::BuildAdvancedCards() {
     m_diag_btn = new QPushButton(m_diag_group);
     m_diag_result_lbl = new QLabel(m_diag_group);
     m_diag_result_lbl->setWordWrap(true);
-    m_diag_result_lbl->setStyleSheet(QStringLiteral("color: #94A3B8; font-size: 11px;"));
+    StormDesign::ApplyDynamicProperty(m_diag_result_lbl, "stormTone", QStringLiteral("muted"));
     diag_layout->addWidget(m_diag_btn);
     diag_layout->addWidget(m_diag_result_lbl);
     ui->verticalLayout_3->addWidget(m_diag_group);
@@ -331,8 +325,7 @@ void ConfigureNetwork::RunDiagnosticsProbe() {
                 }
                 if (self->m_diag_result_lbl) {
                     self->m_diag_result_lbl->setText(summary);
-                    self->m_diag_result_lbl->setStyleSheet(
-                        QStringLiteral("color: #34D399; font-size: 11px; font-weight: 600;"));
+                    StormDesign::ApplyDynamicProperty(self->m_diag_result_lbl, "stormTone", QStringLiteral("success"));
                 }
             },
             Qt::QueuedConnection);
@@ -340,13 +333,15 @@ void ConfigureNetwork::RunDiagnosticsProbe() {
 }
 
 void ConfigureNetwork::ApplyConfiguration() {
+    const bool is_offline = m_network_mode &&
+                            (m_network_mode->currentIndex() == static_cast<int>(Settings::NetworkMode::Offline));
     if (Settings::IsConfiguringGlobal()) {
         Settings::values.airplane_mode.SetGlobal(true);
         if (!system.IsPoweredOn()) {
             Settings::values.network_interface =
                 ui->network_interface->currentText().toStdString();
         }
-        Settings::values.airplane_mode = ui->airplane_mode->isChecked();
+        Settings::values.airplane_mode = is_offline;
         if (m_network_mode) {
             Settings::values.network_mode =
                 static_cast<Settings::NetworkMode>(m_network_mode->currentIndex());
@@ -384,7 +379,7 @@ void ConfigureNetwork::ApplyConfiguration() {
             Settings::values.proxy_port = m_proxy_port_spin->value();
         }
     } else {
-        const bool checked = ui->airplane_mode->isChecked();
+        const bool checked = is_offline;
         const bool global_val = Settings::values.airplane_mode.GetValue(true);
         if (checked == global_val && Settings::values.airplane_mode.UsingGlobal()) {
             Settings::values.airplane_mode.SetGlobal(true);
@@ -496,8 +491,14 @@ void ConfigureNetwork::SetConfiguration() {
 
     if (m_network_mode) {
         const QSignalBlocker blocker(m_network_mode);
-        m_network_mode->setCurrentIndex(static_cast<int>(Settings::values.network_mode.GetValue()));
-        m_network_mode->setEnabled(is_global);
+        int mode_idx = static_cast<int>(Settings::values.network_mode.GetValue());
+        if (airplane_mode) {
+            mode_idx = static_cast<int>(Settings::NetworkMode::Offline);
+        } else if (mode_idx == static_cast<int>(Settings::NetworkMode::Offline)) {
+            mode_idx = static_cast<int>(Settings::NetworkMode::LanLdn);
+        }
+        m_network_mode->setCurrentIndex(mode_idx);
+        m_network_mode->setEnabled(true);
     }
     if (m_dns_preset) {
         const QSignalBlocker blocker(m_dns_preset);

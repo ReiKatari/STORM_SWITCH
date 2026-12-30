@@ -4,6 +4,7 @@
 // SPDX-FileCopyrightText: Copyright 2023 yuzu Emulator Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 
+#include <sys/types.h>
 #include <android/native_window_jni.h>
 #include "common/android/applets/software_keyboard.h"
 #include "core/core.h"
@@ -119,6 +120,11 @@ private:
     // Program index for next boot
     std::atomic<s32> m_next_program_index = -1;
 };
+
+namespace AndroidRuntimeTids {
+pid_t GetEmulationTid();
+pid_t GetRenderTid();
+} // namespace AndroidRuntimeTids
 
 namespace AndroidSwitch2 {
 constexpr u8 PlatformFlagNone = 0;

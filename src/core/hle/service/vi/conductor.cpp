@@ -32,13 +32,19 @@ void Conductor::SetActiveRefreshRateHz(f32 refresh_rate_hz) {
     }
 }
 
+f32 Conductor::GetHostDisplayRefreshRateHz() {
+    const f32 mode_hz = g_active_display_refresh_hz.load(std::memory_order_relaxed);
+    return (mode_hz >= 30.f && mode_hz <= 300.f) ? mode_hz : 60.f;
+}
+
 f32 Conductor::GetActiveRefreshRateHz() {
     const auto pacing_mode = Settings::values.frame_pacing_mode.GetValue();
     const bool is_switch2 = Settings::IsCurrentProgramSwitch2();
+    const bool unlock_60_120 = Settings::values.auto_60fps_unlock.GetValue();
     const bool speed_unlocked_or_boosted =
         !Settings::values.use_speed_limit.GetValue() || Settings::SpeedLimit() > 100;
 
-    if (!is_switch2 && pacing_mode == Settings::FramePacingMode::Target_60 &&
+    if (!is_switch2 && !unlock_60_120 && pacing_mode == Settings::FramePacingMode::Target_60 &&
         !speed_unlocked_or_boosted) {
         return 60.f;
     }
@@ -73,14 +79,22 @@ f32 Conductor::GetActiveRefreshRateHz() {
     case Settings::FramePacingMode::Target_60:
         return 60.f;
     case Settings::FramePacingMode::Target_30:
-        return is_switch2 ? 30.f : 60.f;
+        return (is_switch2 && !unlock_60_120) ? 30.f : 60.f;
     case Settings::FramePacingMode::Target_Custom:
         return static_cast<f32>(
             std::clamp<u16>(Settings::values.custom_fps_limit.GetValue(), 30U, 300U));
     case Settings::FramePacingMode::Target_Auto:
     default: {
-        const f32 mode_hz = g_active_display_refresh_hz.load(std::memory_order_relaxed);
-        return (mode_hz >= 30.f && mode_hz <= 300.f) ? mode_hz : 60.f;
+        const f32 host_hz = GetHostDisplayRefreshRateHz();
+        if (unlock_60_120) {
+            // Raise Target_Auto VSync cadence to host display refresh rate (up to 120 Hz, 60 Hz floor)
+            // for smooth 60/120 FPS unlocked presentation.
+            return std::clamp(host_hz, 60.f, 120.f);
+        }
+        if (is_switch2) {
+            return std::clamp(host_hz, 60.f, 120.f);
+        }
+        return 60.f;
     }
     }
 }
@@ -94,13 +108,26 @@ Conductor::Conductor(Core::System& system, Container& container, DisplayList& di
     const auto initial_frame_ns =
         std::chrono::nanoseconds{static_cast<s64>(1'000'000'000.f / GetActiveRefreshRateHz())};
 
+    const auto compute_next_schedule = [this](std::chrono::nanoseconds ns_late) {
+        const s64 next_ticks = this->GetNextTicks();
+        // When Eco Frame Pacing is active under normal speed limiting, skip burst catch-up
+        // wakeups after stalls by anchoring the next VSync a full period ahead of now.
+        if (Settings::values.eco_frame_pacing.GetValue() &&
+            Settings::values.use_speed_limit.GetValue() &&
+            ns_late.count() > (next_ticks / 2)) {
+            return std::chrono::nanoseconds(ns_late.count() + next_ticks);
+        }
+        return std::chrono::nanoseconds(next_ticks);
+    };
+
     if (system.IsMulticore()) {
         m_event = Core::Timing::CreateEvent(
             "ScreenComposition",
-            [this](s64 time,
-                   std::chrono::nanoseconds ns_late) -> std::optional<std::chrono::nanoseconds> {
+            [this, compute_next_schedule](
+                s64 time,
+                std::chrono::nanoseconds ns_late) -> std::optional<std::chrono::nanoseconds> {
                 m_signal.Set();
-                return std::chrono::nanoseconds(this->GetNextTicks());
+                return compute_next_schedule(ns_late);
             });
 
         system.CoreTiming().ScheduleLoopingEvent(initial_frame_ns, initial_frame_ns, m_event);
@@ -108,10 +135,11 @@ Conductor::Conductor(Core::System& system, Container& container, DisplayList& di
     } else {
         m_event = Core::Timing::CreateEvent(
             "ScreenComposition",
-            [this](s64 time,
-                   std::chrono::nanoseconds ns_late) -> std::optional<std::chrono::nanoseconds> {
+            [this, compute_next_schedule](
+                s64 time,
+                std::chrono::nanoseconds ns_late) -> std::optional<std::chrono::nanoseconds> {
                 this->ProcessVsync();
-                return std::chrono::nanoseconds(this->GetNextTicks());
+                return compute_next_schedule(ns_late);
             });
 
         system.CoreTiming().ScheduleLoopingEvent(initial_frame_ns, initial_frame_ns, m_event);
@@ -182,7 +210,12 @@ s64 Conductor::GetNextTicks() const {
 
     // Adjust by speed limit determined during composition.
     if (m_compose_speed_scale > 0.05f) {
-        speed_scale /= m_compose_speed_scale;
+        const f32 effective_compose_scale =
+            (settings.eco_frame_pacing.GetValue() && settings.use_speed_limit.GetValue() &&
+             Settings::SpeedLimit() <= 100)
+                ? std::min(m_compose_speed_scale, 1.0f)
+                : m_compose_speed_scale;
+        speed_scale /= effective_compose_scale;
     }
 
     if (m_system.GetNVDECActive() && settings.use_video_framerate.GetValue()) {
@@ -190,7 +223,8 @@ s64 Conductor::GetNextTicks() const {
         speed_scale = 1.f;
     }
 
-    const s32 safe_swap_interval = std::clamp(m_swap_interval, 1, 4);
+    const s32 safe_swap_interval =
+        settings.auto_60fps_unlock.GetValue() ? 1 : std::clamp(m_swap_interval, 1, 4);
     const f32 effective_fps = GetActiveRefreshRateHz() / static_cast<f32>(safe_swap_interval);
     const s64 ticks = static_cast<s64>(speed_scale * (1000000000.f / effective_fps));
 
@@ -215,10 +249,16 @@ s64 Conductor::GetFramePeriodNs() const {
         }
     }
     if (m_compose_speed_scale > 0.05f) {
-        speed_scale /= m_compose_speed_scale;
+        const f32 effective_compose_scale =
+            (settings.eco_frame_pacing.GetValue() && settings.use_speed_limit.GetValue() &&
+             Settings::SpeedLimit() <= 100)
+                ? std::min(m_compose_speed_scale, 1.0f)
+                : m_compose_speed_scale;
+        speed_scale /= effective_compose_scale;
     }
 
-    const s32 safe_swap_interval = std::clamp(m_swap_interval, 1, 4);
+    const s32 safe_swap_interval =
+        settings.auto_60fps_unlock.GetValue() ? 1 : std::clamp(m_swap_interval, 1, 4);
     const f32 effective_fps = GetActiveRefreshRateHz() / static_cast<f32>(safe_swap_interval);
     s64 period = static_cast<s64>(speed_scale * (1000000000.f / effective_fps));
     if (unlocked) {

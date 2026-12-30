@@ -7,6 +7,8 @@
 #include <algorithm>
 #include <cstdlib>
 #include <chrono>
+#include <mutex>
+#include <unordered_map>
 #include <variant>
 #include "video_core/present.h"
 #include "video_core/renderer_vulkan/present/anti_alias_pass.h"
@@ -31,6 +33,10 @@
 namespace Vulkan {
 
 namespace {
+
+constexpr u32 RAW_BUFFER_RELEASE_ACCEL_STREAK = 60;
+std::mutex s_accel_streak_mutex;
+std::unordered_map<const Layer*, u32> s_accel_streaks;
 
 u32 GetBytesPerPixel(const Tegra::FramebufferConfig& framebuffer) {
     using namespace VideoCore::Surface;
@@ -75,6 +81,7 @@ Layer::Layer(const Device& device, MemoryAllocator& memory_allocator_, Scheduler
     , current_output_size{(std::max)(1u, output_size.width), (std::max)(1u, output_size.height)}
     , scaling_filter_setting(filters.get_scaling_filter())
 {
+    resource_ticks.resize(image_count, 0);
     CreateDescriptorPool(device);
     CreateDescriptorSets(device, layout);
     if (scaling_filter_setting == Settings::ScalingFilter::Fsr) {
@@ -92,6 +99,10 @@ Layer::Layer(const Device& device, MemoryAllocator& memory_allocator_, Scheduler
 }
 
 Layer::~Layer() {
+    {
+        std::scoped_lock lk{s_accel_streak_mutex};
+        s_accel_streaks.erase(this);
+    }
     ReleaseRawImages();
 }
 
@@ -110,7 +121,35 @@ void Layer::ConfigureDraw(const Device& device, PresentPushConstants* out_push_c
     const bool is_applet =
         (framebuffer.layer_stack_mask & (1U << 3)) == 0;
 
-    RefreshResources(device, framebuffer);
+    if (resource_ticks.size() < image_count) {
+        resource_ticks.resize(image_count, 0);
+    }
+
+    // Lazy-allocate CPU staging buffer and raw Vulkan images ONLY on software fallback frames,
+    // and release them back to VMA after 60 consecutive accelerated frames (saves 30-96 MB RAM).
+    if (!use_accelerated) {
+        {
+            std::scoped_lock lk{s_accel_streak_mutex};
+            s_accel_streaks[this] = 0;
+        }
+        RefreshResources(device, framebuffer);
+    } else if (!raw_images.empty() || buffer) {
+        u32 streak = 0;
+        {
+            std::scoped_lock lk{s_accel_streak_mutex};
+            streak = ++s_accel_streaks[this];
+        }
+        if (streak >= RAW_BUFFER_RELEASE_ACCEL_STREAK) {
+            WaitForAllResources();
+            ReleaseRawImages();
+            raw_width = 0;
+            raw_height = 0;
+            {
+                std::scoped_lock lk{s_accel_streak_mutex};
+                s_accel_streaks[this] = 0;
+            }
+        }
+    }
 
     const VkExtent2D current_render_extent{
         .width = (std::max)(1u, scaled_width),
@@ -300,7 +339,7 @@ void Layer::WaitForAllResources() {
 
 void Layer::RefreshResources(const Device& device, const Tegra::FramebufferConfig& framebuffer) {
     if (framebuffer.width == raw_width && framebuffer.height == raw_height &&
-        framebuffer.pixel_format == pixel_format && !raw_images.empty()) {
+        framebuffer.pixel_format == pixel_format && !raw_images.empty() && buffer) {
         return;
     }
 
@@ -309,7 +348,6 @@ void Layer::RefreshResources(const Device& device, const Tegra::FramebufferConfi
     raw_width = framebuffer.width;
     raw_height = framebuffer.height;
     pixel_format = framebuffer.pixel_format;
-    anti_alias.emplace<std::monostate>();
 
     ReleaseRawImages();
     CreateStagingBuffer(device, framebuffer);
@@ -408,9 +446,13 @@ void Layer::UpdateScalingFilter(const Device& device, VkExtent2D output_size) {
 }
 
 void Layer::ReleaseRawImages() {
-    for (const u64 tick : resource_ticks) {
-        scheduler.Wait(tick);
+    for (u64& tick : resource_ticks) {
+        if (tick != 0) {
+            scheduler.Wait(tick);
+            tick = 0;
+        }
     }
+    raw_image_views.clear();
     raw_images.clear();
     buffer.reset();
 }
@@ -530,7 +572,8 @@ void Layer::UpdateDescriptorSet(const Device& device, VkImageView image_view, Vk
 }
 
 void Layer::UpdateRawImage(const Tegra::FramebufferConfig& framebuffer, size_t image_index) {
-    if (framebuffer.width == 0 || framebuffer.height == 0) {
+    if (framebuffer.width == 0 || framebuffer.height == 0 || !buffer ||
+        image_index >= raw_images.size()) {
         return;
     }
     const std::span<u8> mapped_span = buffer.Mapped();

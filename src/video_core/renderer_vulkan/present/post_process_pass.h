@@ -25,8 +25,19 @@ public:
     PostProcessPass(const PostProcessPass&) = delete;
     PostProcessPass& operator=(const PostProcessPass&) = delete;
 
-    /// True when post_proc_enabled is true and at least one of the 12 effects is non-neutral.
+    /// True when post_proc_enabled is true and at least one of the 12 stack effects is non-neutral.
+    [[nodiscard]] static bool IsStackActive() noexcept;
+
+    /// Returns 0..1 independent CAS sharpening for filters without built-in FSR/SGSR/CAS sharpening.
+    [[nodiscard]] static f32 EffectiveIndependentSharpness() noexcept;
+
+    /// True when either the 12-effect stack or independent CAS sharpening is active.
     [[nodiscard]] static bool IsActive() noexcept;
+
+    /// True when any offscreen source slots or pipeline objects are currently allocated.
+    [[nodiscard]] bool HasAllocatedResources() const noexcept {
+        return !slots.empty() || static_cast<bool>(pipeline);
+    }
 
     /// Ensures the offscreen source target matches (extent, format, source_render_pass) so
     /// WindowAdaptPass can render directly into it with zero extra copy.
@@ -42,7 +53,9 @@ public:
 
     /// Executes the single fullscreen post-processing fragment pass reading from the prepared
     /// source Frame and writing directly into dst->framebuffer.
-    void Apply(const Device& device, Scheduler& scheduler, size_t image_index, Frame* dst);
+    /// `output_colorspace`: 0 = SDR sRGB, 1 = HDR10 BT.2020 ST.2084 PQ, 2 = scRGB Linear.
+    void Apply(const Device& device, Scheduler& scheduler, size_t image_index, Frame* dst,
+               u32 output_colorspace = 0);
 
     /// Releases cached Vulkan resources (called on resize, format change, or destruction).
     void Release();

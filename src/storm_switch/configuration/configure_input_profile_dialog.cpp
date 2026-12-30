@@ -13,6 +13,7 @@ ConfigureInputProfileDialog::ConfigureInputProfileDialog(
       profile_widget(new ConfigureInputPlayer(this, 9, nullptr, input_subsystem, profiles,
                                               system.HIDCore(), system.IsPoweredOn(), false)) {
     ui->setupUi(this);
+    setProperty("_stormNoControllerNav", true);
 
     ui->controllerLayout->addWidget(profile_widget);
 

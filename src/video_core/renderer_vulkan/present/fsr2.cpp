@@ -255,7 +255,6 @@ VkImageView Pipeline::Draw(const Device& device, Scheduler& scheduler, size_t im
     VkExtent2D extent = m_extent;
 
     // Enable motion-clamped YCoCg temporal accumulation once valid history exists
-    const auto fsr2_config = GetQualityConfig(Settings::values.fsr2_quality_mode.GetValue());
     ++m_frame_index;
 
     const u32 safe_input_w = (std::max)(1u, input_image_extent.width);
@@ -287,10 +286,9 @@ VkImageView Pipeline::Draw(const Device& device, Scheduler& scheduler, size_t im
         crop_h > 0.0f ? crop_h : 1.0f,
     };
 
-    // Calculate RCAS sharpening configuration
-    const float raw_sharpening =
-        (static_cast<float>(Settings::values.fsr_sharpening_slider.GetValue()) / 100.0f) + fsr2_config.sharpness_bias;
-    const float sharpening = std::clamp(raw_sharpening, 0.0f, 1.0f);
+    // Map direct 0..100 sharpening slider (0 = OFF, 100 = MAX) to full RCAS stop range [2.0, 0.0].
+    const float slider_val = static_cast<float>(Settings::values.fsr_sharpening_slider.GetValue());
+    const float sharpening = 2.0f * (1.0f - std::clamp(slider_val / 100.0f, 0.0f, 1.0f));
 
     RcasPushConstants rcas_con{};
     ::FSR::FsrRcasCon(rcas_con.data(), sharpening);

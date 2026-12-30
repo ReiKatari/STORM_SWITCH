@@ -227,6 +227,36 @@ void EmuWindow_Android::UpdateFrameRateHint() {
         return;
     }
 
+    const bool enable_vrr = Settings::values.enable_vrr.GetValue();
+    using SetFrameRateWithChangeStrategyFn =
+        int32_t (*)(ANativeWindow*, float, int8_t, int8_t);
+    using SetFrameRateFn = int32_t (*)(ANativeWindow*, float, int8_t);
+    static const auto set_frame_rate_with_change_strategy =
+        reinterpret_cast<SetFrameRateWithChangeStrategyFn>(
+            dlsym(RTLD_DEFAULT, "ANativeWindow_setFrameRateWithChangeStrategy"));
+    static const auto set_frame_rate = reinterpret_cast<SetFrameRateFn>(
+        dlsym(RTLD_DEFAULT, "ANativeWindow_setFrameRate"));
+
+    constexpr int8_t FrameRateCompatibilityDefault = 0;
+    constexpr int8_t FrameRateCompatibilityFixedSource = 1;
+    constexpr int8_t ChangeFrameRateOnlyIfSeamless = 0;
+
+    if (!enable_vrr) {
+        if (m_last_frame_rate_hint > 0.0f) {
+            if (set_frame_rate_with_change_strategy) {
+                set_frame_rate_with_change_strategy(surface, 0.0f, FrameRateCompatibilityDefault,
+                                                    ChangeFrameRateOnlyIfSeamless);
+            } else if (set_frame_rate) {
+                set_frame_rate(surface, 0.0f, FrameRateCompatibilityDefault);
+            }
+            m_last_frame_rate_hint = 0.0f;
+            m_pending_frame_rate_hint = 0.0f;
+            m_pending_frame_rate_hint_votes = 0;
+            m_pending_frame_rate_since = {};
+        }
+        return;
+    }
+
     const auto now = Clock::now();
     const float frame_rate_hint = GetFrameRateHint();
     if (std::fabs(frame_rate_hint - m_last_frame_rate_hint) < 0.01f) {
@@ -266,25 +296,15 @@ void EmuWindow_Android::UpdateFrameRateHint() {
         m_pending_frame_rate_since = now;
     }
 
-    using SetFrameRateWithChangeStrategyFn =
-        int32_t (*)(ANativeWindow*, float, int8_t, int8_t);
-    using SetFrameRateFn = int32_t (*)(ANativeWindow*, float, int8_t);
-    static const auto set_frame_rate_with_change_strategy =
-        reinterpret_cast<SetFrameRateWithChangeStrategyFn>(
-            dlsym(RTLD_DEFAULT, "ANativeWindow_setFrameRateWithChangeStrategy"));
-    static const auto set_frame_rate = reinterpret_cast<SetFrameRateFn>(
-        dlsym(RTLD_DEFAULT, "ANativeWindow_setFrameRate"));
-
-    constexpr int8_t FrameRateCompatibilityDefault = 0;
-    constexpr int8_t ChangeFrameRateOnlyIfSeamless = 0;
+    const int8_t compatibility =
+        (frame_rate_hint > 0.0f) ? FrameRateCompatibilityFixedSource : FrameRateCompatibilityDefault;
 
     int32_t result = -1;
     if (set_frame_rate_with_change_strategy) {
-        result = set_frame_rate_with_change_strategy(surface, frame_rate_hint,
-                                                     FrameRateCompatibilityDefault,
+        result = set_frame_rate_with_change_strategy(surface, frame_rate_hint, compatibility,
                                                      ChangeFrameRateOnlyIfSeamless);
     } else if (set_frame_rate) {
-        result = set_frame_rate(surface, frame_rate_hint, FrameRateCompatibilityDefault);
+        result = set_frame_rate(surface, frame_rate_hint, compatibility);
     } else {
         return;
     }
