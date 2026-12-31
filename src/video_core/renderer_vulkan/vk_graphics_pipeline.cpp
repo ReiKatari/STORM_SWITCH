@@ -27,6 +27,7 @@
 #include "video_core/renderer_vulkan/pipeline_statistics.h"
 #include "video_core/renderer_vulkan/vk_buffer_cache.h"
 #include "video_core/renderer_vulkan/vk_graphics_pipeline.h"
+#include "video_core/renderer_vulkan/vk_wave_fp16_policy.h"
 #include "video_core/renderer_vulkan/vk_render_pass_cache.h"
 #include "video_core/renderer_vulkan/vk_scheduler.h"
 #include "video_core/renderer_vulkan/vk_texture_cache.h"
@@ -62,52 +63,10 @@ using VideoCore::Surface::PixelFormatFromRenderTargetFormat;
 
 constexpr size_t NUM_STAGES = Maxwell::MaxShaderStage;
 std::atomic<u32> configure_warn_count{0};
-std::atomic<u32> g_active_lto_jobs{0};
-std::atomic<u32> g_lto_session_count{0};
-std::atomic<const void*> g_lto_session_cache{nullptr};
 std::mutex timed_out_pipelines_mutex;
 std::unordered_set<const void*> timed_out_pipelines;
 
-[[nodiscard]] u32 GetMaxConcurrentLtoJobs() noexcept {
-#ifdef __ANDROID__
-    return 1U;
-#else
-    static const u32 max_jobs = std::thread::hardware_concurrency() >= 8U ? 2U : 1U;
-    return max_jobs;
-#endif
-}
-
-bool CanScheduleBackgroundLto(const GplLibraryCache* cache_id, size_t pending_workers,
-                              bool is_switch2, int in_flight_count) noexcept {
-    if (g_lto_session_cache.load(std::memory_order_acquire) != cache_id) {
-        g_lto_session_cache.store(cache_id, std::memory_order_release);
-        g_lto_session_count.store(0U, std::memory_order_release);
-    }
-    if (pending_workers > 1 || in_flight_count > 4 ||
-        g_active_lto_jobs.load(std::memory_order_acquire) >= GetMaxConcurrentLtoJobs() ||
-        Tegra::Texture::GetThreadWorkers().PendingCount() > 0) {
-        return false;
-    }
-    const u32 session_cap = is_switch2 ? 48U : 256U;
-    return g_lto_session_count.load(std::memory_order_relaxed) < session_cap;
-}
-
-bool TryAcquireBackgroundLtoSlot(const GplLibraryCache* cache_id, size_t pending_workers,
-                                 bool is_switch2, int in_flight_count) noexcept {
-    if (!CanScheduleBackgroundLto(cache_id, pending_workers, is_switch2, in_flight_count)) {
-        return false;
-    }
-    const u32 session_cap = is_switch2 ? 48U : 256U;
-    u32 count = g_lto_session_count.load(std::memory_order_relaxed);
-    while (count < session_cap) {
-        if (g_lto_session_count.compare_exchange_weak(count, count + 1U,
-                                                      std::memory_order_acq_rel,
-                                                      std::memory_order_relaxed)) {
-            return true;
-        }
-    }
-    return false;
-}
+// Wave 1: AdaptiveLtoScheduler in vk_gpl_manager.cpp replaces fixed 48U Switch 2 LTO cap.
 
 void ClearTimedOutPipeline(const void* ptr) noexcept {
     std::scoped_lock lock{timed_out_pipelines_mutex};
@@ -390,7 +349,8 @@ VkPipeline GplLibraryCache::GetOrCreateFragmentOutput(const Device& device, VkPi
 }
 
 void GplLibraryCache::RetireSuperseded(u64 retire_tick, vk::Pipeline old_fast,
-                                       vk::Pipeline old_pre_rast, vk::Pipeline old_frag) {
+                                       std::shared_ptr<vk::Pipeline> old_pre_rast,
+                                       std::shared_ptr<vk::Pipeline> old_frag) {
     if (!old_fast && !old_pre_rast && !old_frag) {
         return;
     }
@@ -404,6 +364,7 @@ void GplLibraryCache::RetireSuperseded(u64 retire_tick, vk::Pipeline old_fast,
 }
 
 void GplLibraryCache::ReclaimRetired(const Scheduler& scheduler) {
+    stage_cache.ReclaimRetired(scheduler.GetMasterSemaphore().KnownGpuTick());
     std::vector<RetiredGplEntry> to_destroy;
     {
         std::scoped_lock lock{retired_mutex};
@@ -1638,6 +1599,9 @@ void GraphicsPipeline::MakePipeline(VkRenderPass render_pass, Common::ThreadWork
                                             }),
                              dynamic_states.end());
     }
+    if (device.SupportsPipelineFragmentShadingRate()) {
+        dynamic_states.push_back(VK_DYNAMIC_STATE_FRAGMENT_SHADING_RATE_KHR);
+    }
     const VkPipelineDynamicStateCreateInfo dynamic_state_ci{
         .sType = VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO,
         .pNext = nullptr,
@@ -1645,27 +1609,18 @@ void GraphicsPipeline::MakePipeline(VkRenderPass render_pass, Common::ThreadWork
         .dynamicStateCount = static_cast<u32>(dynamic_states.size()),
         .pDynamicStates = dynamic_states.data(),
     };
-    [[maybe_unused]] const VkPipelineShaderStageRequiredSubgroupSizeCreateInfoEXT subgroup_size_ci{
-        .sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_REQUIRED_SUBGROUP_SIZE_CREATE_INFO_EXT,
-        .pNext = nullptr,
-        .requiredSubgroupSize = GuestWarpSize,
-    };
+    static_vector<VkPipelineShaderStageRequiredSubgroupSizeCreateInfoEXT, 5> subgroup_cis;
+    subgroup_cis.resize(Maxwell::MaxShaderStage);
     static_vector<VkPipelineShaderStageCreateInfo, 5> shader_stages;
     for (size_t stage = 0; stage < Maxwell::MaxShaderStage; ++stage) {
         if (!spv_modules[stage]) {
             continue;
         }
-        [[maybe_unused]] auto& stage_ci =
-            shader_stages.emplace_back(VkPipelineShaderStageCreateInfo{
-                .sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
-                .pNext = nullptr,
-                .flags = 0,
-                .stage = StageFlag(stage_infos[stage],
-                                   MaxwellToVK::ShaderStage(Shader::StageFromIndex(stage))),
-                .module = *spv_modules[stage],
-                .pName = "main",
-                .pSpecializationInfo = nullptr,
-            });
+        const VkShaderStageFlagBits vk_stage = StageFlag(stage_infos[stage], MaxwellToVK::ShaderStage(Shader::StageFromIndex(stage)));
+        auto& stage_ci = shader_stages.emplace_back(VkPipelineShaderStageCreateInfo{
+            .sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO, .pNext = nullptr, .flags = 0,
+            .stage = vk_stage, .module = *spv_modules[stage], .pName = "main", .pSpecializationInfo = nullptr});
+        ConfigureShaderStageSubgroupPolicy(device, stage_infos[stage], vk_stage, stage_ci, subgroup_cis[stage]);
     }
     VkPipelineCreateFlags flags{};
     if (device.IsKhrPipelineExecutablePropertiesEnabled() && Settings::values.renderer_debug.GetValue()) {
@@ -1718,6 +1673,7 @@ void GraphicsPipeline::MakePipeline(VkRenderPass render_pass, Common::ThreadWork
                     case VK_DYNAMIC_STATE_DEPTH_BOUNDS_TEST_ENABLE_EXT:
                     case VK_DYNAMIC_STATE_STENCIL_TEST_ENABLE_EXT:
                     case VK_DYNAMIC_STATE_STENCIL_OP_EXT:
+                    case VK_DYNAMIC_STATE_FRAGMENT_SHADING_RATE_KHR:
                         fs_dynamic_states.push_back(state);
                         break;
                     case VK_DYNAMIC_STATE_BLEND_CONSTANTS:
@@ -1741,9 +1697,10 @@ void GraphicsPipeline::MakePipeline(VkRenderPass render_pass, Common::ThreadWork
                 const bool is_switch2 = Settings::IsCurrentProgramSwitch2();
                 const int in_flight_count = shader_notify ? shader_notify->InFlightCount() : 0;
                 const bool allow_bg_lto =
-                    !skip_opt &&
-                    CanScheduleBackgroundLto(gpl_cache, worker_thread->PendingCount(), is_switch2,
-                                             in_flight_count);
+                    AdaptiveLtoScheduler::AllowDeferredLto(is_switch2, skip_opt) &&
+                    AdaptiveLtoScheduler::CanSchedule(gpl_cache, worker_thread->PendingCount(),
+                                                      is_switch2, device.IsLowRamAndroid(),
+                                                      in_flight_count);
                 const VkPipelineCreateFlags desc_buf_flag =
                     uses_descriptor_buffer ? VK_PIPELINE_CREATE_DESCRIPTOR_BUFFER_BIT_EXT : 0;
                 const VkPipelineCreateFlags capture_stats_flag =
@@ -1827,78 +1784,135 @@ void GraphicsPipeline::MakePipeline(VkRenderPass render_pass, Common::ThreadWork
                 const VkPipeline lib_vi =
                     gpl_cache->GetOrCreateVertexInput(device, *pipeline_cache, vi_key, vi_ci);
 
-                // Part 2: Pre-Rasterization Shaders
-                const VkPipelineDynamicStateCreateInfo pr_dyn_ci{
-                    .sType = VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO,
-                    .pNext = nullptr,
-                    .flags = 0,
-                    .dynamicStateCount = static_cast<u32>(pre_rast_dynamic_states.size()),
-                    .pDynamicStates = pre_rast_dynamic_states.data(),
+                // Part 2: Pre-Rasterization Shaders (cached in GplStageLibraryCache)
+                const u64 layout_hash =
+                    Common::CityHash64(reinterpret_cast<const char*>(key.unique_hashes.data()),
+                                       sizeof(key.unique_hashes)) ^
+                    (uses_descriptor_buffer ? 0x1ULL : 0ULL) ^
+                    (uses_push_descriptor ? 0x2ULL : 0ULL);
+                const u64 rp_u64 = std::bit_cast<u64>(render_pass);
+                const VkPipelineCreateFlags pr_flags =
+                    VK_PIPELINE_CREATE_LIBRARY_BIT_KHR | retain_lto_flag | desc_buf_flag |
+                    capture_stats_flag | disable_opt_flag;
+                VkPipelineRasterizationStateCreateInfo rast_key_ci = rasterization_ci;
+                rast_key_ci.pNext = nullptr;
+                const u64 pr_ext_bits =
+                    (IsLine(input_assembly_topology) && device.IsExtLineRasterizationSupported()
+                         ? (1ULL | (static_cast<u64>(line_state.lineRasterizationMode) << 4))
+                         : 0ULL) ^
+                    (device.IsExtConservativeRasterizationSupported()
+                         ? (2ULL |
+                            (static_cast<u64>(conservative_raster.conservativeRasterizationMode)
+                             << 12))
+                         : 0ULL) ^
+                    (device.IsExtProvokingVertexSupported()
+                         ? (4ULL | (static_cast<u64>(provoking_vertex.provokingVertexMode) << 20))
+                         : 0ULL) ^
+                    (device.IsExtDepthClipEnableSupported()
+                         ? (8ULL | (static_cast<u64>(depth_clip.depthClipEnable) << 28))
+                         : 0ULL);
+                const u64 pr_state_hash =
+                    Common::CityHash64(reinterpret_cast<const char*>(&rast_key_ci),
+                                       sizeof(rast_key_ci)) ^
+                    Common::CityHash64(reinterpret_cast<const char*>(pre_rast_dynamic_states.data()),
+                                       pre_rast_dynamic_states.size() * sizeof(VkDynamicState)) ^
+                    rp_u64 ^ pr_ext_bits ^
+                    (static_cast<u64>(viewport_ci.viewportCount) << 36) ^
+                    (static_cast<u64>(viewport_ci.scissorCount) << 44) ^
+                    (has_tess_stages ? (static_cast<u64>(tessellation_ci.patchControlPoints) << 52)
+                                     : 0ULL);
+                const GplStageKey pr_key{
+                    .shader_hash = Common::CityHash64(
+                        reinterpret_cast<const char*>(key.unique_hashes.data()),
+                        sizeof(u64) * 4U),
+                    .layout_hash = layout_hash,
+                    .state_hash = pr_state_hash,
+                    .stage_flags = VK_GRAPHICS_PIPELINE_LIBRARY_PRE_RASTERIZATION_SHADERS_BIT_EXT,
+                    .pipeline_flags = static_cast<u32>(pr_flags),
                 };
-                const VkGraphicsPipelineLibraryCreateInfoEXT gpl_pr_info{
-                    .sType = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_LIBRARY_CREATE_INFO_EXT,
-                    .pNext = nullptr,
-                    .flags = VK_GRAPHICS_PIPELINE_LIBRARY_PRE_RASTERIZATION_SHADERS_BIT_EXT,
-                };
-                gpl_pre_rast = device.GetLogical().CreateGraphicsPipeline({
-                    .sType = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO,
-                    .pNext = &gpl_pr_info,
-                    .flags = VK_PIPELINE_CREATE_LIBRARY_BIT_KHR | retain_lto_flag |
-                             desc_buf_flag | capture_stats_flag | disable_opt_flag,
-                    .stageCount = static_cast<u32>(pre_rast_stages.size()),
-                    .pStages = pre_rast_stages.data(),
-                    .pVertexInputState = nullptr,
-                    .pInputAssemblyState = nullptr,
-                    .pTessellationState = has_tess_stages ? &tessellation_ci : nullptr,
-                    .pViewportState = &viewport_ci,
-                    .pRasterizationState = &rasterization_ci,
-                    .pMultisampleState = nullptr,
-                    .pDepthStencilState = nullptr,
-                    .pColorBlendState = nullptr,
-                    .pDynamicState = pre_rast_dynamic_states.empty() ? nullptr : &pr_dyn_ci,
-                    .layout = *pipeline_layout,
-                    .renderPass = render_pass,
-                    .subpass = 0,
-                    .basePipelineHandle = VK_NULL_HANDLE,
-                    .basePipelineIndex = 0,
-                }, *pipeline_cache);
+                gpl_pre_rast = gpl_cache->StageCache().FindPreRasterization(pr_key);
+                if (!gpl_pre_rast) {
+                    const VkPipelineDynamicStateCreateInfo pr_dyn_ci{
+                        .sType = VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO,
+                        .pNext = nullptr, .flags = 0,
+                        .dynamicStateCount = static_cast<u32>(pre_rast_dynamic_states.size()),
+                        .pDynamicStates = pre_rast_dynamic_states.data(),
+                    };
+                    const VkGraphicsPipelineLibraryCreateInfoEXT gpl_pr_info{
+                        .sType = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_LIBRARY_CREATE_INFO_EXT,
+                        .pNext = nullptr,
+                        .flags = VK_GRAPHICS_PIPELINE_LIBRARY_PRE_RASTERIZATION_SHADERS_BIT_EXT,
+                    };
+                    vk::Pipeline created_pr = device.GetLogical().CreateGraphicsPipeline({
+                        .sType = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO,
+                        .pNext = &gpl_pr_info, .flags = pr_flags,
+                        .stageCount = static_cast<u32>(pre_rast_stages.size()),
+                        .pStages = pre_rast_stages.data(),
+                        .pVertexInputState = nullptr, .pInputAssemblyState = nullptr,
+                        .pTessellationState = has_tess_stages ? &tessellation_ci : nullptr,
+                        .pViewportState = &viewport_ci, .pRasterizationState = &rasterization_ci,
+                        .pMultisampleState = nullptr, .pDepthStencilState = nullptr,
+                        .pColorBlendState = nullptr,
+                        .pDynamicState = pre_rast_dynamic_states.empty() ? nullptr : &pr_dyn_ci,
+                        .layout = *pipeline_layout, .renderPass = render_pass, .subpass = 0,
+                        .basePipelineHandle = VK_NULL_HANDLE, .basePipelineIndex = 0,
+                    }, *pipeline_cache);
+                    gpl_pre_rast = gpl_cache->StageCache().InsertPreRasterization(
+                        pr_key, std::move(created_pr), scheduler.CurrentTick() + 4ULL);
+                }
 
-                // Part 3: Fragment Shader
-                const VkPipelineDynamicStateCreateInfo fs_dyn_ci{
-                    .sType = VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO,
-                    .pNext = nullptr,
-                    .flags = 0,
-                    .dynamicStateCount = static_cast<u32>(fs_dynamic_states.size()),
-                    .pDynamicStates = fs_dynamic_states.data(),
+                // Part 3: Fragment Shader (cached in GplStageLibraryCache)
+                const VkPipelineCreateFlags fs_flags =
+                    VK_PIPELINE_CREATE_LIBRARY_BIT_KHR | retain_lto_flag | desc_buf_flag |
+                    capture_stats_flag | ds_feedback_flag | disable_opt_flag;
+                VkPipelineMultisampleStateCreateInfo ms_key_ci = multisample_ci;
+                ms_key_ci.pNext = nullptr;
+                VkPipelineDepthStencilStateCreateInfo ds_key_ci = depth_stencil_ci;
+                ds_key_ci.pNext = nullptr;
+                const u64 fs_state_hash =
+                    Common::CityHash64(reinterpret_cast<const char*>(&ms_key_ci),
+                                       sizeof(ms_key_ci)) ^
+                    Common::CityHash64(reinterpret_cast<const char*>(&ds_key_ci),
+                                       sizeof(ds_key_ci)) ^
+                    Common::CityHash64(reinterpret_cast<const char*>(fs_dynamic_states.data()),
+                                       fs_dynamic_states.size() * sizeof(VkDynamicState)) ^
+                    rp_u64;
+                const GplStageKey fs_key{
+                    .shader_hash = key.unique_hashes[4],
+                    .layout_hash = layout_hash,
+                    .state_hash = fs_state_hash,
+                    .stage_flags = VK_GRAPHICS_PIPELINE_LIBRARY_FRAGMENT_SHADER_BIT_EXT,
+                    .pipeline_flags = static_cast<u32>(fs_flags),
                 };
-                const VkGraphicsPipelineLibraryCreateInfoEXT gpl_fs_info{
-                    .sType = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_LIBRARY_CREATE_INFO_EXT,
-                    .pNext = nullptr,
-                    .flags = VK_GRAPHICS_PIPELINE_LIBRARY_FRAGMENT_SHADER_BIT_EXT,
-                };
-                gpl_frag = device.GetLogical().CreateGraphicsPipeline({
-                    .sType = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO,
-                    .pNext = &gpl_fs_info,
-                    .flags = VK_PIPELINE_CREATE_LIBRARY_BIT_KHR | retain_lto_flag |
-                             desc_buf_flag | capture_stats_flag | ds_feedback_flag |
-                             disable_opt_flag,
-                    .stageCount = static_cast<u32>(frag_stages.size()),
-                    .pStages = frag_stages.empty() ? nullptr : frag_stages.data(),
-                    .pVertexInputState = nullptr,
-                    .pInputAssemblyState = nullptr,
-                    .pTessellationState = nullptr,
-                    .pViewportState = nullptr,
-                    .pRasterizationState = nullptr,
-                    .pMultisampleState = &multisample_ci,
-                    .pDepthStencilState = &depth_stencil_ci,
-                    .pColorBlendState = nullptr,
-                    .pDynamicState = fs_dynamic_states.empty() ? nullptr : &fs_dyn_ci,
-                    .layout = *pipeline_layout,
-                    .renderPass = render_pass,
-                    .subpass = 0,
-                    .basePipelineHandle = VK_NULL_HANDLE,
-                    .basePipelineIndex = 0,
-                }, *pipeline_cache);
+                gpl_frag = gpl_cache->StageCache().FindFragmentShader(fs_key);
+                if (!gpl_frag) {
+                    const VkPipelineDynamicStateCreateInfo fs_dyn_ci{
+                        .sType = VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO,
+                        .pNext = nullptr, .flags = 0,
+                        .dynamicStateCount = static_cast<u32>(fs_dynamic_states.size()),
+                        .pDynamicStates = fs_dynamic_states.data(),
+                    };
+                    const VkGraphicsPipelineLibraryCreateInfoEXT gpl_fs_info{
+                        .sType = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_LIBRARY_CREATE_INFO_EXT,
+                        .pNext = nullptr,
+                        .flags = VK_GRAPHICS_PIPELINE_LIBRARY_FRAGMENT_SHADER_BIT_EXT,
+                    };
+                    vk::Pipeline created_fs = device.GetLogical().CreateGraphicsPipeline({
+                        .sType = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO,
+                        .pNext = &gpl_fs_info, .flags = fs_flags,
+                        .stageCount = static_cast<u32>(frag_stages.size()),
+                        .pStages = frag_stages.empty() ? nullptr : frag_stages.data(),
+                        .pVertexInputState = nullptr, .pInputAssemblyState = nullptr,
+                        .pTessellationState = nullptr, .pViewportState = nullptr,
+                        .pRasterizationState = nullptr, .pMultisampleState = &multisample_ci,
+                        .pDepthStencilState = &depth_stencil_ci, .pColorBlendState = nullptr,
+                        .pDynamicState = fs_dynamic_states.empty() ? nullptr : &fs_dyn_ci,
+                        .layout = *pipeline_layout, .renderPass = render_pass, .subpass = 0,
+                        .basePipelineHandle = VK_NULL_HANDLE, .basePipelineIndex = 0,
+                    }, *pipeline_cache);
+                    gpl_frag = gpl_cache->StageCache().InsertFragmentShader(
+                        fs_key, std::move(created_fs), scheduler.CurrentTick() + 4ULL);
+                }
 
                 // Part 4: Fragment Output Interface
                 const VkPipelineDynamicStateCreateInfo fo_dyn_ci{
@@ -1963,9 +1977,9 @@ void GraphicsPipeline::MakePipeline(VkRenderPass render_pass, Common::ThreadWork
                     gpl_cache->GetOrCreateFragmentOutput(device, *pipeline_cache, fo_key, fo_ci);
 
                 // Fast unoptimized link of the 4 GPL libraries
-                if (lib_vi != VK_NULL_HANDLE && gpl_pre_rast && gpl_frag &&
-                    lib_fo != VK_NULL_HANDLE) {
-                    std::array<VkPipeline, 4> libs{lib_vi, *gpl_pre_rast, *gpl_frag, lib_fo};
+                if (lib_vi != VK_NULL_HANDLE && gpl_pre_rast && *gpl_pre_rast && gpl_frag &&
+                    *gpl_frag && lib_fo != VK_NULL_HANDLE) {
+                    std::array<VkPipeline, 4> libs{lib_vi, **gpl_pre_rast, **gpl_frag, lib_fo};
                     const VkPipelineLibraryCreateInfoKHR lib_link_ci{
                         .sType = VK_STRUCTURE_TYPE_PIPELINE_LIBRARY_CREATE_INFO_KHR,
                         .pNext = nullptr,
@@ -2004,14 +2018,15 @@ void GraphicsPipeline::MakePipeline(VkRenderPass render_pass, Common::ThreadWork
                             mod.reset();
                         }
                         if (allow_bg_lto && !cancel_build.load(std::memory_order_acquire) &&
-                            TryAcquireBackgroundLtoSlot(
+                            AdaptiveLtoScheduler::TryAcquireSessionSlot(
                                 gpl_cache, worker_thread->PendingCount(), is_switch2,
+                                device.IsLowRamAndroid(),
                                 shader_notify ? shader_notify->InFlightCount() : 0)) {
                             active_tasks.fetch_add(1U, std::memory_order_acq_rel);
                             try {
                                 worker_thread->QueueWork(
-                                    [this, worker_thread, lib_vi, lib_fo, base_link_flags,
-                                     render_pass] {
+                                    [this, worker_thread, lib_vi, lib_fo, pre_rast_ref = gpl_pre_rast,
+                                     frag_ref = gpl_frag, base_link_flags, render_pass] {
                                         SCOPE_EXIT {
                                             {
                                                 std::scoped_lock lock{build_mutex};
@@ -2020,7 +2035,8 @@ void GraphicsPipeline::MakePipeline(VkRenderPass render_pass, Common::ThreadWork
                                             }
                                         };
                                         if (cancel_build.load(std::memory_order_acquire) ||
-                                            !gpl_pre_rast || !gpl_frag) {
+                                            !pre_rast_ref || !*pre_rast_ref || !frag_ref ||
+                                            !*frag_ref) {
                                             return;
                                         }
                                         auto lto_impl = [&] {
@@ -2032,29 +2048,13 @@ void GraphicsPipeline::MakePipeline(VkRenderPass render_pass, Common::ThreadWork
                                                     0) {
                                                 return;
                                             }
-                                            const u32 max_lto_jobs = GetMaxConcurrentLtoJobs();
-                                            u32 expected_active =
-                                                g_active_lto_jobs.load(std::memory_order_acquire);
-                                            bool acquired_lto_slot = false;
-                                            while (expected_active < max_lto_jobs) {
-                                                if (g_active_lto_jobs.compare_exchange_weak(
-                                                        expected_active, expected_active + 1U,
-                                                        std::memory_order_acq_rel,
-                                                        std::memory_order_acquire)) {
-                                                    acquired_lto_slot = true;
-                                                    break;
-                                                }
-                                            }
-                                            if (!acquired_lto_slot) {
+                                            if (!AdaptiveLtoScheduler::TryAcquireActiveJob()) {
                                                 return;
                                             }
-                                            SCOPE_EXIT {
-                                                g_active_lto_jobs.fetch_sub(
-                                                    1U, std::memory_order_acq_rel);
-                                            };
+                                            SCOPE_EXIT { AdaptiveLtoScheduler::ReleaseActiveJob(); };
                                             try {
                                                 std::array<VkPipeline, 4> lto_libs{
-                                                    lib_vi, *gpl_pre_rast, *gpl_frag, lib_fo};
+                                                    lib_vi, **pre_rast_ref, **frag_ref, lib_fo};
                                                 const VkPipelineLibraryCreateInfoKHR lto_lib_ci{
                                                     .sType =
                                                         VK_STRUCTURE_TYPE_PIPELINE_LIBRARY_CREATE_INFO_KHR,

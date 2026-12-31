@@ -3,15 +3,18 @@
 
 #pragma once
 
+#include <optional>
 #include <string>
 #include <vector>
 #include "core/hle/service/game_fix_database.h"
 
 namespace Core {
 
-/// Lazily loads and returns the built-in GameFix profile database from the shared
-/// JSON asset (or an optional user override in ConfigDir/game_fix_profiles.json).
+/// Returns the built-in GameFix profile database (binary SGFP registry first, JSON fallback).
 const std::vector<GameFixProfile>& GetGameFixProfiles();
+
+/// O(log N) binary lookup by TitleID via external mmap'd or embedded SGFP v1 registry.
+std::optional<GameFixProfile> FindGameFixProfileFast(u64 title_id);
 
 /// Returns true when a persisted per-game Switch 2 setting is an obsolete auto-fix
 /// value that should be migrated to the updated profile recommendation.

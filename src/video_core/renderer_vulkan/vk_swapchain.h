@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "common/common_types.h"
+#include "common/pll_frame_pacer.h"
 #include "video_core/vulkan_common/vulkan_wrapper.h"
 
 namespace Layout {
@@ -207,6 +208,7 @@ private:
     u32 display_timing_bypass_frames{0};
     u64 last_checked_actual_present_ns{0};
 #endif
+    Common::PllFramePacer pll_pacer{};
 };
 
 } // namespace Vulkan

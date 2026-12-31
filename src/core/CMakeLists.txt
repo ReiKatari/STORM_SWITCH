@@ -18,6 +18,20 @@ add_library(core STATIC
     core.cpp
     core.h
     save_state.cpp
+    save_state_delta.cpp
+    save_state_delta.h
+    cold_ram_pager.cpp
+    cold_ram_pager.h
+    hardware_diagnostics.cpp
+    hardware_diagnostics.h
+    gamepad_preset_engine.cpp
+    gamepad_preset_engine.h
+    bug_bundle_exporter.cpp
+    bug_bundle_exporter.h
+    sync_engine_v2.cpp
+    sync_engine_v2.h
+    offline_translator_engine.cpp
+    offline_translator_engine.h
     save_state.h
     game_settings.cpp
     game_settings.h
@@ -122,6 +136,8 @@ add_library(core STATIC
     file_sys/kernel_executable.h
     file_sys/nca_metadata.cpp
     file_sys/nca_metadata.h
+    file_sys/ncz_readahead_cache.cpp
+    file_sys/ncz_readahead_cache.h
     file_sys/ncz_virtual_file.cpp
     file_sys/ncz_virtual_file.h
     file_sys/partition_filesystem.cpp
@@ -387,9 +403,12 @@ add_library(core STATIC
     hle/result.h
     hle/service/game_fix_database.cpp
     hle/service/game_fix_database.h
+    hle/service/game_fix_binary_registry.cpp
+    hle/service/game_fix_binary_registry.h
     hle/service/game_fix_profiles.cpp
     hle/service/game_fix_profiles.h
     hle/service/game_fix_profiles.json
+    hle/service/game_fix_profiles_bin.inc
     hle/service/game_fix_profiles_data.inc
     hle/service/acc/acc.cpp
     hle/service/acc/acc.h
@@ -929,6 +948,8 @@ add_library(core STATIC
     memory/dmnt_cheat_vm.h
     savestate.cpp
     savestate.h
+    dynamic_fps_ladder.cpp
+    dynamic_fps_ladder.h
     dynamic_performance_scaler.cpp
     dynamic_performance_scaler.h
     perf_stats.cpp
@@ -1284,7 +1305,10 @@ target_link_libraries(core PRIVATE
     RenderDoc::API
     ZLIB::ZLIB)
 
-target_link_libraries(core PUBLIC httplib::httplib zstd::zstd)
+target_link_libraries(core PUBLIC httplib::httplib zstd::zstd lz4::lz4)
+if (lz4_ADDED)
+    target_include_directories(core PRIVATE ${lz4_SOURCE_DIR}/lib)
+endif()
 target_link_libraries(core PRIVATE nxformat)
 
 if (ENABLE_WEB_SERVICE)

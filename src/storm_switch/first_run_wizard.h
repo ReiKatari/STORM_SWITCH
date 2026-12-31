@@ -68,8 +68,15 @@ private:
     QPushButton* m_add_gamedir_btn{nullptr};
     QPushButton* m_remove_gamedir_btn{nullptr};
 
+    // Page 5: Hardware & Driver Auto-Diagnostics (NG-21)
+    QWizardPage* m_page_diag{nullptr};
+    QLabel* m_diag_summary_label{nullptr};
+    QPushButton* m_diag_apply_btn{nullptr};
+    QPushButton* m_diag_tools_btn{nullptr};
+
     void UpdateKeysStatus();
     void UpdateFirmwareStatus();
+    void UpdateDiagnosticsPage();
     void RefreshGameDirsList();
     void CompleteWizard();
 };

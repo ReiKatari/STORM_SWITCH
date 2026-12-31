@@ -100,6 +100,9 @@ add_library(
     range_mutex.h
     range_sets.h
     range_sets.inc
+    lockfree_ring_buffer.h
+    pll_frame_pacer.cpp
+    pll_frame_pacer.h
     ring_buffer.h
     ${CMAKE_CURRENT_BINARY_DIR}/scm_rev.cpp
     scm_rev.h
@@ -267,7 +270,7 @@ target_link_libraries(common PUBLIC fmt::fmt stb::headers Threads::Threads unord
 target_link_libraries(common PRIVATE lz4::lz4 zstd::zstd ZLIB::ZLIB)
 
 # Ensure Nintendo Switch ZBIC decompression support is active across all platforms
-set_source_files_properties(zbic.c PROPERTIES COMPILE_DEFINITIONS "ZBIC_ZBIC_SUPPORT=1")
+set_source_files_properties(zbic.c PROPERTIES COMPILE_DEFINITIONS "ZBIC_ZBIC_SUPPORT=1;POOL_create=ZBIC_POOL_create;POOL_create_advanced=ZBIC_POOL_create_advanced;POOL_free=ZBIC_POOL_free;POOL_joinJobs=ZBIC_POOL_joinJobs;POOL_sizeof=ZBIC_POOL_sizeof;POOL_resize=ZBIC_POOL_resize;POOL_add=ZBIC_POOL_add;POOL_tryAdd=ZBIC_POOL_tryAdd")
 
 # Please refer to src/common/demangle.cpp
 if (WIN32)

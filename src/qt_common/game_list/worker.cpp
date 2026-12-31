@@ -52,6 +52,7 @@
 #include "qt_common/game_list/game_dir_diagnostics.h"
 #include "qt_common/game_list/model.h"
 #include "qt_common/game_list/worker.h"
+#include "qt_common/game_list/library_index_db.h"
 #include "qt_common/titledb.h"
 
 #include <regex>
@@ -162,6 +163,8 @@ static void SaveCachedCoverAtomic(const std::filesystem::path& cache_dir_base,
                 !png_bytes.isEmpty()) {
                 AtomicWriteBytes(thumb_path, png_bytes.constData(),
                                  static_cast<size_t>(png_bytes.size()));
+                const u64 tid_u64 = QString::fromStdString(hex_id).toULongLong(nullptr, 16);
+                (void)LibraryIndexDb::SaveIconWebP(tid_u64, png_bytes);
             }
         }
     }
@@ -855,17 +858,12 @@ QJsonObject GameListWorker::ReadCachedMetadataRoot() {
     return root;
 }
 
-bool GameListWorker::ReadCachedMetadataEntries(
-    std::unordered_map<std::string, CachedGameMetadata>& out_entries) {
+bool GameListWorker::ReadCachedMetadataEntries(std::unordered_map<std::string, CachedGameMetadata>& out_entries) {
     out_entries.clear();
-    if (!UISettings::values.cache_game_list) {
-        return false;
-    }
-    const auto bin_path =
-        Common::FS::GetEdenPath(Common::FS::EdenPath::CacheDir) / "game_list" / "file_metadata_cache.bin";
-    if (ReadBinaryMetadataCache(bin_path, out_entries)) {
-        return true;
-    }
+    if (!UISettings::values.cache_game_list) return false;
+    if (LibraryIndexDb::LoadAll(out_entries)) return true;
+    const auto bin_path = Common::FS::GetEdenPath(Common::FS::EdenPath::CacheDir) / "game_list" / "file_metadata_cache.bin";
+    if (ReadBinaryMetadataCache(bin_path, out_entries)) return true;
     const auto root = ReadCachedMetadataRoot();
     if (root.isEmpty()) {
         return false;
@@ -907,14 +905,10 @@ void GameListWorker::LoadMetadataCache() {
 }
 
 void GameListWorker::SaveMetadataCache() {
-    if (!UISettings::values.cache_game_list || !metadata_cache_dirty) {
-        return;
-    }
-    const auto bin_path =
-        Common::FS::GetEdenPath(Common::FS::EdenPath::CacheDir) / "game_list" / "file_metadata_cache.bin";
-    if (WriteBinaryMetadataCache(bin_path, metadata_cache)) {
-        metadata_cache_dirty = false;
-    }
+    if (!UISettings::values.cache_game_list || !metadata_cache_dirty) return;
+    (void)LibraryIndexDb::SaveAll(metadata_cache);
+    const auto bin_path = Common::FS::GetEdenPath(Common::FS::EdenPath::CacheDir) / "game_list" / "file_metadata_cache.bin";
+    if (WriteBinaryMetadataCache(bin_path, metadata_cache)) metadata_cache_dirty = false;
 }
 
 void GameListWorker::ProcessEvents(GameListModel* model) {

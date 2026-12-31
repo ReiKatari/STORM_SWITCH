@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "core/hle/service/game_fix_profiles.h"
+#include "core/hle/service/game_fix_binary_registry.h"
 
 #include <cstddef>
 #include <cstdlib>
@@ -230,11 +231,17 @@ const std::vector<GameFixProfile>& GetGameFixProfiles() {
     static std::vector<GameFixProfile> s_loaded_profiles;
     static std::once_flag s_load_once;
     std::call_once(s_load_once, [] {
-        if (!LoadExternalOverrideProfiles(s_loaded_profiles)) {
+        if (!GameFixBinaryRegistry::LoadExternalBinary(s_loaded_profiles) &&
+            !LoadExternalOverrideProfiles(s_loaded_profiles) &&
+            !GameFixBinaryRegistry::LoadEmbedded(s_loaded_profiles)) {
             LoadEmbeddedProfiles(s_loaded_profiles);
         }
     });
     return s_loaded_profiles;
+}
+
+std::optional<GameFixProfile> FindGameFixProfileFast(u64 title_id) {
+    return GameFixBinaryRegistry::FindExternalOrEmbedded(title_id);
 }
 
 bool ShouldMigrateStaleSwitch2Setting(const std::string& key_name,

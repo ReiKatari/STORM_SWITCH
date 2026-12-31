@@ -22,10 +22,12 @@
 #include "video_core/oot_network.h"
 #include "video_core/rasterizer_interface.h"
 #include "video_core/renderer_vulkan/blit_image.h"
+#include "video_core/renderer_vulkan/vk_adaptive_vrs.h"
 #include "video_core/renderer_vulkan/vk_buffer_cache.h"
 #include "video_core/renderer_vulkan/vk_descriptor_buffer.h"
 #include "video_core/renderer_vulkan/vk_descriptor_pool.h"
 #include "video_core/renderer_vulkan/vk_fence_manager.h"
+#include "video_core/renderer_vulkan/vk_indirect_draw_batcher.h"
 #include "video_core/renderer_vulkan/vk_pipeline_cache.h"
 #include "video_core/renderer_vulkan/vk_query_cache.h"
 #include "video_core/renderer_vulkan/vk_render_pass_cache.h"
@@ -398,6 +400,8 @@ private:
     bool mesh_draw{}; ///< the draw being prepared uses a task/mesh pipeline
     u32 last_dynamic_fb_height = 0;
     u64 last_vrs_key = ~u64{0};
+    AdaptiveVrsController adaptive_vrs;
+    IndirectDrawBatcher indirect_batcher;
     u32 last_dynamic_fb_width = 0;
     bool last_dynamic_fb_rescaled = false;
     u8 last_logic_op_enable = 2;

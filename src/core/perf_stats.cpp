@@ -18,6 +18,7 @@
 #include "common/fs/path_util.h"
 #include "common/settings.h"
 #include "core/perf_stats.h"
+#include "core/dynamic_fps_ladder.h"
 
 #ifdef _WIN32
 #include <windows.h>
@@ -194,9 +195,15 @@ void SpeedLimiter::DoSpeedLimiting(microseconds current_system_time_us) {
     // speed percent or it will clamp too much and prevent this from properly limiting to that
     // percent. High values means it'll take longer after a slow frame to recover and start
     // limiting
-    const auto frame_period_ns = duration_cast<std::chrono::nanoseconds>(
+    auto frame_period_ns = duration_cast<std::chrono::nanoseconds>(
         std::chrono::duration<double, std::chrono::microseconds::period>(
             (current_system_time_us - previous_system_time_us) / sleep_scale));
+    if (Settings::values.current_speed_mode.GetValue() != Settings::SpeedMode::Turbo) {
+        const u64 ladder_ns = Core::DynamicFpsLadder::Instance().EffectivePeriodNs();
+        if (ladder_ns > 0 && frame_period_ns.count() < static_cast<s64>(ladder_ns)) {
+            frame_period_ns = std::chrono::nanoseconds(static_cast<s64>(ladder_ns));
+        }
+    }
     // Monotonic FramePacer: preserves phase on minor jitter, resets cadence on >=1 frame lag
     // so stutters never trigger fast-forward catch-up bursts.
     const auto pace_wait = frame_pacer.ComputeWait(now, frame_period_ns);

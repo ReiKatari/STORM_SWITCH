@@ -35,6 +35,7 @@
 #include "video_core/renderer_vulkan/vk_buffer_cache.h"
 #include "video_core/renderer_vulkan/vk_compute_pipeline.h"
 #include "video_core/renderer_vulkan/vk_graphics_pipeline.h"
+#include "video_core/renderer_vulkan/vk_idle_shader_warmup.h"
 #include "video_core/renderer_vulkan/vk_texture_cache.h"
 #include "video_core/shader_cache.h"
 
@@ -294,6 +295,7 @@ private:
     std::atomic_bool pipeline_cache_dirty{false};
 
     Common::ThreadWorker workers;
+    IdleShaderWarmup idle_warmup;
     size_t base_worker_count{1};
     size_t max_worker_capacity{1};
     double ema_frame_time_ms{16.67};

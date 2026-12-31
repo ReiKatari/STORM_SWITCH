@@ -24,6 +24,7 @@ enum SaveStateFlags : u32 {
     SaveStateFlag_WritableRegions  = (1u << 1), // v2 Page-Table writable region 4KB sparse encoding
     SaveStateFlag_HasSyncpoints    = (1u << 2), // v2 Host1x/NvCore 192 syncpoint snapshot
     SaveStateFlag_HasGpuSurfaces   = (1u << 3), // v2 Persistent GPU render target & dynamic texture 4KB sparse pages
+    SaveStateFlag_DeltaXorZstd     = (1u << 4), // v3 XOR + Zstd delta over persistent keyframe
 };
 
 /// Header for save state files (.ses)

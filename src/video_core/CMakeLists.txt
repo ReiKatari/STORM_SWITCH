@@ -23,6 +23,8 @@ add_library(video_core STATIC
     buffer_cache/word_manager.h
     cache_types.h
     capture.h
+    capture/hw_recorder.cpp
+    capture/hw_recorder.h
     cdma_pusher.cpp
     cdma_pusher.h
     compatible_formats.cpp
@@ -77,6 +79,8 @@ add_library(video_core STATIC
     host1x/codec_types.h
     host1x/ffmpeg.cpp
     host1x/ffmpeg.h
+    host1x/vk_video_decoder.cpp
+    host1x/vk_video_decoder.h
     host1x/control.cpp
     host1x/control.h
     host1x/gpu_device_memory_manager.cpp
@@ -137,6 +141,8 @@ add_library(video_core STATIC
     renderer_vulkan/present/fsr.h
     renderer_vulkan/present/fsr2.cpp
     renderer_vulkan/present/fsr2.h
+    renderer_vulkan/present/upscaler_backend.cpp
+    renderer_vulkan/present/upscaler_backend.h
     renderer_vulkan/present/fxaa.cpp
     renderer_vulkan/present/fxaa.h
     renderer_vulkan/present/layer.cpp
@@ -180,13 +186,29 @@ add_library(video_core STATIC
     renderer_vulkan/vk_descriptor_buffer.h
     renderer_vulkan/vk_descriptor_pool.cpp
     renderer_vulkan/vk_descriptor_pool.h
+    renderer_vulkan/vk_adaptive_vrs.cpp
+    renderer_vulkan/vk_adaptive_vrs.h
     renderer_vulkan/vk_fence_manager.cpp
     renderer_vulkan/vk_fence_manager.h
+    renderer_vulkan/vk_async_transfer_queue.cpp
+    renderer_vulkan/vk_async_transfer_queue.h
+    renderer_vulkan/vk_gpl_manager.cpp
+    renderer_vulkan/vk_gpl_manager.h
+    renderer_vulkan/vk_idle_shader_warmup.cpp
+    renderer_vulkan/vk_idle_shader_warmup.h
     renderer_vulkan/vk_graphics_pipeline.cpp
     renderer_vulkan/vk_graphics_pipeline.h
+    renderer_vulkan/vk_indirect_draw_batcher.cpp
+    renderer_vulkan/vk_indirect_draw_batcher.h
+    renderer_vulkan/vk_lowend_pass_guard.cpp
+    renderer_vulkan/vk_lowend_pass_guard.h
     renderer_vulkan/vk_master_semaphore.cpp
     renderer_vulkan/vk_master_semaphore.h
+    renderer_vulkan/vk_wave_fp16_policy.cpp
+    renderer_vulkan/vk_wave_fp16_policy.h
     renderer_vulkan/vk_pipeline_cache.cpp
+    renderer_vulkan/vk_pipeline_cache_io.cpp
+    renderer_vulkan/vk_pipeline_cache_io.h
     renderer_vulkan/vk_pipeline_cache.h
     renderer_vulkan/vk_present_manager.cpp
     renderer_vulkan/vk_present_manager.h
@@ -251,6 +273,8 @@ add_library(video_core STATIC
     texture_cache/clear_targets.h
     texture_cache/decode_bc.cpp
     texture_cache/decode_bc.h
+    texture_cache/disk_transcode_cache.cpp
+    texture_cache/disk_transcode_cache.h
     texture_cache/transcode_bcn_etc2.cpp
     texture_cache/transcode_bcn_etc2.h
     texture_cache/descriptor_table.h
@@ -468,6 +492,7 @@ else()
             textures/workers.cpp
             textures/gpu_texture_decoder.cpp
             texture_cache/decode_bc.cpp
+            texture_cache/disk_transcode_cache.cpp
             texture_cache/transcode_bcn_etc2.cpp
             APPEND PROPERTY COMPILE_OPTIONS
                 $<$<AND:$<COMPILE_LANGUAGE:C,CXX>,$<OR:$<CONFIG:Release>,$<CONFIG:RelWithDebInfo>>>:-O3>
@@ -478,6 +503,8 @@ endif()
 if (ENABLE_OPENGL)
     target_compile_definitions(video_core PUBLIC HAS_OPENGL)
 endif()
+
+target_link_libraries(video_core PRIVATE ZLIB::ZLIB)
 
 if (ARCHITECTURE_x86_64)
     target_link_libraries(video_core PUBLIC xbyak::xbyak)

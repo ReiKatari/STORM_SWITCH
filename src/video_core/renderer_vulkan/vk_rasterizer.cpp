@@ -271,6 +271,7 @@ RasterizerVulkan::RasterizerVulkan(Core::Frontend::EmuWindow& emu_window_, Tegra
       wfi_event(device.GetLogical().CreateEvent()) {
     scheduler.SetQueryCache(query_cache);
     scheduler.SetRenderPassCache(&render_pass_cache);
+    scheduler.RegisterBeforeRecord([this] { indirect_batcher.Flush(scheduler, staging_pool, device); });
     active_res_up_scale = Settings::values.resolution_info.up_scale;
     active_res_down_shift = Settings::values.resolution_info.down_shift;
     RefreshOotNetworkBypass();
@@ -280,6 +281,8 @@ RasterizerVulkan::RasterizerVulkan(Core::Frontend::EmuWindow& emu_window_, Tegra
 }
 
 RasterizerVulkan::~RasterizerVulkan() {
+    scheduler.RegisterBeforeRecord({});
+    indirect_batcher.Flush(scheduler, staging_pool, device);
     scheduler.WaitWorker();
     scheduler.Finish();
 }
@@ -500,59 +503,44 @@ void RasterizerVulkan::Draw(bool is_indexed, u32 instance_count) {
         const auto& draw_state = maxwell3d->draw_manager.draw_state;
         const u32 num_instances{instance_count};
         const DrawParams draw_params{MakeDrawParams(draw_state, num_instances, is_indexed)};
+        const u64 desc_epoch = scheduler.CurrentTick();
+        const u64 rp_tick = std::bit_cast<u64>(texture_cache.GetFramebuffer());
         if (mesh_draw) {
-            if (!device.IsExtMeshShaderSupported()) {
-                return;
+            if (!device.IsExtMeshShaderSupported()) return;
+            const u32 groups_y = (std::max<u32>)(1u, maxwell3d->ampere_ext_state.mesh_dispatch.group_count_y);
+            const u32 groups_z = (std::max<u32>)(1u, maxwell3d->ampere_ext_state.mesh_dispatch.group_count_z);
+            const VkDrawMeshTasksIndirectCommandEXT mesh_cmd{draw_params.num_vertices, groups_y, groups_z};
+            if (!indirect_batcher.TryEnqueueMesh(current_pipeline, desc_epoch, rp_tick, mesh_cmd, scheduler, staging_pool, device)) {
+                scheduler.Record([current_pipeline, mesh_cmd](vk::CommandBuffer cmdbuf) {
+                    if (current_pipeline && current_pipeline->IsBound()) cmdbuf.DrawMeshTasksEXT(mesh_cmd.groupCountX, mesh_cmd.groupCountY, mesh_cmd.groupCountZ);
+                });
             }
-            const u32 groups_y =
-                (std::max<u32>)(1u, maxwell3d->ampere_ext_state.mesh_dispatch.group_count_y);
-            const u32 groups_z =
-                (std::max<u32>)(1u, maxwell3d->ampere_ext_state.mesh_dispatch.group_count_z);
-            scheduler.Record([current_pipeline, groups = draw_params.num_vertices, groups_y,
-                              groups_z](vk::CommandBuffer cmdbuf) {
-                if (current_pipeline && current_pipeline->IsBound()) {
-                    cmdbuf.DrawMeshTasksEXT(groups, groups_y, groups_z);
-                }
-            });
             return;
         }
-        const VkPipelineLayout gs_layout{current_pipeline && current_pipeline->UsesGsScratch()
-                                             ? current_pipeline->Layout()
-                                             : VK_NULL_HANDLE};
-        const auto record_draw = [this, current_pipeline, gs_layout](const DrawParams& params) {
+        const VkPipelineLayout gs_layout{current_pipeline && current_pipeline->UsesGsScratch() ? current_pipeline->Layout() : VK_NULL_HANDLE};
+        const bool can_batch = gs_layout == VK_NULL_HANDLE && !(attribute_handle_pipeline && attribute_handle_runs.size() > 1);
+        const auto record_draw = [this, current_pipeline, gs_layout, can_batch, desc_epoch, rp_tick](const DrawParams& params) {
             if (gs_layout != VK_NULL_HANDLE) {
-                // Primitive ids start over with every instance: one draw and generation each.
                 for (u32 instance = 0; instance < params.num_instances; ++instance) {
-                    scheduler.Record([current_pipeline, params, instance, gs_layout,
-                                      generation = NextGsGeneration()](vk::CommandBuffer cmdbuf) {
-                        if (!current_pipeline || !current_pipeline->IsBound()) {
-                            return;
-                        }
+                    scheduler.Record([current_pipeline, params, instance, gs_layout, generation = NextGsGeneration()](vk::CommandBuffer cmdbuf) {
+                        if (!current_pipeline || !current_pipeline->IsBound()) return;
                         PushGsGeneration(cmdbuf, gs_layout, generation);
-                        if (params.is_indexed) {
-                            cmdbuf.DrawIndexed(params.num_vertices, 1, params.first_index,
-                                               params.base_vertex,
-                                               params.base_instance + instance);
-                        } else {
-                            cmdbuf.Draw(params.num_vertices, 1, params.base_vertex,
-                                        params.base_instance + instance);
-                        }
+                        if (params.is_indexed) cmdbuf.DrawIndexed(params.num_vertices, 1, params.first_index, params.base_vertex, params.base_instance + instance);
+                        else cmdbuf.Draw(params.num_vertices, 1, params.base_vertex, params.base_instance + instance);
                     });
                 }
                 return;
             }
+            if (can_batch) {
+                const bool queued = params.is_indexed
+                    ? indirect_batcher.TryEnqueueIndexed(current_pipeline, desc_epoch, rp_tick, VkDrawIndexedIndirectCommand{params.num_vertices, params.num_instances, params.first_index, static_cast<s32>(params.base_vertex), params.base_instance}, scheduler, staging_pool, device)
+                    : indirect_batcher.TryEnqueueNonIndexed(current_pipeline, desc_epoch, rp_tick, VkDrawIndirectCommand{params.num_vertices, params.num_instances, params.base_vertex, params.base_instance}, scheduler, staging_pool, device);
+                if (queued) return;
+            }
             scheduler.Record([current_pipeline, params](vk::CommandBuffer cmdbuf) {
-                if (!current_pipeline || !current_pipeline->IsBound()) {
-                    return;
-                }
-                if (params.is_indexed) {
-                    cmdbuf.DrawIndexed(params.num_vertices, params.num_instances,
-                                       params.first_index, params.base_vertex,
-                                       params.base_instance);
-                } else {
-                    cmdbuf.Draw(params.num_vertices, params.num_instances, params.base_vertex,
-                                params.base_instance);
-                }
+                if (!current_pipeline || !current_pipeline->IsBound()) return;
+                if (params.is_indexed) cmdbuf.DrawIndexed(params.num_vertices, params.num_instances, params.first_index, params.base_vertex, params.base_instance);
+                else cmdbuf.Draw(params.num_vertices, params.num_instances, params.base_vertex, params.base_instance);
             });
         };
         if (attribute_handle_pipeline && attribute_handle_runs.size() > 1) {
@@ -2129,10 +2117,9 @@ void RasterizerVulkan::UpdateDynamicStates(GraphicsPipeline* pipeline) {
 
     if (device.IsExtVertexInputDynamicStateSupported()) {
         auto* gp = pipeline ? pipeline : pipeline_cache.CurrentGraphicsPipeline();
-        if (gp && gp->HasDynamicVertexInput() && !gp->IsMeshPipeline()) {
-            UpdateVertexInput(regs, gp);
-        }
+        if (gp && gp->HasDynamicVertexInput() && !gp->IsMeshPipeline()) UpdateVertexInput(regs, gp);
     }
+    adaptive_vrs.Apply(scheduler, device, VrsDrawContext{current_fb_width, current_fb_height, current_fb ? current_fb->NumColorBuffers() : 0U, regs.depth_test_enable != 0, regs.depth_write_enabled != 0, regs.blend.enable[0] != 0, HasFloatRenderTarget(regs)});
 }
 
 void RasterizerVulkan::HandleTransformFeedback() {

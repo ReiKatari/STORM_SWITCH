@@ -18,6 +18,7 @@
 #include "common/thread_worker.h"
 #include "core/memory.h"
 #include "video_core/host1x/ffmpeg.h"
+#include "video_core/host1x/vk_video_decoder.h"
 #include "video_core/memory_manager.h"
 
 extern "C" {
@@ -275,6 +276,19 @@ bool HardwareContext::InitializeForDecoder(DecoderContext& decoder_context, cons
     }
 #endif
     const auto supported_types = GetSupportedDeviceTypes();
+    if (Settings::values.use_vulkan_video_decode.GetValue() &&
+        std::ranges::find(supported_types, AV_HWDEVICE_TYPE_VULKAN) != supported_types.end()) {
+        AVPixelFormat vk_pix_fmt{};
+        if (decoder.SupportsDecodingOnDevice(&vk_pix_fmt, AV_HWDEVICE_TYPE_VULKAN)) {
+            if (AVBufferRef* shared_ctx = VideoCore::VulkanVideoBridge::CreateSharedAvVulkanDeviceCtx()) {
+                av_buffer_unref(&m_gpu_decoder);
+                m_gpu_decoder = shared_ctx;
+                LOG_INFO(HW_GPU, "Using shared live Vulkan Video GPU decoder");
+                decoder_context.InitializeHardwareDecoder(*this, vk_pix_fmt);
+                return true;
+            }
+        }
+    }
     for (const auto type : PreferredGpuDecoders) {
         AVPixelFormat hw_pix_fmt;
 

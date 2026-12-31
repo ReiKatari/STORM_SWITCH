@@ -45,9 +45,14 @@ public:
         const std::size_t read_index = consumer.index.load(std::memory_order::relaxed);
         if (read_index == producer.index.load(std::memory_order::acquire)) {
             std::unique_lock lock{consumer.cv_mutex};
+            consumer.waiters.fetch_add(1U, std::memory_order::seq_cst);
+            struct WaiterGuard {
+                std::atomic<unsigned>& w;
+                ~WaiterGuard() noexcept { w.fetch_sub(1U, std::memory_order::release); }
+            } guard{consumer.waiters};
             const bool ready = consumer.cv.wait_for(
                 lock, stop_token, timeout, [this, read_index] {
-                    return read_index != producer.index.load(std::memory_order::acquire);
+                    return read_index != producer.index.load(std::memory_order::seq_cst);
                 });
             if (!ready) {
                 return false;
@@ -55,9 +60,11 @@ public:
         }
         const std::size_t pos = read_index % Capacity;
         t = std::move(m_data[pos]);
-        ++consumer.index;
-        std::scoped_lock lock{producer.cv_mutex};
-        producer.cv.notify_one();
+        consumer.index.store(read_index + 1, std::memory_order::seq_cst);
+        if (producer.waiters.load(std::memory_order::seq_cst) > 0U) {
+            std::scoped_lock lock{producer.cv_mutex};
+            producer.cv.notify_one();
+        }
         return true;
     }
 
@@ -104,23 +111,25 @@ private:
                 return false;
             }
         } else if constexpr (Mode == PushMode::Wait) {
-            // Wait until we have free slots to write to.
             std::unique_lock lock{producer.cv_mutex};
+            producer.waiters.fetch_add(1U, std::memory_order::seq_cst);
+            struct WaiterGuard {
+                std::atomic<unsigned>& w;
+                ~WaiterGuard() noexcept { w.fetch_sub(1U, std::memory_order::release); }
+            } guard{producer.waiters};
             producer.cv.wait(lock, [this, write_index] {
-                return (write_index - consumer.index.load(std::memory_order::acquire)) < Capacity;
+                return (write_index - consumer.index.load(std::memory_order::seq_cst)) < Capacity;
             });
         } else {
             static_assert(Mode < PushMode::Count, "Invalid PushMode.");
         }
-        // Determine the position to write to.
         const std::size_t pos = write_index % Capacity;
-        // Emplace into the queue.
         std::construct_at(std::addressof(m_data[pos]), std::forward<Args>(args)...);
-        // Increment the write index.
-        ++producer.index;
-        // Notify the consumer that we have pushed into the queue.
-        std::scoped_lock lock{consumer.cv_mutex};
-        consumer.cv.notify_one();
+        producer.index.store(write_index + 1, std::memory_order::seq_cst);
+        if (consumer.waiters.load(std::memory_order::seq_cst) > 0U) {
+            std::scoped_lock lock{consumer.cv_mutex};
+            consumer.cv.notify_one();
+        }
         return true;
     }
 
@@ -133,16 +142,24 @@ private:
                 return false;
             }
         } else if constexpr (Mode == PopMode::Wait) {
-            // Wait until the queue is not empty.
             std::unique_lock lock{consumer.cv_mutex};
+            consumer.waiters.fetch_add(1U, std::memory_order::seq_cst);
+            struct WaiterGuard {
+                std::atomic<unsigned>& w;
+                ~WaiterGuard() noexcept { w.fetch_sub(1U, std::memory_order::release); }
+            } guard{consumer.waiters};
             consumer.cv.wait(lock, [this, read_index] {
-                return read_index != producer.index.load(std::memory_order::acquire);
+                return read_index != producer.index.load(std::memory_order::seq_cst);
             });
         } else if constexpr (Mode == PopMode::WaitWithStopToken) {
-            // Wait until the queue is not empty.
             std::unique_lock lock{consumer.cv_mutex};
+            consumer.waiters.fetch_add(1U, std::memory_order::seq_cst);
+            struct WaiterGuard {
+                std::atomic<unsigned>& w;
+                ~WaiterGuard() noexcept { w.fetch_sub(1U, std::memory_order::release); }
+            } guard{consumer.waiters};
             consumer.cv.wait(lock, stop_token, [this, read_index] {
-                return read_index != producer.index.load(std::memory_order::acquire);
+                return read_index != producer.index.load(std::memory_order::seq_cst);
             });
             if (stop_token.stop_requested()) {
                 return false;
@@ -150,26 +167,26 @@ private:
         } else {
             static_assert(Mode < PopMode::Count, "Invalid PopMode.");
         }
-        // Determine the position to read from.
         const std::size_t pos = read_index % Capacity;
-        // Pop the data off the queue, moving it.
         t = std::move(m_data[pos]);
-        // Increment the read index.
-        ++consumer.index;
-        // Notify the producer that we have popped off the queue.
-        std::scoped_lock lock{producer.cv_mutex};
-        producer.cv.notify_one();
+        consumer.index.store(read_index + 1, std::memory_order::seq_cst);
+        if (producer.waiters.load(std::memory_order::seq_cst) > 0U) {
+            std::scoped_lock lock{producer.cv_mutex};
+            producer.cv.notify_one();
+        }
         return true;
     }
 
     std::array<T, Capacity> m_data;
     alignas(64) struct {
         std::atomic_size_t index{0};
+        std::atomic<unsigned> waiters{0};
         std::condition_variable_any cv;
         std::mutex cv_mutex;
     } producer;
     alignas(64) struct {
         std::atomic_size_t index{0};
+        std::atomic<unsigned> waiters{0};
         std::condition_variable_any cv;
         std::mutex cv_mutex;
     } consumer;

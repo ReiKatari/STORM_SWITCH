@@ -24,6 +24,7 @@
 #include "video_core/renderer_vulkan/vk_pipeline_cache.h"
 #include "video_core/renderer_vulkan/vk_scheduler.h"
 #include "video_core/renderer_vulkan/vk_update_descriptor.h"
+#include "video_core/renderer_vulkan/vk_wave_fp16_policy.h"
 #include "video_core/shader_notify.h"
 #include "video_core/vulkan_common/vulkan_device.h"
 #include "video_core/vulkan_common/vulkan_wrapper.h"
@@ -131,14 +132,18 @@ ComputePipeline::ComputePipeline(const Device& device_, Scheduler& scheduler, vk
                 spv_module.reset();
                 return;
             }
-            const VkPipelineShaderStageRequiredSubgroupSizeCreateInfoEXT subgroup_size_ci{
-                .sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_REQUIRED_SUBGROUP_SIZE_CREATE_INFO_EXT,
+            VkPipelineShaderStageRequiredSubgroupSizeCreateInfoEXT subgroup_size_ci{};
+            VkPipelineShaderStageCreateInfo stage_ci{
+                .sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
                 .pNext = nullptr,
-                .requiredSubgroupSize = GuestWarpSize,
+                .flags = 0,
+                .stage = VK_SHADER_STAGE_COMPUTE_BIT,
+                .module = *spv_module,
+                .pName = "main",
+                .pSpecializationInfo = nullptr,
             };
-            const bool uses_warp_ops = info.uses_subgroup_vote || info.uses_subgroup_invocation_id ||
-                                       info.uses_subgroup_shuffles || info.uses_subgroup_mask ||
-                                       info.uses_quad_shuffles || info.uses_fswzadd;
+            ConfigureShaderStageSubgroupPolicy(device, info, VK_SHADER_STAGE_COMPUTE_BIT,
+                                               stage_ci, subgroup_size_ci);
             VkPipelineCreateFlags flags{};
             if (device.IsKhrPipelineExecutablePropertiesEnabled() && Settings::values.renderer_debug.GetValue()) {
                 flags |= VK_PIPELINE_CREATE_CAPTURE_STATISTICS_BIT_KHR;
@@ -159,17 +164,7 @@ ComputePipeline::ComputePipeline(const Device& device_, Scheduler& scheduler, vk
                 .sType = VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO,
                 .pNext = nullptr,
                 .flags = flags,
-                .stage{
-                    .sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
-                    .pNext = (device.IsExtSubgroupSizeControlSupported() && uses_warp_ops)
-                                 ? &subgroup_size_ci
-                                 : nullptr,
-                    .flags = 0,
-                    .stage = VK_SHADER_STAGE_COMPUTE_BIT,
-                    .module = *spv_module,
-                    .pName = "main",
-                    .pSpecializationInfo = nullptr,
-                },
+                .stage = stage_ci,
                 .layout = *pipeline_layout,
                 .basePipelineHandle = 0,
                 .basePipelineIndex = 0,

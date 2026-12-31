@@ -23,8 +23,10 @@
 
 #include "common/alignment.h"
 #include "common/common_types.h"
+#include "common/lockfree_ring_buffer.h"
 #include "common/polyfill_thread.h"
 #include "common/settings.h"
+#include "video_core/renderer_vulkan/vk_async_transfer_queue.h"
 #include "video_core/renderer_vulkan/vk_master_semaphore.h"
 #include "video_core/vulkan_common/vulkan_wrapper.h"
 
@@ -148,6 +150,22 @@ public:
         on_end_renderpass = std::move(func);
     }
 
+    // Registers a callback invoked before any command record, flush, or render pass transition.
+    void RegisterBeforeRecord(std::function<void()>&& func) {
+        before_record = std::move(func);
+    }
+
+    void FlushBeforeRecord() {
+        if (!in_before_record && before_record) [[unlikely]] {
+            in_before_record = true;
+            struct ResetGuard {
+                bool& flag;
+                ~ResetGuard() noexcept { flag = false; }
+            } guard{in_before_record};
+            before_record();
+        }
+    }
+
     /// Send work to a separate thread.
     template <typename T>
         requires std::is_invocable_v<T, vk::CommandBuffer, vk::CommandBuffer>
@@ -155,6 +173,7 @@ public:
         if (worker_stopped.load(std::memory_order_acquire)) {
             return;
         }
+        FlushBeforeRecord();
         if (!chunk) {
             AcquireNewChunk();
         }
@@ -233,6 +252,11 @@ public:
     /// Returns the master timeline semaphore.
     [[nodiscard]] MasterSemaphore& GetMasterSemaphore() const noexcept {
         return *master_semaphore;
+    }
+
+    /// Returns the optional dedicated async DMA transfer queue (may be null or inactive).
+    [[nodiscard]] AsyncTransferQueue* AsyncTransfer() const noexcept {
+        return async_transfer.get();
     }
 
     std::mutex submit_mutex;
@@ -378,6 +402,7 @@ private:
     StateTracker& state_tracker;
 
     std::unique_ptr<MasterSemaphore> master_semaphore;
+    std::unique_ptr<AsyncTransferQueue> async_transfer;
     bool compute_writes_pending = false;
     std::unique_ptr<CommandPool> command_pool;
 
@@ -392,6 +417,8 @@ private:
     std::unique_ptr<CommandChunk> chunk;
     std::function<void()> on_submit;
     std::function<void()> on_end_renderpass;
+    std::function<void()> before_record;
+    bool in_before_record = false;
 
     State state;
 
@@ -401,11 +428,14 @@ private:
     std::array<VkImage, 9> renderpass_images{};
     std::array<VkImageSubresourceRange, 9> renderpass_image_ranges{};
 
-    std::queue<std::unique_ptr<CommandChunk>> work_queue;
+    Common::LockFreeSpscRing<std::unique_ptr<CommandChunk>, 256> work_ring;
+    std::queue<std::unique_ptr<CommandChunk>> work_overflow;
     std::vector<std::unique_ptr<CommandChunk>> chunk_reserve;
     std::mutex execution_mutex;
     std::mutex reserve_mutex;
     std::mutex queue_mutex;
+    std::atomic<bool> worker_sleeping{false};
+    std::atomic<u32> pending_chunks{0};
     std::condition_variable_any event_cv;
     mutable std::mutex tick_wait_mutex;
     mutable std::condition_variable tick_wait_cv;

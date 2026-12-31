@@ -25,6 +25,7 @@
 #include "video_core/renderer_vulkan/vk_buffer_cache.h"
 #include "video_core/renderer_vulkan/vk_descriptor_buffer.h"
 #include "video_core/renderer_vulkan/vk_descriptor_pool.h"
+#include "video_core/renderer_vulkan/vk_gpl_manager.h"
 #include "video_core/renderer_vulkan/vk_texture_cache.h"
 #include "video_core/renderer_vulkan/vk_update_descriptor.h"
 #include "video_core/vulkan_common/vulkan_wrapper.h"
@@ -140,17 +141,22 @@ public:
                                          const GplFragmentOutputKey& key,
                                          const VkGraphicsPipelineCreateInfo& ci);
 
-    void RetireSuperseded(u64 retire_tick, vk::Pipeline old_fast, vk::Pipeline old_pre_rast,
-                          vk::Pipeline old_frag);
+    void RetireSuperseded(u64 retire_tick, vk::Pipeline old_fast,
+                          std::shared_ptr<vk::Pipeline> old_pre_rast,
+                          std::shared_ptr<vk::Pipeline> old_frag);
 
     void ReclaimRetired(const Scheduler& scheduler);
+
+    [[nodiscard]] GplStageLibraryCache& StageCache() noexcept {
+        return stage_cache;
+    }
 
 private:
     struct RetiredGplEntry {
         u64 retire_tick{};
         // Sub-libraries must outlive fast_pipeline (members destroy in reverse order).
-        vk::Pipeline pre_rast;
-        vk::Pipeline frag;
+        std::shared_ptr<vk::Pipeline> pre_rast;
+        std::shared_ptr<vk::Pipeline> frag;
         vk::Pipeline fast_pipeline;
     };
 
@@ -160,6 +166,7 @@ private:
     ankerl::unordered_dense::map<GplFragmentOutputKey, vk::Pipeline> fo_cache;
     std::mutex retired_mutex;
     std::vector<RetiredGplEntry> retired_pipelines;
+    GplStageLibraryCache stage_cache;
 };
 
 class GraphicsPipeline {
@@ -384,8 +391,8 @@ private:
     vk::PipelineLayout pipeline_layout;
     vk::DescriptorUpdateTemplate descriptor_update_template;
     // Sub-libraries must outlive fast-linked `pipeline` and `lto_pipeline` (NVIDIA binds sub-libraries directly).
-    vk::Pipeline gpl_pre_rast;
-    vk::Pipeline gpl_frag;
+    std::shared_ptr<vk::Pipeline> gpl_pre_rast;
+    std::shared_ptr<vk::Pipeline> gpl_frag;
     vk::Pipeline pipeline;
     vk::Pipeline lto_pipeline;
     std::atomic<VkPipeline> active_pipeline{VK_NULL_HANDLE};

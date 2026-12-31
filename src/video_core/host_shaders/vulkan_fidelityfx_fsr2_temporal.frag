@@ -9,12 +9,14 @@ layout (location = 0) out vec4 out_color;
 
 layout (binding = 0) uniform sampler2D current_frame;
 layout (binding = 1) uniform sampler2D history_frame;
+layout (binding = 2) uniform sampler2D depth_buffer;
 
 layout (push_constant) uniform PushConstants {
-    vec4 render_size;   // xy: current input size, zw: 1.0 / input size
-    vec4 display_size;  // xy: output size, zw: 1.0 / output size
-    vec4 jitter_params; // xy: subpixel jitter offset in UV, z: alpha (default 0.88), w: gamma (default 1.25)
-    vec4 crop_params;   // xy: crop offset (left, top), zw: crop scale (width, height)
+    vec4 render_size;     // xy: current input size, zw: 1.0 / input size
+    vec4 display_size;    // xy: output size, zw: 1.0 / output size
+    vec4 jitter_params;   // xy: subpixel jitter offset in UV, z: alpha (default 0.88), w: gamma (default 1.25)
+    vec4 crop_params;     // xy: crop offset (left, top), zw: crop scale (width, height)
+    vec4 depth_mv_params; // x: has_depth (0/1), y: depth_edge_threshold, z: hud_depth_guard, w: sharpness_boost
 };
 
 // RGB <-> YCoCg conversion for perceptually uniform temporal bounding boxes
@@ -147,9 +149,29 @@ void main() {
     vec3 reprojected_hist_ycocg = RGBToYCoCg(reprojected_hist_rgb);
     vec3 clamped_hist_ycocg = clamp(reprojected_hist_ycocg, box_min, box_max);
 
-    // Disocclusion gating: fast motion / luma changes drop temporal accumulation weight
+    // Disocclusion gating: fast motion / luma changes + depth-buffer motion vectors
     float disocclusion = clamp(luma_diff * 8.0, 0.0, 1.0);
     float base_alpha = (jitter_params.z >= 0.0) ? jitter_params.z : 0.88;
+    if (depth_mv_params.x > 0.5) {
+        float d_c = texture(depth_buffer, uv_curr).r;
+        float d_n = texture(depth_buffer, uv_curr + vec2(0.0, -inv_render_size.y)).r;
+        float d_s = texture(depth_buffer, uv_curr + vec2(0.0,  inv_render_size.y)).r;
+        float d_w = texture(depth_buffer, uv_curr + vec2(-inv_render_size.x, 0.0)).r;
+        float d_e = texture(depth_buffer, uv_curr + vec2( inv_render_size.x, 0.0)).r;
+        float d_min = min(d_c, min(min(d_n, d_s), min(d_w, d_e)));
+        float d_max = max(d_c, max(max(d_n, d_s), max(d_w, d_e)));
+        float depth_span = d_max - d_min;
+        float edge_thresh = max(depth_mv_params.y, 1e-4);
+        vec2 depth_grad = vec2(d_e - d_w, d_s - d_n) * 0.5;
+        vec2 reprojected_uv = clamp(texcoord + flow + depth_grad * inv_render_size * 2.0, vec2(0.0), vec2(1.0));
+        reprojected_hist_ycocg = RGBToYCoCg(texture(history_frame, reprojected_uv).rgb);
+        clamped_hist_ycocg = clamp(reprojected_hist_ycocg, box_min, box_max);
+        disocclusion = max(disocclusion, clamp(depth_span / edge_thresh, 0.0, 1.0));
+        // Protect crisp near-plane HUD/UI layers from temporal ghosting.
+        if (depth_mv_params.z > 0.5 && (d_c <= 0.0005 || (depth_span < edge_thresh * 0.05 && luma_diff > 0.12))) {
+            base_alpha *= 0.15;
+        }
+    }
     float blend_weight = mix(base_alpha, 0.0, disocclusion);
 
     vec3 accumulated_ycocg = mix(curr_ycocg, clamped_hist_ycocg, blend_weight);

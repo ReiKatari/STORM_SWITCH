@@ -133,6 +133,14 @@ public:
     /// Traps the next guest CPU read of these pages, to learn which GPU writes the CPU reads.
     void ArmReadTraps([[maybe_unused]] DAddr addr, [[maybe_unused]] size_t size) {}
 
+    [[nodiscard]] u8* BackingBasePointer() const noexcept {
+        return reinterpret_cast<u8*>(physical_base);
+    }
+
+    [[nodiscard]] size_t GetBackingSize() const noexcept {
+        return physical_size;
+    }
+
 private:
     struct TranslationEntry {
         DAddr guest_page{};
@@ -178,6 +186,7 @@ private:
     std::unique_ptr<DeviceMemoryManagerAllocator<Traits>> impl;
 
     const uintptr_t physical_base;
+    const size_t physical_size;
     DeviceInterface* device_inter;
 
     struct TrackedEntry {

@@ -200,6 +200,20 @@ add_executable(yuzu
     configuration/configure_web.ui
     configuration/input_profiles.cpp
     configuration/input_profiles.h
+    configuration/gamepad_preset_helper.cpp
+    configuration/gamepad_preset_helper.h
+    mod_compat_helper.cpp
+    mod_compat_helper.h
+    render/bottleneck_inspector_widget.cpp
+    render/bottleneck_inspector_widget.h
+    render/quick_radial_overlay.cpp
+    render/quick_radial_overlay.h
+    render/capture_controls_helper.cpp
+    render/capture_controls_helper.h
+    sync_v2_helper.cpp
+    sync_v2_helper.h
+    translator/offline_translator_helper.cpp
+    translator/offline_translator_helper.h
     configuration/shared_widget.cpp
     configuration/shared_widget.h
     debugger/console.cpp

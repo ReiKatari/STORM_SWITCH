@@ -20,6 +20,8 @@
 #include <QVBoxLayout>
 
 #include "core/core.h"
+#include "core/hardware_diagnostics.h"
+#include "storm_switch/online_tools_dialog.h"
 #include "frontend_common/content_manager.h"
 #include "frontend_common/firmware_manager.h"
 #include "qt_common/config/uisettings.h"
@@ -341,6 +343,77 @@ void FirstRunWizard::SetupPages() {
     gd_btn_lay->addWidget(m_remove_gamedir_btn);
     lay4->addWidget(gd_btn_box);
     addPage(m_page_gamedirs);
+
+    // -------------------------------------------------------------------------
+    // Page 5: Hardware & Driver Auto-Diagnostics (NG-21)
+    // -------------------------------------------------------------------------
+    m_page_diag = new QWizardPage(this);
+    m_page_diag->setTitle(StormLang(
+        QStringLiteral("Диагностика железа и пресет"),
+        QStringLiteral("Hardware Diagnostics and Preset")));
+    m_page_diag->setSubTitle(StormLang(
+        QStringLiteral("Автоматический подбор оптимального пресета и драйвера Vulkan:"),
+        QStringLiteral("Automatic optimal preset and Vulkan driver recommendation:")));
+    auto* lay5 = new QVBoxLayout(m_page_diag);
+    lay5->setContentsMargins(24, 20, 24, 20);
+    lay5->setSpacing(12);
+    m_diag_summary_label = new QLabel(m_page_diag);
+    m_diag_summary_label->setWordWrap(true);
+    lay5->addWidget(m_diag_summary_label);
+    auto* diag_btns = new QHBoxLayout();
+    m_diag_apply_btn = new QPushButton(
+        StormLang(QStringLiteral("Применить рекомендуемый пресет"),
+                  QStringLiteral("Apply Recommended Preset")),
+        m_page_diag);
+    connect(m_diag_apply_btn, &QPushButton::clicked, this, [this] {
+        const auto rep = Core::RunHardwareDiagnostics();
+        Core::ApplyRecommendedPreset(rep);
+        m_diag_apply_btn->setText(StormLang(QStringLiteral("Пресет применен"),
+                                            QStringLiteral("Preset Applied")));
+        m_diag_apply_btn->setEnabled(false);
+    });
+    diag_btns->addWidget(m_diag_apply_btn);
+    m_diag_tools_btn = new QPushButton(
+        StormLang(QStringLiteral("Открыть менеджер ключей/прошивки/драйверов"),
+                  QStringLiteral("Open Keys / Firmware / Driver Tools")),
+        m_page_diag);
+    connect(m_diag_tools_btn, &QPushButton::clicked, this, [this] {
+        OnlineToolsDialog dlg(this, system, OnlineToolType::Keys);
+        dlg.exec();
+        UpdateKeysStatus();
+        UpdateFirmwareStatus();
+        UpdateDiagnosticsPage();
+    });
+    diag_btns->addWidget(m_diag_tools_btn);
+    diag_btns->addStretch(1);
+    lay5->addLayout(diag_btns);
+    lay5->addStretch(1);
+    addPage(m_page_diag);
+    UpdateDiagnosticsPage();
+}
+
+void FirstRunWizard::UpdateDiagnosticsPage() {
+    if (!m_diag_summary_label) {
+        return;
+    }
+    const auto rep = Core::RunHardwareDiagnostics();
+    QString text = QStringLiteral("<b>RAM:</b> %1 MiB | <b>CPU:</b> %2 threads<br>"
+                                  "<b>prod.keys:</b> %3 | <b>Firmware:</b> %4 (%5 NCA)<br>"
+                                  "<b>Preset:</b> %6<br><b>Driver:</b> %7")
+                       .arg(rep.total_ram_mb)
+                       .arg(rep.cpu_threads)
+                       .arg(rep.has_prod_keys ? QStringLiteral("OK") : QStringLiteral("Missing"))
+                       .arg(rep.has_firmware ? QStringLiteral("OK") : QStringLiteral("Missing"))
+                       .arg(rep.firmware_nca_count)
+                       .arg(QString::fromLatin1(Core::HardwarePresetName(rep.recommended_preset)))
+                       .arg(QString::fromStdString(rep.recommended_driver_family));
+    if (!rep.warnings.empty()) {
+        text += QStringLiteral("<br><br><b>Notes:</b>");
+        for (const auto& w : rep.warnings) {
+            text += QStringLiteral("<br>- ") + QString::fromStdString(w);
+        }
+    }
+    m_diag_summary_label->setText(text);
 }
 
 void FirstRunWizard::RetranslateUI() {

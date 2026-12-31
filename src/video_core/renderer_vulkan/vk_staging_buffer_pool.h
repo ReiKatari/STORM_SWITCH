@@ -40,14 +40,21 @@ public:
     ~StagingBufferPool();
 
     StagingBufferRef Request(size_t size, MemoryUsage usage, bool deferred = false);
+    [[nodiscard]] std::optional<StagingBufferRef> TryRequestFastUpload(size_t size);
     void FreeDeferred(StagingBufferRef& ref);
 
     [[nodiscard]] VkBuffer StreamBuf() const noexcept {
-        return *stream_buffer;
+        return *stream_buffers[active_stream_index];
+    }
+
+    [[nodiscard]] bool IsStreamBuffer(VkBuffer buf) const noexcept {
+        return buf != VK_NULL_HANDLE &&
+               (buf == *stream_buffers[0] ||
+                (double_buffered_stream && buf == *stream_buffers[1]));
     }
 
     [[nodiscard]] size_t MaxStreamRequestSize() const noexcept {
-        return stream_ring.MaxRequestSize();
+        return stream_rings[0].MaxRequestSize();
     }
 
     void TickFrame();
@@ -120,13 +127,15 @@ private:
     MemoryAllocator& memory_allocator;
     Scheduler& scheduler;
 
-    vk::Buffer stream_buffer;
-    VkDeviceAddress stream_buffer_address{};
-    u64 stream_buffer_generation{};
-    std::span<u8> stream_pointer;
+    std::array<vk::Buffer, 2> stream_buffers;
+    std::array<VkDeviceAddress, 2> stream_buffer_addresses{};
+    std::array<u64, 2> stream_buffer_generations{};
+    std::array<std::span<u8>, 2> stream_pointers{};
+    size_t active_stream_index{0};
+    bool double_buffered_stream{false};
     VkDeviceSize stream_buffer_size;
 
-    StreamRing<NUM_SYNCS> stream_ring;
+    std::array<StreamRing<NUM_SYNCS>, 2> stream_rings;
 
     StagingBuffersCache device_local_cache;
     StagingBuffersCache upload_cache;

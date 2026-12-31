@@ -84,6 +84,65 @@ void MainWindow::InitializeHotkeys() {
     shortcut_sidebar_f3->setContext(Qt::ApplicationShortcut);
     connect(shortcut_sidebar_f3, &QShortcut::activated, this, &MainWindow::OnToggleInGameSidebar);
 
+    auto toggle_radial = [this]() {
+        if (!quick_radial_overlay) {
+            QuickRadialOverlay::Callbacks cb{};
+            cb.on_quick_save = [this] { OnQuickSave(); };
+            cb.on_quick_load = [this] { OnQuickLoad(); };
+            cb.on_open_cheats = [this] { OnCheatsDialog(); };
+            cb.on_open_bottleneck = [this] {
+                auto* dlg = new BottleneckInspectorDialog(
+                    this, QtCommon::system ? QtCommon::system->GetApplicationProcessProgramID() : 0);
+                dlg->setAttribute(Qt::WA_DeleteOnClose);
+                dlg->show();
+            };
+            cb.on_dismiss = [this] {
+                if (render_window) render_window->setFocus();
+            };
+            quick_radial_overlay = new QuickRadialOverlay(this, std::move(cb));
+        }
+        quick_radial_overlay->ToggleOverlay();
+    };
+    auto* sc_radial = new QShortcut(QKeySequence(QStringLiteral("Ctrl+Alt+O")), this);
+    sc_radial->setContext(Qt::ApplicationShortcut);
+    connect(sc_radial, &QShortcut::activated, this, toggle_radial);
+    if (ui->menu_View) {
+        auto* act_radial = ui->menu_View->addAction(
+            StormLang(QStringLiteral("Быстрое меню оверлея (Ctrl+Alt+O)"),
+                      QStringLiteral("Quick Radial Overlay (Ctrl+Alt+O)")));
+        connect(act_radial, &QAction::triggered, this, toggle_radial);
+        auto* act_prof = ui->menu_View->addAction(
+            StormLang(QStringLiteral("Профилировщик кадров и Bug Bundle..."),
+                      QStringLiteral("Live Bottleneck Inspector and Bug Bundle...")));
+        connect(act_prof, &QAction::triggered, this, [this] {
+            auto* dlg = new BottleneckInspectorDialog(
+                this, QtCommon::system ? QtCommon::system->GetApplicationProcessProgramID() : 0);
+            dlg->setAttribute(Qt::WA_DeleteOnClose);
+            dlg->show();
+        });
+        auto* act_rec = ui->menu_View->addAction(
+            StormLang(QStringLiteral("Запись геймплея (Ctrl+Alt+R)"),
+                      QStringLiteral("Record Gameplay (Ctrl+Alt+R)")));
+        connect(act_rec, &QAction::triggered, this, [this] { CaptureControlsHelper::ToggleRecording(this); });
+        auto* act_rep = ui->menu_View->addAction(
+            StormLang(QStringLiteral("Сохранить Instant Replay 30с (Ctrl+Alt+S)"),
+                      QStringLiteral("Save 30s Instant Replay (Ctrl+Alt+S)")));
+        connect(act_rep, &QAction::triggered, this, [this] { CaptureControlsHelper::SaveInstantReplayClip(this, 30U); });
+        auto* act_gl = ui->menu_View->addAction(
+            StormLang(QStringLiteral("ИИ-переводчик Offline и глоссарий..."),
+                      QStringLiteral("Offline AI Translator and Glossary...")));
+        connect(act_gl, &QAction::triggered, this, [this] {
+            OfflineTranslatorHelper::ShowOfflineAiGlossaryDialog(
+                this, QtCommon::system ? QtCommon::system->GetApplicationProcessProgramID() : 0);
+        });
+    }
+    auto* sc_rec = new QShortcut(QKeySequence(QStringLiteral("Ctrl+Alt+R")), this);
+    sc_rec->setContext(Qt::ApplicationShortcut);
+    connect(sc_rec, &QShortcut::activated, this, [this] { CaptureControlsHelper::ToggleRecording(this); });
+    auto* sc_rep = new QShortcut(QKeySequence(QStringLiteral("Ctrl+Alt+S")), this);
+    sc_rep->setContext(Qt::ApplicationShortcut);
+    connect(sc_rep, &QShortcut::activated, this, [this] { CaptureControlsHelper::SaveInstantReplayClip(this, 30U); });
+
     if (auto* p1 = QtCommon::system->HIDCore().GetEmulatedController(Core::HID::NpadIdType::Player1)) {
         auto* sc_plus = new ControllerShortcut(p1);
         sc_plus->SetKey("L+R+Plus");

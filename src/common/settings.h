@@ -670,103 +670,44 @@ struct Values {
     SwitchableSetting<bool> adaptive_pipeline_workers{
         linkage, true, "adaptive_pipeline_workers", Category::RendererAdvanced,
         Specialization::Default, true, true};
-    SwitchableSetting<bool> skip_pipeline_optimization{
-        linkage, false, "skip_pipeline_optimization", Category::RendererAdvanced,
-        Specialization::Default, true, true};
-    SwitchableSetting<FrameAheadMode> nx2_frames_ahead{
-        linkage, FrameAheadMode::Auto, "nx2_frames_ahead", Category::RendererAdvanced,
-        Specialization::Default, true, true};
-    SwitchableSetting<Nx2SparseTextureMode> nx2_sparse_texture_mode{
-        linkage, Nx2SparseTextureMode::Auto, "nx2_sparse_texture_mode", Category::RendererAdvanced,
-        Specialization::Default, true, true};
-
-    SwitchableSetting<bool> enable_compute_pipelines{linkage, true, "enable_compute_pipelines",
-                                                     Category::RendererAdvanced, Specialization::Default, true, true};
-
-    SwitchableSetting<bool> use_video_framerate{linkage, false, "use_video_framerate",
-                                                Category::RendererAdvanced, Specialization::Default, true, true};
-
-    SwitchableSetting<bool> use_reactive_flushing{linkage,
-                                                  false,
-                                                  "use_reactive_flushing",
-                                                  Category::RendererAdvanced,
-                                                  Specialization::Default,
-                                                  true,
-                                                  true};
-
-    SwitchableSetting<bool> barrier_feedback_loops{linkage, true, "barrier_feedback_loops",
-                                                   Category::RendererAdvanced, Specialization::Default, true, true};
-
-    SwitchableSetting<bool> enable_buffer_history{linkage,
-                                                  false,
-                                                  "enable_buffer_history",
-                                                  Category::RendererAdvanced,
-                                                  Specialization::Default,
-                                                  true,
-                                                  true};
-
+    SwitchableSetting<bool> skip_pipeline_optimization{linkage, false, "skip_pipeline_optimization", Category::RendererAdvanced, Specialization::Default, true, true};
+    SwitchableSetting<bool> use_indirect_draw_batching{linkage, true, "use_indirect_draw_batching", Category::RendererAdvanced, Specialization::Default, true, true};
+    SwitchableSetting<AdaptiveVrsMode> adaptive_vrs_mode{linkage, AdaptiveVrsMode::Auto, "adaptive_vrs_mode", Category::RendererAdvanced, Specialization::Default, true, true};
+    SwitchableSetting<LowEndPassGuardMode> lowend_halfres_shadow_postfx{linkage, LowEndPassGuardMode::Auto, "lowend_halfres_shadow_postfx", Category::RendererAdvanced, Specialization::Default, true, true};
+    SwitchableSetting<LiteShaderTierMode> lite_shader_tier{linkage, LiteShaderTierMode::Auto, "lite_shader_tier", Category::RendererAdvanced, Specialization::Default, true, true};
+    SwitchableSetting<bool> enable_wave64_fp16_storage{linkage, true, "enable_wave64_fp16_storage", Category::RendererAdvanced, Specialization::Default, true, false};
+    SwitchableSetting<bool> use_vulkan_video_decode{linkage, true, "use_vulkan_video_decode", Category::RendererAdvanced, Specialization::Default, true, true};
+    SwitchableSetting<UpscalerBackend> upscaler_backend{linkage, UpscalerBackend::Auto, "upscaler_backend", Category::RendererAdvanced, Specialization::Default, true, true};
+    SwitchableSetting<bool> use_depth_motion_vectors{linkage, true, "use_depth_motion_vectors", Category::RendererAdvanced, Specialization::Default, true, true};
+    SwitchableSetting<bool> use_pll_frame_pacer{linkage, true, "use_pll_frame_pacer", Category::RendererAdvanced, Specialization::Default, true, true};
+    SwitchableSetting<bool> use_idle_shader_warmup{linkage, true, "use_idle_shader_warmup", Category::RendererAdvanced, Specialization::Default, true, true};
+    SwitchableSetting<bool> use_async_transfer_queue{linkage, true, "use_async_transfer_queue", Category::RendererAdvanced, Specialization::Default, true, true};
+    SwitchableSetting<DynamicFpsLadderMode> dynamic_fps_cap_ladder{linkage, DynamicFpsLadderMode::Auto, "dynamic_fps_cap_ladder", Category::RendererAdvanced, Specialization::Default, true, true};
+    SwitchableSetting<bool> use_cold_ram_lz4_paging{linkage, true, "use_cold_ram_lz4_paging", Category::System, Specialization::Default, true, true};
+    SwitchableSetting<bool> use_disk_transcode_cache{linkage, true, "use_disk_transcode_cache", Category::RendererAdvanced, Specialization::Default, true, true};
+    SwitchableSetting<bool> use_ncz_async_readahead{linkage, true, "use_ncz_async_readahead", Category::System, Specialization::Default, true, true};
+    SwitchableSetting<bool> use_delta_save_states{linkage, true, "use_delta_save_states", Category::System, Specialization::Default, true, true};
+    SwitchableSetting<bool> use_mmap_pipeline_cache{linkage, true, "use_mmap_pipeline_cache", Category::RendererAdvanced, Specialization::Default, true, true};
+    SwitchableSetting<FrameAheadMode> nx2_frames_ahead{linkage, FrameAheadMode::Auto, "nx2_frames_ahead", Category::RendererAdvanced, Specialization::Default, true, true};
+    SwitchableSetting<Nx2SparseTextureMode> nx2_sparse_texture_mode{linkage, Nx2SparseTextureMode::Auto, "nx2_sparse_texture_mode", Category::RendererAdvanced, Specialization::Default, true, true};
+    SwitchableSetting<bool> enable_compute_pipelines{linkage, true, "enable_compute_pipelines", Category::RendererAdvanced, Specialization::Default, true, true};
+    SwitchableSetting<bool> use_video_framerate{linkage, false, "use_video_framerate", Category::RendererAdvanced, Specialization::Default, true, true};
+    SwitchableSetting<bool> use_reactive_flushing{linkage, false, "use_reactive_flushing", Category::RendererAdvanced, Specialization::Default, true, true};
+    SwitchableSetting<bool> barrier_feedback_loops{linkage, true, "barrier_feedback_loops", Category::RendererAdvanced, Specialization::Default, true, true};
+    SwitchableSetting<bool> enable_buffer_history{linkage, false, "enable_buffer_history", Category::RendererAdvanced, Specialization::Default, true, true};
 #ifdef __ANDROID__
-    SwitchableSetting<bool> use_optimized_vertex_buffers{linkage,
-                                                 false,
-                                                 "use_optimized_vertex_buffers",
-                                                 Category::RendererAdvanced,
-                                                 Specialization::Default,
-                                                 true,
-                                                 true};
+    SwitchableSetting<bool> use_optimized_vertex_buffers{linkage, false, "use_optimized_vertex_buffers", Category::RendererAdvanced, Specialization::Default, true, true};
 #endif
-
     // Optimization & Thermal / Memory Features
-    SwitchableSetting<bool> eco_thermal_mode{linkage,
-                                             false,
-                                             "eco_thermal_mode",
-                                             Category::System,
-                                             Specialization::Default,
-                                             true,
-                                             true};
-    SwitchableSetting<bool> eco_frame_pacing{linkage,
-                                             true,
-                                             "eco_frame_pacing",
-                                             Category::Renderer,
-                                             Specialization::Default,
-                                             true,
-                                             true};
-    SwitchableSetting<bool> smart_shader_throttle{linkage,
-                                                  false,
-                                                  "smart_shader_throttle",
-                                                  Category::RendererAdvanced,
-                                                  Specialization::Default,
-                                                  true,
-                                                  true};
-    SwitchableSetting<bool> cpu_affinity_pinning{linkage,
-                                                 true,
-                                                 "cpu_affinity_pinning",
-                                                 Category::Cpu,
-                                                 Specialization::Default,
-                                                 true,
-                                                 true};
-    SwitchableSetting<bool> vram_garbage_collection{linkage,
-                                                    true,
-                                                    "vram_garbage_collection",
-                                                    Category::RendererAdvanced,
-                                                    Specialization::Default,
-                                                    true,
-                                                    true};
+    SwitchableSetting<bool> eco_thermal_mode{linkage, false, "eco_thermal_mode", Category::System, Specialization::Default, true, true};
+    SwitchableSetting<bool> eco_frame_pacing{linkage, true, "eco_frame_pacing", Category::Renderer, Specialization::Default, true, true};
+    SwitchableSetting<bool> smart_shader_throttle{linkage, false, "smart_shader_throttle", Category::RendererAdvanced, Specialization::Default, true, true};
+    SwitchableSetting<bool> cpu_affinity_pinning{linkage, true, "cpu_affinity_pinning", Category::Cpu, Specialization::Default, true, true};
+    SwitchableSetting<bool> vram_garbage_collection{linkage, true, "vram_garbage_collection", Category::RendererAdvanced, Specialization::Default, true, true};
     // Issue #116: Enable LRU Cache tracking and automatic eviction (Eden's Veil toggle)
-    SwitchableSetting<bool> use_lru_cache{linkage,
-                                          true,
-                                          "use_lru_cache",
-                                          Category::RendererAdvanced,
-                                          Specialization::Default,
-                                          true,
-                                          true};
+    SwitchableSetting<bool> use_lru_cache{linkage, true, "use_lru_cache", Category::RendererAdvanced, Specialization::Default, true, true};
     // Issue #115: Show in-game Flush Memory button to manually reclaim cached VRAM
-    SwitchableSetting<bool> enable_flush_memory{linkage,
-                                                true,
-                                                "enable_flush_memory",
-                                                Category::RendererAdvanced,
-                                                Specialization::Default,
-                                                true,
-                                                true};
+    SwitchableSetting<bool> enable_flush_memory{linkage, true, "enable_flush_memory", Category::RendererAdvanced, Specialization::Default, true, true};
     SwitchableSetting<bool> enable_hdr10{linkage,
                                          false,
                                          "enable_hdr10",

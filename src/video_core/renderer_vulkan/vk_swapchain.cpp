@@ -21,6 +21,7 @@
 #include "common/logging.h"
 #include "common/settings.h"
 #include "common/settings_enums.h"
+#include "core/dynamic_fps_ladder.h"
 #include "video_core/renderer_vulkan/vk_scheduler.h"
 #include "video_core/renderer_vulkan/vk_swapchain.h"
 
@@ -504,6 +505,7 @@ void Swapchain::Present(VkSemaphore render_semaphore) {
             display_timing_bypass_frames = 0;
             last_checked_actual_present_ns = 0;
 #endif
+            pll_pacer.Reset();
             break;
         case VK_ERROR_SURFACE_LOST_KHR:
             LOG_WARNING(Render_Vulkan, "Surface lost during present, recreating swapchain");
@@ -514,6 +516,7 @@ void Swapchain::Present(VkSemaphore render_semaphore) {
             display_timing_bypass_frames = 0;
             last_checked_actual_present_ns = 0;
 #endif
+            pll_pacer.Reset();
             break;
         default:
             LOG_CRITICAL(Render_Vulkan, "Failed to present with error {}", string_VkResult(result));
@@ -534,6 +537,9 @@ void Swapchain::Present(VkSemaphore render_semaphore) {
     if (wait_for_present && active_present_id > 1 && Settings::values.low_latency_display.GetValue() &&
         waitable_present_mode) {
         (void)wait_for_present(*device.GetLogical(), *swapchain, active_present_id - 1, 16'000'000ULL);
+        if (Settings::values.use_pll_frame_pacer.GetValue()) {
+            pll_pacer.ObservePresentTiming(0, GetMonotonicTimeNs());
+        }
     }
 #endif
 }
@@ -839,7 +845,10 @@ u64 Swapchain::ComputeDesiredPresentTimeNs() {
 
     const u64 now_ns = GetMonotonicTimeNs();
     const u64 period_ns = refresh_duration_ns;
-    const u64 max_drift_ns = 4ULL * period_ns;
+    const u64 target_period_ns =
+        (std::max)(period_ns, Core::DynamicFpsLadder::Instance().EffectivePeriodNs());
+    const u64 max_drift_ns = 4ULL * target_period_ns;
+    pll_pacer.UpdateRefreshPeriod(target_period_ns);
 
     if (next_present_time_ns != 0 && now_ns >= next_present_time_ns) {
         next_present_time_ns = 0;
@@ -848,6 +857,7 @@ u64 Swapchain::ComputeDesiredPresentTimeNs() {
         if (++consecutive_late_presents >= late_threshold) {
             display_timing_bypass_frames = 60;
             consecutive_late_presents = 0;
+            pll_pacer.Reset();
             LOG_WARNING(Render_Vulkan,
                         "VK_GOOGLE_display_timing bypassed for 60 frames after {} consecutive missed present deadlines",
                         late_threshold);
@@ -873,17 +883,19 @@ u64 Swapchain::ComputeDesiredPresentTimeNs() {
                 if (t.actualPresentTime > latest_actual_present_ns) {
                     latest_actual_present_ns = t.actualPresentTime;
                 }
+                pll_pacer.ObservePresentTiming(t.desiredPresentTime, t.actualPresentTime);
                 if (t.actualPresentTime > last_checked_actual_present_ns && t.desiredPresentTime > 0) {
                     if (t.actualPresentTime > batch_max_actual_ns) {
                         batch_max_actual_ns = t.actualPresentTime;
                     }
-                    const u64 late_threshold_ns = period_ns + (period_ns / 2ULL);
+                    const u64 late_threshold_ns = target_period_ns + (target_period_ns / 2ULL);
                     if (t.actualPresentTime > t.desiredPresentTime &&
                         (t.actualPresentTime - t.desiredPresentTime) > late_threshold_ns) {
                         if (++consecutive_late_presents >= 3) {
                             display_timing_bypass_frames = 60;
                             consecutive_late_presents = 0;
                             next_present_time_ns = 0;
+                            pll_pacer.Reset();
                             last_checked_actual_present_ns = batch_max_actual_ns;
                             LOG_WARNING(Render_Vulkan,
                                         "VK_GOOGLE_display_timing bypassed for 60 frames after repeated SurfaceFlinger present delays");
@@ -899,6 +911,14 @@ u64 Swapchain::ComputeDesiredPresentTimeNs() {
             }
         }
         last_checked_actual_present_ns = batch_max_actual_ns;
+    }
+
+    if (Settings::values.use_pll_frame_pacer.GetValue()) {
+        const u64 predicted = pll_pacer.PredictNextPresentNs(now_ns, target_period_ns);
+        if (predicted > 0) {
+            next_present_time_ns = predicted + (target_period_ns / 2ULL);
+            return predicted;
+        }
     }
 
     const bool has_valid_actual = latest_actual_present_ns > 0 &&

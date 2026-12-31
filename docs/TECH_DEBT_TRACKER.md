@@ -359,16 +359,16 @@
 | `TD-VID-AA9B59DB` | `TODO` | `video_core` | `src/video_core/renderer_vulkan/blit_image.cpp:1538` | programmable blending |
 | `TD-VID-3220E362` | `TODO` | `video_core` | `src/video_core/renderer_vulkan/fixed_pipeline_state.cpp:306` | C++20 Use templated lambda to deduplicate code |
 | `TD-VID-68BBCB01` | `TODO` | `video_core` | `src/video_core/renderer_vulkan/maxwell_to_vk.cpp:399` | Use VK_PRIMITIVE_TOPOLOGY_QUAD_LIST_EXT/VK_PRIMITIVE_TOPOLOGY_QUAD_STRIP_EXT |
-| `TD-VID-2B281DF0` | `TODO` | `video_core` | `src/video_core/renderer_vulkan/present/layer.cpp:586` | (Rodrigo) Read this from HLE |
-| `TD-VID-9A1E3DF6` | `TODO` | `video_core` | `src/video_core/renderer_vulkan/vk_graphics_pipeline.cpp:430` | (crueter) This is the worst-formatted code I have EVER seen |
-| `TD-VID-297C6CE2` | `TODO` | `video_core` | `src/video_core/renderer_vulkan/vk_graphics_pipeline.cpp:1397` | (alekpop) Transfer from regs |
-| `TD-VID-7D5E74DF` | `TODO` | `video_core` | `src/video_core/renderer_vulkan/vk_rasterizer.cpp:1594` | Implementing tiled barriers requires rewriting a good chunk of the Vulkan backend |
+| `TD-VID-2B281DF0` | `TODO` | `video_core` | `src/video_core/renderer_vulkan/present/layer.cpp:590` | (Rodrigo) Read this from HLE |
+| `TD-VID-9A1E3DF6` | `TODO` | `video_core` | `src/video_core/renderer_vulkan/vk_graphics_pipeline.cpp:391` | (crueter) This is the worst-formatted code I have EVER seen |
+| `TD-VID-297C6CE2` | `TODO` | `video_core` | `src/video_core/renderer_vulkan/vk_graphics_pipeline.cpp:1358` | (alekpop) Transfer from regs |
+| `TD-VID-7D5E74DF` | `TODO` | `video_core` | `src/video_core/renderer_vulkan/vk_rasterizer.cpp:1582` | Implementing tiled barriers requires rewriting a good chunk of the Vulkan backend |
 | `TD-VID-D19C9184` | `TODO` | `video_core` | `src/video_core/renderer_vulkan/vk_texture_cache.cpp:736` | Move this to another API |
 | `TD-VID-B303DA26` | `TODO` | `video_core` | `src/video_core/renderer_vulkan/vk_texture_cache.cpp:3215` | Move this to another API |
 | `TD-VID-8F86928A` | `TODO` | `video_core` | `src/video_core/renderer_vulkan/vk_update_descriptor.h:206` | should these be separate classes instead? |
 | `TD-VID-1DF86810` | `TODO` | `video_core` | `src/video_core/surface.cpp:286` | (Subv) Implement the other formats |
 | `TD-VID-0C707252` | `TODO` | `video_core` | `src/video_core/texture_cache/image_base.cpp:102` | Consider using binary_search after a threshold |
-| `TD-VID-05A53346` | `TODO` | `video_core` | `src/video_core/texture_cache/texture_cache.h:3952` | Only upload what we need |
+| `TD-VID-05A53346` | `TODO` | `video_core` | `src/video_core/texture_cache/texture_cache.h:3940` | Only upload what we need |
 | `TD-VID-C3280CCA` | `TODO` | `video_core` | `src/video_core/texture_cache/texture_cache_base.h:19` | find out which don't require stable iters |
 | `TD-VID-EB9EFF53` | `TODO` | `video_core` | `src/video_core/texture_cache/texture_cache_base.h:101` | still relies on bad iterators :( |
 | `TD-VID-1C7199F4` | `TODO` | `video_core` | `src/video_core/texture_cache/texture_cache_base.h:592` | This data structure is not optimal and it should be reworked |

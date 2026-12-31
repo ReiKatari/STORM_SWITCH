@@ -38,7 +38,9 @@ public:
 
     VkImageView Draw(const Device& device, Scheduler& scheduler, size_t image_index,
                      VkImage source_image, VkImageView source_image_view,
-                     VkExtent2D input_image_extent, const Common::Rectangle<f32>& crop_rect);
+                     VkExtent2D input_image_extent, const Common::Rectangle<f32>& crop_rect,
+                     VkImage depth_image = VK_NULL_HANDLE,
+                     VkImageView depth_image_view = VK_NULL_HANDLE);
 
 private:
     void CreateImages(const Device& device);
@@ -96,6 +98,7 @@ private:
         VkImageView bound_source_view{VK_NULL_HANDLE};
         VkImageView bound_history_read_view{VK_NULL_HANDLE};
         VkImageView bound_history_write_view{VK_NULL_HANDLE};
+        VkImageView bound_depth_view{VK_NULL_HANDLE};
         bool rcas_initialized{false};
     };
     std::vector<FrameResources> m_frames;

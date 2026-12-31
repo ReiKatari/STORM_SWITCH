@@ -14,7 +14,8 @@ add_library(frontend_common STATIC
     play_time_manager.cpp
     play_time_manager.h
     settings_generator.h settings_generator.cpp
-    mod_manager.h mod_manager.cpp)
+    mod_manager.h mod_manager.cpp
+    mod_compat_guard.h mod_compat_guard.cpp)
 
 if (ENABLE_UPDATE_CHECKER)
     target_link_libraries(frontend_common PRIVATE httplib::httplib)

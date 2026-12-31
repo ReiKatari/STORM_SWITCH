@@ -33,6 +33,7 @@
 #include "storm_switch/configuration/configure_input_player_widget.h"
 #include "storm_switch/configuration/configure_mouse_panning.h"
 #include "storm_switch/configuration/input_profiles.h"
+#include "storm_switch/configuration/gamepad_preset_helper.h"
 #include "storm_switch/util/limitable_input_dialog.h"
 #include "storm_switch/common/storm_icons.h"
 #include "storm_switch/common/storm_lang.h"
@@ -317,15 +318,10 @@ ConfigureInputPlayer::ConfigureInputPlayer(QWidget* parent, std::size_t player_i
     };
     const auto s2_widgets =
         StormSwitch2InputUI::AttachSwitch2ExtraButtons(this, ui->bottomRightLayout, button_map);
-    switch2_row_container = s2_widgets.row_container;
-    switch2_gl_group = s2_widgets.gl_group;
-    switch2_c_group = s2_widgets.c_group;
-    switch2_gr_group = s2_widgets.gr_group;
-
-    ui->buttonDpadLeftGroup->setAlignment(Qt::AlignHCenter);
-    ui->buttonDpadRightGroup->setAlignment(Qt::AlignHCenter);
-    ui->buttonDpadUpGroup->setAlignment(Qt::AlignHCenter);
-    ui->buttonDpadDownGroup->setAlignment(Qt::AlignHCenter);
+    GamepadPresetHelper::AttachAutoPresetBar(this, ui->bottomRightLayout, player_index, [this] { emulated_controller->ReloadFromSettings(); UpdateUI(); });
+    switch2_row_container = s2_widgets.row_container; switch2_gl_group = s2_widgets.gl_group; switch2_c_group = s2_widgets.c_group; switch2_gr_group = s2_widgets.gr_group;
+    ui->buttonDpadLeftGroup->setAlignment(Qt::AlignHCenter); ui->buttonDpadRightGroup->setAlignment(Qt::AlignHCenter);
+    ui->buttonDpadUpGroup->setAlignment(Qt::AlignHCenter); ui->buttonDpadDownGroup->setAlignment(Qt::AlignHCenter);
 
     analog_map_buttons = {{
         {ui->buttonLStickUp, ui->buttonLStickDown, ui->buttonLStickLeft, ui->buttonLStickRight},

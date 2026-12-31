@@ -978,4 +978,15 @@ internal class EmulationOverlayController(
             }
         }
     }
+
+    /** NG-22 / NG-24: Cycles quick input layout for the running title from the side drawer. */
+    fun cycleQuickInputLayout(programId: Long): org.yuzu.yuzu_emu.features.input.GamepadPresetEngine.QuickInputLayout {
+        val ctx = fragment.requireContext()
+        val next = org.yuzu.yuzu_emu.features.input.GamepadPresetEngine.cycleQuickLayout(ctx, programId)
+        val showTouch = next == org.yuzu.yuzu_emu.features.input.GamepadPresetEngine.QuickInputLayout.TOUCH
+        if (_binding != null) {
+            binding.surfaceInputOverlay.visibility = if (showTouch) View.VISIBLE else View.INVISIBLE
+        }
+        return next
+    }
 }

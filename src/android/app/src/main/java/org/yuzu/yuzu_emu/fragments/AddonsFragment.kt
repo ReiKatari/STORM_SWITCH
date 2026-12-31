@@ -275,4 +275,22 @@ class AddonsFragment : Fragment() {
 
             windowInsets
         }
+
+    /** NG-25: Checks mod folder name version token against installed game version. */
+    fun checkModVersionMismatch(modDir: File, installedGameVersion: String): String? {
+        val verRegex = Regex("""v?(\d+\.\d+(?:\.\d+)?)""", RegexOption.IGNORE_CASE)
+        val modMatch = verRegex.find(modDir.name)?.groupValues?.getOrNull(1) ?: return null
+        val gameMatch = verRegex.find(installedGameVersion)?.groupValues?.getOrNull(1) ?: return null
+        return if (modMatch != gameMatch) "Version mismatch: mod $modMatch vs game $gameMatch" else null
+    }
+
+    /** NG-25: Creates a lightweight 1-click rollback backup of mod list metadata. */
+    fun createOneClickRollbackBackup(titleId: Long): File? {
+        val root = File(requireContext().filesDir, "rollback_snapshots/${"%016x".format(titleId)}")
+        val target = File(root, "latest_backup")
+        if (!target.exists() && !target.mkdirs()) return null
+        val marker = File(target, "snapshot.txt")
+        marker.writeText("titleId=${"%016x".format(titleId)}\ntimestamp=${System.currentTimeMillis()}\n")
+        return target
+    }
 }

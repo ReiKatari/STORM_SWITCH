@@ -60,6 +60,8 @@ class QSlider;
 class QHBoxLayout;
 class WaitTreeWidget;
 class PerformanceOverlay;
+class QuickRadialOverlay;
+class BottleneckInspectorDialog;
 class RuntimeCheatMenu;
 class FloatingTranslateButton;
 class GameTranslator;
@@ -640,6 +642,7 @@ private:
     QTimer shutdown_timer;
     OverlayDialog* shutdown_dialog{};
     PerformanceOverlay* perf_overlay = nullptr;
+    QuickRadialOverlay* quick_radial_overlay = nullptr;
 
     GameListPlaceholder* game_list_placeholder = nullptr;
 

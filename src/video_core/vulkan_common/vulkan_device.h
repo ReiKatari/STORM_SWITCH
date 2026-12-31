@@ -171,6 +171,26 @@ public:
         return transfer_family;
     }
 
+    u32 GetVideoDecodeFamily() const noexcept {
+        return video_decode_family;
+    }
+
+    bool HasVideoDecodeQueue() const noexcept {
+        return has_video_decode_queue;
+    }
+
+    bool SupportsVulkanVideoH264() const noexcept {
+        return extensions.video_decode_h264;
+    }
+
+    bool SupportsVulkanVideoH265() const noexcept {
+        return extensions.video_decode_h265;
+    }
+
+    bool SupportsVulkanVideoVp9() const noexcept {
+        return extensions.video_decode_vp9;
+    }
+
     bool HasDedicatedTransferQueue() const noexcept {
         return has_dedicated_transfer_queue;
     }
@@ -1327,8 +1347,10 @@ private:
     u32 present_family{};        ///< Main present queue family index.
     u32 transfer_family{};       ///< Async transfer queue family index.
     u32 compute_family{};        ///< Async compute queue family index.
+    u32 video_decode_family{};   ///< Vulkan Video decode queue family index.
     bool has_dedicated_transfer_queue{};
     bool has_dedicated_compute_queue{};
+    bool has_video_decode_queue{};
     bool is_low_ram_android{};
     bool use_etc2_bcn_transcode{};
 
@@ -1346,6 +1368,11 @@ private:
         bool shader_bfloat16{};
         bool present_mode_fifo_latest_ready{};
         bool present_wait{};
+        bool video_queue{};
+        bool video_decode_queue{};
+        bool video_decode_h264{};
+        bool video_decode_h265{};
+        bool video_decode_vp9{};
 #undef EXTENSION
 #undef FEATURE
     };

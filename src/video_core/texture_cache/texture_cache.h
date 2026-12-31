@@ -46,6 +46,7 @@
 #include "video_core/texture_cache/clear_targets.h"
 #include "video_core/texture_cache/transcode_bcn_etc2.h"
 #include "video_core/texture_cache/util.h"
+#include "video_core/renderer_vulkan/vk_lowend_pass_guard.h"
 #include "video_core/textures/decoders.h"
 #include "video_core/textures/nx2_compression.h"
 
@@ -2851,31 +2852,18 @@ ImageId TextureCache<P>::FindImage(const ImageInfo& info, GPUVAddr gpu_addr,
 
 template <class P>
 bool TextureCache<P>::ImageCanRescale(ImageBase& image) {
-    if (!image.info.rescaleable) {
-        return false;
-    }
-    if (True(image.flags & ImageFlagBits::ComputeStorageWritten)) {
-        return false;
+    if (!image.info.rescaleable || True(image.flags & ImageFlagBits::ComputeStorageWritten)) return false;
+    if constexpr (requires { runtime.device.IsMali(); runtime.device.IsLowRamAndroid(); }) {
+        if (Vulkan::LowEndPassGuard::ShouldSuppressUpscale(image.info, runtime.device.IsMali(), runtime.device.IsLowRamAndroid())) return false;
     }
     if constexpr (requires { runtime.GetMaxScaledExtent(); }) {
-        if (!ScaledImageFits(image.info, Settings::values.resolution_info,
-                             runtime.GetMaxScaledExtent())) {
-            return false;
-        }
+        if (!ScaledImageFits(image.info, Settings::values.resolution_info, runtime.GetMaxScaledExtent())) return false;
     }
-    if (image.info.num_samples > 1 &&
-        GetFormatType(image.info.format) != VideoCore::Surface::SurfaceType::ColorTexture) {
-        return false;
-    }
-    if (Settings::values.resolution_info.downscale && !image.info.downscaleable) {
-        return false;
-    }
-    if (Common::Compat::HasQuirk(Settings::GetCurrentProgramID(),
-                                 Common::Compat::Quirk::OotNetworkBypassTarget)) {
+    if (image.info.num_samples > 1 && GetFormatType(image.info.format) != VideoCore::Surface::SurfaceType::ColorTexture) return false;
+    if (Settings::values.resolution_info.downscale && !image.info.downscaleable) return false;
+    if (Common::Compat::HasQuirk(Settings::GetCurrentProgramID(), Common::Compat::Quirk::OotNetworkBypassTarget)) {
         const u32 min_full_height = Settings::IsDockedMode() ? 720U : 512U;
-        if (!image.info.downscaleable || image.info.size.height <= min_full_height) {
-            return false;
-        }
+        if (!image.info.downscaleable || image.info.size.height <= min_full_height) return false;
     }
     if (True(image.flags & (ImageFlagBits::Rescaled | ImageFlagBits::CheckingRescalable))) {
         return true;

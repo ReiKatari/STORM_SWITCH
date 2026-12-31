@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "storm_save_sync_dialog.h"
+#include "storm_switch/sync_v2_helper.h"
 
 #include <chrono>
 #include <fstream>
@@ -20,7 +21,6 @@
 #include <QHeaderView>
 #include <QHostAddress>
 #include <QHostInfo>
-#include <QInputDialog>
 #include <QInputDialog>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -468,7 +468,7 @@ StormSaveSyncDialog::StormSaveSyncDialog(QWidget* parent, u64 target_program_id)
 
     m_network_mgr = StormNetwork::SharedManager();
 
-    SetupUI();
+    SetupUI(); SyncV2Helper::AttachSyncV2Bar(this, layout());
     ApplyStormStyles();
     StartHostServer();
     ScanLocalSaves();

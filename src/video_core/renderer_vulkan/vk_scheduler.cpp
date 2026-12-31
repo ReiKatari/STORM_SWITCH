@@ -47,6 +47,7 @@ void Scheduler::CommandChunk::ExecuteAll(vk::CommandBuffer cmdbuf,
 Scheduler::Scheduler(const Device& device_, StateTracker& state_tracker_)
     : device{device_}, state_tracker{state_tracker_},
       master_semaphore{std::make_unique<MasterSemaphore>(device)},
+      async_transfer{std::make_unique<AsyncTransferQueue>(device)},
       command_pool{std::make_unique<CommandPool>(*master_semaphore, device)} {
 
     AcquireNewChunk();
@@ -83,6 +84,7 @@ u64 Scheduler::Flush(VkSemaphore signal_semaphore, VkSemaphore wait_semaphore) {
     if (worker_stopped.load(std::memory_order_acquire)) {
         return master_semaphore->CurrentTick();
     }
+    FlushBeforeRecord();
     // When flushing, we only send data to the worker thread; no waiting is necessary.
     const u64 signal_value = SubmitExecution(signal_semaphore, wait_semaphore);
     AllocateNewContext();
@@ -93,6 +95,7 @@ void Scheduler::Finish(VkSemaphore signal_semaphore, VkSemaphore wait_semaphore)
     if (worker_stopped.load(std::memory_order_acquire)) {
         return;
     }
+    FlushBeforeRecord();
     // When finishing, we need to wait for the submission to have executed on the device.
     const u64 presubmit_tick = CurrentTick();
     SubmitExecution(signal_semaphore, wait_semaphore);
@@ -107,10 +110,13 @@ void Scheduler::WaitWorker() {
     }
     DispatchWork();
 
-    // Ensure the queue is drained.
+    // Ensure the lock-free work ring and overflow queue are drained.
     {
         std::unique_lock ql{queue_mutex};
-        event_cv.wait(ql, [this] { return work_queue.empty() || is_lost.load(std::memory_order_relaxed); });
+        event_cv.wait(ql, [this] {
+            return pending_chunks.load(std::memory_order_seq_cst) == 0U ||
+                   is_lost.load(std::memory_order_relaxed);
+        });
     }
 
     if (is_lost.load(std::memory_order_relaxed)) {
@@ -126,12 +132,18 @@ void Scheduler::DispatchWork() {
         worker_stopped.load(std::memory_order_acquire)) {
         return;
     }
+    FlushBeforeRecord();
     if (chunk && !chunk->Empty()) {
-        {
+        pending_chunks.fetch_add(1U, std::memory_order_seq_cst);
+        if (!work_ring.TryPush(std::move(chunk))) {
             std::scoped_lock ql{queue_mutex};
-            work_queue.push(std::move(chunk));
+            work_overflow.push(std::move(chunk));
         }
-        event_cv.notify_one();
+        std::atomic_thread_fence(std::memory_order_seq_cst);
+        if (worker_sleeping.load(std::memory_order_seq_cst)) {
+            std::scoped_lock ql{queue_mutex};
+            event_cv.notify_one();
+        }
         AcquireNewChunk();
     }
     if (!chunk) {
@@ -303,6 +315,7 @@ void Scheduler::RequestRenderpass(const Framebuffer* framebuffer) {
         return;
     }
     if (deferred_clear.framebuffer == framebuffer) {
+        FlushBeforeRecord();
         RealizeDeferredClear();
         return;
     }
@@ -311,6 +324,7 @@ void Scheduler::RequestRenderpass(const Framebuffer* framebuffer) {
         render_area.height == state.render_area.height) {
         return;
     }
+    FlushBeforeRecord();
     // Ends any active pass and realizes a deferred clear
     EndRenderPass();
     if ((framebuffer->HasAspectDepthBit() || framebuffer->HasAspectStencilBit()) &&
@@ -323,6 +337,7 @@ void Scheduler::RequestRenderpass(const Framebuffer* framebuffer) {
 }
 
 void Scheduler::RequestOutsideRenderPassOperationContext() {
+    FlushBeforeRecord();
     EndRenderPass();
     state.rescaling_words_defined = false;
 }
@@ -459,41 +474,49 @@ void Scheduler::WorkerThread(std::stop_token stop_token) {
     Common::SetCurrentThreadTier(Common::ThreadTier::BalancedAll);
 
     const auto TryPopQueue{[this](auto& work) -> bool {
-        if (work_queue.empty()) {
-            return false;
+        if (work_ring.TryPop(work)) {
+            return true;
         }
-
-        work = std::move(work_queue.front());
-        work_queue.pop();
-        event_cv.notify_one();
-        return true;
+        std::scoped_lock ql{queue_mutex};
+        if (!work_overflow.empty()) {
+            work = std::move(work_overflow.front());
+            work_overflow.pop();
+            return true;
+        }
+        return false;
     }};
 
     while (!stop_token.stop_requested()) {
         std::unique_ptr<CommandChunk> work;
-
-        {
+        if (!TryPopQueue(work)) {
             std::unique_lock lk{queue_mutex};
-
-            // Wait for work.
-            event_cv.wait(lk, stop_token, [&] { return TryPopQueue(work); });
-
-            // If we've been asked to stop, we're done.
-            if (stop_token.stop_requested()) {
-                return;
+            worker_sleeping.store(true, std::memory_order_seq_cst);
+            if (!work_ring.TryPop(work) && work_overflow.empty()) {
+                event_cv.wait(lk, stop_token, [&] {
+                    if (work_ring.TryPop(work)) {
+                        return true;
+                    }
+                    if (!work_overflow.empty()) {
+                        work = std::move(work_overflow.front());
+                        work_overflow.pop();
+                        return true;
+                    }
+                    return false;
+                });
+            } else if (!work && !work_overflow.empty()) {
+                work = std::move(work_overflow.front());
+                work_overflow.pop();
             }
-
-            if (!work) {
+            worker_sleeping.store(false, std::memory_order_release);
+            if (stop_token.stop_requested() || !work) {
                 continue;
             }
-
-            // Exchange lock ownership so that we take the execution lock before
-            // the queue lock goes out of scope. This allows us to force execution
-            // to complete in the next step.
-            std::exchange(lk, std::unique_lock{execution_mutex});
-
-            // Perform the work, tracking whether the chunk was a submission
-            // before executing.
+        }
+        if (!work) {
+            continue;
+        }
+        {
+            std::scoped_lock el{execution_mutex};
             const bool has_submit = work->HasSubmit();
             try {
                 work->ExecuteAll(current_cmdbuf, current_upload_cmdbuf);
@@ -506,30 +529,36 @@ void Scheduler::WorkerThread(std::stop_token stop_token) {
                     if (master_semaphore) {
                         master_semaphore->Refresh();
                     }
+                    std::unique_ptr<CommandChunk> discarded;
+                    while (work_ring.TryPop(discarded)) {
+                    }
                     {
                         std::scoped_lock ql{queue_mutex};
-                        while (!work_queue.empty()) {
-                            work_queue.pop();
+                        while (!work_overflow.empty()) {
+                            work_overflow.pop();
                         }
                     }
-                    event_cv.notify_all();
+                    pending_chunks.store(0U, std::memory_order_seq_cst);
+                    {
+                        std::scoped_lock ql{queue_mutex};
+                        event_cv.notify_all();
+                    }
                     return;
                 }
             } catch (const std::exception& ex) {
                 LOG_CRITICAL(Render_Vulkan, "Vulkan worker thread caught std::exception: {}",
                              ex.what());
             }
-
-            // If the chunk was a submission, reallocate the command buffer.
             if (has_submit) {
                 AllocateWorkerCommandBuffer();
             }
         }
-
+        if (pending_chunks.fetch_sub(1U, std::memory_order_seq_cst) == 1U) {
+            std::scoped_lock ql{queue_mutex};
+            event_cv.notify_all();
+        }
         if (work) {
             std::scoped_lock rl{reserve_mutex};
-
-            // Recycle the chunk back to the reserve.
             chunk_reserve.emplace_back(std::move(work));
         }
     }
@@ -580,9 +609,15 @@ u64 Scheduler::SubmitExecution(VkSemaphore signal_semaphore, VkSemaphore wait_se
             on_submit();
         }
 
+        VkSemaphore transfer_wait_sem = VK_NULL_HANDLE;
+        u64 transfer_wait_val = 0;
+        if (async_transfer) {
+            (void)async_transfer->ConsumePendingWait(transfer_wait_sem, transfer_wait_val);
+        }
         std::scoped_lock lock{submit_mutex};
         switch (const VkResult result = master_semaphore->SubmitQueue(
-                    cmdbuf, upload_cmdbuf, signal_semaphore, wait_semaphore, signal_value)) {
+                    cmdbuf, upload_cmdbuf, signal_semaphore, wait_semaphore, signal_value,
+                    transfer_wait_sem, transfer_wait_val)) {
         case VK_SUCCESS:
 #if STORM_ENABLE_GPU_CALL_LOGGING
             // Log successful queue submission

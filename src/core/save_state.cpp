@@ -36,6 +36,7 @@
 #include "core/hle/service/audio/audio_renderer_manager.h"
 #include "core/hle/service/sm/sm.h"
 #include "core/save_state.h"
+#include "core/save_state_delta.h"
 #include "video_core/gpu.h"
 
 #ifdef _WIN32
@@ -729,14 +730,13 @@ static void SyncFileAndParentDir(const std::filesystem::path& path) {
 SaveStateResult WriteSnapshotToDisk(const std::shared_ptr<CachedSaveState>& snapshot,
                                     const std::filesystem::path& path) {
     Common::SetCurrentThreadPriority(Common::ThreadPriority::Low);
-    auto compressed = Common::Compression::CompressDataZSTD(
-        snapshot->uncompressed_payload.data(), snapshot->uncompressed_payload.size(), 1);
-    if (compressed.empty() && !snapshot->uncompressed_payload.empty()) {
-        LOG_ERROR(Core, "SaveState: ZSTD compression failed for {}", path.string());
-        return SaveStateResult::ErrorCompress;
-    }
+    std::vector<u8> compressed;
+    bool is_delta = false;
+    u64 base_hash = 0;
+    if (!SaveStateDelta::Encode(snapshot->header.title_id, path, snapshot->uncompressed_payload, compressed, is_delta, base_hash)) return SaveStateResult::ErrorCompress;
     SaveStateHeader header = snapshot->header;
     header.dram_compressed_size = compressed.size();
+    if (is_delta) { header.flags |= SaveStateFlag_DeltaXorZstd; const u64 raw_sz = snapshot->uncompressed_payload.size(); std::memcpy(header.reserved, &base_hash, sizeof(base_hash)); std::memcpy(header.reserved + sizeof(base_hash), &raw_sz, sizeof(raw_sz)); }
 
     auto tmp_path = path;
     tmp_path += ".tmp";
@@ -1001,10 +1001,17 @@ SaveStateResult LoadSaveState(System& system, const std::filesystem::path& path)
         file.read(reinterpret_cast<char*>(compressed.data()), disk_state->header.dram_compressed_size);
         file.close();
 
-        disk_state->uncompressed_payload = Common::Compression::DecompressDataZSTD(compressed);
-        if (disk_state->uncompressed_payload.empty() && !compressed.empty()) {
-            return SaveStateResult::ErrorDecompress;
+        const bool is_delta = (disk_state->header.flags & SaveStateFlag_DeltaXorZstd) != 0;
+        u64 base_hash = 0; u64 raw_sz = 0;
+        std::memcpy(&base_hash, disk_state->header.reserved, sizeof(base_hash));
+        std::memcpy(&raw_sz, disk_state->header.reserved + sizeof(base_hash), sizeof(raw_sz));
+        const size_t exp_size = raw_sz > 0 ? static_cast<size_t>(raw_sz) : static_cast<size_t>(disk_state->header.dram_size);
+        if (is_delta && exp_size > 0) {
+            if (!SaveStateDelta::Decode(disk_state->header.title_id, path, compressed, exp_size, true, base_hash, disk_state->uncompressed_payload)) return SaveStateResult::ErrorDecompress;
+        } else {
+            disk_state->uncompressed_payload = Common::Compression::DecompressDataZSTD(compressed);
         }
+        if (disk_state->uncompressed_payload.empty() && !compressed.empty()) return SaveStateResult::ErrorDecompress;
 
         cached = std::move(disk_state);
         PutInRamCache(path.string(), cached);

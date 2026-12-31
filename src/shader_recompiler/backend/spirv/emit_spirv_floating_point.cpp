@@ -8,6 +8,7 @@
 #include "common/settings.h"
 #include "shader_recompiler/backend/spirv/emit_spirv.h"
 #include "shader_recompiler/backend/spirv/emit_spirv_instructions.h"
+#include "shader_recompiler/backend/spirv/spirv_lite_shader_tier.h"
 #include "shader_recompiler/backend/spirv/spirv_emit_context.h"
 #include "shader_recompiler/frontend/ir/modifiers.h"
 #include "shader_recompiler/frontend/ir/opcodes.h"
@@ -276,11 +277,15 @@ Id EmitFPNeg64(EmitContext& ctx, Id value) {
 }
 
 Id EmitFPSin(EmitContext& ctx, Id value) {
-    return ctx.OpSin(ctx.F32[1], value);
+    const Id op{ctx.OpSin(ctx.F32[1], value)};
+    DecorateLiteFragmentTranscendental(ctx, op);
+    return op;
 }
 
 Id EmitFPCos(EmitContext& ctx, Id value) {
-    return ctx.OpCos(ctx.F32[1], value);
+    const Id op{ctx.OpCos(ctx.F32[1], value)};
+    DecorateLiteFragmentTranscendental(ctx, op);
+    return op;
 }
 
 Id EmitFPExp2(EmitContext& ctx, Id value) {
@@ -290,9 +295,13 @@ Id EmitFPExp2(EmitContext& ctx, Id value) {
         const Id is_finite{ctx.OpULessThan(ctx.U1, abs_bits, ctx.Const(0x7F800000u))};
         const Id clamped{ctx.OpNMin(ctx.F32[1], ctx.Const(126.0f), value)};
         const Id safe_input{ctx.OpSelect(ctx.F32[1], is_finite, clamped, ctx.Const(-150.0f))};
-        return SanitizeFiniteF32(ctx, ctx.OpExp2(ctx.F32[1], safe_input));
+        const Id op{ctx.OpExp2(ctx.F32[1], safe_input)};
+        DecorateLiteFragmentTranscendental(ctx, op);
+        return SanitizeFiniteF32(ctx, op);
     }
-    return ctx.OpExp2(ctx.F32[1], value);
+    const Id op{ctx.OpExp2(ctx.F32[1], value)};
+    DecorateLiteFragmentTranscendental(ctx, op);
+    return op;
 }
 
 Id EmitFPTanh(EmitContext& ctx, Id value) {
@@ -323,9 +332,13 @@ Id EmitFPTanh(EmitContext& ctx, Id value) {
 Id EmitFPLog2(EmitContext& ctx, Id value) {
     if (ctx.fix_bloom_effects) {
         value = ctx.OpNMax(ctx.F32[1], ctx.Const(1e-6f), value);
-        return SanitizeFiniteF32(ctx, ctx.OpLog2(ctx.F32[1], value));
+        const Id op{ctx.OpLog2(ctx.F32[1], value)};
+        DecorateLiteFragmentTranscendental(ctx, op);
+        return SanitizeFiniteF32(ctx, op);
     }
-    return ctx.OpLog2(ctx.F32[1], value);
+    const Id op{ctx.OpLog2(ctx.F32[1], value)};
+    DecorateLiteFragmentTranscendental(ctx, op);
+    return op;
 }
 
 Id EmitFPRecip32(EmitContext& ctx, Id value) {
@@ -351,9 +364,13 @@ Id EmitFPRecipSqrt64(EmitContext& ctx, Id value) {
 Id EmitFPSqrt(EmitContext& ctx, Id value) {
     if (ctx.fix_bloom_effects) {
         value = ctx.OpNMax(ctx.F32[1], ctx.f32_zero_value, value);
-        return SanitizeFiniteF32(ctx, ctx.OpSqrt(ctx.F32[1], value));
+        const Id op{ctx.OpSqrt(ctx.F32[1], value)};
+        DecorateLiteFragmentTranscendental(ctx, op);
+        return SanitizeFiniteF32(ctx, op);
     }
-    return ctx.OpSqrt(ctx.F32[1], value);
+    const Id op{ctx.OpSqrt(ctx.F32[1], value)};
+    DecorateLiteFragmentTranscendental(ctx, op);
+    return op;
 }
 
 Id EmitFPSaturate16(EmitContext& ctx, Id value) {

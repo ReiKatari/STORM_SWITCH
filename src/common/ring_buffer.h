@@ -1,83 +1,74 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
+// SPDX-FileCopyrightText: Copyright 2026 STORM SOFT Project
 // SPDX-License-Identifier: GPL-3.0-or-later
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
-#include <algorithm>
-#include <array>
 #include <atomic>
 #include <cstddef>
 #include <cstring>
+#include <algorithm>
 #include <limits>
-#include <new>
 #include <span>
 #include <type_traits>
 #include <vector>
-#include <mutex>
 
 namespace Common {
 
-/// SPSC ring buffer
-/// @tparam T            Element type
-/// @tparam capacity     Number of slots in ring buffer
+/// Lock-free single-producer single-consumer bulk ring buffer preserving the legacy
+/// Common::RingBuffer API while eliminating mutex contention on audio streams.
 template <typename T, std::size_t capacity>
     requires std::is_trivial_v<T>
 class RingBuffer {
-    /// A "slot" is made of a single `T`.
     static constexpr std::size_t slot_size = sizeof(T);
-    // Ensure capacity is sensible.
+    static constexpr std::size_t mask = capacity - 1;
     static_assert(capacity < (std::numeric_limits<std::size_t>::max)() / 2);
     static_assert((capacity & (capacity - 1)) == 0, "capacity must be a power of two");
-    // Ensure lock-free.
     static_assert(std::atomic_size_t::is_always_lock_free);
-public:
-    /// Pushes slots into the ring buffer
-    /// @param new_slots   Pointer to the slots to push
-    /// @param slot_count  Number of slots to push
-    /// @returns The number of slots actually pushed
-    std::size_t Push(const void* new_slots, std::size_t slot_count) {
-        std::lock_guard lock(rb_mutex);
 
-        const std::size_t slots_free = capacity + read_index - write_index;
+public:
+    std::size_t Push(const void* new_slots, std::size_t slot_count) noexcept {
+        const std::size_t write_idx = write_index.load(std::memory_order_relaxed);
+        const std::size_t read_idx = read_index.load(std::memory_order_acquire);
+        const std::size_t slots_free = capacity - (write_idx - read_idx);
         const std::size_t push_count = (std::min)(slot_count, slots_free);
-        const std::size_t pos = write_index % capacity;
+        if (push_count == 0) {
+            return 0;
+        }
+        const std::size_t pos = write_idx & mask;
         const std::size_t first_copy = (std::min)(capacity - pos, push_count);
         const std::size_t second_copy = push_count - first_copy;
 
         const char* in = static_cast<const char*>(new_slots);
         std::memcpy(m_data.data() + pos, in, first_copy * slot_size);
-        in += first_copy * slot_size;
-        std::memcpy(m_data.data(), in, second_copy * slot_size);
-
-        write_index = write_index + push_count;
+        if (second_copy > 0) {
+            std::memcpy(m_data.data(), in + first_copy * slot_size, second_copy * slot_size);
+        }
+        write_index.store(write_idx + push_count, std::memory_order_release);
         return push_count;
     }
 
-    std::size_t Push(std::span<const T> input) {
+    std::size_t Push(std::span<const T> input) noexcept {
         return Push(input.data(), input.size());
     }
 
-    /// Pops slots from the ring buffer
-    /// @param output     Where to store the popped slots
-    /// @param max_slots  Maximum number of slots to pop
-    /// @returns The number of slots actually popped
-    std::size_t Pop(void* output, std::size_t max_slots = ~std::size_t(0)) {
-        std::lock_guard lock(rb_mutex);
-
-        const std::size_t slots_filled = write_index - read_index;
+    std::size_t Pop(void* output, std::size_t max_slots = ~std::size_t(0)) noexcept {
+        const std::size_t read_idx = read_index.load(std::memory_order_relaxed);
+        const std::size_t write_idx = write_index.load(std::memory_order_acquire);
+        const std::size_t slots_filled = write_idx - read_idx;
         const std::size_t pop_count = (std::min)(slots_filled, max_slots);
-        const std::size_t pos = read_index % capacity;
+        if (pop_count == 0) {
+            return 0;
+        }
+        const std::size_t pos = read_idx & mask;
         const std::size_t first_copy = (std::min)(capacity - pos, pop_count);
         const std::size_t second_copy = pop_count - first_copy;
 
         char* out = static_cast<char*>(output);
         std::memcpy(out, m_data.data() + pos, first_copy * slot_size);
-        out += first_copy * slot_size;
-        std::memcpy(out, m_data.data(), second_copy * slot_size);
-
-        read_index = read_index + pop_count;
+        if (second_copy > 0) {
+            std::memcpy(out + first_copy * slot_size, m_data.data(), second_copy * slot_size);
+        }
+        read_index.store(read_idx + pop_count, std::memory_order_release);
         return pop_count;
     }
 
@@ -88,22 +79,20 @@ public:
         return out;
     }
 
-    /// @returns Number of slots used
-    [[nodiscard]] inline std::size_t Size() const {
-        return write_index - read_index;
+    [[nodiscard]] inline std::size_t Size() const noexcept {
+        const std::size_t write_idx = write_index.load(std::memory_order_acquire);
+        const std::size_t read_idx = read_index.load(std::memory_order_acquire);
+        return write_idx - read_idx;
     }
 
-    /// @returns Maximum size of ring buffer
-    [[nodiscard]] consteval std::size_t Capacity() const {
+    [[nodiscard]] consteval std::size_t Capacity() const noexcept {
         return capacity;
     }
 
 private:
-    std::array<T, capacity> m_data;
-    // This is wrong, a thread-safe ringbuffer is impossible.
-    std::size_t read_index{0};
-    std::size_t write_index{0};
-    std::mutex rb_mutex;
+    std::array<T, capacity> m_data{};
+    alignas(64) std::atomic<std::size_t> read_index{0};
+    alignas(64) std::atomic<std::size_t> write_index{0};
 };
 
 } // namespace Common

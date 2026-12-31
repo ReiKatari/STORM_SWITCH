@@ -824,40 +824,34 @@ INSERT(Settings, memory_layout_mode, tr("Memory Layout (DRAM)"),
               "Increasing this can improve throughput on high-end GPUs but may cause TDR or driver "
               "timeouts on weaker hardware."));
 
-    INSERT(Settings, use_vulkan_driver_pipeline_cache, tr("Use Vulkan pipeline cache"),
-           tr("Enables GPU vendor-specific pipeline cache.\nThis option can improve shader loading "
-              "time significantly in cases where the Vulkan driver does not store pipeline cache "
-              "files internally."));
-    INSERT(Settings, adaptive_pipeline_workers, tr("Adaptive pipeline compilation workers"),
-           tr("Automatically scales background shader pipeline worker threads based on live FPS "
-              "to prevent micro-stutters during active gameplay."));
-    INSERT(Settings, skip_pipeline_optimization, tr("Skip Vulkan pipeline optimization"),
-           tr("Uses VK_PIPELINE_CREATE_DISABLE_OPTIMIZATION_BIT to reduce pipeline compilation "
-              "time by 25-30% at a slight GPU shader cost."));
-    INSERT(Settings, nx2_frames_ahead, tr("Switch 2 Frame-Ahead Presentation:"),
-           tr("Controls pre-queued Switch 2 presentation frames (Auto chooses per game, On boosts FPS "
-              "with 1 extra frame of latency, Off minimizes input lag)."));
-    INSERT(Settings, nx2_sparse_texture_mode, tr("Switch 2 Sparse Texture Mode:"),
-           tr("Controls how Switch 2 unwritten sparse texture pools are backed (Auto defers large "
-              "pools >= 32 MiB until first write, Strict always backs textures immediately for "
-              "maximum compatibility, Aggressive defers pools >= 8 MiB to save VRAM)."));
-    INSERT(Settings, enable_compute_pipelines, tr("Enable Compute Pipelines (Intel Vulkan Only)"),
-           tr("Required by some games.\nThis setting only exists for Intel "
-              "proprietary drivers and may crash if enabled.\nCompute pipelines are always enabled "
-              "on all other drivers."));
-    INSERT(Settings, enable_frame_interpolation, tr("Enable Frame Interpolation"),
-           tr("Generates intermediate frames using Lossless Scaling / LSFG temporal interpolation."));
-    INSERT(Settings, pipeline_worker_threads, tr("Pipeline Compilation Threads"),
-           tr("Number of background worker threads for Vulkan pipeline compilation (0 = Auto)."));
-    INSERT(
-        Settings, use_reactive_flushing, tr("Enable Reactive Flushing"),
-        tr("Uses reactive flushing instead of predictive flushing, allowing more accurate memory "
-           "syncing."));
-    INSERT(Settings, use_video_framerate, tr("Sync to framerate of video playback"),
-           tr("Run the game at normal speed during video playback, even when the framerate is "
-              "unlocked."));
-    INSERT(Settings, barrier_feedback_loops, tr("Barrier feedback loops"),
-           tr("Improves rendering of transparency effects in specific games."));
+    INSERT(Settings, use_vulkan_driver_pipeline_cache, tr("Use Vulkan pipeline cache"), tr("Enables GPU vendor-specific pipeline cache."));
+    INSERT(Settings, adaptive_pipeline_workers, tr("Adaptive pipeline compilation workers"), tr("Automatically scales background shader pipeline worker threads based on live FPS to prevent micro-stutters."));
+    INSERT(Settings, skip_pipeline_optimization, tr("Skip Vulkan pipeline optimization"), tr("Uses VK_PIPELINE_CREATE_DISABLE_OPTIMIZATION_BIT to reduce pipeline compilation time by 25-30% at a slight GPU shader cost."));
+    INSERT(Settings, use_indirect_draw_batching, tr("Indirect draw batching"), tr("Merges consecutive compatible draw and mesh calls into indirect multi-draw batches to lower CPU overhead."));
+    INSERT(Settings, adaptive_vrs_mode, tr("Adaptive Variable Rate Shading:"), tr("Reduces fragment shading rate (2x1 / 2x2) on PostFX and GPU pressure while keeping HUD, text, and small targets at 1x1."));
+    INSERT(Settings, lowend_halfres_shadow_postfx, tr("Low-end shadow and PostFX guard:"), tr("Keeps shadow maps and float PostFX buffers at 0.5x on Mali, low-RAM, or throttled GPUs while keeping main rendering at 1x."));
+    INSERT(Settings, lite_shader_tier, tr("Lite fragment shader tier:"), tr("Uses relaxed fragment precision for transcendental math during throttling to sustain smoother FPS."));
+    INSERT(Settings, enable_wave64_fp16_storage, tr("Wave64 and 16-bit storage optimizations"), tr("Enables varying Wave32/Wave64 subgroups and 16-bit storage capabilities when supported by the GPU driver."));
+    INSERT(Settings, use_vulkan_video_decode, tr("Vulkan Video hardware decoding"), tr("Uses VK_KHR_video_decode (H.264, H.265, VP9) shared with the live Vulkan device before falling back to other decoders."));
+    INSERT(Settings, upscaler_backend, tr("Temporal upscaler backend:"), tr("Selects DLSS, XeSS, or enhanced FSR 3.1 with depth-buffer motion vectors (Auto probes available runtimes)."));
+    INSERT(Settings, use_depth_motion_vectors, tr("Depth-buffer motion vectors"), tr("Uses live depth discontinuities during temporal upscaling to reduce HUD ghosting and disocclusion artifacts."));
+    INSERT(Settings, use_pll_frame_pacer, tr("Predictive PLL frame pacer"), tr("Uses a phase-locked loop against display timing feedback to smooth 16.6ms and 33.3ms frame cadence jitter."));
+    INSERT(Settings, use_idle_shader_warmup, tr("Idle shader warmup"), tr("Warms deferred shader pipelines on background E-cores when rendering is idle and thermals allow."));
+    INSERT(Settings, use_async_transfer_queue, tr("Dedicated async transfer queue"), tr("Routes asynchronous staging uploads through the dedicated DMA transfer queue synchronized via timeline semaphores."));
+    INSERT(Settings, dynamic_fps_cap_ladder, tr("Dynamic FPS cap ladder:"), tr("Steps target FPS smoothly along 60, 45, 40 (on 120 Hz), and 30 FPS under sustained load or throttling."));
+    INSERT(Settings, use_cold_ram_lz4_paging, tr("ZRAM-friendly cold RAM LZ4 paging"), tr("Advises the OS to page out unmodified cold guest memory banks and compacts cold slabs with LZ4 on low-RAM devices."));
+    INSERT(Settings, use_disk_transcode_cache, tr("Disk texture transcode LRU cache"), tr("Caches transcoded ETC2 and ASTC textures on disk so repeat loads avoid CPU re-transcoding."));
+    INSERT(Settings, use_ncz_async_readahead, tr("Streaming NSZ and XCZ read-ahead"), tr("Uses reusable Zstd contexts, dictionary caching, and E-core prefetching for faster compressed game loads."));
+    INSERT(Settings, use_delta_save_states, tr("XOR and Zstd delta save states"), tr("Compresses warm save state snapshots as XOR deltas over a persistent keyframe using multi-threaded Zstd."));
+    INSERT(Settings, use_mmap_pipeline_cache, tr("Memory-mapped Vulkan pipeline cache"), tr("Preloads vkPipelineCache directly via mmap and writes updates asynchronously on exit."));
+    INSERT(Settings, nx2_frames_ahead, tr("Switch 2 Frame-Ahead Presentation:"), tr("Controls pre-queued Switch 2 presentation frames (Auto chooses per game, On boosts FPS, Off minimizes lag)."));
+    INSERT(Settings, nx2_sparse_texture_mode, tr("Switch 2 Sparse Texture Mode:"), tr("Controls how Switch 2 unwritten sparse texture pools are backed (Auto defers >= 32 MiB, Strict backs immediately, Aggressive defers >= 8 MiB)."));
+    INSERT(Settings, enable_compute_pipelines, tr("Enable Compute Pipelines (Intel Vulkan Only)"), tr("Required by some games on Intel proprietary drivers."));
+    INSERT(Settings, enable_frame_interpolation, tr("Enable Frame Interpolation"), tr("Generates intermediate frames using Lossless Scaling / LSFG temporal interpolation."));
+    INSERT(Settings, pipeline_worker_threads, tr("Pipeline Compilation Threads"), tr("Number of background worker threads for Vulkan pipeline compilation (0 = Auto)."));
+    INSERT(Settings, use_reactive_flushing, tr("Enable Reactive Flushing"), tr("Uses reactive flushing instead of predictive flushing, allowing more accurate memory syncing."));
+    INSERT(Settings, use_video_framerate, tr("Sync to framerate of video playback"), tr("Run the game at normal speed during video playback, even when the framerate is unlocked."));
+    INSERT(Settings, barrier_feedback_loops, tr("Barrier feedback loops"), tr("Improves rendering of transparency effects in specific games."));
     INSERT(Settings, enable_buffer_history, tr("Enable buffer history"),
            tr("Enables access to previous buffer states.\nThis option may improve rendering "
               "quality and performance consistency in some games."));
@@ -1245,24 +1239,14 @@ std::unique_ptr<ComboboxTranslationMap> ComboboxEnumeration(QObject* parent) {
                               PAIR(OotAntiAliasing, NoSharpening, tr("No sharpening")),
                               PAIR(OotAntiAliasing, Auto, tr("Auto (Recommended)")),
                           }});
-    translations->insert({Settings::EnumMetadata<Settings::SceneUploadMemoryLimit>::Index(),
-                          {
-                              PAIR(SceneUploadMemoryLimit, Auto, tr("Auto (Recommended)")),
-                              PAIR(SceneUploadMemoryLimit, Off, tr("Off")),
-                              PAIR(SceneUploadMemoryLimit, On, tr("On (256 MiB Cap)")),
-                          }});
-    translations->insert({Settings::EnumMetadata<Settings::FrameAheadMode>::Index(),
-                          {
-                              PAIR(FrameAheadMode, Auto, tr("Auto (Recommended)")),
-                              PAIR(FrameAheadMode, Off, tr("Off (Lowest Latency)")),
-                              PAIR(FrameAheadMode, On, tr("On (Higher FPS)")),
-                          }});
-    translations->insert({Settings::EnumMetadata<Settings::Nx2SparseTextureMode>::Index(),
-                          {
-                              PAIR(Nx2SparseTextureMode, Auto, tr("Auto (Recommended)")),
-                              PAIR(Nx2SparseTextureMode, Strict, tr("Strict (Always Backed)")),
-                              PAIR(Nx2SparseTextureMode, Aggressive, tr("Aggressive (Lower VRAM)")),
-                          }});
+    translations->insert({Settings::EnumMetadata<Settings::SceneUploadMemoryLimit>::Index(), {PAIR(SceneUploadMemoryLimit, Auto, tr("Auto (Recommended)")), PAIR(SceneUploadMemoryLimit, Off, tr("Off")), PAIR(SceneUploadMemoryLimit, On, tr("On (256 MiB Cap)"))}});
+    translations->insert({Settings::EnumMetadata<Settings::FrameAheadMode>::Index(), {PAIR(FrameAheadMode, Auto, tr("Auto (Recommended)")), PAIR(FrameAheadMode, Off, tr("Off (Lowest Latency)")), PAIR(FrameAheadMode, On, tr("On (Higher FPS)"))}});
+    translations->insert({Settings::EnumMetadata<Settings::Nx2SparseTextureMode>::Index(), {PAIR(Nx2SparseTextureMode, Auto, tr("Auto (Recommended)")), PAIR(Nx2SparseTextureMode, Strict, tr("Strict (Always Backed)")), PAIR(Nx2SparseTextureMode, Aggressive, tr("Aggressive (Lower VRAM)"))}});
+    translations->insert({Settings::EnumMetadata<Settings::AdaptiveVrsMode>::Index(), {PAIR(AdaptiveVrsMode, Off, tr("Off")), PAIR(AdaptiveVrsMode, Auto, tr("Auto (Recommended)")), PAIR(AdaptiveVrsMode, Quality, tr("Quality")), PAIR(AdaptiveVrsMode, Performance, tr("Performance"))}});
+    translations->insert({Settings::EnumMetadata<Settings::LowEndPassGuardMode>::Index(), {PAIR(LowEndPassGuardMode, Off, tr("Off")), PAIR(LowEndPassGuardMode, Auto, tr("Auto (Recommended)")), PAIR(LowEndPassGuardMode, On, tr("On"))}});
+    translations->insert({Settings::EnumMetadata<Settings::LiteShaderTierMode>::Index(), {PAIR(LiteShaderTierMode, Off, tr("Off")), PAIR(LiteShaderTierMode, Auto, tr("Auto (Recommended)")), PAIR(LiteShaderTierMode, On, tr("On"))}});
+    translations->insert({Settings::EnumMetadata<Settings::UpscalerBackend>::Index(), {PAIR(UpscalerBackend, Auto, tr("Auto (Recommended)")), PAIR(UpscalerBackend, Fsr31, tr("FSR 3.1 with depth MV")), PAIR(UpscalerBackend, Dlss, tr("NVIDIA DLSS")), PAIR(UpscalerBackend, XeSS, tr("Intel XeSS"))}});
+    translations->insert({Settings::EnumMetadata<Settings::DynamicFpsLadderMode>::Index(), {PAIR(DynamicFpsLadderMode, Off, tr("Off")), PAIR(DynamicFpsLadderMode, Auto, tr("Auto (Recommended)")), PAIR(DynamicFpsLadderMode, Aggressive, tr("Aggressive"))}});
     translations->insert({Settings::EnumMetadata<Settings::AspectRatio>::Index(),
                           {
                               PAIR(AspectRatio, R16_9, tr("Default (16:9)")),
@@ -1403,114 +1387,20 @@ std::unique_ptr<ComboboxTranslationMap> ComboboxEnumeration(QObject* parent) {
                               PAIR(ConsoleMode, Docked, tr("Docked")),
                               PAIR(ConsoleMode, Handheld, tr("Handheld")),
                           }});
-    translations->insert({Settings::EnumMetadata<Settings::CpuClock>::Index(),
-                          {
-                              PAIR(CpuClock, Normal, tr("Normal")),
-                              PAIR(CpuClock, Boost, tr("Boost")),
-                              PAIR(CpuClock, Overclock, tr("Overclock")),
-                              PAIR(CpuClock, Custom, tr("Custom")),
-                          }});
-    translations->insert(
-        {Settings::EnumMetadata<Settings::ConfirmStop>::Index(),
-         {
-             PAIR(ConfirmStop, Ask_Always, tr("Always ask (Default)")),
-             PAIR(ConfirmStop, Ask_Based_On_Game, tr("Only if game specifies not to stop")),
-             PAIR(ConfirmStop, Ask_Never, tr("Never ask")),
-         }});
-    translations->insert({Settings::EnumMetadata<Settings::GpuClock>::Index(),
-                          {
-                              PAIR(GpuClock, Normal, tr("Normal")),
-                              PAIR(GpuClock, Boost, tr("Boost")),
-                              PAIR(GpuClock, Overclock, tr("Overclock")),
-                              PAIR(GpuClock, Custom, tr("Custom")),
-                          }});
-    translations->insert({Settings::EnumMetadata<Settings::BcnPatchingMode>::Index(),
-                          {
-                              PAIR(BcnPatchingMode, Auto, tr("Auto")),
-                              PAIR(BcnPatchingMode, NativeDriver, tr("Native driver")),
-                              PAIR(BcnPatchingMode, SoftwareDecode, tr("Software decode")),
-                          }});
-    translations->insert({Settings::EnumMetadata<Settings::GpuUnswizzleSize>::Index(),
-                          {
-                              PAIR(GpuUnswizzleSize, VerySmall, tr("Very Small (16 MB)")),
-                              PAIR(GpuUnswizzleSize, Small, tr("Small (32 MB)")),
-                              PAIR(GpuUnswizzleSize, Normal, tr("Normal (128 MB)")),
-                              PAIR(GpuUnswizzleSize, Large, tr("Large (256 MB)")),
-                              PAIR(GpuUnswizzleSize, VeryLarge, tr("Very Large (512 MB)")),
-                          }});
-    translations->insert({Settings::EnumMetadata<Settings::GpuUnswizzle>::Index(),
-                          {
-                              PAIR(GpuUnswizzle, VeryLow, tr("Very Low (4 MB)")),
-                              PAIR(GpuUnswizzle, Low, tr("Low (8 MB)")),
-                              PAIR(GpuUnswizzle, Normal, tr("Normal (16 MB)")),
-                              PAIR(GpuUnswizzle, Medium, tr("Medium (32 MB)")),
-                              PAIR(GpuUnswizzle, High, tr("High (64 MB)")),
-                          }});
-    translations->insert({Settings::EnumMetadata<Settings::GpuUnswizzleChunk>::Index(),
-                          {
-                              PAIR(GpuUnswizzleChunk, VeryLow, tr("Very Low (32)")),
-                              PAIR(GpuUnswizzleChunk, Low, tr("Low (64)")),
-                              PAIR(GpuUnswizzleChunk, Normal, tr("Normal (128)")),
-                              PAIR(GpuUnswizzleChunk, Medium, tr("Medium (256)")),
-                              PAIR(GpuUnswizzleChunk, High, tr("High (512)")),
-                          }});
-
-    translations->insert({Settings::EnumMetadata<Settings::ExtendedDynamicState>::Index(),
-                          {
-                              PAIR(ExtendedDynamicState, Disabled, tr("Disabled")),
-                              PAIR(ExtendedDynamicState, EDS1, tr("ExtendedDynamicState 1")),
-                              PAIR(ExtendedDynamicState, EDS2, tr("ExtendedDynamicState 2")),
-                              PAIR(ExtendedDynamicState, EDS3, tr("ExtendedDynamicState 3")),
-                          }});
-
-    translations->insert({Settings::EnumMetadata<Settings::GameListMode>::Index(),
-                          {
-                              PAIR(GameListMode, TreeView, tr("Tree View")),
-                              PAIR(GameListMode, GridView, tr("Grid View")),
-                              PAIR(GameListMode, CarouselView, tr("Carousel View")),
-                          }});
-
-    translations->insert({Settings::EnumMetadata<Settings::AudioEngine>::Index(),
-                          {
-                              PAIR(AudioEngine, Auto, tr("Auto")),
-                              PAIR(AudioEngine, Cubeb, tr("Cubeb")),
-                              PAIR(AudioEngine, Sdl3, tr("SDL3")),
-                              PAIR(AudioEngine, Null, tr("Null")),
-                          }});
-
-    translations->insert({Settings::EnumMetadata<Settings::TemperatureUnits>::Index(),
-                          {
-                              PAIR(TemperatureUnits, Celsius, tr("Celsius (°C)")),
-                              PAIR(TemperatureUnits, Fahrenheit, tr("Fahrenheit (°F)")),
-                          }});
-
-    translations->insert({Settings::EnumMetadata<Settings::GpuLogLevel>::Index(),
-                          {
-                              PAIR(GpuLogLevel, Off, tr("Off")),
-                              PAIR(GpuLogLevel, Errors, tr("Errors Only")),
-                              PAIR(GpuLogLevel, Standard, tr("Standard")),
-                              PAIR(GpuLogLevel, Verbose, tr("Verbose")),
-                              PAIR(GpuLogLevel, All, tr("All")),
-                          }});
-
-    translations->insert({Settings::EnumMetadata<Settings::Depth3DMode>::Index(),
-                          {
-                              PAIR(Depth3DMode, Off, tr("Off")),
-                              PAIR(Depth3DMode, GyroParallax, tr("Gyroscopic 3D Parallax (Window into Depth)")),
-                              PAIR(Depth3DMode, Anaglyph, tr("Anaglyph 3D (Dubois)")),
-                              PAIR(Depth3DMode, SideBySide, tr("Side-by-Side (SBS 3D)")),
-                              PAIR(Depth3DMode, SideBySideFull, tr("Side-by-Side Full (SBS Full 3D)")),
-                              PAIR(Depth3DMode, Interlaced, tr("Interlaced 3D")),
-                              PAIR(Depth3DMode, ReverseInterlaced, tr("Reverse Interlaced 3D")),
-                              PAIR(Depth3DMode, Wiggle3D, tr("Wiggle 3D")),
-                          }});
-
-    translations->insert({Settings::EnumMetadata<Settings::SpeedMode>::Index(),
-                          {
-                              PAIR(SpeedMode, Standard, tr("Standard")),
-                              PAIR(SpeedMode, Turbo, tr("Turbo")),
-                              PAIR(SpeedMode, Slow, tr("Slow")),
-                          }});
+    translations->insert({Settings::EnumMetadata<Settings::CpuClock>::Index(), {PAIR(CpuClock, Normal, tr("Normal")), PAIR(CpuClock, Boost, tr("Boost")), PAIR(CpuClock, Overclock, tr("Overclock")), PAIR(CpuClock, Custom, tr("Custom"))}});
+    translations->insert({Settings::EnumMetadata<Settings::ConfirmStop>::Index(), {PAIR(ConfirmStop, Ask_Always, tr("Always ask (Default)")), PAIR(ConfirmStop, Ask_Based_On_Game, tr("Only if game specifies not to stop")), PAIR(ConfirmStop, Ask_Never, tr("Never ask"))}});
+    translations->insert({Settings::EnumMetadata<Settings::GpuClock>::Index(), {PAIR(GpuClock, Normal, tr("Normal")), PAIR(GpuClock, Boost, tr("Boost")), PAIR(GpuClock, Overclock, tr("Overclock")), PAIR(GpuClock, Custom, tr("Custom"))}});
+    translations->insert({Settings::EnumMetadata<Settings::BcnPatchingMode>::Index(), {PAIR(BcnPatchingMode, Auto, tr("Auto")), PAIR(BcnPatchingMode, NativeDriver, tr("Native driver")), PAIR(BcnPatchingMode, SoftwareDecode, tr("Software decode"))}});
+    translations->insert({Settings::EnumMetadata<Settings::GpuUnswizzleSize>::Index(), {PAIR(GpuUnswizzleSize, VerySmall, tr("Very Small (16 MB)")), PAIR(GpuUnswizzleSize, Small, tr("Small (32 MB)")), PAIR(GpuUnswizzleSize, Normal, tr("Normal (128 MB)")), PAIR(GpuUnswizzleSize, Large, tr("Large (256 MB)")), PAIR(GpuUnswizzleSize, VeryLarge, tr("Very Large (512 MB)"))}});
+    translations->insert({Settings::EnumMetadata<Settings::GpuUnswizzle>::Index(), {PAIR(GpuUnswizzle, VeryLow, tr("Very Low (4 MB)")), PAIR(GpuUnswizzle, Low, tr("Low (8 MB)")), PAIR(GpuUnswizzle, Normal, tr("Normal (16 MB)")), PAIR(GpuUnswizzle, Medium, tr("Medium (32 MB)")), PAIR(GpuUnswizzle, High, tr("High (64 MB)"))}});
+    translations->insert({Settings::EnumMetadata<Settings::GpuUnswizzleChunk>::Index(), {PAIR(GpuUnswizzleChunk, VeryLow, tr("Very Low (32)")), PAIR(GpuUnswizzleChunk, Low, tr("Low (64)")), PAIR(GpuUnswizzleChunk, Normal, tr("Normal (128)")), PAIR(GpuUnswizzleChunk, Medium, tr("Medium (256)")), PAIR(GpuUnswizzleChunk, High, tr("High (512)"))}});
+    translations->insert({Settings::EnumMetadata<Settings::ExtendedDynamicState>::Index(), {PAIR(ExtendedDynamicState, Disabled, tr("Disabled")), PAIR(ExtendedDynamicState, EDS1, tr("ExtendedDynamicState 1")), PAIR(ExtendedDynamicState, EDS2, tr("ExtendedDynamicState 2")), PAIR(ExtendedDynamicState, EDS3, tr("ExtendedDynamicState 3"))}});
+    translations->insert({Settings::EnumMetadata<Settings::GameListMode>::Index(), {PAIR(GameListMode, TreeView, tr("Tree View")), PAIR(GameListMode, GridView, tr("Grid View")), PAIR(GameListMode, CarouselView, tr("Carousel View"))}});
+    translations->insert({Settings::EnumMetadata<Settings::AudioEngine>::Index(), {PAIR(AudioEngine, Auto, tr("Auto")), PAIR(AudioEngine, Cubeb, tr("Cubeb")), PAIR(AudioEngine, Sdl3, tr("SDL3")), PAIR(AudioEngine, Null, tr("Null"))}});
+    translations->insert({Settings::EnumMetadata<Settings::TemperatureUnits>::Index(), {PAIR(TemperatureUnits, Celsius, tr("Celsius (°C)")), PAIR(TemperatureUnits, Fahrenheit, tr("Fahrenheit (°F)"))}});
+    translations->insert({Settings::EnumMetadata<Settings::GpuLogLevel>::Index(), {PAIR(GpuLogLevel, Off, tr("Off")), PAIR(GpuLogLevel, Errors, tr("Errors Only")), PAIR(GpuLogLevel, Standard, tr("Standard")), PAIR(GpuLogLevel, Verbose, tr("Verbose")), PAIR(GpuLogLevel, All, tr("All"))}});
+    translations->insert({Settings::EnumMetadata<Settings::Depth3DMode>::Index(), {PAIR(Depth3DMode, Off, tr("Off")), PAIR(Depth3DMode, GyroParallax, tr("Gyroscopic 3D Parallax (Window into Depth)")), PAIR(Depth3DMode, Anaglyph, tr("Anaglyph 3D (Dubois)")), PAIR(Depth3DMode, SideBySide, tr("Side-by-Side (SBS 3D)")), PAIR(Depth3DMode, SideBySideFull, tr("Side-by-Side Full (SBS Full 3D)")), PAIR(Depth3DMode, Interlaced, tr("Interlaced 3D")), PAIR(Depth3DMode, ReverseInterlaced, tr("Reverse Interlaced 3D")), PAIR(Depth3DMode, Wiggle3D, tr("Wiggle 3D"))}});
+    translations->insert({Settings::EnumMetadata<Settings::SpeedMode>::Index(), {PAIR(SpeedMode, Standard, tr("Standard")), PAIR(SpeedMode, Turbo, tr("Turbo")), PAIR(SpeedMode, Slow, tr("Slow"))}});
 
 #undef PAIR
 #undef CTX_PAIR

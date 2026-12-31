@@ -2,7 +2,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "core/file_sys/ncz_virtual_file.h"
+#include "core/file_sys/ncz_readahead_cache.h"
+#include "common/settings.h"
 #include "core/core.h"
+#include "core/perf_bottleneck.h"
 #include "common/zstd_compression.h"
 #include "common/logging.h"
 #include "common/fs/file.h"
@@ -11,6 +14,7 @@
 #include "core/file_sys/fssystem/fssystem_nca_header.h"
 
 #include <atomic>
+#include <chrono>
 #include <cstring>
 #include <algorithm>
 #include <ios>
@@ -266,20 +270,28 @@ public:
 bool DecompressZstdBlock(const u8* src, std::size_t src_size, u8* dst, std::size_t dst_size) {
     if (!src || src_size == 0 || !dst || dst_size == 0) return false;
 
-    auto* ctx = ZstdContextPool::Get().Acquire();
+    const bool use_ra = Settings::values.use_ncz_async_readahead.GetValue();
+    auto ra_lease = use_ra ? std::optional<FileSys::NczReadAheadCache::DCtxLease>(
+                                 FileSys::NczReadAheadCache::Instance().AcquireDCtx())
+                           : std::nullopt;
+    ZSTD_DCtx* ctx = ra_lease ? ra_lease->Get() : ZstdContextPool::Get().Acquire();
+    auto release_ctx = [&] {
+        if (!ra_lease) {
+            ZSTD_DCtx_reset(ctx, ZSTD_reset_session_only);
+            ZstdContextPool::Get().Release(ctx);
+        }
+    };
     if (!ctx) return false;
 
     unsigned long long frame_size = ZSTD_getFrameContentSize(src, src_size);
     if (frame_size != ZSTD_CONTENTSIZE_UNKNOWN && frame_size != ZSTD_CONTENTSIZE_ERROR && frame_size > dst_size) {
         std::vector<u8> temp(frame_size);
         std::size_t ret = ZSTD_decompressDCtx(ctx, temp.data(), frame_size, src, src_size);
+        release_ctx();
         if (ZSTD_isError(ret)) {
-            ZSTD_DCtx_reset(ctx, ZSTD_reset_session_only);
-            ZstdContextPool::Get().Release(ctx);
             LOG_ERROR(Service_FS, "ZSTD_decompressDCtx failed: {}", ZSTD_getErrorName(ret));
             return false;
         }
-        ZstdContextPool::Get().Release(ctx);
         std::memcpy(dst, temp.data(), dst_size);
         return true;
     }
@@ -291,8 +303,8 @@ bool DecompressZstdBlock(const u8* src, std::size_t src_size, u8* dst, std::size
         const std::size_t fallback_size = std::max<std::size_t>(dst_size * 2, 4 * 1024 * 1024);
         std::vector<u8> fallback_buf(fallback_size);
         std::size_t fb_ret = ZSTD_decompressDCtx(ctx, fallback_buf.data(), fallback_size, src, src_size);
+        release_ctx();
         if (!ZSTD_isError(fb_ret)) {
-            ZstdContextPool::Get().Release(ctx);
             std::size_t to_copy = std::min<std::size_t>(dst_size, fb_ret);
             std::memcpy(dst, fallback_buf.data(), to_copy);
             if (to_copy < dst_size) {
@@ -300,13 +312,11 @@ bool DecompressZstdBlock(const u8* src, std::size_t src_size, u8* dst, std::size
             }
             return true;
         }
-        ZSTD_DCtx_reset(ctx, ZSTD_reset_session_only);
-        ZstdContextPool::Get().Release(ctx);
         LOG_ERROR(Service_FS, "ZSTD_decompressDCtx failed: {}", ZSTD_getErrorName(ret));
         return false;
     }
 
-    ZstdContextPool::Get().Release(ctx);
+    release_ctx();
     if (ret < dst_size) {
         std::memset(dst + ret, 0, dst_size - ret);
     }
@@ -579,6 +589,7 @@ void NCZVirtualFile::ConfigureBlockSectionCrypto(const u8* dec_header_data, std:
 }
 
 NCZVirtualFile::~NCZVirtualFile() {
+    FileSys::NczReadAheadCache::Instance().ClearFile(reinterpret_cast<u64>(this));
     if (solid_out_file) {
         solid_out_file->Close();
         solid_out_file.reset();
@@ -902,39 +913,76 @@ std::size_t NCZVirtualFile::Read(u8* data, std::size_t length, std::size_t offse
                 }
 
                 if (!hit) {
-                    thread_local std::vector<u8> tls_compressed;
-                    tls_compressed.resize(block.compressed_size);
-                    if (SafeRead(file, tls_compressed.data(), block.compressed_size, block.offset) != block.compressed_size) {
-                        LOG_ERROR(Service_FS, "Failed to read compressed block {} at offset 0x{:X}", block_index, block.offset);
-                        std::memset(data + bytes_read, 0, copy_size);
-                        bytes_read += copy_size;
-                        current_offset += copy_size;
-                        remaining -= copy_size;
-                        break;
-                    }
-
+                    const auto io_t0 = std::chrono::steady_clock::now();
                     std::vector<u8> decomp;
-                    {
-                        std::unique_lock<std::mutex> cache_lock(cache_mutex);
-                        while (!block_cache.empty() &&
-                               (block_cache.size() >= MAX_CACHED_BLOCKS ||
-                                block_cache_bytes >= MAX_CACHED_BYTES)) {
-                            block_cache_bytes -= block_cache.back().data.size();
-                            block_cache_map.erase(block_cache.back().index);
-                            if (decomp.empty()) {
-                                decomp = std::move(block_cache.back().data);
+                    bool got_decomp = false;
+                    if (Settings::values.use_ncz_async_readahead.GetValue() &&
+                        FileSys::NczReadAheadCache::Instance().TryTakeBlock(
+                            reinterpret_cast<u64>(this), static_cast<u32>(block_index), decomp)) {
+                        got_decomp = !decomp.empty();
+                    }
+                    if (!got_decomp) {
+                        thread_local std::vector<u8> tls_compressed;
+                        tls_compressed.resize(block.compressed_size);
+                        if (SafeRead(file, tls_compressed.data(), block.compressed_size, block.offset) != block.compressed_size) {
+                            LOG_ERROR(Service_FS, "Failed to read compressed block {} at offset 0x{:X}", block_index, block.offset);
+                            std::memset(data + bytes_read, 0, copy_size);
+                            bytes_read += copy_size;
+                            current_offset += copy_size;
+                            remaining -= copy_size;
+                            break;
+                        }
+                        {
+                            std::unique_lock<std::mutex> cache_lock(cache_mutex);
+                            while (!block_cache.empty() &&
+                                   (block_cache.size() >= MAX_CACHED_BLOCKS ||
+                                    block_cache_bytes >= MAX_CACHED_BYTES)) {
+                                block_cache_bytes -= block_cache.back().data.size();
+                                block_cache_map.erase(block_cache.back().index);
+                                if (decomp.empty()) {
+                                    decomp = std::move(block_cache.back().data);
+                                }
+                                block_cache.pop_back();
                             }
-                            block_cache.pop_back();
+                        }
+                        decomp.resize(expected_decompressed_size);
+                        if (!DecompressZstdBlock(tls_compressed.data(), block.compressed_size, decomp.data(), expected_decompressed_size)) {
+                            LOG_ERROR(Service_FS, "ZSTD decompression failed at block {} (size: {}, expected: {})", block_index, block.compressed_size, expected_decompressed_size);
+                            std::memset(data + bytes_read, 0, copy_size);
+                            bytes_read += copy_size;
+                            current_offset += copy_size;
+                            remaining -= copy_size;
+                            break;
                         }
                     }
-                    decomp.resize(expected_decompressed_size);
-                    if (!DecompressZstdBlock(tls_compressed.data(), block.compressed_size, decomp.data(), expected_decompressed_size)) {
-                        LOG_ERROR(Service_FS, "ZSTD decompression failed at block {} (size: {}, expected: {})", block_index, block.compressed_size, expected_decompressed_size);
-                        std::memset(data + bytes_read, 0, copy_size);
-                        bytes_read += copy_size;
-                        current_offset += copy_size;
-                        remaining -= copy_size;
-                        break;
+                    const auto io_t1 = std::chrono::steady_clock::now();
+                    Core::PerfBottleneck::Instance().AddIoReadUs(static_cast<u64>(
+                        std::chrono::duration_cast<std::chrono::microseconds>(io_t1 - io_t0).count()));
+                    if (Settings::values.use_ncz_async_readahead.GetValue() &&
+                        block_index + 1 < blocks.size()) {
+                        const u64 fid = reinterpret_cast<u64>(this);
+                        for (size_t pf = 1; pf <= 2 && block_index + pf < blocks.size(); ++pf) {
+                            const u32 pf_idx = static_cast<u32>(block_index + pf);
+                            const auto pf_blk = blocks[pf_idx];
+                            const size_t pf_exp = std::min<size_t>(
+                                block_size, decompressed_size - (static_cast<size_t>(pf_idx) * block_size));
+                            FileSys::NczReadAheadCache::Instance().PrefetchBlock(
+                                fid, pf_idx, [f = this->file, pf_blk, pf_exp]() -> std::vector<u8> {
+                                    if (!f) {
+                                        return {};
+                                    }
+                                    try {
+                                        std::vector<u8> comp(pf_blk.compressed_size);
+                                        if (f->Read(comp.data(), pf_blk.compressed_size, pf_blk.offset) != pf_blk.compressed_size) {
+                                            return {};
+                                        }
+                                        std::vector<u8> out(pf_exp);
+                                        return DecompressZstdBlock(comp.data(), comp.size(), out.data(), pf_exp) ? out : std::vector<u8>{};
+                                    } catch (const std::exception&) {
+                                        return {};
+                                    }
+                                });
+                        }
                     }
 
                     std::size_t available = (decomp.size() > block_offset) ? (decomp.size() - block_offset) : 0;

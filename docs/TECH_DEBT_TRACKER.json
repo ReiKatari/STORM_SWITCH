@@ -3626,7 +3626,7 @@
       "tag": "TODO",
       "subsystem": "video_core",
       "file": "src/video_core/renderer_vulkan/present/layer.cpp",
-      "line": 586,
+      "line": 590,
       "owner": "Rodrigo",
       "summary": "Read this from HLE",
       "status": "open"
@@ -3637,7 +3637,7 @@
       "tag": "TODO",
       "subsystem": "video_core",
       "file": "src/video_core/renderer_vulkan/vk_graphics_pipeline.cpp",
-      "line": 430,
+      "line": 391,
       "owner": "crueter",
       "summary": "This is the worst-formatted code I have EVER seen",
       "status": "open"
@@ -3648,7 +3648,7 @@
       "tag": "TODO",
       "subsystem": "video_core",
       "file": "src/video_core/renderer_vulkan/vk_graphics_pipeline.cpp",
-      "line": 1397,
+      "line": 1358,
       "owner": "alekpop",
       "summary": "Transfer from regs",
       "status": "open"
@@ -3659,7 +3659,7 @@
       "tag": "TODO",
       "subsystem": "video_core",
       "file": "src/video_core/renderer_vulkan/vk_rasterizer.cpp",
-      "line": 1594,
+      "line": 1582,
       "owner": "",
       "summary": "Implementing tiled barriers requires rewriting a good chunk of the Vulkan backend",
       "status": "open"
@@ -3725,7 +3725,7 @@
       "tag": "TODO",
       "subsystem": "video_core",
       "file": "src/video_core/texture_cache/texture_cache.h",
-      "line": 3952,
+      "line": 3940,
       "owner": "",
       "summary": "Only upload what we need",
       "status": "open"

@@ -1479,6 +1479,21 @@ bool Device::GetSuitability(bool requires_swapchain) {
 #ifdef VK_KHR_PRESENT_WAIT_EXTENSION_NAME
     if (extensions.swapchain) { EXTENSION(KHR, PRESENT_WAIT, present_wait); }
 #endif
+#ifdef VK_KHR_VIDEO_QUEUE_EXTENSION_NAME
+    EXTENSION(KHR, VIDEO_QUEUE, video_queue);
+#endif
+#ifdef VK_KHR_VIDEO_DECODE_QUEUE_EXTENSION_NAME
+    if (extensions.video_queue) { EXTENSION(KHR, VIDEO_DECODE_QUEUE, video_decode_queue); }
+#endif
+#ifdef VK_KHR_VIDEO_DECODE_H264_EXTENSION_NAME
+    if (extensions.video_decode_queue) { EXTENSION(KHR, VIDEO_DECODE_H264, video_decode_h264); }
+#endif
+#ifdef VK_KHR_VIDEO_DECODE_H265_EXTENSION_NAME
+    if (extensions.video_decode_queue) { EXTENSION(KHR, VIDEO_DECODE_H265, video_decode_h265); }
+#endif
+#ifdef VK_KHR_VIDEO_DECODE_VP9_EXTENSION_NAME
+    if (extensions.video_decode_queue) { EXTENSION(KHR, VIDEO_DECODE_VP9, video_decode_vp9); }
+#endif
 
     if (supported_extensions.contains(VK_KHR_ROBUSTNESS_2_EXTENSION_NAME)) {
         loaded_extensions.erase(VK_EXT_ROBUSTNESS_2_EXTENSION_NAME);
@@ -2166,32 +2181,22 @@ void Device::SetupFamilies(VkSurfaceKHR surface) {
     std::optional<u32> dedicated_transfer;
     std::optional<u32> alt_transfer;
     std::optional<u32> dedicated_compute;
-
+    std::optional<u32> video_decode;
     for (u32 index = 0; index < static_cast<u32>(queue_family_properties.size()); ++index) {
         const VkQueueFamilyProperties& queue_family = queue_family_properties[index];
-        if (queue_family.queueCount == 0) {
-            continue;
-        }
+        if (queue_family.queueCount == 0) continue;
         const VkQueueFlags flags = queue_family.queueFlags;
         const bool has_gfx = (flags & VK_QUEUE_GRAPHICS_BIT) != 0;
         const bool has_compute = (flags & VK_QUEUE_COMPUTE_BIT) != 0;
         const bool has_transfer = (flags & VK_QUEUE_TRANSFER_BIT) != 0;
-        if (has_gfx) {
-            if (!graphics || (surface && physical.GetSurfaceSupportKHR(index, surface))) {
-                graphics = index;
-            }
-        }
-        if (surface && !present && physical.GetSurfaceSupportKHR(index, surface)) {
-            present = index;
-        }
-        if (has_transfer && !has_gfx && !has_compute && !dedicated_transfer) {
-            dedicated_transfer = index;
-        } else if (has_transfer && !has_gfx && !alt_transfer) {
-            alt_transfer = index;
-        }
-        if (has_compute && !has_gfx && !dedicated_compute) {
-            dedicated_compute = index;
-        }
+#ifdef VK_QUEUE_VIDEO_DECODE_BIT_KHR
+        if (!video_decode && (flags & VK_QUEUE_VIDEO_DECODE_BIT_KHR) != 0) video_decode = index;
+#endif
+        if (has_gfx && (!graphics || (surface && physical.GetSurfaceSupportKHR(index, surface)))) graphics = index;
+        if (surface && !present && physical.GetSurfaceSupportKHR(index, surface)) present = index;
+        if (has_transfer && !has_gfx && !has_compute && !dedicated_transfer) dedicated_transfer = index;
+        else if (has_transfer && !has_gfx && !alt_transfer) alt_transfer = index;
+        if (has_compute && !has_gfx && !dedicated_compute) dedicated_compute = index;
     }
     if (!graphics) {
         LOG_ERROR(Render_Vulkan, "Device lacks a graphics queue");
@@ -2202,28 +2207,14 @@ void Device::SetupFamilies(VkSurfaceKHR surface) {
         present = graphics;
     }
     graphics_family = *graphics;
-    graphics_queue_supports_sparse =
-        (queue_family_properties[graphics_family].queueFlags & VK_QUEUE_SPARSE_BINDING_BIT) != 0;
+    graphics_queue_supports_sparse = (queue_family_properties[graphics_family].queueFlags & VK_QUEUE_SPARSE_BINDING_BIT) != 0;
     present_family = present ? *present : graphics_family;
-
-    if (dedicated_transfer) {
-        transfer_family = *dedicated_transfer;
-        has_dedicated_transfer_queue = true;
-    } else if (alt_transfer) {
-        transfer_family = *alt_transfer;
-        has_dedicated_transfer_queue = true;
-    } else {
-        transfer_family = graphics_family;
-        has_dedicated_transfer_queue = false;
-    }
-
-    if (dedicated_compute) {
-        compute_family = *dedicated_compute;
-        has_dedicated_compute_queue = true;
-    } else {
-        compute_family = graphics_family;
-        has_dedicated_compute_queue = false;
-    }
+    transfer_family = dedicated_transfer ? *dedicated_transfer : (alt_transfer ? *alt_transfer : graphics_family);
+    has_dedicated_transfer_queue = dedicated_transfer.has_value() || alt_transfer.has_value();
+    compute_family = dedicated_compute ? *dedicated_compute : graphics_family;
+    has_dedicated_compute_queue = dedicated_compute.has_value();
+    video_decode_family = video_decode.value_or(0U);
+    has_video_decode_queue = video_decode.has_value();
 
     LOG_INFO(Render_Vulkan,
              "Queue families: graphics={} present={} transfer={} (dedicated={}) compute={} (dedicated={})",
@@ -2425,6 +2416,9 @@ std::vector<VkDeviceQueueCreateInfo> Device::GetDeviceQueueCreateInfos() const {
 
     ankerl::unordered_dense::set<u32> unique_queue_families{graphics_family, present_family,
                                                             transfer_family, compute_family};
+    if (has_video_decode_queue && extensions.video_decode_queue) {
+        unique_queue_families.insert(video_decode_family);
+    }
     std::vector<VkDeviceQueueCreateInfo> queue_cis;
     queue_cis.reserve(unique_queue_families.size());
 

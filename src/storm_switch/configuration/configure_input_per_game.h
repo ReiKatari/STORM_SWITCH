@@ -15,6 +15,7 @@
 #include "storm_switch/configuration/input_profiles.h"
 
 class QComboBox;
+class QCheckBox;
 class QLabel;
 
 namespace Core {
@@ -48,6 +49,9 @@ private:
 
     std::array<QLabel*, 8> profile_labels;
     std::array<QComboBox*, 8> profile_comboboxes;
+
+    QComboBox* quick_layout_combo{nullptr};
+    QCheckBox* auto_switch_gamepad_chk{nullptr};
 
     Core::System& system;
     QtConfig* config;

@@ -4655,9 +4655,10 @@ class TestRelease20160StormTeamAudit(unittest.TestCase):
         self.assertIn("j\u00e1 est\u00e1 em execu\u00e7\u00e3o.", prog)
         self.assertIn("Tr\u00ecnh c\u00e0i \u0111\u1eb7t STORM SWITCH \u0111\u00e3 \u0111\u01b0\u1ee3c m\u1edf tr\u01b0\u1edbc \u0111\u00f3.", prog)
         manifest = (REPO.parent / "installer" / "app.manifest").read_text(encoding="utf-8")
-        self.assertIn('version="20.16.0.0"', manifest)
-        self.assertEqual(self._read("GIT-TAG").strip(), "20.16.0")
-        self.assertEqual(self._read("GIT-RELEASE").strip(), "20.16.0")
+        git_tag = self._read("GIT-TAG").strip()
+        self.assertIn(f'version="{git_tag}.0"', manifest)
+        self.assertGreaterEqual(tuple(int(x) for x in git_tag.split(".")), (20, 16, 0))
+        self.assertEqual(self._read("GIT-RELEASE").strip(), git_tag)
 
     def test_11_red_team_verifier_p0_p1_reproducers(self):
         # P0-RED-01: native_thermal_memory.cpp header, shutdown re-check, JNIEXPORT/JNICALL
@@ -4978,6 +4979,306 @@ class TestRelease20160StormTeamAudit(unittest.TestCase):
         gfd = self._read("src/core/hle/service/game_fix_database.cpp")
         self.assertIn("ShouldMigrateStaleSwitch2Setting", gfd)
         self.assertIn("Migrated stale Switch 2 setting", gfd)
+
+
+class TestRelease20170Wave1NextGenVulkan(unittest.TestCase):
+    """20.17.0 Wave 1: NG-01 GPL, NG-02 Indirect Batch, NG-03 Wave64/16-bit, NG-06 VRS, NG-09 Pass Guard, NG-10 Lite Tier."""
+
+    @staticmethod
+    def _read(rel_path: str) -> str:
+        return (REPO / rel_path).read_text(encoding="utf-8", errors="replace")
+
+    def test_wave1_modules_and_cmake_registered(self):
+        vc_cmake = self._read("src/video_core/CMakeLists.txt")
+        for mod in (
+            "vk_gpl_manager",
+            "vk_indirect_draw_batcher",
+            "vk_wave_fp16_policy",
+            "vk_adaptive_vrs",
+            "vk_lowend_pass_guard",
+        ):
+            self.assertIn(f"renderer_vulkan/{mod}.h", vc_cmake)
+            self.assertIn(f"renderer_vulkan/{mod}.cpp", vc_cmake)
+            self.assertTrue((REPO / f"src/video_core/renderer_vulkan/{mod}.h").is_file())
+            self.assertTrue((REPO / f"src/video_core/renderer_vulkan/{mod}.cpp").is_file())
+        sr_cmake = self._read("src/shader_recompiler/CMakeLists.txt")
+        self.assertIn("spirv_lite_shader_tier.h", sr_cmake)
+        self.assertIn("spirv_lite_shader_tier.cpp", sr_cmake)
+
+    def test_wave1_gpl_lifetime_and_vrs_dynamic_state_order(self):
+        gpl_h = self._read("src/video_core/renderer_vulkan/vk_gpl_manager.h")
+        self.assertIn("std::shared_ptr<vk::Pipeline>", gpl_h)
+        gpl_cpp = self._read("src/video_core/renderer_vulkan/vk_gpl_manager.cpp")
+        self.assertIn('#include "video_core/textures/workers.h"', gpl_cpp)
+        self.assertNotIn("texture_cache/texture_workers.h", gpl_cpp)
+        vkgp_cpp = self._read("src/video_core/renderer_vulkan/vk_graphics_pipeline.cpp")
+        self.assertIn("gpl_cache->StageCache().FindPreRasterization", vkgp_cpp)
+        self.assertIn("gpl_cache->StageCache().FindFragmentShader", vkgp_cpp)
+        self.assertIn("stage_cache.ReclaimRetired(scheduler.GetMasterSemaphore().KnownGpuTick())", vkgp_cpp)
+        self.assertIn("rast_key_ci.pNext = nullptr;", vkgp_cpp)
+        self.assertLess(
+            vkgp_cpp.index("dynamic_states.push_back(VK_DYNAMIC_STATE_FRAGMENT_SHADING_RATE_KHR);"),
+            vkgp_cpp.index("const VkPipelineDynamicStateCreateInfo dynamic_state_ci{"),
+        )
+
+    def test_wave1_vrs_batcher_fp16_pass_guard_and_lite_tier_wiring(self):
+        vrs_h = self._read("src/video_core/renderer_vulkan/vk_adaptive_vrs.h")
+        vrs_cpp = self._read("src/video_core/renderer_vulkan/vk_adaptive_vrs.cpp")
+        self.assertIn("last_tick", vrs_h)
+        self.assertIn("scheduler.CurrentTick()", vrs_cpp)
+        sched_h = self._read("src/video_core/renderer_vulkan/vk_scheduler.h")
+        self.assertIn("RegisterBeforeRecord", sched_h)
+        self.assertIn("FlushBeforeRecord", sched_h)
+        rast_cpp = self._read("src/video_core/renderer_vulkan/vk_rasterizer.cpp")
+        self.assertIn("indirect_batcher.TryEnqueueIndexed", rast_cpp)
+        self.assertIn("indirect_batcher.TryEnqueueMesh", rast_cpp)
+        self.assertIn("adaptive_vrs.Apply(", rast_cpp)
+        comp_cpp = self._read("src/video_core/renderer_vulkan/vk_compute_pipeline.cpp")
+        self.assertIn("ConfigureShaderStageSubgroupPolicy", comp_cpp)
+        pc_cpp = self._read("src/video_core/renderer_vulkan/vk_pipeline_cache.cpp")
+        self.assertIn("Apply16BitStorageAndFp16Policy(device, profile);", pc_cpp)
+        self.assertIn("Common::ThermalLevel::Moderate", pc_cpp)
+        self.assertIn("SetLiteShaderTierActive(", pc_cpp)
+        pg_cpp = self._read("src/video_core/renderer_vulkan/vk_lowend_pass_guard.cpp")
+        self.assertNotIn("PixelFormat::R8_UNORM", pg_cpp)
+        self.assertIn("PixelFormat::R16_FLOAT", pg_cpp)
+        tc_h = self._read("src/video_core/texture_cache/texture_cache.h")
+        self.assertIn("LowEndPassGuard::ShouldSuppressUpscale", tc_h)
+        fp_cpp = self._read("src/shader_recompiler/backend/spirv/emit_spirv_floating_point.cpp")
+        self.assertIn("DecorateLiteFragmentTranscendental", fp_cpp)
+
+
+class TestRelease20170Wave2NextGenMediaPacingConcurrency(unittest.TestCase):
+    """20.17.0 Wave 1 P0 hotfix + Wave 2: NG-04, NG-05, NG-11, NG-12, NG-13, NG-14, NG-15."""
+
+    @staticmethod
+    def _read(rel_path: str) -> str:
+        return (REPO / rel_path).read_text(encoding="utf-8", errors="replace")
+
+    def test_wave1_p0_hotfix_indirect_buffer_bit_and_fast_upload(self):
+        sbp_h = self._read("src/video_core/renderer_vulkan/vk_staging_buffer_pool.h")
+        sbp_cpp = self._read("src/video_core/renderer_vulkan/vk_staging_buffer_pool.cpp")
+        batch_cpp = self._read("src/video_core/renderer_vulkan/vk_indirect_draw_batcher.cpp")
+        self.assertIn("TryRequestFastUpload", sbp_h)
+        self.assertGreaterEqual(sbp_cpp.count("VK_BUFFER_USAGE_INDIRECT_BUFFER_BIT"), 2)
+        self.assertIn("double_buffered_stream", sbp_cpp)
+        self.assertEqual(batch_cpp.count("TryRequestFastUpload"), 3)
+        self.assertNotIn("staging_pool.Request(", batch_cpp)
+
+    def test_wave2_modules_and_cmake_registered(self):
+        common_cm = self._read("src/common/CMakeLists.txt")
+        self.assertIn("lockfree_ring_buffer.h", common_cm)
+        self.assertIn("pll_frame_pacer.cpp", common_cm)
+        core_cm = self._read("src/core/CMakeLists.txt")
+        self.assertIn("dynamic_fps_ladder.cpp", core_cm)
+        vc_cm = self._read("src/video_core/CMakeLists.txt")
+        for path in (
+            "host1x/vk_video_decoder.cpp",
+            "renderer_vulkan/present/upscaler_backend.cpp",
+            "renderer_vulkan/vk_idle_shader_warmup.cpp",
+            "renderer_vulkan/vk_async_transfer_queue.cpp",
+        ):
+            self.assertIn(path, vc_cm)
+            self.assertTrue((REPO / "src/video_core" / path).is_file())
+
+    def test_wave2_wiring_invariants(self):
+        ring_h = self._read("src/common/ring_buffer.h")
+        self.assertNotIn("rb_mutex", ring_h)
+        self.assertIn("std::atomic<std::size_t>", ring_h)
+        bqueue_h = self._read("src/common/bounded_threadsafe_queue.h")
+        self.assertIn("waiters.fetch_add(1U, std::memory_order::seq_cst)", bqueue_h)
+        sched_h = self._read("src/video_core/renderer_vulkan/vk_scheduler.h")
+        self.assertIn("LockFreeSpscRing", sched_h)
+        self.assertIn("AsyncTransferQueue", sched_h)
+        ffmpeg_cpp = self._read("src/video_core/host1x/ffmpeg.cpp")
+        self.assertIn("AV_HWDEVICE_TYPE_VULKAN", ffmpeg_cpp)
+        self.assertIn("CreateSharedAvVulkanDeviceCtx", ffmpeg_cpp)
+        vk_vid_cpp = self._read("src/video_core/host1x/vk_video_decoder.cpp")
+        self.assertIn("BridgeNoOpFree", vk_vid_cpp)
+        fsr_frag = self._read("src/video_core/host_shaders/vulkan_fidelityfx_fsr2_temporal.frag")
+        self.assertIn("depth_buffer", fsr_frag)
+        self.assertIn("depth_mv_params", fsr_frag)
+        swap_cpp = self._read("src/video_core/renderer_vulkan/vk_swapchain.cpp")
+        self.assertIn("pll_pacer.PredictNextPresentNs", swap_cpp)
+        rv_cpp = self._read("src/video_core/renderer_vulkan/renderer_vulkan.cpp")
+        self.assertIn("DynamicFpsLadder::Instance().ReportFrame", rv_cpp)
+        self.assertIn("VulkanVideoBridge::RegisterDevice", rv_cpp)
+        pc_cpp = self._read("src/video_core/renderer_vulkan/vk_pipeline_cache.cpp")
+        self.assertIn("idle_warmup.Tick(", pc_cpp)
+        self.assertIn("idle_warmup.Cancel();", pc_cpp)
+
+
+class TestRelease20170Wave3NextGenMemoryCachesSaveState(unittest.TestCase):
+    """20.17.0 Wave 2 SoD fixes + Wave 3: NG-07, NG-08, NG-16, NG-17, NG-18, NG-19, NG-20."""
+
+    @staticmethod
+    def _read(rel_path: str) -> str:
+        return (REPO / rel_path).read_text(encoding="utf-8", errors="replace")
+
+    def test_wave2_sod_fixes(self):
+        atq_h = self._read("src/video_core/renderer_vulkan/vk_async_transfer_queue.h")
+        atq_cpp = self._read("src/video_core/renderer_vulkan/vk_async_transfer_queue.cpp")
+        self.assertIn("vk::CommandBuffers alloc;", atq_h)
+        self.assertIn("device.HasSynchronization2()", atq_cpp)
+        dev_cpp = self._read("src/video_core/vulkan_common/vulkan_device.cpp")
+        self.assertIn("unique_queue_families.insert(video_decode_family);", dev_cpp)
+        sbp_h = self._read("src/video_core/renderer_vulkan/vk_staging_buffer_pool.h")
+        bc_cpp = self._read("src/video_core/renderer_vulkan/vk_buffer_cache.cpp")
+        self.assertIn("stream_rings", sbp_h)
+        self.assertIn("IsStreamBuffer", sbp_h)
+        self.assertIn("staging_pool.IsStreamBuffer(src_buffer)", bc_cpp)
+        sched_cpp = self._read("src/video_core/renderer_vulkan/vk_scheduler.cpp")
+        self.assertIn("std::atomic_thread_fence(std::memory_order_seq_cst);", sched_cpp)
+        pc_cpp = self._read("src/video_core/renderer_vulkan/vk_pipeline_cache.cpp")
+        self.assertIn("idle_warmup.Enqueue(", pc_cpp)
+
+    def test_wave3_modules_and_cmake_registered(self):
+        core_cm = self._read("src/core/CMakeLists.txt")
+        for p in (
+            "cold_ram_pager.cpp",
+            "save_state_delta.cpp",
+            "file_sys/ncz_readahead_cache.cpp",
+            "hle/service/game_fix_binary_registry.cpp",
+            "hle/service/game_fix_profiles_bin.inc",
+            "lz4::lz4",
+        ):
+            self.assertIn(p, core_cm)
+        vc_cm = self._read("src/video_core/CMakeLists.txt")
+        self.assertIn("texture_cache/disk_transcode_cache.cpp", vc_cm)
+        self.assertIn("renderer_vulkan/vk_pipeline_cache_io.cpp", vc_cm)
+        qt_cm = self._read("src/qt_common/CMakeLists.txt")
+        self.assertIn("game_list/library_index_db.cpp", qt_cm)
+        self.assertTrue((REPO / "src/core/hle/service/game_fix_profiles_bin.inc").is_file())
+
+    def test_wave3_wiring_and_safety(self):
+        pager_cpp = self._read("src/core/cold_ram_pager.cpp")
+        self.assertNotIn("MADV_DONTNEED", pager_cpp)
+        self.assertIn("MADV_PAGEOUT", pager_cpp)
+        ss_h = self._read("src/core/save_state.h")
+        self.assertIn("SaveStateFlag_DeltaXorZstd", ss_h)
+        ss_cpp = self._read("src/core/save_state.cpp")
+        self.assertIn("SaveStateDelta::Encode", ss_cpp)
+        self.assertIn("SaveStateDelta::Decode", ss_cpp)
+        tc_cpp = self._read("src/video_core/texture_cache/transcode_bcn_etc2.cpp")
+        self.assertIn("DiskTranscodeCache::Instance().TryLoad", tc_cpp)
+        ncz_cpp = self._read("src/core/file_sys/ncz_virtual_file.cpp")
+        self.assertIn("NczReadAheadCache::Instance().PrefetchBlock", ncz_cpp)
+        wk_cpp = self._read("src/qt_common/game_list/worker.cpp")
+        self.assertIn("LibraryIndexDb::LoadAll", wk_cpp)
+        self.assertIn("LibraryIndexDb::SaveIconWebP", wk_cpp)
+        pc_cpp = self._read("src/video_core/renderer_vulkan/vk_pipeline_cache.cpp")
+        self.assertIn("MappedFileView mapped;", pc_cpp)
+        self.assertIn("AsyncPipelineCacheWriter::Instance().EnqueueWrite", pc_cpp)
+        gfp_cpp = self._read("src/core/hle/service/game_fix_profiles.cpp")
+        self.assertIn("GameFixBinaryRegistry::LoadEmbedded", gfp_cpp)
+
+
+class TestRelease20170Wave4NextGenUxDiagnosticsControlsMods(unittest.TestCase):
+    """Verify Wave 4 next-gen UX, controls, mod compat, and clean bug bundle modules (NG-21..25, NG-30)."""
+
+    def _read(self, rel_path: str) -> str:
+        return (REPO / rel_path).read_text(encoding="utf-8", errors="ignore")
+
+    def test_wave4_core_and_ui_files_exist(self):
+        required = [
+            "src/core/hardware_diagnostics.h",
+            "src/core/hardware_diagnostics.cpp",
+            "src/core/gamepad_preset_engine.h",
+            "src/core/gamepad_preset_engine.cpp",
+            "src/frontend_common/mod_compat_guard.h",
+            "src/frontend_common/mod_compat_guard.cpp",
+            "src/core/bug_bundle_exporter.h",
+            "src/core/bug_bundle_exporter.cpp",
+            "src/storm_switch/configuration/gamepad_preset_helper.h",
+            "src/storm_switch/configuration/gamepad_preset_helper.cpp",
+            "src/storm_switch/mod_compat_helper.h",
+            "src/storm_switch/mod_compat_helper.cpp",
+            "src/storm_switch/render/bottleneck_inspector_widget.h",
+            "src/storm_switch/render/bottleneck_inspector_widget.cpp",
+            "src/storm_switch/render/quick_radial_overlay.h",
+            "src/storm_switch/render/quick_radial_overlay.cpp",
+            "src/android/app/src/main/java/org/yuzu/yuzu_emu/features/input/GamepadPresetEngine.kt",
+        ]
+        for rel in required:
+            self.assertTrue((REPO / rel).is_file(), f"Missing Wave 4 file: {rel}")
+
+    def test_wave4_cmake_and_wiring(self):
+        core_cm = self._read("src/core/CMakeLists.txt")
+        for tok in ("hardware_diagnostics.cpp", "gamepad_preset_engine.cpp", "bug_bundle_exporter.cpp"):
+            self.assertIn(tok, core_cm)
+        fc_cm = self._read("src/frontend_common/CMakeLists.txt")
+        self.assertIn("mod_compat_guard.cpp", fc_cm)
+        ss_cm = self._read("src/storm_switch/CMakeLists.txt")
+        for tok in ("gamepad_preset_helper.cpp", "mod_compat_helper.cpp", "bottleneck_inspector_widget.cpp", "quick_radial_overlay.cpp"):
+            self.assertIn(tok, ss_cm)
+        self.assertIn("RunHardwareDiagnostics", self._read("src/storm_switch/first_run_wizard.cpp"))
+        self.assertIn("AttachAutoPresetBar", self._read("src/storm_switch/configuration/configure_input_player.cpp"))
+        self.assertIn("GetPerGameLayout", self._read("src/storm_switch/configuration/configure_input_per_game.cpp"))
+        self.assertIn("AnnotateModCompatibility", self._read("src/storm_switch/mod_manager_dialog.cpp"))
+        self.assertIn("ExportCleanBundleInteractive", self._read("src/storm_switch/crash_report_dialog.cpp"))
+        self.assertIn("QuickRadialOverlay", self._read("src/storm_switch/main_window_connections.cpp"))
+
+    def test_wave4_bug_bundle_redaction_and_android_api27(self):
+        exp_cpp = self._read("src/core/bug_bundle_exporter.cpp")
+        for tok in ("kGhToken", "kWinUsers", "kWinDrivePath", "kUnixHome", "kKeyFiles", "kHexKeys", "kIpv4"):
+            self.assertIn(tok, exp_cpp)
+        pb_h = self._read("src/core/perf_bottleneck.h")
+        self.assertIn("CopyHistory", pb_h)
+        self.assertIn("AddIoReadUs", pb_h)
+        gp_kt = self._read("src/android/app/src/main/java/org/yuzu/yuzu_emu/features/input/GamepadPresetEngine.kt")
+        self.assertIn("BEBOCOOL", gp_kt)
+        self.assertIn("FLYDIGI", gp_kt)
+        self.assertIn("DUALSENSE", gp_kt)
+
+
+class TestRelease20170Wave5NextGenSyncTranslatorCapture(unittest.TestCase):
+    """Verify Wave 5 Sync v2, Offline AI Translator, HW Recorder/Instant Replay, and zbic POOL isolation."""
+
+    def _read(self, rel_path: str) -> str:
+        return (REPO / rel_path).read_text(encoding="utf-8", errors="ignore")
+
+    def test_wave5_files_and_cmake(self):
+        required = [
+            "src/core/sync_engine_v2.h",
+            "src/core/sync_engine_v2.cpp",
+            "src/core/offline_translator_engine.h",
+            "src/core/offline_translator_engine.cpp",
+            "src/video_core/capture/hw_recorder.h",
+            "src/video_core/capture/hw_recorder.cpp",
+            "src/storm_switch/sync_v2_helper.h",
+            "src/storm_switch/sync_v2_helper.cpp",
+            "src/storm_switch/translator/offline_translator_helper.h",
+            "src/storm_switch/translator/offline_translator_helper.cpp",
+            "src/storm_switch/render/capture_controls_helper.h",
+            "src/storm_switch/render/capture_controls_helper.cpp",
+            "src/android/app/src/main/java/org/yuzu/yuzu_emu/features/sync/SyncEngineV2.kt",
+            "src/android/app/src/main/java/org/yuzu/yuzu_emu/translator/OfflineAiTranslatorEngine.kt",
+            "src/android/app/src/main/java/org/yuzu/yuzu_emu/utils/HwMediaRecorderEngine.kt",
+        ]
+        for rel in required:
+            self.assertTrue((REPO / rel).is_file(), f"Missing Wave 5 file: {rel}")
+
+        common_cm = self._read("src/common/CMakeLists.txt")
+        self.assertIn("POOL_create=ZBIC_POOL_create", common_cm)
+        self.assertIn("POOL_tryAdd=ZBIC_POOL_tryAdd", common_cm)
+        self.assertIn("sync_engine_v2.cpp", self._read("src/core/CMakeLists.txt"))
+        self.assertIn("offline_translator_engine.cpp", self._read("src/core/CMakeLists.txt"))
+        self.assertIn("capture/hw_recorder.cpp", self._read("src/video_core/CMakeLists.txt"))
+        ss_cm = self._read("src/storm_switch/CMakeLists.txt")
+        for tok in ("sync_v2_helper.cpp", "offline_translator_helper.cpp", "capture_controls_helper.cpp"):
+            self.assertIn(tok, ss_cm)
+
+    def test_wave5_zero_avformat_and_api27_safety(self):
+        rec_cpp = self._read("src/video_core/capture/hw_recorder.cpp")
+        self.assertNotIn("avformat", rec_cpp)
+        self.assertIn("h264_nvenc", rec_cpp)
+        self.assertIn("h264_amf", rec_cpp)
+        self.assertIn("ST.2084 PQ", rec_cpp)
+        self.assertIn("AV_PIX_FMT_BGRA", rec_cpp)
+        rv_cpp = self._read("src/video_core/renderer_vulkan/renderer_vulkan.cpp")
+        self.assertIn("HwRecorder::Instance().SubmitFrame", rv_cpp)
+        and_rec = self._read("src/android/app/src/main/java/org/yuzu/yuzu_emu/utils/HwMediaRecorderEngine.kt")
+        self.assertIn("VERSION_CODES.O", and_rec)
 
 
 if __name__ == "__main__":

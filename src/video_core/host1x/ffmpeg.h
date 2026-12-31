@@ -119,6 +119,14 @@ public:
         return m_frame->hw_frames_ctx != nullptr;
     }
 
+    bool IsVulkanHardwareFrame() const noexcept {
+        return static_cast<AVPixelFormat>(m_frame->format) == AV_PIX_FMT_VULKAN;
+    }
+
+    bool HasZeroCopyVkImage() const noexcept {
+        return IsVulkanHardwareFrame() && m_frame->data[0] != nullptr;
+    }
+
     AVFrame* GetFrame() const {
         return m_frame;
     }

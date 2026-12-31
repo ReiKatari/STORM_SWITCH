@@ -223,8 +223,12 @@ void Layer::ConfigureDraw(const Device& device, PresentPushConstants* out_push_c
         crop_rect = {0, 0, 1, 1};
     } else if (auto* fsr3 = std::get_if<FSR2::Pipeline>(&sr_filter)) {
         if (!is_applet) {
+            const VkImage d_mv_img = texture_info ? texture_info->depth_image : VK_NULL_HANDLE;
+            const VkImageView d_mv_view =
+                texture_info ? texture_info->depth_image_view : VK_NULL_HANDLE;
             source_image_view = fsr3->Draw(device, scheduler, image_index, source_image,
-                                           source_image_view, current_render_extent, crop_rect);
+                                           source_image_view, current_render_extent, crop_rect,
+                                           d_mv_img, d_mv_view);
             crop_rect = {0, 0, 1, 1};
         }
     } else if (auto* sgsr = std::get_if<SGSR>(&sr_filter)) {

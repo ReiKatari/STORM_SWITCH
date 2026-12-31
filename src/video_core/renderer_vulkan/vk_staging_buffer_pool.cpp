@@ -135,14 +135,16 @@ StagingBufferPool::StagingBufferPool(const Device& device_, MemoryAllocator& mem
                                      Scheduler& scheduler_)
     : device{device_}, memory_allocator{memory_allocator_}, scheduler{scheduler_},
       stream_buffer_size{GetStreamBufferSize(device)},
-      stream_ring{stream_buffer_size, MAX_ALIGNMENT} {
+      stream_rings{StreamRing<NUM_SYNCS>{stream_buffer_size, MAX_ALIGNMENT},
+                   StreamRing<NUM_SYNCS>{stream_buffer_size, MAX_ALIGNMENT}} {
     VkBufferCreateInfo stream_ci = {
         .sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO,
         .pNext = nullptr,
         .flags = 0,
         .size = stream_buffer_size,
         .usage = VK_BUFFER_USAGE_TRANSFER_SRC_BIT | VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT |
-                 VK_BUFFER_USAGE_INDEX_BUFFER_BIT | VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
+                 VK_BUFFER_USAGE_INDEX_BUFFER_BIT | VK_BUFFER_USAGE_STORAGE_BUFFER_BIT |
+                 VK_BUFFER_USAGE_INDIRECT_BUFFER_BIT,
         .sharingMode = VK_SHARING_MODE_EXCLUSIVE,
         .queueFamilyIndexCount = 0,
         .pQueueFamilyIndices = nullptr,
@@ -153,16 +155,24 @@ StagingBufferPool::StagingBufferPool(const Device& device_, MemoryAllocator& mem
     if (device.IsBufferDeviceAddressSupported()) {
         stream_ci.usage |= VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT;
     }
-    stream_buffer = memory_allocator.CreateBuffer(stream_ci, MemoryUsage::Stream);
-    stream_buffer_generation = NextDescriptorResourceGeneration();
-    if (device.HasDebuggingToolAttached()) {
-        stream_buffer.SetObjectNameEXT("Stream Buffer");
+    const u64 host_ram_bytes = Common::GetMemInfo().TotalPhysicalMemory;
+    double_buffered_stream = !IsLowRamStagingHost(device) && (host_ram_bytes == 0 || host_ram_bytes >= 8_GiB);
+    const size_t ring_count = double_buffered_stream ? 2U : 1U;
+    for (size_t i = 0; i < ring_count; ++i) {
+        stream_buffers[i] = memory_allocator.CreateBuffer(stream_ci, MemoryUsage::Stream);
+        stream_buffer_generations[i] = NextDescriptorResourceGeneration();
+        if (device.HasDebuggingToolAttached()) {
+            stream_buffers[i].SetObjectNameEXT(i == 0 ? "Stream Buffer" : "Stream Buffer B");
+        }
+        if (device.IsBufferDeviceAddressSupported()) {
+            stream_buffer_addresses[i] = device.GetLogical().GetBufferDeviceAddress(*stream_buffers[i]);
+        }
+        stream_pointers[i] = stream_buffers[i].Mapped();
+        ASSERT_MSG(!stream_pointers[i].empty(), "Stream buffer must be host visible!");
     }
-    if (device.IsBufferDeviceAddressSupported()) {
-        stream_buffer_address = device.GetLogical().GetBufferDeviceAddress(*stream_buffer);
+    if (!double_buffered_stream) {
+        stream_buffer_generations[1] = stream_buffer_generations[0];
     }
-    stream_pointer = stream_buffer.Mapped();
-    ASSERT_MSG(!stream_pointer.empty(), "Stream buffer must be host visible!");
 }
 
 StagingBufferPool::~StagingBufferPool() = default;
@@ -171,10 +181,22 @@ StagingBufferRef StagingBufferPool::Request(size_t size, MemoryUsage usage, bool
     if (size == 0) {
         return StagingBufferRef{};
     }
-    if (!deferred && usage == MemoryUsage::Upload && size <= stream_ring.MaxRequestSize()) {
+    if (!deferred && usage == MemoryUsage::Upload && size <= stream_rings[0].MaxRequestSize()) {
         return GetStreamBuffer(size);
     }
     return GetStagingBuffer(size, usage, deferred);
+}
+
+std::optional<StagingBufferRef> StagingBufferPool::TryRequestFastUpload(size_t size) {
+    if (size == 0) {
+        return std::nullopt;
+    }
+    if (size <= stream_rings[0].MaxRequestSize()) {
+        if (const auto ref = TryGetStreamBuffer(size)) {
+            return ref;
+        }
+    }
+    return TryGetReservedBuffer(size, MemoryUsage::Upload, false);
 }
 
 void StagingBufferPool::FreeDeferred(StagingBufferRef& ref) {
@@ -191,6 +213,9 @@ void StagingBufferPool::FreeDeferred(StagingBufferRef& ref) {
 
 void StagingBufferPool::TickFrame() {
     current_delete_level = (current_delete_level + 1) % NUM_LEVELS;
+    if (double_buffered_stream) {
+        active_stream_index ^= 1U;
+    }
 
     ReleaseCache(MemoryUsage::DeviceLocal);
     ReleaseCache(MemoryUsage::Upload);
@@ -240,26 +265,28 @@ void StagingBufferPool::TickFrame() {
 
 std::optional<StagingBufferRef> StagingBufferPool::TryGetStreamBuffer(size_t size) {
     u64 gpu_tick = scheduler.GetMasterSemaphore().KnownGpuTick();
-    std::optional<size_t> offset = stream_ring.Allocate(
+    auto& active_ring = stream_rings[active_stream_index];
+    std::optional<size_t> offset = active_ring.Allocate(
         size, scheduler.CurrentTick(), [gpu_tick](u64 tick) { return gpu_tick >= tick; });
     if (!offset) {
         scheduler.GetMasterSemaphore().Refresh();
         gpu_tick = scheduler.GetMasterSemaphore().KnownGpuTick();
-        offset = stream_ring.Allocate(
+        offset = active_ring.Allocate(
             size, scheduler.CurrentTick(), [gpu_tick](u64 tick) { return gpu_tick >= tick; });
     }
     if (!offset) {
         return std::nullopt;
     }
+    const size_t idx = active_stream_index;
     return StagingBufferRef{
-        .buffer = *stream_buffer,
-        .device_address = stream_buffer_address,
+        .buffer = *stream_buffers[idx],
+        .device_address = stream_buffer_addresses[idx],
         .offset = static_cast<VkDeviceSize>(*offset),
-        .mapped_span = stream_pointer.subspan(*offset, size),
+        .mapped_span = stream_pointers[idx].subspan(*offset, size),
         .usage{},
         .log2_level{},
         .index{},
-        .descriptor_generation = stream_buffer_generation,
+        .descriptor_generation = stream_buffer_generations[idx],
     };
 }
 
@@ -344,7 +371,8 @@ StagingBufferRef StagingBufferPool::CreateStagingBuffer(size_t size, MemoryUsage
         .size = 1ULL << log2_size,
         .usage = VK_BUFFER_USAGE_TRANSFER_SRC_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT |
                  VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT | VK_BUFFER_USAGE_STORAGE_BUFFER_BIT |
-                 VK_BUFFER_USAGE_INDEX_BUFFER_BIT | VK_BUFFER_USAGE_VERTEX_BUFFER_BIT,
+                 VK_BUFFER_USAGE_INDEX_BUFFER_BIT | VK_BUFFER_USAGE_VERTEX_BUFFER_BIT |
+                 VK_BUFFER_USAGE_INDIRECT_BUFFER_BIT,
         .sharingMode = VK_SHARING_MODE_EXCLUSIVE,
         .queueFamilyIndexCount = 0,
         .pQueueFamilyIndices = nullptr,
@@ -381,7 +409,7 @@ StagingBufferRef StagingBufferPool::CreateStagingBuffer(size_t size, MemoryUsage
                         size);
             scheduler.Finish();
             PurgeAllUnusedBuffers();
-            if (!deferred && usage == MemoryUsage::Upload && size <= stream_ring.MaxRequestSize()) {
+            if (!deferred && usage == MemoryUsage::Upload && size <= stream_rings[0].MaxRequestSize()) {
                 if (const auto stream_ref = TryGetStreamBuffer(size)) {
                     return *stream_ref;
                 }

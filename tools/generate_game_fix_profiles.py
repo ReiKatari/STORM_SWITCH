@@ -31,6 +31,7 @@ REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
 SOURCE_JSON = REPO_ROOT / "src" / "core" / "hle" / "service" / "game_fix_profiles.json"
 ANDROID_ASSET = REPO_ROOT / "src" / "android" / "app" / "src" / "main" / "assets" / "game_fix_profiles.json"
 CPP_DATA_INC = REPO_ROOT / "src" / "core" / "hle" / "service" / "game_fix_profiles_data.inc"
+CPP_BIN_INC = REPO_ROOT / "src" / "core" / "hle" / "service" / "game_fix_profiles_bin.inc"
 
 ALLOWED_VENDORS = {"nvidia", "amd", "intel", "adreno", "mali", "xclipse", "other"}
 FORBIDDEN_DASHES = ("\u2012", "\u2013", "\u2014", "\u2015")
@@ -147,6 +148,91 @@ def format_cpp_inc(raw_json_bytes: bytes, sha256_hex: str, profile_count: int) -
     return "\n".join(lines)
 
 
+def _pack_str(s: str) -> bytes:
+    raw = s.encode("utf-8")
+    return len(raw).to_bytes(4, "little") + raw
+
+
+def build_sgfp_binary(data: dict) -> bytes:
+    import struct
+
+    records = bytearray()
+    index_pairs: list[tuple[int, int]] = []
+    for p in data["profiles"]:
+        rel_off = len(records)
+        tid = parse_hex_u64(p["title_id"], "sgfp.title_id")
+        records.extend(struct.pack("<Q", tid))
+        for k in ("game_name", "issues_ru", "issues_en", "fixes_ru", "fixes_en"):
+            records.extend(_pack_str(p.get(k, "")))
+        ini = p.get("ini_settings", {})
+        records.extend(struct.pack("<I", len(ini)))
+        for k, v in sorted(ini.items()):
+            records.extend(_pack_str(k))
+            records.extend(_pack_str(v))
+        alts = [parse_hex_u64(a, "sgfp.alt") for a in p.get("alt_title_ids", [])]
+        records.extend(struct.pack("<I", len(alts)))
+        for a in alts:
+            records.extend(struct.pack("<Q", a))
+        vo = p.get("vendor_overrides", {})
+        records.extend(struct.pack("<I", len(vo)))
+        for vendor, kv in sorted(vo.items()):
+            records.extend(_pack_str(vendor))
+            records.extend(struct.pack("<I", len(kv)))
+            for k, v in sorted(kv.items()):
+                records.extend(_pack_str(k))
+                records.extend(_pack_str(v))
+        index_pairs.append((tid, rel_off))
+        for a in alts:
+            index_pairs.append((a, rel_off))
+    index_pairs.sort(key=lambda x: x[0])
+    index_bytes = bytearray()
+    for tid, off in index_pairs:
+        index_bytes.extend(struct.pack("<QII", tid, off, 0))
+    header_size = 32
+    index_offset = header_size
+    records_offset = header_size + len(index_bytes)
+    payload = bytes(index_bytes) + bytes(records)
+    crc = zlib.crc32(payload) & 0xFFFFFFFF
+    total_size = header_size + len(payload)
+    header = struct.pack(
+        "<IIIIIIII",
+        0x50464753,
+        1,
+        len(data["profiles"]),
+        len(index_pairs),
+        index_offset,
+        records_offset,
+        crc,
+        total_size,
+    )
+    return header + payload
+
+
+def format_cpp_bin_inc(blob: bytes, sha256_hex: str, profile_count: int) -> str:
+    lines = [
+        "// SPDX-FileCopyrightText: Copyright 2026 STORM SOFT",
+        "// SPDX-License-Identifier: GPL-3.0-or-later",
+        "//",
+        "// AUTO-GENERATED FILE - DO NOT EDIT DIRECTLY.",
+        "// Source: src/core/hle/service/game_fix_profiles.json",
+        "// Generator: python tools/generate_game_fix_profiles.py",
+        f"// Format: SGFP v1 binary registry ({profile_count} profiles, {len(blob)} bytes)",
+        f"// Source JSON SHA-256: {sha256_hex}",
+        "",
+        f"constexpr std::size_t kGameFixProfilesBinSize = {len(blob)}u;",
+        "constexpr unsigned char kGameFixProfilesBin[] = {",
+    ]
+    chunk_size = 16
+    for offset in range(0, len(blob), chunk_size):
+        chunk = blob[offset : offset + chunk_size]
+        hex_bytes = ", ".join(f"0x{b:02X}" for b in chunk)
+        comma = "," if offset + chunk_size < len(blob) else ""
+        lines.append(f"    {hex_bytes}{comma}")
+    lines.append("};")
+    lines.append("")
+    return "\n".join(lines)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Generate C++ and Android GameFix profile artifacts.")
     parser.add_argument(
@@ -169,6 +255,8 @@ def main() -> int:
     sha256_hex = hashlib.sha256(minified_bytes).hexdigest()
     cpp_inc_str = format_cpp_inc(minified_bytes, sha256_hex, len(data["profiles"]))
     cpp_inc_bytes = cpp_inc_str.encode("utf-8")
+    sgfp_blob = build_sgfp_binary(data)
+    cpp_bin_bytes = format_cpp_bin_inc(sgfp_blob, sha256_hex, len(data["profiles"])).encode("utf-8")
 
     if args.check:
         mismatches = []
@@ -176,6 +264,8 @@ def main() -> int:
             mismatches.append(str(ANDROID_ASSET.relative_to(REPO_ROOT)))
         if not CPP_DATA_INC.is_file() or CPP_DATA_INC.read_bytes() != cpp_inc_bytes:
             mismatches.append(str(CPP_DATA_INC.relative_to(REPO_ROOT)))
+        if not CPP_BIN_INC.is_file() or CPP_BIN_INC.read_bytes() != cpp_bin_bytes:
+            mismatches.append(str(CPP_BIN_INC.relative_to(REPO_ROOT)))
         if mismatches:
             print(
                 "OUT OF SYNC: run 'python tools/generate_game_fix_profiles.py' to update: "
@@ -185,17 +275,19 @@ def main() -> int:
             return 1
         print(
             f"OK: {len(data['profiles'])} profiles in sync "
-            f"(asset={len(minified_bytes)} B, zlib={len(zlib.compress(minified_bytes, 9))} B, sha256={sha256_hex[:12]})"
+            f"(asset={len(minified_bytes)} B, sgfp={len(sgfp_blob)} B, zlib={len(zlib.compress(minified_bytes, 9))} B, sha256={sha256_hex[:12]})"
         )
         return 0
 
     ANDROID_ASSET.parent.mkdir(parents=True, exist_ok=True)
     ANDROID_ASSET.write_bytes(minified_bytes)
     CPP_DATA_INC.write_bytes(cpp_inc_bytes)
+    CPP_BIN_INC.write_bytes(cpp_bin_bytes)
     print(
         f"Generated {len(data['profiles'])} profiles -> "
         f"{ANDROID_ASSET.relative_to(REPO_ROOT)} ({len(minified_bytes)} B), "
-        f"{CPP_DATA_INC.relative_to(REPO_ROOT)} ({len(cpp_inc_bytes)} B)"
+        f"{CPP_DATA_INC.relative_to(REPO_ROOT)} ({len(cpp_inc_bytes)} B), "
+        f"{CPP_BIN_INC.relative_to(REPO_ROOT)} ({len(sgfp_blob)} B SGFP)"
     )
     return 0
 

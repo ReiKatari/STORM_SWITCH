@@ -28,6 +28,7 @@
 #include "common/fs/fs.h"
 #include "common/fs/path_util.h"
 #include "storm_switch/crash_report_dialog.h"
+#include "storm_switch/render/bottleneck_inspector_widget.h"
 #include "storm_switch/common/storm_design_engine.h"
 #include "storm_switch/common/storm_theme.h"
 #include "storm_switch/configuration/storm_ui_structure_helper.h"
@@ -175,6 +176,13 @@ void CrashReportDialog::SetupUI(const CrashReportInfo& info) {
     connect(m_btn_clear_cache, &QPushButton::clicked, this, &CrashReportDialog::OnClearShaderCache);
     m_btn_clear_cache->setVisible(info.title_id != 0);
     btn_layout->addWidget(m_btn_clear_cache);
+
+    auto* btn_bundle = new QPushButton(tr("Чистый Bug Bundle..."), this);
+    btn_bundle->setCursor(Qt::PointingHandCursor);
+    connect(btn_bundle, &QPushButton::clicked, this, [this] {
+        BottleneckInspectorDialog::ExportCleanBundleInteractive(this, m_info.title_id, {});
+    });
+    btn_layout->addWidget(btn_bundle);
 
     btn_layout->addStretch(1);
 

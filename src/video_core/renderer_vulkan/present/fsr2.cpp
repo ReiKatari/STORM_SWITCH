@@ -12,6 +12,7 @@
 #include "video_core/host_shaders/vulkan_fidelityfx_fsr_rcas_fp32_frag_spv.h"
 #include "video_core/host_shaders/vulkan_fidelityfx_fsr_vert_spv.h"
 #include "video_core/renderer_vulkan/present/fsr2.h"
+#include "video_core/renderer_vulkan/present/upscaler_backend.h"
 #include "video_core/renderer_vulkan/present/util.h"
 #include "video_core/renderer_vulkan/vk_scheduler.h"
 #include "video_core/renderer_vulkan/vk_shader_util.h"
@@ -22,10 +23,11 @@ namespace Vulkan::FSR2 {
 namespace {
 
 struct TemporalPushConstants {
-    std::array<f32, 4> render_size;   // xy: current input size, zw: 1.0 / input size
-    std::array<f32, 4> display_size;  // xy: output size, zw: 1.0 / output size
-    std::array<f32, 4> jitter_params; // xy: subpixel jitter offset in UV, z: alpha, w: gamma
-    std::array<f32, 4> crop_params;   // xy: crop offset (left, top), zw: crop scale (width, height)
+    std::array<f32, 4> render_size;     // xy: current input size, zw: 1.0 / input size
+    std::array<f32, 4> display_size;    // xy: output size, zw: 1.0 / output size
+    std::array<f32, 4> jitter_params;   // xy: subpixel jitter offset in UV, z: alpha, w: gamma
+    std::array<f32, 4> crop_params;     // xy: crop offset (left, top), zw: crop scale (width, height)
+    std::array<f32, 4> depth_mv_params; // x: has_depth, y: edge_thresh, z: hud_guard, w: sharpness_boost
 };
 
 using RcasPushConstants = std::array<u32, 4 * 4>;
@@ -153,15 +155,16 @@ void Pipeline::CreateShaders(const Device& device) {
 }
 
 void Pipeline::CreateDescriptorPool(const Device& device) {
-    // Temporal: 2 descriptors per frame (binding 0: current, binding 1: history)
+    // Temporal: 3 descriptors per frame (binding 0: current, binding 1: history, binding 2: depth)
     // RCAS: 1 descriptor per frame (binding 0: accumulated history)
-    // Total descriptors: 3 * m_image_count; total sets: 2 * m_image_count
-    m_descriptor_pool = CreateWrappedDescriptorPool(device, 3 * m_image_count, 2 * m_image_count);
+    m_descriptor_pool = CreateWrappedDescriptorPool(device, 4 * m_image_count, 2 * m_image_count);
 }
 
 void Pipeline::CreateDescriptorSetLayouts(const Device& device) {
     m_temporal_descriptor_set_layout = CreateWrappedDescriptorSetLayout(
-        device, {VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER});
+        device, {VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
+                 VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
+                 VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER});
     m_rcas_descriptor_set_layout = CreateWrappedDescriptorSetLayout(
         device, {VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER});
 }
@@ -219,7 +222,8 @@ void Pipeline::CreatePipelines(const Device& device) {
 
 VkImageView Pipeline::Draw(const Device& device, Scheduler& scheduler, size_t image_index,
                            VkImage source_image, VkImageView source_image_view,
-                           VkExtent2D input_image_extent, const Common::Rectangle<f32>& crop_rect) {
+                           VkExtent2D input_image_extent, const Common::Rectangle<f32>& crop_rect,
+                           VkImage depth_image, VkImageView depth_image_view) {
     FrameResources& frame = m_frames[image_index];
 
     const bool params_changed =
@@ -273,9 +277,16 @@ VkImageView Pipeline::Draw(const Device& device, Scheduler& scheduler, size_t im
     temporal_con.display_size = {static_cast<f32>(safe_out_w),
                                  static_cast<f32>(safe_out_h),
                                  inv_out_w, inv_out_h};
-    const f32 temporal_weight = m_history_valid ? (m_enhanced_fsr31 ? 0.50f : 0.35f) : 0.0f;
-    const f32 variance_gamma = m_enhanced_fsr31 ? 1.05f : 1.25f;
+    const auto tuning = UpscalerBackend::GetTemporalTuning(
+        device, Settings::values.fsr2_quality_mode.GetValue(), m_enhanced_fsr31);
+    const f32 temporal_weight = m_history_valid ? tuning.temporal_alpha : 0.0f;
+    const f32 variance_gamma = tuning.variance_gamma;
+    const bool use_depth_mv = depth_image != VK_NULL_HANDLE &&
+                              depth_image_view != VK_NULL_HANDLE &&
+                              Settings::values.use_depth_motion_vectors.GetValue();
     temporal_con.jitter_params = {0.0f, 0.0f, temporal_weight, variance_gamma};
+    temporal_con.depth_mv_params = {use_depth_mv ? 1.0f : 0.0f, tuning.depth_edge_threshold,
+                                    tuning.hud_depth_guard, tuning.sharpness_boost};
 
     const f32 crop_w = crop_rect.right - crop_rect.left;
     const f32 crop_h = crop_rect.bottom - crop_rect.top;
@@ -288,16 +299,19 @@ VkImageView Pipeline::Draw(const Device& device, Scheduler& scheduler, size_t im
 
     // Map direct 0..100 sharpening slider (0 = OFF, 100 = MAX) to full RCAS stop range [2.0, 0.0].
     const float slider_val = static_cast<float>(Settings::values.fsr_sharpening_slider.GetValue());
-    const float sharpening = 2.0f * (1.0f - std::clamp(slider_val / 100.0f, 0.0f, 1.0f));
+    const float eff_norm = std::clamp(slider_val / 100.0f + tuning.sharpness_boost, 0.0f, 1.0f);
+    const float sharpening = 2.0f * (1.0f - eff_norm);
 
     RcasPushConstants rcas_con{};
     ::FSR::FsrRcasCon(rcas_con.data(), sharpening);
 
+    const VkImageView bound_depth_target = use_depth_mv ? depth_image_view : source_image_view;
     // Update only descriptor bindings that changed since the previous use of this frame slot
-    const std::array<VkDescriptorImageInfo, 3> image_infos{{
+    const std::array<VkDescriptorImageInfo, 4> image_infos{{
         {.sampler = *m_linear_sampler, .imageView = source_image_view, .imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL},
         {.sampler = *m_linear_sampler, .imageView = history_read_view, .imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL},
         {.sampler = *m_linear_sampler, .imageView = history_write_view, .imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL},
+        {.sampler = *m_point_sampler, .imageView = bound_depth_target, .imageLayout = use_depth_mv ? VK_IMAGE_LAYOUT_GENERAL : VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL},
     }};
     const auto make_write = [](VkDescriptorSet set, u32 binding, const VkDescriptorImageInfo& info) {
         return VkWriteDescriptorSet{
@@ -313,7 +327,7 @@ VkImageView Pipeline::Draw(const Device& device, Scheduler& scheduler, size_t im
             .pTexelBufferView = nullptr,
         };
     };
-    std::array<VkWriteDescriptorSet, 3> updates{};
+    std::array<VkWriteDescriptorSet, 4> updates{};
     u32 update_count = 0;
     if (frame.bound_source_view != source_image_view) {
         updates[update_count++] = make_write(frame.temporal_sets[0], 0, image_infos[0]);
@@ -326,6 +340,10 @@ VkImageView Pipeline::Draw(const Device& device, Scheduler& scheduler, size_t im
     if (frame.bound_history_write_view != history_write_view) {
         updates[update_count++] = make_write(frame.rcas_sets[0], 0, image_infos[2]);
         frame.bound_history_write_view = history_write_view;
+    }
+    if (frame.bound_depth_view != bound_depth_target) {
+        updates[update_count++] = make_write(frame.temporal_sets[0], 2, image_infos[3]);
+        frame.bound_depth_view = bound_depth_target;
     }
     if (update_count > 0) {
         device.GetLogical().UpdateDescriptorSets(
@@ -342,6 +360,25 @@ VkImageView Pipeline::Draw(const Device& device, Scheduler& scheduler, size_t im
 
     scheduler.RequestOutsideRenderPassOperationContext();
     scheduler.Record([=](vk::CommandBuffer cmdbuf) {
+        if (use_depth_mv) {
+            const VkImageMemoryBarrier depth_barrier{
+                .sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER,
+                .pNext = nullptr,
+                .srcAccessMask = VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT |
+                                 VK_ACCESS_TRANSFER_WRITE_BIT,
+                .dstAccessMask = VK_ACCESS_SHADER_READ_BIT,
+                .oldLayout = VK_IMAGE_LAYOUT_GENERAL,
+                .newLayout = VK_IMAGE_LAYOUT_GENERAL,
+                .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+                .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+                .image = depth_image,
+                .subresourceRange = {VK_IMAGE_ASPECT_DEPTH_BIT, 0, 1, 0, 1},
+            };
+            cmdbuf.PipelineBarrier(VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT |
+                                       VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT |
+                                       VK_PIPELINE_STAGE_TRANSFER_BIT,
+                                   VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, 0, depth_barrier);
+        }
         // 1. Ensure source image is in SHADER_READ_ONLY_OPTIMAL for Pass 1 sampling
         TransitionImageLayout(cmdbuf, source_image, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
                               VK_IMAGE_LAYOUT_GENERAL);

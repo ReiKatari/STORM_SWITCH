@@ -31,6 +31,7 @@
 #include "core/core.h"
 #include "core/perf_bottleneck.h"
 #include "shader_recompiler/backend/spirv/emit_spirv.h"
+#include "shader_recompiler/backend/spirv/spirv_lite_shader_tier.h"
 #include "shader_recompiler/environment.h"
 #include "shader_recompiler/frontend/maxwell/control_flow.h"
 #include "shader_recompiler/frontend/maxwell/translate_program.h"
@@ -49,10 +50,12 @@
 #include "video_core/renderer_vulkan/vk_compute_pipeline.h"
 #include "video_core/renderer_vulkan/vk_descriptor_pool.h"
 #include "video_core/renderer_vulkan/vk_pipeline_cache.h"
+#include "video_core/renderer_vulkan/vk_pipeline_cache_io.h"
 #include "video_core/renderer_vulkan/vk_scheduler.h"
 #include "video_core/renderer_vulkan/vk_shader_util.h"
 #include "video_core/renderer_vulkan/vk_state_tracker.h"
 #include "video_core/renderer_vulkan/vk_update_descriptor.h"
+#include "video_core/renderer_vulkan/vk_wave_fp16_policy.h"
 #include "video_core/shader_cache.h"
 #include "video_core/shader_environment.h"
 #include "video_core/shader_notify.h"
@@ -480,9 +483,11 @@ size_t GetMaxPipelineWorkerCapacity(const Device& device) {
 }
 
 [[nodiscard]] bool ShouldPreferRelaxedFragmentPrecision(const Device& device) noexcept {
-    return device.IsTileBasedGpu() &&
-           (device.IsMaliValhallOrNewer() || device.IsQualcomm() || device.IsTurnip()) &&
-           !Settings::IsGPULevelHigh() && !Settings::IsGPULevelExtreme();
+    return device.IsTileBasedGpu() && (device.IsMaliValhallOrNewer() || device.IsQualcomm() || device.IsTurnip()) && !Settings::IsGPULevelHigh() && !Settings::IsGPULevelExtreme();
+}
+[[nodiscard]] bool ShouldEnableLiteShaderTier() noexcept {
+    const auto mode = Settings::values.lite_shader_tier.GetValue();
+    return mode == Settings::LiteShaderTierMode::On || (mode == Settings::LiteShaderTierMode::Auto && Common::ThermalGovernor::Instance().Level() >= Common::ThermalLevel::Moderate);
 }
 
 std::optional<double> SampleHostCpuUtilizationPct(u64& prev_idle, u64& prev_total) {
@@ -762,6 +767,7 @@ PipelineCache::PipelineCache(Tegra::MaxwellDeviceMemoryManager& device_memory_,
         .min_ssbo_alignment = device.GetStorageBufferAlignment(),
         .max_user_clip_distances = device.GetMaxUserClipDistances()
     };
+    Apply16BitStorageAndFp16Policy(device, profile);
 
     host_info = Shader::HostTranslateInfo{
         .min_ssbo_alignment = device.GetStorageBufferAlignment(),
@@ -863,10 +869,14 @@ PipelineCache::PipelineCache(Tegra::MaxwellDeviceMemoryManager& device_memory_,
     if (has_graphics_pipeline_library) {
         LOG_INFO(Render_Vulkan, "VK_EXT_graphics_pipeline_library fast-path enabled");
     }
-    Shader::Backend::SPIRV::SetPreferRelaxedPrecisionFragment(
-        ShouldPreferRelaxedFragmentPrecision(device));
+    Shader::Backend::SPIRV::SetPreferRelaxedPrecisionFragment(ShouldPreferRelaxedFragmentPrecision(device));
+    Shader::Backend::SPIRV::SetLiteShaderTierActive(ShouldEnableLiteShaderTier());
     compile_gate.SetGameplayLimit(static_cast<u32>(base_worker_count));
     compile_gate.SetGameplayActive(true);
+    idle_warmup.Enqueue([this] {
+        gpl_library_cache.ReclaimRetired(scheduler);
+        if (use_vulkan_pipeline_cache && pipeline_cache_dirty.load(std::memory_order_acquire) && !vulkan_pipeline_cache_filename.empty()) QueueVulkanPipelineCacheFlush();
+    });
 }
 
 PipelineCache::RuntimeComputePipelineKey PipelineCache::MakeRuntimeComputeKey(
@@ -882,17 +892,25 @@ PipelineCache::RuntimeComputePipelineKey PipelineCache::MakeRuntimeComputeKey(
 }
 
 PipelineCache::~PipelineCache() {
+    idle_warmup.Cancel();
     Shader::Backend::SPIRV::SetPreferRelaxedPrecisionFragment(false);
+    Shader::Backend::SPIRV::SetLiteShaderTierActive(false);
     workers.WaitForRequests();
     serialization_thread.WaitForRequests();
     auto& texture_workers = Tegra::Texture::GetThreadWorkers();
     texture_workers.SetMaxActiveWorkers(texture_workers.TotalWorkers());
     VideoCommon::ClosePipelineCacheFile(pipeline_cache_filename);
     VideoCommon::ClosePipelineCacheFile(mesh_pipeline_cache_filename);
-    if (use_vulkan_pipeline_cache && !vulkan_pipeline_cache_filename.empty() &&
-        pipeline_cache_dirty.load(std::memory_order_acquire)) {
-        SerializeVulkanPipelineCache(vulkan_pipeline_cache_filename, vulkan_pipeline_cache,
-                                     CACHE_VERSION);
+    if (use_vulkan_pipeline_cache && !vulkan_pipeline_cache_filename.empty() && pipeline_cache_dirty.load(std::memory_order_acquire)) {
+        size_t cache_size = 0;
+        std::vector<char> cache_data;
+        { std::scoped_lock lock{vulkan_pipeline_cache_mutex}; if (vulkan_pipeline_cache.Read(&cache_size, nullptr) == VK_SUCCESS && cache_size > sizeof(VkPipelineCacheHeaderVersionOne) + 16) { cache_data.resize(cache_size); if (vulkan_pipeline_cache.Read(&cache_size, cache_data.data()) != VK_SUCCESS) cache_data.clear(); } }
+        if (!cache_data.empty()) {
+            VulkanDriverPipelineCacheHeader hdr{.magic_number = VULKAN_CACHE_MAGIC_NUMBER, .cache_version = CACHE_VERSION, .vendor_id = device.GetVendorId(), .device_id = device.GetDeviceId(), .driver_version = device.GetDriverVersion(), .pipeline_cache_uuid = {}};
+            const auto uuid = device.GetPipelineCacheUUID(); std::memcpy(hdr.pipeline_cache_uuid.data(), uuid.data(), VK_UUID_SIZE);
+            std::vector<u8> hbytes(sizeof(hdr)); std::memcpy(hbytes.data(), &hdr, sizeof(hdr));
+            AsyncPipelineCacheWriter::Instance().EnqueueWrite(vulkan_pipeline_cache_filename, std::move(hbytes), std::move(cache_data));
+        }
     }
 }
 
@@ -1083,27 +1101,19 @@ void PipelineCache::TrimMemory() {
 
 void PipelineCache::NotifyFrameTimeMs(double frame_time_ms) {
     gpl_library_cache.ReclaimRetired(scheduler);
+    idle_warmup.Tick(workers, shader_notify.InFlightCount(), frame_time_ms);
 
     auto& governor = Common::ThermalGovernor::Instance();
     governor.Poll();
     const auto thermal_level = governor.Level();
-    const bool eco_active = Settings::values.eco_thermal_mode.GetValue() ||
-                            Settings::values.eco_frame_pacing.GetValue();
-
-    if (base_worker_count <= 1) {
-        base_worker_count = GetTotalPipelineWorkers(device);
-        max_worker_capacity = (std::min)(workers.TotalWorkers(), GetMaxPipelineWorkerCapacity(device));
-    }
-    const bool protect_floor =
-        (Settings::IsCurrentProgramSwitch2() || shader_notify.InFlightCount() > 4) &&
-        thermal_level < Common::ThermalLevel::Moderate;
-    if (!Settings::values.adaptive_pipeline_workers.GetValue() &&
-        thermal_level < Common::ThermalLevel::Moderate && !eco_active) {
+    const bool eco_active = Settings::values.eco_thermal_mode.GetValue() || Settings::values.eco_frame_pacing.GetValue();
+    if (base_worker_count <= 1) { base_worker_count = GetTotalPipelineWorkers(device); max_worker_capacity = (std::min)(workers.TotalWorkers(), GetMaxPipelineWorkerCapacity(device)); }
+    const bool protect_floor = (Settings::IsCurrentProgramSwitch2() || shader_notify.InFlightCount() > 4) && thermal_level < Common::ThermalLevel::Moderate;
+    if (!Settings::values.adaptive_pipeline_workers.GetValue() && thermal_level < Common::ThermalLevel::Moderate && !eco_active) {
         if (workers.MaxActiveWorkers() != base_worker_count) workers.SetMaxActiveWorkers(base_worker_count);
         compile_gate.SetGameplayLimit(static_cast<u32>(base_worker_count));
         auto& texture_workers = Tegra::Texture::GetThreadWorkers();
-        if (texture_workers.MaxActiveWorkers() != texture_workers.TotalWorkers())
-            texture_workers.SetMaxActiveWorkers(texture_workers.TotalWorkers());
+        if (texture_workers.MaxActiveWorkers() != texture_workers.TotalWorkers()) texture_workers.SetMaxActiveWorkers(texture_workers.TotalWorkers());
         return;
     }
     ema_frame_time_ms = ema_frame_time_ms * 0.85 + std::clamp(frame_time_ms, 1.0, 200.0) * 0.15;
@@ -1240,21 +1250,12 @@ void PipelineCache::LoadDiskResources(u64 title_id, std::stop_token stop_loading
     use_vulkan_pipeline_cache = Settings::values.use_vulkan_driver_pipeline_cache.GetValue();
     const bool current_fix_bloom = Settings::values.fix_bloom_effects.GetValue();
     const VkDriverId current_driver_id = device.GetDriverID();
-    host_info.support_float16 =
-        device.IsFloat16Supported() && (!device.IsMali() || device.IsMaliValhallOrNewer()) &&
-        !(current_fix_bloom &&
-          (device.IsQualcomm() || device.IsTurnip() ||
-           current_driver_id == VK_DRIVER_ID_QUALCOMM_PROPRIETARY ||
-           current_driver_id == VK_DRIVER_ID_MESA_TURNIP));
-    Shader::Backend::SPIRV::SetPreferRelaxedPrecisionFragment(
-        ShouldPreferRelaxedFragmentPrecision(device));
+    host_info.support_float16 = device.IsFloat16Supported() && (!device.IsMali() || device.IsMaliValhallOrNewer()) && !(current_fix_bloom && (device.IsQualcomm() || device.IsTurnip() || current_driver_id == VK_DRIVER_ID_QUALCOMM_PROPRIETARY || current_driver_id == VK_DRIVER_ID_MESA_TURNIP));
+    Shader::Backend::SPIRV::SetPreferRelaxedPrecisionFragment(ShouldPreferRelaxedFragmentPrecision(device));
+    Shader::Backend::SPIRV::SetLiteShaderTierActive(ShouldEnableLiteShaderTier());
     base_worker_count = GetTotalPipelineWorkers(device);
-    max_worker_capacity =
-        (std::min)(workers.TotalWorkers(), GetMaxPipelineWorkerCapacity(device));
-    if (!Settings::values.adaptive_pipeline_workers.GetValue() &&
-        workers.MaxActiveWorkers() != base_worker_count) {
-        workers.SetMaxActiveWorkers(base_worker_count);
-    }
+    max_worker_capacity = (std::min)(workers.TotalWorkers(), GetMaxPipelineWorkerCapacity(device));
+    if (!Settings::values.adaptive_pipeline_workers.GetValue() && workers.MaxActiveWorkers() != base_worker_count) workers.SetMaxActiveWorkers(base_worker_count);
     dynamic_features.has_dynamic_vertex_input =
         device.IsExtVertexInputDynamicStateSupported() &&
         (Settings::values.vertex_input_dynamic_state.GetValue() ||
@@ -2702,96 +2703,43 @@ vk::PipelineCache PipelineCache::LoadVulkanPipelineCache(const std::filesystem::
         return device.GetLogical().CreatePipelineCache(pipeline_cache_ci);
     };
     try {
-        std::ifstream file(filename, std::ios::binary | std::ios::ate);
-        if (!file.is_open()) {
-            return create_pipeline_cache(0, nullptr);
+        MappedFileView mapped;
+        const bool use_mmap = Settings::values.use_mmap_pipeline_cache.GetValue() && mapped.Open(filename);
+        std::vector<char> fallback_file;
+        const u8* file_bytes = nullptr;
+        size_t file_size = 0;
+        if (use_mmap) {
+            file_bytes = mapped.Data(); file_size = mapped.Size();
+        } else {
+            std::ifstream file(filename, std::ios::binary | std::ios::ate);
+            if (!file.is_open()) return create_pipeline_cache(0, nullptr);
+            file_size = static_cast<size_t>(file.tellg()); file.seekg(0, std::ios::beg);
+            fallback_file.resize(file_size); file.read(fallback_file.data(), static_cast<std::streamsize>(file_size));
+            if (!file) return create_pipeline_cache(0, nullptr);
+            file_bytes = reinterpret_cast<const u8*>(fallback_file.data());
         }
-        file.exceptions(std::ifstream::failbit);
-        const auto end{file.tellg()};
-        file.seekg(0, std::ios::beg);
-
-        if (static_cast<size_t>(end) < sizeof(VulkanDriverPipelineCacheHeader)) {
-            file.close();
-            LOG_WARNING(Common_Filesystem, "Vulkan driver cache truncated ({:d}B), purging: {}",
-                        static_cast<size_t>(end), Common::FS::PathToUTF8String(filename));
-            Common::FS::RemoveFile(filename);
-            return create_pipeline_cache(0, nullptr);
-        }
-
+        if (file_size < sizeof(VulkanDriverPipelineCacheHeader)) { mapped.Close(); Common::FS::RemoveFile(filename); return create_pipeline_cache(0, nullptr); }
         VulkanDriverPipelineCacheHeader header{};
-        file.read(reinterpret_cast<char*>(&header), sizeof(header));
-
-        if (header.magic_number != VULKAN_CACHE_MAGIC_NUMBER || header.cache_version != expected_cache_version) {
-            file.close();
-            if (Common::FS::RemoveFile(filename)) {
-                LOG_INFO(Common_Filesystem, "Purged Vulkan driver cache (v{:d} vs v{:d}): {}",
-                         header.cache_version, expected_cache_version, Common::FS::PathToUTF8String(filename));
-            }
-            return create_pipeline_cache(0, nullptr);
-        }
-
+        std::memcpy(&header, file_bytes, sizeof(header));
+        if (header.magic_number != VULKAN_CACHE_MAGIC_NUMBER || header.cache_version != expected_cache_version) { mapped.Close(); Common::FS::RemoveFile(filename); return create_pipeline_cache(0, nullptr); }
         const auto current_uuid = device.GetPipelineCacheUUID();
-        const bool hardware_mismatch = header.vendor_id != device.GetVendorId() ||
-                                       header.device_id != device.GetDeviceId() ||
-                                       header.driver_version != device.GetDriverVersion() ||
-                                       std::memcmp(header.pipeline_cache_uuid.data(), current_uuid.data(), VK_UUID_SIZE) != 0;
-        if (hardware_mismatch) {
-            file.close();
-            LOG_INFO(Render_Vulkan, "Driver/GPU change (0x{:X}->0x{:X}), purging Vulkan cache: {}",
-                     header.driver_version, device.GetDriverVersion(), Common::FS::PathToUTF8String(filename));
-            Common::FS::RemoveFile(filename);
-            return create_pipeline_cache(0, nullptr);
-        }
-
-        const size_t cache_size = static_cast<size_t>(end) - sizeof(VulkanDriverPipelineCacheHeader);
-        if (cache_size == 0) {
-            return create_pipeline_cache(0, nullptr);
-        }
-
-        // Validate driver's internal header if payload present
-        if (cache_size < sizeof(VkPipelineCacheHeaderVersionOne)) {
-            file.close();
-            LOG_WARNING(Render_Vulkan, "Driver pipeline cache payload is incomplete ({} bytes), purging: {}",
-                        cache_size, Common::FS::PathToUTF8String(filename));
-            Common::FS::RemoveFile(filename);
-            return create_pipeline_cache(0, nullptr);
-        }
-
-        std::vector<char> cache_data(cache_size);
-        file.read(cache_data.data(), cache_size);
-
-        const auto* vk_header = reinterpret_cast<const VkPipelineCacheHeaderVersionOne*>(cache_data.data());
-        if (vk_header->headerVersion != VK_PIPELINE_CACHE_HEADER_VERSION_ONE ||
-            vk_header->vendorID != device.GetVendorId() ||
-            vk_header->deviceID != device.GetDeviceId() ||
-            std::memcmp(vk_header->pipelineCacheUUID, current_uuid.data(), VK_UUID_SIZE) != 0) {
-            file.close();
-            LOG_INFO(Render_Vulkan,
-                     "Internal Vulkan pipeline cache header mismatch (driver update). Automatically purging: {}",
-                     Common::FS::PathToUTF8String(filename));
-            Common::FS::RemoveFile(filename);
-            return create_pipeline_cache(0, nullptr);
-        }
-
-        LOG_INFO(Render_Vulkan, "Loaded valid Vulkan driver pipeline cache ({} bytes): {}",
-                 cache_size, Common::FS::PathToUTF8String(filename));
-
+        if (header.vendor_id != device.GetVendorId() || header.device_id != device.GetDeviceId() || header.driver_version != device.GetDriverVersion() || std::memcmp(header.pipeline_cache_uuid.data(), current_uuid.data(), VK_UUID_SIZE) != 0) { mapped.Close(); Common::FS::RemoveFile(filename); return create_pipeline_cache(0, nullptr); }
+        const size_t cache_size = file_size - sizeof(VulkanDriverPipelineCacheHeader);
+        if (cache_size < sizeof(VkPipelineCacheHeaderVersionOne)) { mapped.Close(); if (cache_size > 0) Common::FS::RemoveFile(filename); return create_pipeline_cache(0, nullptr); }
+        const u8* payload = file_bytes + sizeof(VulkanDriverPipelineCacheHeader);
+        const auto* vk_header = reinterpret_cast<const VkPipelineCacheHeaderVersionOne*>(payload);
+        if (vk_header->headerVersion != VK_PIPELINE_CACHE_HEADER_VERSION_ONE || vk_header->vendorID != device.GetVendorId() || vk_header->deviceID != device.GetDeviceId() || std::memcmp(vk_header->pipelineCacheUUID, current_uuid.data(), VK_UUID_SIZE) != 0) { mapped.Close(); Common::FS::RemoveFile(filename); return create_pipeline_cache(0, nullptr); }
+        LOG_INFO(Render_Vulkan, "Loaded valid Vulkan driver pipeline cache ({} bytes, mmap={}): {}", cache_size, use_mmap, Common::FS::PathToUTF8String(filename));
         try {
-            auto cache = create_pipeline_cache(cache_size, cache_data.data());
-            if (!cache) {
-                LOG_WARNING(Render_Vulkan, "vkCreatePipelineCache returned null, purging: {}",
-                            Common::FS::PathToUTF8String(filename));
-                Common::FS::RemoveFile(filename);
-                return create_pipeline_cache(0, nullptr);
-            }
-            if (loaded_from_disk != nullptr) {
-                *loaded_from_disk = true;
-            }
+            auto cache = create_pipeline_cache(cache_size, payload);
+            if (!cache) { mapped.Close(); Common::FS::RemoveFile(filename); return create_pipeline_cache(0, nullptr); }
+            if (loaded_from_disk != nullptr) *loaded_from_disk = true;
             last_cache_size.store(cache_size, std::memory_order_relaxed);
             return cache;
         } catch (const std::exception& e) {
             LOG_WARNING(Render_Vulkan, "Failed to load corrupted Vulkan driver pipeline cache ({}), purging: {}",
                         e.what(), Common::FS::PathToUTF8String(filename));
+            mapped.Close();
             Common::FS::RemoveFile(filename);
             return create_pipeline_cache(0, nullptr);
         }

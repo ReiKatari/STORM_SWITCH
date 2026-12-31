@@ -3,7 +3,10 @@
 
 #pragma once
 
+#include <array>
 #include <atomic>
+#include <mutex>
+#include <vector>
 #include "common/common_types.h"
 
 namespace Core {
@@ -22,8 +25,20 @@ struct BottleneckSnapshot {
     u64 gpu_wait_us{0};
     u64 shader_compile_us{0};
     u64 readback_us{0};
+    u64 io_us{0};
     u32 vram_used_mb{0};
     u32 vram_budget_mb{0};
+    BottleneckKind kind{BottleneckKind::Balanced};
+};
+
+struct BottleneckSample {
+    u64 cpu_us{0};
+    u64 gpu_wait_us{0};
+    u64 shader_compile_us{0};
+    u64 io_us{0};
+    u32 vram_used_mb{0};
+    u32 vram_budget_mb{0};
+    u32 fps_x10{0};
     BottleneckKind kind{BottleneckKind::Balanced};
 };
 
@@ -50,10 +65,22 @@ public:
         }
     }
 
+    void AddIoReadUs(u64 us) noexcept {
+        if (us > 0) {
+            frame_io_us.fetch_add(us, std::memory_order_relaxed);
+            io_read_us.fetch_add(us, std::memory_order_relaxed);
+        }
+    }
+
+    void RecordFpsX10(u32 val) noexcept {
+        last_fps_x10.store(val, std::memory_order_relaxed);
+    }
+
     /// Commits one completed frame's CPU work time and accumulated GPU semaphore wait time,
-    /// updating EMA averages and hysteresis-protected router state (GPU / CPU / Balanced).
+    /// updating EMA averages, hysteresis-protected router state, and 120-sample history ring.
     void OnFrameComplete(u64 frame_cpu_us) noexcept {
         const u64 frame_wait_us = frame_gpu_wait_us.exchange(0, std::memory_order_relaxed);
+        const u64 frame_io = frame_io_us.exchange(0, std::memory_order_relaxed);
         cpu_us.store(frame_cpu_us, std::memory_order_relaxed);
         gpu_wait_us.store(frame_wait_us, std::memory_order_relaxed);
 
@@ -75,19 +102,45 @@ public:
         if (static_cast<u32>(candidate) == current_mode) {
             hysteresis_count.store(0, std::memory_order_relaxed);
             pending_mode.store(current_mode, std::memory_order_relaxed);
-            return;
-        }
-        const u32 prev_pending = pending_mode.load(std::memory_order_relaxed);
-        if (prev_pending == static_cast<u32>(candidate)) {
-            const u32 streak = hysteresis_count.fetch_add(1, std::memory_order_relaxed) + 1U;
-            constexpr u32 HYSTERESIS_FRAMES = 6U;
-            if (streak >= HYSTERESIS_FRAMES) {
-                router_mode.store(static_cast<u32>(candidate), std::memory_order_release);
-                hysteresis_count.store(0, std::memory_order_relaxed);
-            }
         } else {
-            pending_mode.store(static_cast<u32>(candidate), std::memory_order_relaxed);
-            hysteresis_count.store(1, std::memory_order_relaxed);
+            const u32 prev_pending = pending_mode.load(std::memory_order_relaxed);
+            if (prev_pending == static_cast<u32>(candidate)) {
+                const u32 streak = hysteresis_count.fetch_add(1, std::memory_order_relaxed) + 1U;
+                constexpr u32 HYSTERESIS_FRAMES = 6U;
+                if (streak >= HYSTERESIS_FRAMES) {
+                    router_mode.store(static_cast<u32>(candidate), std::memory_order_release);
+                    hysteresis_count.store(0, std::memory_order_relaxed);
+                }
+            } else {
+                pending_mode.store(static_cast<u32>(candidate), std::memory_order_relaxed);
+                hysteresis_count.store(1, std::memory_order_relaxed);
+            }
+        }
+
+        // Record into 120-sample circular history buffer for Live Bottleneck Inspector.
+        const u64 shd_us = shader_compile_us.load(std::memory_order_relaxed);
+        const u32 vram_used = vram_used_mb.load(std::memory_order_relaxed);
+        const u32 vram_budget = vram_budget_mb.load(std::memory_order_relaxed);
+        const u32 fps_x10 = last_fps_x10.load(std::memory_order_relaxed);
+        const auto active_kind = static_cast<BottleneckKind>(router_mode.load(std::memory_order_relaxed));
+        if (history_mutex.try_lock()) {
+            history[history_head] = BottleneckSample{
+                frame_cpu_us, frame_wait_us, shd_us, frame_io, vram_used, vram_budget, fps_x10, active_kind};
+            history_head = (history_head + 1U) % HISTORY_CAPACITY;
+            if (history_count < HISTORY_CAPACITY) {
+                ++history_count;
+            }
+            history_mutex.unlock();
+        }
+    }
+
+    void CopyHistory(std::vector<BottleneckSample>& out) const {
+        std::scoped_lock lock{history_mutex};
+        out.clear();
+        out.reserve(history_count);
+        const size_t start = (history_head + HISTORY_CAPACITY - history_count) % HISTORY_CAPACITY;
+        for (size_t i = 0; i < history_count; ++i) {
+            out.push_back(history[(start + i) % HISTORY_CAPACITY]);
         }
     }
 
@@ -122,6 +175,7 @@ public:
         snap.gpu_wait_us = gpu_wait_us.load(std::memory_order_relaxed);
         snap.shader_compile_us = shader_compile_us.exchange(0, std::memory_order_relaxed);
         snap.readback_us = readback_us.exchange(0, std::memory_order_relaxed);
+        snap.io_us = io_read_us.exchange(0, std::memory_order_relaxed);
         snap.vram_used_mb = vram_used_mb.load(std::memory_order_relaxed);
         snap.vram_budget_mb = vram_budget_mb.load(std::memory_order_relaxed);
 
@@ -168,11 +222,20 @@ private:
     std::atomic<u64> ema_gpu_wait_us{0};
     std::atomic<u64> shader_compile_us{0};
     std::atomic<u64> readback_us{0};
+    std::atomic<u64> frame_io_us{0};
+    std::atomic<u64> io_read_us{0};
     std::atomic<u32> vram_used_mb{0};
     std::atomic<u32> vram_budget_mb{0};
+    std::atomic<u32> last_fps_x10{0};
     std::atomic<u32> router_mode{static_cast<u32>(BottleneckKind::Balanced)};
     std::atomic<u32> pending_mode{static_cast<u32>(BottleneckKind::Balanced)};
     std::atomic<u32> hysteresis_count{0};
+
+    static constexpr size_t HISTORY_CAPACITY = 120U;
+    mutable std::mutex history_mutex;
+    std::array<BottleneckSample, HISTORY_CAPACITY> history{};
+    size_t history_head{0};
+    size_t history_count{0};
 };
 
 } // namespace Core

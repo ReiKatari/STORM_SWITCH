@@ -73,6 +73,7 @@ QString ModRgbaCss(const QString& hex, int alpha_255) {
 #include "qt_common/util/mod.h"
 #include "storm_switch/configuration/configure_gamebanana_mods.h"
 #include "storm_switch/mod_manager_dialog.h"
+#include "storm_switch/mod_compat_helper.h"
 #include "storm_switch/configuration/storm_ui_structure_helper.h"
 
 
@@ -345,7 +346,7 @@ void ModManagerDialog::SetupPriorityTab(QWidget* tab) {
     StormDesign::ApplyDynamicProperty(btn_delete, "stormVariant", QStringLiteral("danger"));
     connect(btn_delete, &QPushButton::clicked, this, &ModManagerDialog::OnDeleteMod);
     btn_layout->addWidget(btn_delete);
-
+    ModCompatHelper::AttachRollbackButtons(this, btn_layout, title_id, [this] { RefreshModsList(); });
     btn_layout->addStretch(1);
     content_layout->addLayout(btn_layout);
 
@@ -542,8 +543,9 @@ void ModManagerDialog::DetectConflicts() {
         }
     }
 
-    if (total_conflicts > 0) {
-        conflict_summary_lbl->setText(tr("Обнаружено пересечений файлов LayeredFS: %1. Моды, расположенные выше в списке, имеют наивысший приоритет.").arg(total_conflicts));
+    const int ver_mismatches = ModCompatHelper::AnnotateModCompatibility(title_id, game_name, mods_list);
+    if (total_conflicts > 0 || ver_mismatches > 0) {
+        conflict_summary_lbl->setText(tr("Пересечений файлов: %1 | Несовместимых версий модов: %2. Проверьте приоритет и версии.").arg(total_conflicts).arg(ver_mismatches));
         const auto pal = StormTheme::GetThemePalette();
         conflict_summary_lbl->setStyleSheet(QStringLiteral("font-size: 11px; color: %1;").arg(pal.is_light ? QStringLiteral("#B45309") : QStringLiteral("#F59E0B")));
     } else {

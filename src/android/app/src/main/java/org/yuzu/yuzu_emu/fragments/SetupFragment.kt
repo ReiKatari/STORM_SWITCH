@@ -953,4 +953,25 @@ class SetupFragment : Fragment() {
 
         dialog.show()
     }
+
+    /**
+     * NG-21: Concise hardware and GPU diagnostic recommendation for first-run setup
+     * (Adreno -> Turnip Mesa driver; Mali / <= 4.5 GiB RAM -> Low-RAM optimal preset).
+     */
+    fun buildHardwareDiagnosticSummary(): String {
+        val activity = activity ?: return ""
+        val am = activity.getSystemService(android.content.Context.ACTIVITY_SERVICE)
+            as? android.app.ActivityManager
+        val mi = android.app.ActivityManager.MemoryInfo()
+        am?.getMemoryInfo(mi)
+        val totalRamMb = mi.totalMem / (1024L * 1024L)
+        val gpu = android.os.Build.HARDWARE.lowercase(java.util.Locale.ROOT)
+        val driverRec = when {
+            gpu.contains("qcom") || gpu.contains("sm") || gpu.contains("adreno") ->
+                "Turnip Mesa (Adreno)"
+            else -> "System Vulkan (Mali/Xclipse)"
+        }
+        val presetRec = if (totalRamMb in 1..4608L) "Low-End 4GB / Mali Optimal" else "Balanced"
+        return "RAM: ${totalRamMb} MiB | Driver: $driverRec | Preset: $presetRec"
+    }
 }

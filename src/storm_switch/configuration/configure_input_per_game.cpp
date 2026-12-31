@@ -3,6 +3,9 @@
 
 #include "common/settings.h"
 #include "core/core.h"
+#include "core/gamepad_preset_engine.h"
+#include <QCheckBox>
+#include <QHBoxLayout>
 #include "frontend_common/config.h"
 #include "hid_core/frontend/emulated_controller.h"
 #include "hid_core/hid_core.h"
@@ -46,6 +49,34 @@ ConfigureInputPerGame::ConfigureInputPerGame(Core::System& system_, QtConfig* co
     for (size_t index = 0; index < profile_comboboxes.size(); ++index) {
         profile_labels[index]->setText(tr("Player %1 profile").arg(index + 1));
         populate_profiles(index);
+    }
+
+    if (auto* root_lay = layout()) {
+        auto* quick_row = new QWidget(this);
+        auto* hl = new QHBoxLayout(quick_row);
+        hl->setContentsMargins(0, 6, 0, 2);
+        hl->addWidget(new QLabel(tr("Quick input layout:"), quick_row));
+        quick_layout_combo = new QComboBox(quick_row);
+        quick_layout_combo->addItem(QStringLiteral("Gamepad"), static_cast<int>(Core::QuickInputLayout::Gamepad));
+        quick_layout_combo->addItem(QStringLiteral("Keyboard + Mouse FPS"), static_cast<int>(Core::QuickInputLayout::KeyboardMouseFps));
+        quick_layout_combo->addItem(QStringLiteral("Touch Overlay"), static_cast<int>(Core::QuickInputLayout::Touch));
+        const u64 tid = Settings::GetCurrentProgramID();
+        const int cur_layout = static_cast<int>(Core::GamepadPresetEngine::GetPerGameLayout(tid));
+        quick_layout_combo->setCurrentIndex(cur_layout);
+        connect(quick_layout_combo, &QComboBox::currentIndexChanged, this, [this](int idx) {
+            const auto ql = static_cast<Core::QuickInputLayout>(quick_layout_combo->itemData(idx).toInt());
+            Core::GamepadPresetEngine::SetPerGameLayout(Settings::GetCurrentProgramID(), ql);
+            Core::GamepadPresetEngine::ApplyQuickInputLayout(ql, 0);
+        });
+        hl->addWidget(quick_layout_combo);
+        auto_switch_gamepad_chk = new QCheckBox(tr("Auto-switch on gamepad connect"), quick_row);
+        auto_switch_gamepad_chk->setChecked(Core::GamepadPresetEngine::GetAutoSwitchOnConnect());
+        connect(auto_switch_gamepad_chk, &QCheckBox::toggled, this, [](bool on) {
+            Core::GamepadPresetEngine::SetAutoSwitchOnConnect(on);
+        });
+        hl->addWidget(auto_switch_gamepad_chk);
+        hl->addStretch(1);
+        root_lay->addWidget(quick_row);
     }
 
     LoadConfiguration();

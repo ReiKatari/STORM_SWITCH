@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "video_core/texture_cache/transcode_bcn_etc2.h"
+#include "video_core/texture_cache/disk_transcode_cache.h"
+#include "common/settings.h"
 
 #include <algorithm>
 #include <array>
@@ -1063,6 +1065,33 @@ void TranscodeBcnToEtc2(std::span<const u8> input, std::span<u8> output, BufferI
 void TranscodeBcnToEtc2Image(std::span<const u8> input, const ImageInfo& info,
                              std::span<u8> output, std::span<BufferImageCopy> copies) {
     const u32 block_bytes = BcnBlockBytes(info.format);
+    size_t total_out_bytes = 0;
+    for (const BufferImageCopy& copy : copies) {
+        const u32 level = static_cast<u32>(copy.image_subresource.base_level);
+        const u32 mip_w = (std::max<u32>)(info.size.width >> level, 1U);
+        const u32 mip_h = (std::max<u32>)(info.size.height >> level, 1U);
+        const u32 mip_d = (std::max<u32>)(info.size.depth >> level, 1U);
+        const size_t layers = static_cast<size_t>((std::max)(copy.image_subresource.num_layers, 1));
+        total_out_bytes += Common::DivCeil(mip_w, 4U) * Common::DivCeil(mip_h, 4U) *
+                           static_cast<size_t>(mip_d) * layers * static_cast<size_t>(block_bytes);
+    }
+    const u64 title_id = Settings::GetCurrentProgramID();
+    const u32 copy_sig = copies.empty()
+                             ? 0U
+                             : static_cast<u32>((copies[0].image_subresource.base_level & 0xFFU) |
+                                                ((copies[0].buffer_offset & 0xFFFFFFU) << 8));
+    const u64 disk_key = (total_out_bytes > 0 && total_out_bytes <= output.size())
+                             ? DiskTranscodeCache::Instance().ComputeKey(
+                                   title_id, static_cast<u32>(info.format) ^ copy_sig,
+                                   info.size.width, info.size.height,
+                                   static_cast<u32>(info.resources.layers) ^
+                                       (static_cast<u32>(copies.size()) << 16),
+                                   input)
+                             : 0ULL;
+    const bool disk_hit =
+        disk_key != 0ULL &&
+        DiskTranscodeCache::Instance().TryLoad(title_id, disk_key,
+                                               output.subspan(0, total_out_bytes));
     size_t output_offset = 0;
 
     for (BufferImageCopy& copy : copies) {
@@ -1082,18 +1111,24 @@ void TranscodeBcnToEtc2Image(std::span<const u8> input, const ImageInfo& info,
         copy.buffer_offset = output_offset;
         copy.buffer_size = out_bytes;
 
-        if (in_off < input.size() && output_offset <= output.size() &&
-            out_bytes <= output.size() - output_offset) {
-            TranscodeBcnToEtc2(input.subspan(in_off), output.subspan(output_offset, out_bytes),
-                               copy, info.format);
-        } else if (output_offset < output.size()) {
-            const size_t zero_len = (std::min)(out_bytes, output.size() - output_offset);
-            std::memset(output.data() + output_offset, 0, zero_len);
+        if (!disk_hit) {
+            if (in_off < input.size() && output_offset <= output.size() &&
+                out_bytes <= output.size() - output_offset) {
+                TranscodeBcnToEtc2(input.subspan(in_off), output.subspan(output_offset, out_bytes),
+                                   copy, info.format);
+            } else if (output_offset < output.size()) {
+                const size_t zero_len = (std::min)(out_bytes, output.size() - output_offset);
+                std::memset(output.data() + output_offset, 0, zero_len);
+            }
         }
 
         output_offset += out_bytes;
         copy.buffer_row_length = Common::AlignUp(mip_size.width, 4U);
         copy.buffer_image_height = Common::AlignUp(mip_size.height, 4U);
+    }
+    if (!disk_hit && disk_key != 0ULL && output_offset > 0 && output_offset <= output.size()) {
+        DiskTranscodeCache::Instance().StoreAsync(title_id, disk_key,
+                                                  output.subspan(0, output_offset));
     }
 }
 

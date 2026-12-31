@@ -233,6 +233,9 @@ struct DeviceDispatch : InstanceDispatch {
     PFN_vkCmdDrawIndexedIndirectCount vkCmdDrawIndexedIndirectCount{};
     PFN_vkCmdDrawIndirectByteCountEXT vkCmdDrawIndirectByteCountEXT{};
     PFN_vkCmdDrawMeshTasksEXT vkCmdDrawMeshTasksEXT{};
+    PFN_vkCmdDrawMeshTasksIndirectEXT vkCmdDrawMeshTasksIndirectEXT{};
+    PFN_vkCmdDrawMeshTasksIndirectCountEXT vkCmdDrawMeshTasksIndirectCountEXT{};
+    PFN_vkCmdSetFragmentShadingRateKHR vkCmdSetFragmentShadingRateKHR{};
     PFN_vkCmdEndConditionalRenderingEXT vkCmdEndConditionalRenderingEXT{};
     PFN_vkCmdEndDebugUtilsLabelEXT vkCmdEndDebugUtilsLabelEXT{};
     PFN_vkCmdEndQuery vkCmdEndQuery{};
@@ -1306,45 +1309,21 @@ public:
                               first_instance);
     }
 
-    void DrawIndirect(VkBuffer src_buffer, VkDeviceSize src_offset, u32 draw_count,
-                      u32 stride) const noexcept {
-        dld->vkCmdDrawIndirect(handle, src_buffer, src_offset, draw_count, stride);
-    }
+    void DrawIndirect(VkBuffer src_buffer, VkDeviceSize src_offset, u32 draw_count, u32 stride) const noexcept { dld->vkCmdDrawIndirect(handle, src_buffer, src_offset, draw_count, stride); }
+    void DrawIndexedIndirect(VkBuffer src_buffer, VkDeviceSize src_offset, u32 draw_count, u32 stride) const noexcept { dld->vkCmdDrawIndexedIndirect(handle, src_buffer, src_offset, draw_count, stride); }
+    void DrawIndirectCount(VkBuffer src_buffer, VkDeviceSize src_offset, VkBuffer count_buffer, VkDeviceSize count_offset, u32 draw_count, u32 stride) const noexcept { dld->vkCmdDrawIndirectCount(handle, src_buffer, src_offset, count_buffer, count_offset, draw_count, stride); }
+    void DrawIndexedIndirectCount(VkBuffer src_buffer, VkDeviceSize src_offset, VkBuffer count_buffer, VkDeviceSize count_offset, u32 draw_count, u32 stride) const noexcept { dld->vkCmdDrawIndexedIndirectCount(handle, src_buffer, src_offset, count_buffer, count_offset, draw_count, stride); }
+    void DrawIndirectByteCountEXT(u32 instance_count, u32 first_instance, VkBuffer counter_buffer, VkDeviceSize counter_buffer_offset, u32 counter_offset, u32 stride) { dld->vkCmdDrawIndirectByteCountEXT(handle, instance_count, first_instance, counter_buffer, counter_buffer_offset, counter_offset, stride); }
 
-    void DrawIndexedIndirect(VkBuffer src_buffer, VkDeviceSize src_offset, u32 draw_count,
-                             u32 stride) const noexcept {
-        dld->vkCmdDrawIndexedIndirect(handle, src_buffer, src_offset, draw_count, stride);
-    }
+    void DrawMeshTasksEXT(u32 group_count_x, u32 group_count_y, u32 group_count_z) const noexcept { dld->vkCmdDrawMeshTasksEXT(handle, group_count_x, group_count_y, group_count_z); }
+    void DrawMeshTasksIndirectEXT(VkBuffer b, VkDeviceSize o, u32 c, u32 s) const noexcept { if (dld->vkCmdDrawMeshTasksIndirectEXT) dld->vkCmdDrawMeshTasksIndirectEXT(handle, b, o, c, s); }
+    void DrawMeshTasksIndirectCountEXT(VkBuffer b, VkDeviceSize o, VkBuffer cb, VkDeviceSize co, u32 m, u32 s) const noexcept { if (dld->vkCmdDrawMeshTasksIndirectCountEXT) dld->vkCmdDrawMeshTasksIndirectCountEXT(handle, b, o, cb, co, m, s); }
+    void SetFragmentShadingRateKHR(const VkExtent2D& sz, const VkFragmentShadingRateCombinerOpKHR ops[2]) const noexcept { if (dld->vkCmdSetFragmentShadingRateKHR) dld->vkCmdSetFragmentShadingRateKHR(handle, &sz, ops); }
 
-    void DrawIndirectCount(VkBuffer src_buffer, VkDeviceSize src_offset, VkBuffer count_buffer,
-                           VkDeviceSize count_offset, u32 draw_count, u32 stride) const noexcept {
-        dld->vkCmdDrawIndirectCount(handle, src_buffer, src_offset, count_buffer, count_offset,
-                                    draw_count, stride);
-    }
-
-    void DrawIndexedIndirectCount(VkBuffer src_buffer, VkDeviceSize src_offset,
-                                  VkBuffer count_buffer, VkDeviceSize count_offset, u32 draw_count,
-                                  u32 stride) const noexcept {
-        dld->vkCmdDrawIndexedIndirectCount(handle, src_buffer, src_offset, count_buffer,
-                                           count_offset, draw_count, stride);
-    }
-
-    void DrawIndirectByteCountEXT(u32 instance_count, u32 first_instance, VkBuffer counter_buffer,
-                                  VkDeviceSize counter_buffer_offset, u32 counter_offset,
-                                  u32 stride) {
-        dld->vkCmdDrawIndirectByteCountEXT(handle, instance_count, first_instance, counter_buffer,
-                                           counter_buffer_offset, counter_offset, stride);
-    }
-
-    void DrawMeshTasksEXT(u32 group_count_x, u32 group_count_y, u32 group_count_z) const noexcept {
-        dld->vkCmdDrawMeshTasksEXT(handle, group_count_x, group_count_y, group_count_z);
-    }
-
-    void ClearAttachments(Span<VkClearAttachment> attachments,
-                          Span<VkClearRect> rects) const noexcept {
-        dld->vkCmdClearAttachments(handle, attachments.size(), attachments.data(), rects.size(),
-                                   rects.data());
-    }
+    bool HasDrawIndirectCount() const noexcept { return dld->vkCmdDrawIndirectCount && dld->vkCmdDrawIndexedIndirectCount; }
+    bool HasDrawMeshTasksIndirect() const noexcept { return dld->vkCmdDrawMeshTasksIndirectEXT != nullptr; }
+    bool HasDrawMeshTasksIndirectCount() const noexcept { return dld->vkCmdDrawMeshTasksIndirectCountEXT != nullptr; }
+    void ClearAttachments(Span<VkClearAttachment> attachments, Span<VkClearRect> rects) const noexcept { dld->vkCmdClearAttachments(handle, attachments.size(), attachments.data(), rects.size(), rects.data()); }
 
     void ClearColorImage(VkImage image, VkImageLayout layout, VkClearColorValue color,
                          Span<VkImageSubresourceRange> ranges) {

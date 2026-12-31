@@ -23,11 +23,15 @@
 #include "common/settings.h"
 #include "common/thermal_governor.h"
 #include "core/dynamic_performance_scaler.h"
+#include "core/dynamic_fps_ladder.h"
+#include "core/cold_ram_pager.h"
+#include "video_core/host1x/vk_video_decoder.h"
 #include <chrono>
 #include "core/core_timing.h"
 #include "core/frontend/graphics_context.h"
 #include "core/perf_bottleneck.h"
 #include "video_core/capture.h"
+#include "video_core/capture/hw_recorder.h"
 #include "video_core/gpu.h"
 #include "video_core/present.h"
 #include "video_core/renderer_vulkan/present/util.h"
@@ -218,6 +222,20 @@ try
         turbo_mode.emplace(instance, dld);
         scheduler.RegisterOnSubmit([this] { turbo_mode->QueueSubmitted(); });
     }
+    VideoCore::VulkanVideoBridge::RegisterDevice({
+        .instance = *instance,
+        .physical_device = static_cast<VkPhysicalDevice>(device.GetPhysical()),
+        .device = *device.GetLogical(),
+        .get_instance_proc_addr = dld.vkGetInstanceProcAddr,
+        .graphics_family = device.GetGraphicsFamily(),
+        .transfer_family = device.GetTransferFamily(),
+        .compute_family = device.GetComputeFamily(),
+        .video_decode_family = device.GetVideoDecodeFamily(),
+        .has_video_decode_queue = device.HasVideoDecodeQueue(),
+        .support_h264 = device.SupportsVulkanVideoH264(),
+        .support_h265 = device.SupportsVulkanVideoH265(),
+        .support_vp9 = device.SupportsVulkanVideoVp9(),
+    });
 
     // Dynamic Performance Scaler - Atmosphere-style adaptive resolution
     if (Settings::values.dynamic_performance_scaler.GetValue()) {
@@ -280,6 +298,9 @@ try
 }
 
 RendererVulkan::~RendererVulkan() {
+    Core::ColdRamPager::Instance().Reset();
+    VideoCore::VulkanVideoBridge::UnregisterDevice();
+    Core::DynamicFpsLadder::Instance().Reset();
     rasterizer.CancelPendingAsyncWork();
     scheduler.RegisterOnSubmit([] {});
     present_manager.WaitPresent();
@@ -301,6 +322,9 @@ void RendererVulkan::Composite(std::span<const Tegra::FramebufferConfig> framebu
                                     std::chrono::steady_clock::now() - composite_start)
                                     .count();
         const auto elapsed_us = static_cast<u64>(elapsed_ns > 0 ? (elapsed_ns / 1000LL) : 0LL);
+        Core::PerfBottleneck::Instance().RecordFpsX10(
+            elapsed_us > 100ULL ? static_cast<u32>((std::min<u64>)(10000000ULL / elapsed_us, 9999ULL))
+                                : 0U);
         Core::PerfBottleneck::Instance().OnFrameComplete(elapsed_us);
         const s64 target_ns =
             (performance_scaler && Settings::values.dynamic_performance_scaler.GetValue())
@@ -352,6 +376,16 @@ void RendererVulkan::Composite(std::span<const Tegra::FramebufferConfig> framebu
     // Frame composition proceeds directly without skipping to preserve smooth VSync pacing
 
     RenderScreenshot(framebuffers);
+    if (VideoCore::HwRecorder::Instance().IsActive()) {
+        const auto& cap_layout = render_window.GetFramebufferLayout();
+        if (cap_layout.width >= 16 && cap_layout.height >= 16) {
+            const auto cap_buf = RenderToBuffer(
+                framebuffers, cap_layout, VK_FORMAT_B8G8R8A8_UNORM,
+                static_cast<VkDeviceSize>(cap_layout.width) * cap_layout.height * 4U);
+            VideoCore::HwRecorder::Instance().SubmitFrame(
+                cap_buf.Mapped().data(), cap_layout.width, cap_layout.height, cap_layout.width * 4U);
+        }
+    }
     gpu.UpdateDepth3DTiltFromHID();
 
     Frame* frame = present_manager.GetRenderFrame();
@@ -393,18 +427,18 @@ void RendererVulkan::Composite(std::span<const Tegra::FramebufferConfig> framebu
         rasterizer.FlushMemoryCaches();
     }
 
-    // Dynamic Performance Scaler - feed frame time with thermal governor pressure when enabled
-    if (Settings::values.dynamic_performance_scaler.GetValue() && performance_scaler) {
-        const auto end_time = std::chrono::steady_clock::now();
-        if (last_composite_time.time_since_epoch().count() != 0) {
-            const double frame_ms =
-                std::chrono::duration<double, std::milli>(end_time - last_composite_time).count();
+    // Dynamic Performance Scaler & Dynamic FPS Cap Ladder - feed frame time with thermal pressure
+    Core::ColdRamPager::Instance().Tick(device_memory.BackingBasePointer(), device_memory.GetBackingSize());
+    const auto end_time = std::chrono::steady_clock::now();
+    if (last_composite_time.time_since_epoch().count() != 0) {
+        const double frame_ms =
+            std::chrono::duration<double, std::milli>(end_time - last_composite_time).count();
+        Core::DynamicFpsLadder::Instance().ReportFrame(frame_ms, swapchain.GetDisplayRefreshHz());
+        if (Settings::values.dynamic_performance_scaler.GetValue() && performance_scaler) {
             performance_scaler->ReportFrameTimeWithThermal(frame_ms);
         }
-        last_composite_time = end_time;
-    } else {
-        last_composite_time = std::chrono::steady_clock::now();
     }
+    last_composite_time = end_time;
 }
 
 void RendererVulkan::RefreshPresent() {
