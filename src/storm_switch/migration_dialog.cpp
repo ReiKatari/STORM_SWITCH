@@ -53,7 +53,7 @@ void MigrationDialog::ApplyStormStyles() {
         "    background-color: %1;"
         "    color: %2;"
         "    border: 1px solid %3;"
-        "    border-radius: 12px;"
+        "    border-radius: 8px;"
         "    font-family: 'Segoe UI', sans-serif;"
         "}"
         "QLabel {"

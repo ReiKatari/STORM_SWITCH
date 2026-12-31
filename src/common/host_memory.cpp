@@ -19,6 +19,7 @@
 #ifndef _GNU_SOURCE
 #define _GNU_SOURCE
 #endif
+#include <array>
 #include <boost/icl/interval_set.hpp>
 #include <fcntl.h>
 #include <sys/mman.h>
@@ -710,30 +711,102 @@ static void* TryMapFreeGapFromProcMaps(size_t virtual_size, uintptr_t min_addr, 
     return try_gap(max_addr);
 }
 
-static void* ChooseVirtualBase(size_t virtual_size) {
+static uintptr_t DetectHostUserVaCeiling() {
     constexpr uintptr_t Map39BitSize = (1ULL << 39);
     constexpr uintptr_t Map40BitSize = (1ULL << 40);
     constexpr uintptr_t Map47BitSize = (1ULL << 47);
+
+    // Probe a single guard page at 512 GiB: on 39-bit ARM64 Android kernels mmap returns
+    // an address strictly below 1<<39 (or MAP_FAILED), confirming 39-bit user VA ceiling.
+    void* probe = mmap(reinterpret_cast<void*>(Map39BitSize), 0x1000, PROT_NONE,
+                       MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE, -1, 0);
+    if (probe != MAP_FAILED) {
+        const uintptr_t addr = reinterpret_cast<uintptr_t>(probe);
+        munmap(probe, 0x1000);
+        if (addr >= Map39BitSize) {
+            return (addr >= Map40BitSize) ? Map47BitSize : Map40BitSize;
+        }
+    }
+    return Map39BitSize;
+}
+
+static std::pair<uintptr_t, size_t> FindLargestFreeGapFromProcMaps(uintptr_t min_addr,
+                                                                   uintptr_t max_addr) {
+    if (max_addr <= min_addr) {
+        return {0, 0};
+    }
+    std::ifstream maps("/proc/self/maps");
+    if (!maps.is_open()) {
+        return {0, 0};
+    }
+    std::vector<std::pair<uintptr_t, uintptr_t>> used;
+    std::string line;
+    while (std::getline(maps, line)) {
+        const auto dash = line.find('-');
+        const auto space = line.find(' ');
+        if (dash == std::string::npos || space == std::string::npos || dash >= space) {
+            continue;
+        }
+        try {
+            const uintptr_t s = static_cast<uintptr_t>(std::stoull(line.substr(0, dash), nullptr, 16));
+            const uintptr_t e =
+                static_cast<uintptr_t>(std::stoull(line.substr(dash + 1, space - dash - 1), nullptr, 16));
+            if (e > min_addr && s < max_addr) {
+                used.emplace_back(s, e);
+            }
+        } catch (const std::exception& e) {
+            LOG_DEBUG(Common_Memory, "Skipping unparseable /proc/self/maps line: {}", e.what());
+        }
+    }
+    std::sort(used.begin(), used.end());
+
+    uintptr_t cursor = Common::AlignUp(min_addr, HugePageSize);
+    uintptr_t best_start = 0;
+    size_t best_size = 0;
+    for (const auto& [s, e] : used) {
+        const uintptr_t clamped_s = (std::min<uintptr_t>)(s, max_addr);
+        if (clamped_s > cursor) {
+            const size_t gap = Common::AlignDown(clamped_s - cursor, HugePageSize);
+            if (gap > best_size) {
+                best_size = gap;
+                best_start = cursor;
+            }
+        }
+        if (e > cursor) {
+            cursor = Common::AlignUp(e, HugePageSize);
+        }
+        if (cursor >= max_addr) {
+            break;
+        }
+    }
+    if (max_addr > cursor) {
+        const size_t tail = Common::AlignDown(max_addr - cursor, HugePageSize);
+        if (tail > best_size) {
+            best_size = tail;
+            best_start = cursor;
+        }
+    }
+    return {best_start, best_size};
+}
+
+static void* ChooseVirtualBase(size_t virtual_size) {
     constexpr uintptr_t Map36BitSize = (1ULL << 36);
     constexpr uintptr_t LowVaFloor = (1ULL << 28); // 256 MiB floor for fallback scan
 
-    // S2-CORE-22: Prevent unsigned underflow when virtual_size >= (Map39BitSize - Map36BitSize)
-    // by expanding hint ceiling to 40-bit / 47-bit host VA on ARM64 Linux/Android.
-    uintptr_t va_limit = Map39BitSize;
-    if (virtual_size + Map36BitSize + HugePageSize > va_limit) {
-        va_limit = (virtual_size + Map36BitSize + HugePageSize <= Map40BitSize) ? Map40BitSize : Map47BitSize;
-    }
-    if (virtual_size + Map36BitSize >= va_limit) {
-        return mmap(nullptr, virtual_size, PROT_READ | PROT_WRITE,
-                    MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE | MAP_NOCORE, -1, 0);
+    // Respect real kernel VA ceiling (39-bit vs 40-bit vs 47-bit) instead of forcing 1 TiB hints
+    // on 39-bit ARM64 Android kernels where mmap can silently reject or fragment the address space.
+    const uintptr_t va_limit = DetectHostUserVaCeiling();
+    if (virtual_size + HugePageSize > va_limit) {
+        return MAP_FAILED;
     }
 
     // This is not a cryptographic application, we just want something random.
     std::mt19937_64 rng;
 
     // We want to ensure we are allocating at an address aligned to the L2 block size.
-    // For Qualcomm devices, we must also allocate memory above 36 bits.
-    const size_t lower = Map36BitSize / HugePageSize;
+    // For Qualcomm devices, prefer allocating above 36 bits when the arena fits there.
+    const size_t min_base = (virtual_size + Map36BitSize + HugePageSize <= va_limit) ? Map36BitSize : LowVaFloor;
+    const size_t lower = min_base / HugePageSize;
     const size_t upper = (va_limit - virtual_size) / HugePageSize;
     const size_t range = (upper > lower) ? (upper - lower) : 1;
 
@@ -743,7 +816,6 @@ static void* ChooseVirtualBase(size_t virtual_size) {
         uintptr_t hint_address = ((rng() % range) + lower) * HugePageSize;
 
         // Try to map.
-        // Note: we may be able to take advantage of MAP_FIXED_NOREPLACE here.
         void* map_pointer =
             mmap(reinterpret_cast<void*>(hint_address), virtual_size, PROT_READ | PROT_WRITE,
                  MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE | MAP_NOCORE, -1, 0);
@@ -767,7 +839,7 @@ static void* ChooseVirtualBase(size_t virtual_size) {
         return p;
     }
 
-    // Final deterministic mmap(nullptr, ...) attempt, verifying it fits inside the 39-bit guest ceiling.
+    // Final deterministic mmap(nullptr, ...) attempt, verifying it fits inside host VA ceiling.
     void* auto_ptr = mmap(nullptr, virtual_size, PROT_READ | PROT_WRITE,
                           MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE | MAP_NOCORE, -1, 0);
     if (auto_ptr != MAP_FAILED) {
@@ -1168,10 +1240,15 @@ private:
 
 namespace {
 std::atomic<bool> g_fastmem_arena_available{true};
+std::atomic<size_t> g_fastmem_arena_bytes{0};
 } // namespace
 
 bool HostMemory::IsFastmemArenaAvailable() noexcept {
     return g_fastmem_arena_available.load(std::memory_order_acquire);
+}
+
+size_t HostMemory::GetFastmemArenaSize() noexcept {
+    return g_fastmem_arena_bytes.load(std::memory_order_acquire);
 }
 
 HostMemory::HostMemory(size_t backing_size_, size_t virtual_size_)
@@ -1183,15 +1260,63 @@ HostMemory::HostMemory(size_t backing_size_, size_t virtual_size_)
     backing_base = static_cast<u8*>(mmap(nullptr, backing_size, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE, -1, 0));
     virtual_base = nullptr;
 #else
-    // Try to allocate a fastmem arena.
-    impl = std::make_unique<HostMemory::Impl>(AlignUp(backing_size, PageAlignment), AlignUp(virtual_size, PageAlignment) + HugePageSize);
-    if (impl->Init()) {
+    // Try to allocate a fastmem arena; on fragmented ARM64 VA spaces (e.g. 39-bit Android 15/16),
+    // progressively fall back to smaller contiguous HugePage-aligned reservations so NCE stays enabled.
+    const size_t aligned_backing = AlignUp(backing_size, PageAlignment);
+    size_t reserved_virtual = virtual_size;
+    impl = std::make_unique<HostMemory::Impl>(aligned_backing, AlignUp(reserved_virtual, PageAlignment) + HugePageSize);
+    bool init_ok = impl->Init();
+#if defined(ARCHITECTURE_arm64) && !defined(_WIN32)
+    if (!init_ok && virtual_size_ >= (32ULL << 30)) {
+        static constexpr std::array<size_t, 6> kFallbackArenaSizes = {
+            192ULL << 30, 128ULL << 30, 96ULL << 30, 64ULL << 30, 48ULL << 30, 32ULL << 30,
+        };
+        const size_t min_usable_arena = 24ULL << 30;
+        for (const size_t candidate : kFallbackArenaSizes) {
+            if (candidate >= virtual_size_) {
+                continue;
+            }
+            auto retry = std::make_unique<HostMemory::Impl>(aligned_backing, candidate + HugePageSize);
+            if (retry->Init()) {
+                impl = std::move(retry);
+                reserved_virtual = candidate;
+                init_ok = true;
+                LOG_INFO(HW_Memory, "ARM64 fastmem/NCE arena resized to {} GiB after fragmentation fallback",
+                         candidate >> 30);
+                break;
+            }
+        }
+        if (!init_ok) {
+            const uintptr_t va_limit = DetectHostUserVaCeiling();
+            const auto [gap_start, gap_size] = FindLargestFreeGapFromProcMaps(1ULL << 28, va_limit);
+            (void)gap_start;
+            if (gap_size > min_usable_arena + HugePageSize) {
+                const size_t candidate = Common::AlignDown(gap_size - HugePageSize, HugePageSize);
+                if (candidate >= min_usable_arena) {
+                    auto retry = std::make_unique<HostMemory::Impl>(aligned_backing, candidate + HugePageSize);
+                    if (retry->Init()) {
+                        impl = std::move(retry);
+                        reserved_virtual = candidate;
+                        init_ok = true;
+                        LOG_INFO(HW_Memory,
+                                 "ARM64 fastmem/NCE arena reserved from largest VA gap: {} GiB",
+                                 candidate >> 30);
+                    }
+                }
+            }
+        }
+    }
+#endif
+    if (init_ok) {
+        virtual_size = reserved_virtual;
         backing_base = impl->backing_base;
         virtual_base = impl->virtual_base;
         if (virtual_base) {
             // Ensure the virtual base is aligned to the L2 block size.
             virtual_base = reinterpret_cast<u8*>(Common::AlignUp(uintptr_t(virtual_base), HugePageSize));
             virtual_base_offset = virtual_base - impl->virtual_base;
+            LOG_INFO(HW_Memory, "Fastmem/NCE virtual arena reserved: base={:#x}, size={} GiB",
+                     reinterpret_cast<uintptr_t>(virtual_base), virtual_size >> 30);
         }
     } else {
         LOG_WARNING(HW_Memory, "Platform can support fastmem, but can't create it");
@@ -1202,8 +1327,9 @@ HostMemory::HostMemory(size_t backing_size_, size_t virtual_size_)
     }
 #endif
     if (virtual_size_ >= (1ULL << 36)) {
-        g_fastmem_arena_available.store(virtual_base != nullptr && !fallback_buffer,
-                                        std::memory_order_release);
+        const bool ok = virtual_base != nullptr && !fallback_buffer;
+        g_fastmem_arena_available.store(ok, std::memory_order_release);
+        g_fastmem_arena_bytes.store(ok ? virtual_size : 0, std::memory_order_release);
     }
 }
 
@@ -1307,7 +1433,8 @@ void HostMemory::ClearBackingRegion(size_t physical_offset, size_t length, u32 f
 
 void HostMemory::EnableDirectMappedAddress() {
 #if !(defined(__OPENORBIS__) || defined(__managarm__))
-    if (impl) {
+    if (impl && !direct_mapped_enabled) {
+        direct_mapped_enabled = true;
         impl->EnableDirectMappedAddress();
         virtual_size += reinterpret_cast<uintptr_t>(virtual_base);
     }

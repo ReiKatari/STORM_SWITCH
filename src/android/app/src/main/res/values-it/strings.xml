@@ -2815,4 +2815,23 @@ Motore trucchi Atmosphere DMNT VM: Attivo (60Hz / I-Cache Sync)</string>
     <string name="bg_color_navy">Blu notte</string>
     <string name="bg_color_slate">Ardesia</string>
     <string name="bg_color_white">Bianco</string>
+    <string name="icon_pack_title">Pacchetto icone</string>
+    <string name="icon_pack_hyperion">Cristallo Prisma 3D</string>
+    <string name="icon_pack_minimal">Diorama isometrico 3D</string>
+    <string name="icon_pack_neon_cyber">Lacca lucida studio</string>
+    <string name="icon_pack_crystal_glass">Sfaccettature vetrata</string>
+    <string name="icon_pack_imperial_gold">Tubo ologramma cyber</string>
+    <string name="switch_picker_heading">Scegli edizione Nintendo Switch</string>
+    <string name="switch_picker_description_fmt">%1$s si trova fuori da una cartella esplicita Nintendo Switch o Nintendo Switch 2. Seleziona l\'edizione da avviare.</string>
+    <string name="switch_picker_remember">Ricorda scelta per questo file</string>
+    <string name="switch_picker_recommended">Consigliato</string>
+    <string name="post_proc_short_title">Post-elaborazione</string>
+    <string name="log_viewer_wrap_toggle">A capo</string>
+    <string name="log_viewer_live_toggle">Dal vivo</string>
+    <string name="log_viewer_comp_all">Tutti i moduli</string>
+    <string name="log_viewer_jump_top">Inizio</string>
+    <string name="log_viewer_jump_end">Fine</string>
+    <string name="icon_pack_tactile_clay">Argilla tattile 3D</string>
+    <string name="icon_pack_horology_microgear">Microingranaggio orologeria</string>
+    <string name="icon_pack_obsidian_plasma">Nucleo plasma ossidiana</string>
 </resources>

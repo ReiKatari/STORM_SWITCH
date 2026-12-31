@@ -1319,12 +1319,14 @@ void MainWindow::UpdateUITheme() {
         const QString accent_color = pal.accent.isEmpty() ? QStringLiteral("#8B5CF6") : pal.accent;
         const QString font_family = StormDesign::ResolveActiveUiFontFamily();
         const std::string design_id = StormDesign::GetActiveDesignId();
+        const std::string icon_pack_key = std::to_string(UISettings::values.icon_pack.GetValue());
         const std::string assembled_key =
             theme_key + "|" + accent_color.toStdString() + "|" + design_id + "|" +
-            font_family.toStdString();
+            font_family.toStdString() + "|" + icon_pack_key;
 
         static std::string s_last_icon_palette_key;
-        const std::string icon_palette_key = theme_key + "|" + accent_color.toStdString();
+        const std::string icon_palette_key =
+            theme_key + "|" + accent_color.toStdString() + "|" + icon_pack_key;
         if (s_last_icon_palette_key != icon_palette_key) {
             s_last_icon_palette_key = icon_palette_key;
             StormIcons::ClearCache();
@@ -1401,7 +1403,7 @@ void MainWindow::UpdateUITheme() {
             const auto jewel = StormTheme::JewelButtonGradient(accent_color);
             const QString sel_bg = QStringLiteral("rgba(%1, %2)").arg(rgb_str, pal.is_light ? QStringLiteral("0.14") : QStringLiteral("0.22"));
             stylesheet += QStringLiteral(
-                "\n/* Dynamic Accent & Focus Rules (STORM HYPERION 2026 3.0.0) */\n"
+                "\n/* Dynamic Accent & Focus Rules (STORM MONOLITH) */\n"
                 "QLineEdit:focus, QComboBox:focus, QSpinBox:focus, QDoubleSpinBox:focus, QPushButton:focus { border-color: %1; }\n"
                 "QMenu::item:selected { background-color: %3; color: %4; border: 1.5px solid %1; }\n"
                 "QScrollBar::handle:vertical:hover, QScrollBar::handle:horizontal:hover { background: %1; }\n"

@@ -38,6 +38,7 @@
 
 #include "common/common_types.h"
 #include "common/nx2_title_id.h"
+#include "common/switch_platform_detect.h"
 #include "storm_switch/common/storm_design_engine.h"
 #include "storm_switch/storm_catalog_cache.h"
 #include "common/fs/fs.h"
@@ -488,14 +489,24 @@ public:
         const bool has_custom_config = custom_config_names.contains(config_name);
         setData(has_custom_config, HasCustomConfigRole);
 
-        // S2-UI-08/09/46: Canonical Switch 2 platform detection via TitleID + binary/NPDM/NCA flags
+        // S2-UI-08/09/46: Folder-aware Switch 1 vs Switch 2 detection (folder hint overrides TitleID on dual-edition dumps)
         u8 effective_flags = platform_flags;
-        if (Common::IsSwitch2TitleId(program_id) ||
-            game_type.compare(QStringLiteral("NUP"), Qt::CaseInsensitive) == 0 ||
-            game_path.endsWith(QStringLiteral(".nup"), Qt::CaseInsensitive)) {
+        const auto folder_hint =
+            Common::SwitchPlatform::DetectFolderPlatformHint(game_path.toStdString());
+        if (folder_hint == Common::SwitchPlatform::FolderHint::Switch2) {
+            effective_flags |= Common::PLATFORM_FLAG_NATIVE_SWITCH2;
+        } else if (folder_hint == Common::SwitchPlatform::FolderHint::Switch1) {
+            effective_flags &= static_cast<u8>(~Common::PLATFORM_FLAG_NATIVE_SWITCH2);
+        } else if (Common::IsSwitch2TitleId(program_id) ||
+                   game_type.compare(QStringLiteral("NUP"), Qt::CaseInsensitive) == 0 ||
+                   game_path.endsWith(QStringLiteral(".nup"), Qt::CaseInsensitive)) {
             effective_flags |= Common::PLATFORM_FLAG_NATIVE_SWITCH2;
         }
-        const bool is_switch2 = Common::IsSwitch2PlatformFlags(effective_flags);
+        const bool is_switch2 = (folder_hint == Common::SwitchPlatform::FolderHint::Switch2)
+                                    ? true
+                                    : (folder_hint == Common::SwitchPlatform::FolderHint::Switch1
+                                           ? false
+                                           : Common::IsSwitch2PlatformFlags(effective_flags));
         setData(static_cast<int>(effective_flags), PlatformFlagsRole);
         setData(is_switch2 ? 1 : 0, PlatformRole);
 

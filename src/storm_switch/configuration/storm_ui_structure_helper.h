@@ -15,6 +15,7 @@
 #include <QListWidget>
 #include <QMargins>
 #include <QObject>
+#include <QPointer>
 #include <QPushButton>
 #include <QScrollArea>
 #include <QString>

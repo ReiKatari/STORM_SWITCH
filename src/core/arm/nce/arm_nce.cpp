@@ -62,14 +62,18 @@ bool IsWriteAccessFault(const mcontext_t& host_ctx, const Memory::Memory& memory
     while (header->magic != 0 && header->size >= sizeof(_aarch64_ctx)) {
         if (header->magic == ESR_MAGIC && header->size >= sizeof(esr_context)) {
             const auto* esr_ctx = reinterpret_cast<const esr_context*>(header);
-            // Bit 6 (WnR) of ESR_EL1 Data Abort ISS is 1 for writes, 0 for reads.
-            return (esr_ctx->esr & (1ULL << 6)) != 0;
+            // Bit 6 (WnR) is only defined for Data Aborts (EC 0x24 = lower EL, 0x25 = same EL).
+            const u64 ec = (esr_ctx->esr >> 26) & 0x3FULL;
+            if (ec == 0x24ULL || ec == 0x25ULL) {
+                return (esr_ctx->esr & (1ULL << 6)) != 0;
+            }
+            break;
         }
         header = reinterpret_cast<const _aarch64_ctx*>(reinterpret_cast<const char*>(header) +
                                                        header->size);
     }
 #endif
-    const u64 pc = host_ctx.pc;
+    const u64 pc = host_ctx.pc & 0x00FFFFFFFFFFFFFFULL;
     const bool valid_pc =
         memory.IsValidVirtualAddressRange(pc, sizeof(u32)) ||
         (pc >= fastmem_base && memory.IsValidVirtualAddressRange(pc - fastmem_base, sizeof(u32))) ||
@@ -79,27 +83,43 @@ bool IsWriteAccessFault(const mcontext_t& host_ctx, const Memory::Memory& memory
     }
     u32 inst = 0;
     std::memcpy(&inst, reinterpret_cast<const void*>(pc), sizeof(inst));
-    // DC ZVA / STR / STRB / STRH / STUR / STP / STNP / STLR / STXR / STLXR / atomics
-    if ((inst & 0xFFFFFFE0U) == 0xD50B7420U) { // DC ZVA
+    // DC ZVA
+    if ((inst & 0xFFFFFFE0U) == 0xD50B7420U) {
         return true;
     }
-    if ((inst & 0x3B400000U) == 0x39000000U) { // STR/STRB/STRH immediate
+    // GP/SIMD STR/STRB/STRH unsigned immediate (V=0 or V=1, opc=00 for store, 10 for STUR/SIMDq store)
+    if ((inst & 0x3B800000U) == 0x39000000U) {
         return true;
     }
-    if ((inst & 0x3B600C00U) == 0x38000000U) { // STUR/STR register offset
+    // SIMD 128-bit STR Qt, [Xn, #imm] (size=00, V=1, opc=00 -> 0x3D800000)
+    if ((inst & 0xFFC00000U) == 0x3D800000U || (inst & 0xFFE00C00U) == 0x3C800000U ||
+        (inst & 0xFFE00C00U) == 0x3C000000U) {
         return true;
     }
-    if ((inst & 0x3F400000U) == 0x29000000U || (inst & 0x3F400000U) == 0x28000000U) { // STP/STNP
+    // GP/SIMD STUR, unscaled, pre-index, post-index, register offset stores (opc=00)
+    if ((inst & 0x3BC00000U) == 0x38000000U) {
         return true;
     }
-    if ((inst & 0x3F000000U) == 0x08000000U && (inst & 0x00400000U) == 0U) { // STXR/STLR
+    // GP/SIMD STP / STNP (bits [29:27]=101, [25]=0, load bit L=0 at bit 22; covers V=0/1 and all indexing modes)
+    if ((inst & 0x3A400000U) == 0x28000000U) {
         return true;
     }
-    if ((inst & 0x3F200C00U) == 0x38200000U) { // LSE atomics (LDADD/SWP/CAS)
+    // Advanced SIMD multiple/single structure stores (ST1/ST2/ST3/ST4)
+    if ((inst & 0xBFA00000U) == 0x0C000000U || (inst & 0xBFA00000U) == 0x0D000000U) {
+        return true;
+    }
+    // STXR / STLXR / STLR (exclusive / release stores)
+    if ((inst & 0x3F000000U) == 0x08000000U && (inst & 0x00400000U) == 0U) {
+        return true;
+    }
+    // LSE atomics (LDADD / SWP / CAS / STADD)
+    if ((inst & 0x3F200C00U) == 0x38200000U || (inst & 0x3FA00C00U) == 0x08A00000U) {
         return true;
     }
     return false;
 }
+
+std::atomic<u64> g_nce_fast_trap_count{0};
 
 using namespace Common::Literals;
 constexpr u32 StackSize = 128_KiB;
@@ -313,7 +333,8 @@ bool ArmNce::HandleGuestAccessFault(GuestContext* guest_ctx, void* raw_info, voi
     auto* info = static_cast<siginfo_t*>(raw_info);
     auto& host_ctx = static_cast<ucontext_t*>(raw_context)->uc_mcontext;
 
-    const u64 fault_addr = reinterpret_cast<u64>(info->si_addr);
+    // Strip ARM64 TBI top-byte tag so page lookups and InvalidateNCE always see canonical addresses.
+    const u64 fault_addr = reinterpret_cast<u64>(info->si_addr) & 0x00FFFFFFFFFFFFFFULL;
     const Common::ProcessAddress addr = (fault_addr & ~Memory::YUZU_PAGEMASK);
     auto& memory = guest_ctx->parent->m_running_thread->GetOwnerProcess()->GetMemory();
     const u64 fastmem_base =
@@ -325,23 +346,7 @@ bool ArmNce::HandleGuestAccessFault(GuestContext* guest_ctx, void* raw_info, voi
         u32 repeat_count{0};
     };
     thread_local RepeatFaultState t_repeat_fault{};
-    const u64 cur_pc = static_cast<u64>(host_ctx.pc);
-    if (t_repeat_fault.last_pc == cur_pc && t_repeat_fault.last_fault_addr == fault_addr) {
-        if (++t_repeat_fault.repeat_count > 1024U) {
-            static std::atomic<u32> circuit_breaker_logs{0};
-            if (circuit_breaker_logs.fetch_add(1, std::memory_order_relaxed) < 16) {
-                LOG_ERROR(Core_ARM,
-                          "NCE repeat-fault circuit breaker tripped at pc={:#x}, fault_addr={:#x}, si_code={} after {} consecutive retries",
-                          cur_pc, fault_addr, info->si_code, t_repeat_fault.repeat_count);
-            }
-            t_repeat_fault.repeat_count = 0;
-            return HandleFailedGuestFault(guest_ctx, raw_info, raw_context);
-        }
-    } else {
-        t_repeat_fault.last_pc = cur_pc;
-        t_repeat_fault.last_fault_addr = fault_addr;
-        t_repeat_fault.repeat_count = 1;
-    }
+    const u64 cur_pc = static_cast<u64>(host_ctx.pc) & 0x00FFFFFFFFFFFFFFULL;
 
     const bool is_write = IsWriteAccessFault(host_ctx, memory, fastmem_base);
     const auto action = memory.InvalidateNCE(addr, Memory::YUZU_PAGESIZE, is_write);
@@ -354,15 +359,33 @@ bool ArmNce::HandleGuestAccessFault(GuestContext* guest_ctx, void* raw_info, voi
 
     if (action == Memory::NCEAccessFaultAction::Instruction ||
         next_action == Memory::NCEAccessFaultAction::Instruction) {
+        t_repeat_fault.repeat_count = 0;
         return HandleGuestAlignmentFault(guest_ctx, raw_info, raw_context);
     }
 
     if (action == Memory::NCEAccessFaultAction::Retry ||
         next_action == Memory::NCEAccessFaultAction::Retry) {
+        if (t_repeat_fault.last_pc == cur_pc && t_repeat_fault.last_fault_addr == fault_addr) {
+            if (++t_repeat_fault.repeat_count > 256U) {
+                static std::atomic<u32> circuit_breaker_logs{0};
+                if (circuit_breaker_logs.fetch_add(1, std::memory_order_relaxed) < 16) {
+                    LOG_ERROR(Core_ARM,
+                              "NCE repeat-fault circuit breaker tripped at pc={:#x}, fault_addr={:#x}, is_write={}, si_code={} after {} consecutive retries",
+                              cur_pc, fault_addr, is_write, info->si_code, t_repeat_fault.repeat_count);
+                }
+                t_repeat_fault.repeat_count = 0;
+                return HandleFailedGuestFault(guest_ctx, raw_info, raw_context);
+            }
+        } else {
+            t_repeat_fault.last_pc = cur_pc;
+            t_repeat_fault.last_fault_addr = fault_addr;
+            t_repeat_fault.repeat_count = 1;
+        }
         // We handled the access successfully and are returning to guest code.
         return true;
     }
 
+    t_repeat_fault.repeat_count = 0;
     // We couldn't handle the access.
     return HandleFailedGuestFault(guest_ctx, raw_info, raw_context);
 }
@@ -437,17 +460,28 @@ bool ArmNce::HandleGuestIllegalInstruction(GuestContext* guest_ctx, void* raw_in
     if ((inst & 0xFFF00000U) == 0xD5300000U) {
         const u32 rt = inst & 0x1FU;
         const u32 sysreg = (inst >> 5) & 0x7FFFU;
-        if (sysreg == 0x5F02 || sysreg == 0x5E83 || sysreg == 0x5801) {
+        if (sysreg == 0x5F02 || sysreg == 0x5F01 || sysreg == 0x5F00 ||
+            sysreg == 0x5E83 || sysreg == 0x5801 || sysreg == 0x5807 || sysreg == 0x4000) {
             u64 fast_val = 0;
-            if (sysreg == 0x5F02) { // CNTVCT_EL0
+            if (sysreg == 0x5F02 || sysreg == 0x5F01) { // CNTVCT_EL0 / CNTPCT_EL0
                 fast_val = guest_ctx->system->CoreTiming().GetClockTicks();
+            } else if (sysreg == 0x5F00) { // CNTFRQ_EL0
+                fast_val = Common::g_wall_clock.GetGuestCNTFRQ();
             } else if (sysreg == 0x5E83) { // TPIDRRO_EL0
                 fast_val = thread_params.tpidrro_el0;
+            } else if (sysreg == 0x5807) { // DCZID_EL0
+                fast_val = 0x00000004ULL;
+            } else if (sysreg == 0x4000) { // MIDR_EL1
+                fast_val = Settings::IsCurrentProgramSwitch2() ? 0x410FD4B0ULL : 0x411FD073ULL;
             } else { // CTR_EL0
                 fast_val = Settings::IsCurrentProgramSwitch2() ? 0x84448004ULL : 0x8444C004ULL;
             }
             if (rt < 31) {
                 host_ctx.regs[rt] = fast_val;
+            }
+            const u64 traps = g_nce_fast_trap_count.fetch_add(1, std::memory_order_relaxed) + 1;
+            if (traps == 10000ULL || traps == 100000ULL) {
+                LOG_DEBUG(Core_ARM, "STORM COMPILER (NCE) fast-path sysreg traps handled: {}", traps);
             }
             host_ctx.pc += 4;
             return true;

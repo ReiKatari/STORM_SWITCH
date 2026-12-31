@@ -42,14 +42,20 @@ u64 DynarmicCallbacks32::MemoryRead64(u32 vaddr) {
 }
 
 std::optional<u32> DynarmicCallbacks32::MemoryReadCode(u32 vaddr) {
+    const u64 epoch = code_cache_epoch.load(std::memory_order_acquire);
+    const auto aligned_vaddr = static_cast<u64>(vaddr) & ~Core::Memory::YUZU_PAGEMASK;
+    const size_t slot = static_cast<size_t>(
+        (aligned_vaddr >> Core::Memory::YUZU_PAGEBITS) & (CODE_PAGE_CACHE_SLOTS_32 - 1));
+    auto& entry = cached_code_pages[slot];
+    if (entry.epoch == epoch && entry.addr == aligned_vaddr) {
+        return entry.page.inst[(vaddr & Core::Memory::YUZU_PAGEMASK) / sizeof(u32)];
+    }
     if (!m_memory.IsValidVirtualAddressRange(vaddr, sizeof(u32)))
         return std::nullopt;
-    auto const aligned_vaddr = vaddr & ~Core::Memory::YUZU_PAGEMASK;
-    if (last_code_addr != aligned_vaddr) {
-        m_memory.ReadBlock(aligned_vaddr, &cached_code_page, sizeof(cached_code_page));
-        last_code_addr = aligned_vaddr;
-    }
-    return cached_code_page.inst[(vaddr & Core::Memory::YUZU_PAGEMASK) / sizeof(u32)];
+    m_memory.ReadBlock(aligned_vaddr, &entry.page, sizeof(entry.page));
+    entry.addr = aligned_vaddr;
+    entry.epoch = epoch;
+    return entry.page.inst[(vaddr & Core::Memory::YUZU_PAGEMASK) / sizeof(u32)];
 }
 
 void DynarmicCallbacks32::MemoryWrite8(u32 vaddr, u8 value) {
@@ -214,10 +220,16 @@ void ArmDynarmic32::MakeJit(Common::PageTable* page_table) {
     config.wall_clock_cntpct = m_uses_wall_clock;
     config.enable_cycle_counting = !m_uses_wall_clock;
 
-    // Code cache size (Adaptive scaling based on physical RAM)
+    // Code cache size (Adaptive scaling based on physical RAM, matching 4GB/6GB LMKD caps)
     const u64 host_ram = Common::GetMemInfo().TotalPhysicalMemory;
+    const bool is_low_ram_4gb = host_ram > 0 && host_ram <= (4608ULL * 1024ULL * 1024ULL);
+    const bool is_mid_ram_6gb = host_ram > 0 && host_ram <= (6656ULL * 1024ULL * 1024ULL);
 #if defined(ARCHITECTURE_arm64) || defined(__sun__) || defined(__NetBSD__) || defined(__DragonFly__) || defined(__OpenBSD__)
-    if (host_ram >= 12_GiB) {
+    if (is_low_ram_4gb) {
+        config.code_cache_size = std::uint32_t(48_MiB);
+    } else if (is_mid_ram_6gb) {
+        config.code_cache_size = std::uint32_t(64_MiB);
+    } else if (host_ram >= 12_GiB) {
         config.code_cache_size = std::uint32_t(256_MiB);
     } else if (host_ram >= 8_GiB) {
         config.code_cache_size = std::uint32_t(192_MiB);
@@ -225,7 +237,11 @@ void ArmDynarmic32::MakeJit(Common::PageTable* page_table) {
         config.code_cache_size = std::uint32_t(128_MiB);
     }
 #else
-    if (host_ram >= 16_GiB) {
+    if (is_low_ram_4gb) {
+        config.code_cache_size = std::uint32_t(48_MiB);
+    } else if (is_mid_ram_6gb) {
+        config.code_cache_size = std::uint32_t(64_MiB);
+    } else if (host_ram >= 16_GiB) {
         config.code_cache_size = std::uint32_t(512_MiB);
     } else if (host_ram >= 12_GiB) {
         config.code_cache_size = std::uint32_t(256_MiB);
@@ -474,12 +490,12 @@ void ArmDynarmic32::SignalInterrupt(Kernel::KThread* thread) {
 }
 
 void ArmDynarmic32::ClearInstructionCache() {
-    m_cb->last_code_addr = u64(-1);
+    m_cb->ClearCodePageCache();
     m_jit->ClearCache();
 }
 
 void ArmDynarmic32::InvalidateCacheRange(u64 addr, std::size_t size) {
-    m_cb->last_code_addr = u64(-1);
+    m_cb->ClearCodePageCache();
     m_jit->InvalidateCacheRange(static_cast<u32>(addr), size);
 }
 

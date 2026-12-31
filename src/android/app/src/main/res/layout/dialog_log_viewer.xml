@@ -11,22 +11,24 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="vertical"
-        android:padding="12dp">
+        android:padding="10dp">
 
         <!-- Header -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal"
+            android:layout_marginBottom="6dp"
             android:gravity="center_vertical"
-            android:layout_marginBottom="8dp">
+            android:orientation="horizontal">
 
             <ImageView
-                android:layout_width="24dp"
-                android:layout_height="24dp"
+                android:id="@+id/icon_log_header"
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:layout_marginEnd="8dp"
+                android:contentDescription="@null"
                 android:src="@drawable/ic_log"
-                app:tint="?attr/colorPrimary"
-                android:layout_marginEnd="8dp" />
+                app:tint="?attr/colorPrimary" />
 
             <LinearLayout
                 android:layout_width="0dp"
@@ -39,243 +41,306 @@
                     style="@style/SynthwaveText.Header"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:breakStrategy="simple"
+                    android:ellipsize="end"
+                    android:hyphenationFrequency="none"
+                    android:maxLines="1"
                     android:text="@string/log_viewer_title"
-                    android:textColor="?attr/colorPrimary"
+                    android:textColor="?attr/colorOnSurface"
                     android:textSize="14sp"
-                    android:textStyle="bold"
-    android:breakStrategy="simple"
-    android:hyphenationFrequency="none"/>
+                    android:textStyle="bold" />
 
                 <com.google.android.material.textview.MaterialTextView
                     android:id="@+id/text_log_subtitle"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:textColor="?attr/colorPrimary"
-                    android:textSize="11sp"
-                    android:maxLines="3"
+                    android:breakStrategy="simple"
                     android:ellipsize="end"
-                    tools:text="Diablo II | 0100726014352000 | В игре"
-    android:breakStrategy="simple"
-    android:hyphenationFrequency="none"/>
+                    android:hyphenationFrequency="none"
+                    android:maxLines="1"
+                    android:textColor="?attr/colorOnSurfaceVariant"
+                    android:textSize="11sp"
+                    tools:text="Game | 0100726014352000 | In game" />
             </LinearLayout>
 
             <HorizontalScrollView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:scrollbars="none"
-                android:overScrollMode="never">
+                android:overScrollMode="never"
+                android:scrollbars="none">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical">
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btn_refresh_log"
                         style="@style/Widget.Material3.Button.IconButton.Filled.Tonal"
-                        android:layout_width="38dp"
-                        android:layout_height="38dp"
-                        app:icon="@drawable/ic_refresh"
-                        app:iconSize="18dp"
+                        android:layout_width="34dp"
+                        android:layout_height="34dp"
                         android:layout_marginEnd="4dp"
                         android:tooltipText="@string/storm_sync_refresh"
-                        tools:targetApi="26"
                         app:backgroundTint="?attr/colorSurfaceVariant"
+                        app:cornerRadius="6dp"
+                        app:icon="@drawable/ic_refresh"
+                        app:iconSize="17dp"
                         app:iconTint="?attr/colorPrimary"
-                        app:strokeWidth="0dp"
-                        app:strokeColor="?attr/colorPrimary"
-    android:breakStrategy="simple"
-    android:hyphenationFrequency="none"
-    android:maxLines="1"
-    android:ellipsize="end"/>
+                        app:strokeColor="?attr/colorOutline"
+                        app:strokeWidth="1dp"
+                        tools:targetApi="26" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btn_copy_log"
                         style="@style/Widget.Material3.Button.IconButton.Filled.Tonal"
-                        android:layout_width="38dp"
-                        android:layout_height="38dp"
-                        app:icon="@drawable/ic_copy"
-                        app:iconSize="18dp"
+                        android:layout_width="34dp"
+                        android:layout_height="34dp"
                         android:layout_marginEnd="4dp"
                         android:tooltipText="@string/storm_sync_copy"
-                        tools:targetApi="26"
                         app:backgroundTint="?attr/colorSurfaceVariant"
-                        app:iconTint="?attr/colorError"
-                        app:strokeWidth="0dp"
+                        app:cornerRadius="6dp"
+                        app:icon="@drawable/ic_copy"
+                        app:iconSize="17dp"
+                        app:iconTint="?attr/colorPrimary"
                         app:strokeColor="?attr/colorOutline"
-    android:breakStrategy="simple"
-    android:hyphenationFrequency="none"
-    android:maxLines="1"
-    android:ellipsize="end"/>
+                        app:strokeWidth="1dp"
+                        tools:targetApi="26" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btn_save_log"
                         style="@style/Widget.Material3.Button.IconButton.Filled.Tonal"
-                        android:layout_width="38dp"
-                        android:layout_height="38dp"
-                        app:icon="@drawable/ic_save"
-                        app:iconSize="18dp"
+                        android:layout_width="34dp"
+                        android:layout_height="34dp"
                         android:layout_marginEnd="4dp"
                         android:tooltipText="@string/log_viewer_save_file"
-                        tools:targetApi="26"
                         app:backgroundTint="?attr/colorSurfaceVariant"
+                        app:cornerRadius="6dp"
+                        app:icon="@drawable/ic_save"
+                        app:iconSize="17dp"
                         app:iconTint="?attr/colorPrimary"
-                        app:strokeWidth="0dp"
                         app:strokeColor="?attr/colorOutline"
-    android:breakStrategy="simple"
-    android:hyphenationFrequency="none"
-    android:maxLines="1"
-    android:ellipsize="end"/>
+                        app:strokeWidth="1dp"
+                        tools:targetApi="26" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btn_share_log"
                         style="@style/Widget.Material3.Button.IconButton.Filled.Tonal"
-                        android:layout_width="38dp"
-                        android:layout_height="38dp"
-                        app:icon="@drawable/ic_share"
-                        app:iconSize="18dp"
+                        android:layout_width="34dp"
+                        android:layout_height="34dp"
                         android:layout_marginEnd="4dp"
                         android:tooltipText="@string/log_viewer_share"
-                        tools:targetApi="26"
                         app:backgroundTint="?attr/colorSurfaceVariant"
-                        app:iconTint="?attr/colorSecondary"
-                        app:strokeWidth="0dp"
+                        app:cornerRadius="6dp"
+                        app:icon="@drawable/ic_share"
+                        app:iconSize="17dp"
+                        app:iconTint="?attr/colorPrimary"
                         app:strokeColor="?attr/colorOutline"
-    android:breakStrategy="simple"
-    android:hyphenationFrequency="none"
-    android:maxLines="1"
-    android:ellipsize="end"/>
+                        app:strokeWidth="1dp"
+                        tools:targetApi="26" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btn_close"
                         style="@style/Widget.Material3.Button.IconButton.Filled.Tonal"
-                        android:layout_width="38dp"
-                        android:layout_height="38dp"
-                        app:icon="@drawable/ic_clear"
-                        app:iconSize="18dp"
+                        android:layout_width="34dp"
+                        android:layout_height="34dp"
                         android:tooltipText="@string/storm_sync_close"
-                        tools:targetApi="26"
                         app:backgroundTint="?attr/colorSurfaceVariant"
+                        app:cornerRadius="6dp"
+                        app:icon="@drawable/ic_clear"
+                        app:iconSize="17dp"
                         app:iconTint="?attr/colorOnSurface"
-                        app:strokeWidth="0dp"
                         app:strokeColor="?attr/colorOutline"
-    android:breakStrategy="simple"
-    android:hyphenationFrequency="none"
-    android:maxLines="1"
-    android:ellipsize="end"/>
-
+                        app:strokeWidth="1dp"
+                        tools:targetApi="26" />
                 </LinearLayout>
-
             </HorizontalScrollView>
         </LinearLayout>
 
-
-
-        <!-- Search Bar -->
+        <!-- Search Bar + Controls -->
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="36dp"
-            android:orientation="horizontal"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="6dp"
             android:gravity="center_vertical"
-            android:background="@drawable/eden_card_background"
-            android:paddingHorizontal="10dp"
-            android:layout_marginBottom="6dp">
+            android:orientation="horizontal">
 
-            <ImageView
-                android:layout_width="16dp"
-                android:layout_height="16dp"
-                android:src="@drawable/ic_search"
-                app:tint="?attr/colorPrimary"
-                android:layout_marginEnd="6dp" />
-
-            <EditText
-                android:id="@+id/edit_search_log"
+            <LinearLayout
                 android:layout_width="0dp"
-                android:layout_height="match_parent"
+                android:layout_height="34dp"
                 android:layout_weight="1"
+                android:background="@drawable/eden_card_background"
                 android:gravity="center_vertical"
-                android:background="@android:color/transparent"
-                android:hint="@string/log_viewer_search_hint"
-                android:textColor="?attr/colorOnSurface"
-                android:textColorHint="?attr/colorOnSurfaceVariant"
-                android:textSize="12sp"
-                android:inputType="text"
-                android:imeOptions="actionSearch" />
+                android:orientation="horizontal"
+                android:paddingHorizontal="8dp">
 
-            <ImageView
-                android:id="@+id/btn_clear_search"
-                android:layout_width="18dp"
-                android:layout_height="18dp"
-                android:src="@drawable/ic_clear"
-                app:tint="?attr/colorPrimary"
-                android:visibility="gone"
-                android:background="?attr/selectableItemBackgroundBorderless" />
+                <ImageView
+                    android:id="@+id/icon_search_log"
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:layout_marginEnd="6dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_search"
+                    app:tint="?attr/colorPrimary" />
+
+                <EditText
+                    android:id="@+id/edit_search_log"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:background="@android:color/transparent"
+                    android:gravity="center_vertical"
+                    android:hint="@string/log_viewer_search_hint"
+                    android:imeOptions="actionSearch"
+                    android:inputType="text"
+                    android:textColor="?attr/colorOnSurface"
+                    android:textColorHint="?attr/colorOnSurfaceVariant"
+                    android:textSize="12sp" />
+
+                <ImageView
+                    android:id="@+id/btn_clear_search"
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_clear"
+                    android:visibility="gone"
+                    app:tint="?attr/colorPrimary" />
+            </LinearLayout>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_component_filter"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="wrap_content"
+                android:layout_height="34dp"
+                android:layout_marginStart="6dp"
+                android:ellipsize="end"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:maxLines="1"
+                android:minWidth="0dp"
+                android:paddingHorizontal="10dp"
+                android:text="@string/log_viewer_comp_all"
+                android:textAllCaps="false"
+                android:textColor="?attr/colorOnSurface"
+                android:textSize="11sp"
+                app:cornerRadius="6dp"
+                app:strokeColor="?attr/colorOutline"
+                app:strokeWidth="1dp" />
         </LinearLayout>
 
-        <!-- Filter Category Chips -->
+        <!-- Filter Category Chips + Toggles -->
         <HorizontalScrollView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:scrollbars="none"
-            android:layout_marginBottom="6dp">
+            android:layout_marginBottom="6dp"
+            android:scrollbars="none">
 
-            <com.google.android.material.chip.ChipGroup
-                android:id="@+id/chip_group_filters"
+            <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                app:singleSelection="true"
-                app:selectionRequired="true">
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <com.google.android.material.chip.ChipGroup
+                    android:id="@+id/chip_group_filters"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    app:selectionRequired="true"
+                    app:singleSelection="true">
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chip_filter_all"
+                        style="@style/Widget.Material3.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:checked="true"
+                        android:text="@string/log_viewer_chip_all"
+                        android:textColor="?attr/colorOnSurface"
+                        android:textSize="11sp"
+                        app:chipCornerRadius="6dp"
+                        app:chipStrokeColor="?attr/colorOutline"
+                        app:chipStrokeWidth="1dp" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chip_filter_errors"
+                        style="@style/Widget.Material3.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/log_viewer_chip_errors"
+                        android:textColor="?attr/colorError"
+                        android:textSize="11sp"
+                        app:chipCornerRadius="6dp"
+                        app:chipStrokeColor="?attr/colorOutline"
+                        app:chipStrokeWidth="1dp" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chip_filter_warnings"
+                        style="@style/Widget.Material3.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/log_viewer_chip_warnings"
+                        android:textColor="@color/storm_semantic_warning"
+                        android:textSize="11sp"
+                        app:chipCornerRadius="6dp"
+                        app:chipStrokeColor="?attr/colorOutline"
+                        app:chipStrokeWidth="1dp" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chip_filter_info"
+                        style="@style/Widget.Material3.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/log_viewer_chip_info"
+                        android:textColor="@color/storm_semantic_info"
+                        android:textSize="11sp"
+                        app:chipCornerRadius="6dp"
+                        app:chipStrokeColor="?attr/colorOutline"
+                        app:chipStrokeWidth="1dp" />
+                </com.google.android.material.chip.ChipGroup>
 
                 <com.google.android.material.chip.Chip
-                    android:id="@+id/chip_filter_all"
+                    android:id="@+id/chip_toggle_live"
                     style="@style/Widget.Material3.Chip.Filter"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:checkable="true"
+                    android:text="@string/log_viewer_live_toggle"
+                    android:textColor="?attr/colorPrimary"
+                    android:textSize="11sp"
+                    app:chipCornerRadius="6dp"
+                    app:chipStrokeColor="?attr/colorOutline"
+                    app:chipStrokeWidth="1dp" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chip_toggle_wrap"
+                    style="@style/Widget.Material3.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="4dp"
+                    android:checkable="true"
                     android:checked="true"
-                    android:text="@string/log_viewer_chip_all"
+                    android:text="@string/log_viewer_wrap_toggle"
                     android:textColor="?attr/colorOnSurface"
-                    android:textSize="11sp" />
-
-                <com.google.android.material.chip.Chip
-                    android:id="@+id/chip_filter_errors"
-                    style="@style/Widget.Material3.Chip.Filter"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/log_viewer_chip_errors"
-                    android:textColor="?attr/colorError"
-                    android:textSize="11sp" />
-
-                <com.google.android.material.chip.Chip
-                    android:id="@+id/chip_filter_warnings"
-                    style="@style/Widget.Material3.Chip.Filter"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/log_viewer_chip_warnings"
-                    android:textColor="@color/storm_semantic_warning"
-                    android:textSize="11sp" />
-
-                <com.google.android.material.chip.Chip
-                    android:id="@+id/chip_filter_info"
-                    style="@style/Widget.Material3.Chip.Filter"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/log_viewer_chip_info"
-                    android:textColor="@color/storm_semantic_info"
-                    android:textSize="11sp" />
-            </com.google.android.material.chip.ChipGroup>
+                    android:textSize="11sp"
+                    app:chipCornerRadius="6dp"
+                    app:chipStrokeColor="?attr/colorOutline"
+                    app:chipStrokeWidth="1dp" />
+            </LinearLayout>
         </HorizontalScrollView>
 
         <!-- Log Content Container -->
         <com.google.android.material.card.MaterialCardView
+            android:id="@+id/card_log_container"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
-            app:cardCornerRadius="12dp"
-            app:cardElevation="0dp"
             app:cardBackgroundColor="?attr/colorSurfaceVariant"
+            app:cardCornerRadius="8dp"
+            app:cardElevation="0dp"
             app:strokeColor="?attr/colorOutline"
-            app:strokeWidth="0dp">
+            app:strokeWidth="1dp">
 
             <ScrollView
                 android:id="@+id/scroll_log"
@@ -284,18 +349,25 @@
                 android:fillViewport="true"
                 android:padding="8dp">
 
-                <com.google.android.material.textview.MaterialTextView
-                    android:id="@+id/text_log_content"
+                <HorizontalScrollView
+                    android:id="@+id/hscroll_log"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:fontFamily="monospace"
-                    android:textColor="?attr/colorOnSurface"
-                    android:textSize="10.5sp"
-                    android:lineSpacingExtra="2dp"
-                    android:textIsSelectable="true"
-                    tools:text="[ 0.000000] Frontend [Info] Emulator initialized..."
-    android:breakStrategy="simple"
-    android:hyphenationFrequency="none"/>
+                    android:fillViewport="true">
+
+                    <com.google.android.material.textview.MaterialTextView
+                        android:id="@+id/text_log_content"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:breakStrategy="simple"
+                        android:fontFamily="monospace"
+                        android:hyphenationFrequency="none"
+                        android:lineSpacingExtra="2dp"
+                        android:textColor="?attr/colorOnSurface"
+                        android:textIsSelectable="true"
+                        android:textSize="10.5sp"
+                        tools:text="[ 0.000000] Frontend [Info] Emulator initialized..." />
+                </HorizontalScrollView>
             </ScrollView>
         </com.google.android.material.card.MaterialCardView>
 
@@ -303,42 +375,81 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal"
+            android:layout_marginTop="6dp"
             android:gravity="center_vertical"
-            android:layout_marginTop="8dp">
+            android:orientation="horizontal">
 
             <com.google.android.material.textview.MaterialTextView
                 android:id="@+id/text_log_stats"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:textColor="?attr/colorPrimary"
+                android:breakStrategy="simple"
+                android:ellipsize="end"
+                android:hyphenationFrequency="none"
+                android:maxLines="1"
+                android:textColor="?attr/colorOnSurfaceVariant"
                 android:textSize="11sp"
-                tools:text="Строк: 450 | Размер: 32 КБ"
-    android:breakStrategy="simple"
-    android:hyphenationFrequency="none"/>
+                tools:text="Lines: 450 | Size: 32 KB" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_jump_top"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="wrap_content"
+                android:layout_height="32dp"
+                android:layout_marginEnd="4dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:minWidth="0dp"
+                android:paddingHorizontal="10dp"
+                android:text="@string/log_viewer_jump_top"
+                android:textAllCaps="false"
+                android:textColor="?attr/colorOnSurface"
+                android:textSize="11sp"
+                app:cornerRadius="6dp"
+                app:strokeColor="?attr/colorOutline"
+                app:strokeWidth="1dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_jump_bottom"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="wrap_content"
+                android:layout_height="32dp"
+                android:layout_marginEnd="6dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:minWidth="0dp"
+                android:paddingHorizontal="10dp"
+                android:text="@string/log_viewer_jump_end"
+                android:textAllCaps="false"
+                android:textColor="?attr/colorOnSurface"
+                android:textSize="11sp"
+                app:cornerRadius="6dp"
+                app:strokeColor="?attr/colorOutline"
+                app:strokeWidth="1dp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_share_messenger"
-
                 style="@style/Widget.Material3.Button.TonalButton"
                 android:layout_width="wrap_content"
-                android:layout_height="36dp"
+                android:layout_height="32dp"
+                android:breakStrategy="simple"
+                android:ellipsize="end"
+                android:hyphenationFrequency="none"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:maxLines="1"
                 android:text="@string/label_telegram_max"
+                android:textAllCaps="false"
                 android:textColor="?attr/colorPrimary"
                 android:textSize="11sp"
+                app:backgroundTint="?attr/colorSurfaceVariant"
+                app:cornerRadius="6dp"
                 app:icon="@drawable/ic_share"
                 app:iconSize="14dp"
                 app:iconTint="?attr/colorPrimary"
-                app:backgroundTint="?attr/colorSurfaceVariant"
-        app:strokeWidth="0dp"
-        app:strokeColor="?attr/colorPrimary"
-    android:breakStrategy="simple"
-    android:hyphenationFrequency="none"
-    android:maxLines="1"
-    android:ellipsize="end"/>
+                app:strokeColor="?attr/colorOutline"
+                app:strokeWidth="1dp" />
         </LinearLayout>
-
     </LinearLayout>
 </FrameLayout>
-

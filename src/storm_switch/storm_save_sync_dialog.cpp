@@ -306,7 +306,7 @@ StormSaveConflictDialog::StormSaveConflictDialog(QWidget* parent, const StormSav
         "QFrame#CardLocal, QFrame#CardRemote { background: %1; border: 1px solid %2; border-radius: 8px; padding: 12px; }"
         "QLabel#CardTitle { color: %3; font-size: 13px; font-weight: bold; }"
         "QLabel#CardDetail { color: %4; font-size: 12px; }"
-        "QPushButton#HeroBtn { background-color: %3; border: 1px solid %3; border-radius: 7px; padding: 6px 16px; color: %5; font-weight: 700; min-height: 24px; }"
+        "QPushButton#HeroBtn { background-color: %3; border: 1px solid %3; border-radius: 6px; padding: 6px 16px; color: %5; font-weight: 700; min-height: 24px; }"
         "QPushButton#HeroBtn:hover { background-color: %6; border: 1px solid %6; color: %7; }"
         "QPushButton#HeroBtn:pressed { background-color: %3; border: 1px solid %3; padding: 7px 16px 5px 16px; color: %5; }"
         "QPushButton#HeroBtn:focus { border: 1.5px solid %5; outline: none; }"

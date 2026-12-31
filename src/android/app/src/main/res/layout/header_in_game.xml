@@ -11,9 +11,9 @@
         style="@style/StormCard"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        app:cardCornerRadius="14dp"
-        app:strokeColor="?attr/colorPrimary"
-        app:strokeWidth="0dp">
+        app:cardCornerRadius="8dp"
+        app:strokeColor="?attr/colorOutline"
+        app:strokeWidth="1dp">
 
         <LinearLayout
             android:layout_width="match_parent"

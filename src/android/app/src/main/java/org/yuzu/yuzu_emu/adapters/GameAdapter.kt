@@ -124,6 +124,7 @@ class GameAdapter(private val activity: AppCompatActivity) :
                 carouselBinding.cardGameCarousel.alpha = 0f
             }
         }
+        org.yuzu.yuzu_emu.utils.StormDesignEngine.applyToViewTree(holder.itemView, activity)
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): GameViewHolder {
@@ -531,22 +532,47 @@ class GameAdapter(private val activity: AppCompatActivity) :
                 }
             }
 
-            if (NativeLibrary.gameRequiresFirmware(game.programId) && !NativeLibrary.isFirmwareAvailable()) {
-                EdenMaterialDialog.builder(activity)
-                    .setTitle(R.string.loader_requires_firmware)
-                    .setMessage(
-                        Html.fromHtml(
-                            activity.getString(R.string.loader_requires_firmware_description),
-                            Html.FROM_HTML_MODE_LEGACY
+            val proceedWithFirmwareAndLaunch: () -> Unit = {
+                if (NativeLibrary.gameRequiresFirmware(game.programId) && !NativeLibrary.isFirmwareAvailable()) {
+                    EdenMaterialDialog.builder(activity)
+                        .setTitle(R.string.loader_requires_firmware)
+                        .setMessage(
+                            Html.fromHtml(
+                                activity.getString(R.string.loader_requires_firmware_description),
+                                Html.FROM_HTML_MODE_LEGACY
+                            )
                         )
-                    )
-                    .setPositiveButton(android.R.string.ok) { _: DialogInterface?, _: Int ->
-                        checkGameFixAndLaunch()
+                        .setPositiveButton(android.R.string.ok) { _: DialogInterface?, _: Int ->
+                            checkGameFixAndLaunch()
+                        }
+                        .setNegativeButton(android.R.string.cancel) { _, _ -> }
+                        .show()
+                } else {
+                    checkGameFixAndLaunch()
+                }
+            }
+
+            val platformRes = org.yuzu.yuzu_emu.utils.SwitchPlatformDetector.evaluateLaunch(
+                activity,
+                game.path,
+                game.programIdHex,
+                game.isSwitch2
+            )
+            if (platformRes.needsUserPrompt) {
+                val picker = org.yuzu.yuzu_emu.fragments.SwitchVersionPickerDialogFragment.newInstance(
+                    game.title,
+                    game.path,
+                    platformRes.recommendedSwitch2
+                )
+                picker.onVersionChosen = { isS2 ->
+                    runCatching {
+                        org.yuzu.yuzu_emu.features.settings.model.IntSetting.CONSOLE_HARDWARE_MODE.setInt(if (isS2) 2 else 1)
                     }
-                    .setNegativeButton(android.R.string.cancel) { _, _ -> }
-                    .show()
+                    proceedWithFirmwareAndLaunch()
+                }
+                picker.show(activity.supportFragmentManager, org.yuzu.yuzu_emu.fragments.SwitchVersionPickerDialogFragment.TAG)
             } else {
-                checkGameFixAndLaunch()
+                proceedWithFirmwareAndLaunch()
             }
         }
 

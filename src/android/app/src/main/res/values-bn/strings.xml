@@ -2673,4 +2673,23 @@
     <string name="bg_color_navy">গাঢ় নীল</string>
     <string name="bg_color_slate">স্লেট</string>
     <string name="bg_color_white">সাদা</string>
+    <string name="icon_pack_title">আইকন প্যাক</string>
+    <string name="icon_pack_hyperion">প্রিজম ক্রিস্টাল 3D</string>
+    <string name="icon_pack_minimal">আইসোমেট্রিক ডায়োরামা 3D</string>
+    <string name="icon_pack_neon_cyber">ক্যান্ডি ল্যাকার স্টুডিও</string>
+    <string name="icon_pack_crystal_glass">রঙিন কাচ ফলক</string>
+    <string name="icon_pack_imperial_gold">সাইবার হলোগ্রাম টিউব</string>
+    <string name="switch_picker_heading">Nintendo Switch সংস্করণ নির্বাচন করুন</string>
+    <string name="switch_picker_description_fmt">%1$s স্পষ্ট Nintendo Switch বা Nintendo Switch 2 ফোল্ডারের বাইরে। চালানোর জন্য কনসোল সংস্করণ বেছে নিন।</string>
+    <string name="switch_picker_remember">এই ফাইলের জন্য পছন্দ মনে রাখুন</string>
+    <string name="switch_picker_recommended">সুপারিশকৃত</string>
+    <string name="post_proc_short_title">পোস্ট-প্রসেসিং</string>
+    <string name="log_viewer_wrap_toggle">র‍্যাপ</string>
+    <string name="log_viewer_live_toggle">লাইভ</string>
+    <string name="log_viewer_comp_all">সব মডিউল</string>
+    <string name="log_viewer_jump_top">উপরে</string>
+    <string name="log_viewer_jump_end">নিচে</string>
+    <string name="icon_pack_tactile_clay">ট্যাকটাইল ক্লে 3D</string>
+    <string name="icon_pack_horology_microgear">ঘড়ি মাইক্রোগিয়ার</string>
+    <string name="icon_pack_obsidian_plasma">অবসিডিয়ান প্লাজমা কোর</string>
 </resources>

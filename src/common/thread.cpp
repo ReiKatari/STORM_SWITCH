@@ -640,7 +640,15 @@ void SetCurrentThreadPriority(ThreadPriority new_priority) {
                                          ? THREAD_PRIORITY_BELOW_NORMAL
                                          : THREAD_PRIORITY_NORMAL;
         SetThreadPriority(GetCurrentThread(), windows_priority);
-        if (effective_priority == ThreadPriority::Low && Settings::values.cpu_affinity_pinning.GetValue()) {
+        struct POWER_THROTTLING_STATE {
+            ULONG Version;
+            ULONG ControlMask;
+            ULONG StateMask;
+        } power_state{1, 0x1, effective_priority == ThreadPriority::Low ? 0x1UL : 0x0UL};
+        SetThreadInformation(GetCurrentThread(), static_cast<THREAD_INFORMATION_CLASS>(1),
+                             &power_state, sizeof(power_state));
+        if (effective_priority == ThreadPriority::Low &&
+            Settings::values.cpu_affinity_pinning.GetValue()) {
             SetCurrentThreadToEfficiencyCores();
         }
     }
@@ -855,7 +863,7 @@ void SetCurrentThreadToEfficiencyCores() {
         ULONG Version;
         ULONG ControlMask;
         ULONG StateMask;
-    } power_state{1, 0x1, 0};
+    } power_state{1, 0x1, 0x1};
     SetThreadInformation(GetCurrentThread(), static_cast<THREAD_INFORMATION_CLASS>(1), &power_state,
                          sizeof(power_state));
     if (Settings::values.cpu_affinity_pinning.GetValue()) {

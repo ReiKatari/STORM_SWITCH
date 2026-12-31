@@ -36,7 +36,7 @@
 | `TD-AUD-A5A6D39A` | `TODO` | `audio_core` | `src/audio_core/adsp/apps/audio_renderer/audio_renderer.cpp:178` | Create gMix devices, initialize them here |
 | `TD-AUD-07F88FCD` | `TODO` | `audio_core` | `src/audio_core/sink/sink_stream.cpp:115` | Up-mix to 6 channels if the game expects it. |
 | `TD-CORE-6426B183` | `TODO` | `core` | `src/core/arm/exclusive_monitor.cpp:19` | (merry) Passthrough exclusive monitor |
-| `TD-CORE-4994458B` | `TODO` | `core` | `src/core/arm/nce/arm_nce.cpp:765` | finding and creating the post handler needs to be locked |
+| `TD-CORE-4994458B` | `TODO` | `core` | `src/core/arm/nce/arm_nce.cpp:799` | finding and creating the post handler needs to be locked |
 | `TD-CORE-2518FE8B` | `TODO` | `core` | `src/core/crypto/aes_util.cpp:85` | WHY TEMPLATE??????? |
 | `TD-CORE-79EDEB66` | `TODO` | `core` | `src/core/file_sys/fsa/fs_i_directory.h:24` | (DarkLordZach) Verify that this is the correct behavior. |
 | `TD-CORE-E0D316DB` | `TODO` | `core` | `src/core/file_sys/fsa/fs_i_directory.h:72` | Remove this when VFS is gone |
@@ -65,7 +65,7 @@
 | `TD-CORE-FC5F922F` | `TODO` | `core` | `src/core/hle/kernel/k_light_session.h:19` | SupportDynamicExpansion for SlabHeap |
 | `TD-CORE-7699D5E6` | `TODO` | `core` | `src/core/hle/kernel/k_page_heap.h:69` | linear search support? |
 | `TD-CORE-71643A19` | `TODO` | `core` | `src/core/hle/kernel/k_page_table_base.cpp:77` | lock the process list |
-| `TD-CORE-3635C5F7` | `TODO` | `core` | `src/core/hle/kernel/k_page_table_base.cpp:5815` | Free page entries once they are allocated in guest memory. |
+| `TD-CORE-3635C5F7` | `TODO` | `core` | `src/core/hle/kernel/k_page_table_base.cpp:5809` | Free page entries once they are allocated in guest memory. |
 | `TD-CORE-A3112B6A` | `TODO` | `core` | `src/core/hle/kernel/k_page_table_base.h:755` | GetPageTableVirtualAddress |
 | `TD-CORE-11C0DB11` | `TODO` | `core` | `src/core/hle/kernel/k_page_table_base.h:756` | GetPageTablePhysicalAddress |
 | `TD-CORE-9EBE19EE` | `TODO` | `core` | `src/core/hle/kernel/k_page_table_slab_heap.h:75` | (bunnei) Use rc once we support kernel virtual memory allocations. |
@@ -360,8 +360,8 @@
 | `TD-VID-3220E362` | `TODO` | `video_core` | `src/video_core/renderer_vulkan/fixed_pipeline_state.cpp:306` | C++20 Use templated lambda to deduplicate code |
 | `TD-VID-68BBCB01` | `TODO` | `video_core` | `src/video_core/renderer_vulkan/maxwell_to_vk.cpp:399` | Use VK_PRIMITIVE_TOPOLOGY_QUAD_LIST_EXT/VK_PRIMITIVE_TOPOLOGY_QUAD_STRIP_EXT |
 | `TD-VID-2B281DF0` | `TODO` | `video_core` | `src/video_core/renderer_vulkan/present/layer.cpp:590` | (Rodrigo) Read this from HLE |
-| `TD-VID-9A1E3DF6` | `TODO` | `video_core` | `src/video_core/renderer_vulkan/vk_graphics_pipeline.cpp:391` | (crueter) This is the worst-formatted code I have EVER seen |
-| `TD-VID-297C6CE2` | `TODO` | `video_core` | `src/video_core/renderer_vulkan/vk_graphics_pipeline.cpp:1358` | (alekpop) Transfer from regs |
+| `TD-VID-9A1E3DF6` | `TODO` | `video_core` | `src/video_core/renderer_vulkan/vk_graphics_pipeline.cpp:376` | (crueter) This is the worst-formatted code I have EVER seen |
+| `TD-VID-297C6CE2` | `TODO` | `video_core` | `src/video_core/renderer_vulkan/vk_graphics_pipeline.cpp:1343` | (alekpop) Transfer from regs |
 | `TD-VID-7D5E74DF` | `TODO` | `video_core` | `src/video_core/renderer_vulkan/vk_rasterizer.cpp:1582` | Implementing tiled barriers requires rewriting a good chunk of the Vulkan backend |
 | `TD-VID-D19C9184` | `TODO` | `video_core` | `src/video_core/renderer_vulkan/vk_texture_cache.cpp:736` | Move this to another API |
 | `TD-VID-B303DA26` | `TODO` | `video_core` | `src/video_core/renderer_vulkan/vk_texture_cache.cpp:3215` | Move this to another API |
@@ -396,7 +396,7 @@
 | `TD-CMN-2AF970C4` | `TODO` | `common` | `src/common/fs/fs.cpp:374` | (Morph): Replace this with recursive_directory_iterator once it's fixed in MSVC. |
 | `TD-CMN-29C36477` | `TODO` | `common` | `src/common/fs/fs.cpp:392` | (Morph): Remove this when MSVC fixes recursive_directory_iterator. |
 | `TD-CMN-7AF3EADC` | `TODO` | `common` | `src/common/fs/ryujinx_compat.cpp:38` | what's the difference between 0 and 1? |
-| `TD-CMN-0FB70E2F` | `TODO` | `common` | `src/common/host_memory.cpp:316` | (no description) |
+| `TD-CMN-0FB70E2F` | `TODO` | `common` | `src/common/host_memory.cpp:317` | (no description) |
 | `TD-CMN-B46B08E9` | `TODO` | `common` | `src/common/host_memory.h:35` | Implement them with COW if needed. |
 | `TD-CMN-AEA2E141` | `TODO` | `common` | `src/common/net/net.cpp:26` | (crueter) Need better handling for this as a whole. |
 | `TD-CMN-9701BE44` | `TODO` | `common` | `src/common/polyfill_thread.h:8` | remove this file when jthread is supported by all compilation targets |
@@ -407,7 +407,7 @@
 | `TD-CMN-9191B989` | `TODO` | `common` | `src/common/settings_enums.h:107` | (lat9nq): Remove explicit definition of AudioEngine/sink_id |
 | `TD-CMN-883D55CC` | `TODO` | `common` | `src/common/slot_vector.h:39` | More "stable" debian fixes... wohoo |
 | `TD-CMN-64099883` | `TODO` | `common` | `src/common/socket_types.h:69` | 3PC, |
-| `TD-CMN-580F0EC0` | `TODO` | `common` | `src/common/thread.cpp:648` | We have priorities for 3D rendering applications - may help lavapipe? |
+| `TD-CMN-580F0EC0` | `TODO` | `common` | `src/common/thread.cpp:656` | We have priorities for 3D rendering applications - may help lavapipe? |
 | `TD-CMN-32535D12` | `TODO` | `common` | `src/common/thread_queue_list.h:14` | (yuriks) If performance proves to be a problem, the std::deques can be replaced with |
 | `TD-CMN-459277B2` | `TODO` | `common` | `src/common/threadsafe_queue.h:57` | (bunnei) This can be replaced with C++20 waitable atomics when properly supported. |
 | `TD-CMN-1B4C89DB` | `TODO` | `common` | `src/common/virtual_buffer.h:19` | Uncomment this and make Common::PageTable::PageInfo trivially constructible |
@@ -471,8 +471,8 @@
 | `TD-UI-7FA7F277` | `TODO` | `storm_switch` | `src/storm_switch/main.cpp:365` | (lat9nq): Find a better solution for AppImages to start external applications |
 | `TD-UI-AFDBBA7D` | `TODO` | `storm_switch` | `src/storm_switch/main_window.cpp:372` | (crueter) carboxyl does this, is it needed in qml? |
 | `TD-UI-70B106C9` | `TODO` | `storm_switch` | `src/storm_switch/main_window_applets.cpp:335` | (Morph): Remove this |
-| `TD-UI-E0FE1C9D` | `TODO` | `storm_switch` | `src/storm_switch/main_window_boot.cpp:1322` | (crueter) make this common as well (frontend_common?) |
-| `TD-UI-05E5969E` | `TODO` | `storm_switch` | `src/storm_switch/main_window_boot.cpp:1373` | (crueter) Common profile selector |
+| `TD-UI-E0FE1C9D` | `TODO` | `storm_switch` | `src/storm_switch/main_window_boot.cpp:1355` | (crueter) make this common as well (frontend_common?) |
+| `TD-UI-05E5969E` | `TODO` | `storm_switch` | `src/storm_switch/main_window_boot.cpp:1406` | (crueter) Common profile selector |
 | `TD-UI-34D50C95` | `TODO` | `storm_switch` | `src/storm_switch/main_window_dialogs.cpp:1287` | (crueter) does this need to be ported to QML? |
 | `TD-UI-D05B5141` | `TODO` | `storm_switch` | `src/storm_switch/main_window_dialogs.cpp:1396` | (crueter) QtCommon this: game list populate can be a signal? |
 | `TD-UI-C5F29927` | `TODO` | `storm_switch` | `src/storm_switch/main_window_gamelist_actions.cpp:163` | (crueter) All this can be transfered to qt_common |

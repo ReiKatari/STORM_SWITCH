@@ -38,26 +38,63 @@ CardStyleOptions::CardStyleOptions() {
 
 
 // -----------------------------------------------------------------------------
-// EscDismissFilter (Law 16)
+// EscDismissFilter (Law 16 + DEF-047 strict LIFO StormModalStack)
 // -----------------------------------------------------------------------------
+namespace {
+std::vector<QPointer<QDialog>>& StormModalStack() {
+    static std::vector<QPointer<QDialog>> s_stack;
+    return s_stack;
+}
+void PruneModalStack(std::vector<QPointer<QDialog>>& st) {
+    st.erase(std::remove_if(st.begin(), st.end(),
+                            [](const QPointer<QDialog>& d) { return d.isNull(); }),
+             st.end());
+}
+} // namespace
+
 EscDismissFilter::EscDismissFilter(QDialog* target_dialog)
-    : QObject(target_dialog), m_dialog(target_dialog) {}
+    : QObject(target_dialog), m_dialog(target_dialog) {
+    if (m_dialog) {
+        auto& st = StormModalStack();
+        PruneModalStack(st);
+        if (std::find(st.begin(), st.end(), m_dialog) == st.end()) {
+            st.push_back(m_dialog);
+        }
+    }
+}
 
 bool EscDismissFilter::eventFilter(QObject* obj, QEvent* event) {
-    if (event->type() == QEvent::KeyPress) {
+    if (event->type() == QEvent::Show && m_dialog) {
+        auto& st = StormModalStack();
+        PruneModalStack(st);
+        st.erase(std::remove(st.begin(), st.end(), m_dialog), st.end());
+        st.push_back(m_dialog);
+    } else if ((event->type() == QEvent::Hide || event->type() == QEvent::Close) && m_dialog) {
+        auto& st = StormModalStack();
+        PruneModalStack(st);
+        st.erase(std::remove(st.begin(), st.end(), m_dialog), st.end());
+    } else if (event->type() == QEvent::KeyPress) {
         auto* key_event = static_cast<QKeyEvent*>(event);
         if (key_event->key() == Qt::Key_Escape) {
             if (QWidget::keyboardGrabber() != nullptr) {
                 return false;
             }
-            // If focused in a QLineEdit with content, first clear the input
             if (auto* le = qobject_cast<QLineEdit*>(obj)) {
                 if (!le->text().isEmpty()) {
                     le->clear();
                     return true;
                 }
             }
-            if (m_dialog) {
+            auto& st = StormModalStack();
+            PruneModalStack(st);
+            QDialog* top_visible = nullptr;
+            for (auto it = st.rbegin(); it != st.rend(); ++it) {
+                if (*it && (*it)->isVisible()) {
+                    top_visible = it->data();
+                    break;
+                }
+            }
+            if (m_dialog && (!top_visible || top_visible == m_dialog)) {
                 m_dialog->reject();
                 return true;
             }

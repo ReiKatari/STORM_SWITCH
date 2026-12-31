@@ -16,7 +16,7 @@
 
         <item name="windowSplashScreenAnimatedIcon">@drawable/ic_yuzu_splash</item>
 
-        <item name="postSplashScreenTheme">@style/Theme.Storm.Day</item>
+        <item name="postSplashScreenTheme">@style/Theme.Storm.Midnight</item>
 
         <item name="colorSurface">@color/storm_day_surface</item>
 
@@ -375,7 +375,7 @@
 
     <!-- Base alias -->
 
-    <style name="Theme.Eden.Main" parent="Theme.Storm.Day" />
+    <style name="Theme.Eden.Main" parent="Theme.Storm.Midnight" />
 
 
 

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#0D0B18</color>
+    <color name="ic_launcher_background">#080C17</color>
 
-    <!-- Synthwave / Legacy Base (aligned to STORM HYPER VELVET 2.0.0) -->
+    <!-- Synthwave / Legacy Base (aligned to STORM MONOLITH 4.0.0) -->
     <color name="synthwave_background">#0D0B18</color>
     <color name="synthwave_surface">#141026</color>
     <color name="synthwave_text_primary">#FFFFFF</color>
@@ -12,8 +12,8 @@
     <color name="synthwave_neon_red">#F43F5E</color>
     <color name="synthwave_neon_green">#10B981</color>
 
-    <!-- 1. MIDNIGHT (Default - STORM HYPER VELVET 2.0.0) -->
-    <color name="storm_midnight_primary">#7C3AED</color>
+    <!-- 1. MIDNIGHT (Default - STORM MONOLITH) -->
+    <color name="storm_midnight_primary">#A78BFA</color>
     <color name="storm_midnight_primary_container">#2E2652</color>
     <color name="storm_midnight_secondary">#8B5CF6</color>
     <color name="storm_midnight_background">#0D0B18</color>
@@ -23,7 +23,7 @@
     <color name="storm_midnight_outline">#392F63</color>
 
     <!-- 2. NIGHT -->
-    <color name="storm_night_primary">#2563EB</color>
+    <color name="storm_night_primary">#60A5FA</color>
     <color name="storm_night_primary_container">#1E283E</color>
     <color name="storm_night_secondary">#3B82F6</color>
     <color name="storm_night_background">#040508</color>
@@ -33,7 +33,7 @@
     <color name="storm_night_outline">#26334D</color>
 
     <!-- 3. DARK -->
-    <color name="storm_dark_primary">#2563EB</color>
+    <color name="storm_dark_primary">#60A5FA</color>
     <color name="storm_dark_primary_container">#2B303C</color>
     <color name="storm_dark_secondary">#3B82F6</color>
     <color name="storm_dark_background">#111318</color>
@@ -55,7 +55,7 @@
     <color name="storm_day_outline">#CBD5E1</color>
 
     <!-- 5. FANTASY -->
-    <color name="storm_fantasy_primary">#B45309</color>
+    <color name="storm_fantasy_primary">#FBBF24</color>
     <color name="storm_fantasy_primary_container">#35295C</color>
     <color name="storm_fantasy_secondary">#F59E0B</color>
     <color name="storm_fantasy_background">#0E1324</color>
@@ -64,8 +64,8 @@
     <color name="storm_fantasy_on_surface">#FFFFFF</color>
     <color name="storm_fantasy_outline">#44356E</color>
 
-    <!-- 6. CYBERPUNK 2077 (STORM HYPERION 2026) -->
-    <color name="storm_cyberpunk_primary">#0E7490</color>
+    <!-- 6. CYBERPUNK 2077 (STORM MONOLITH) -->
+    <color name="storm_cyberpunk_primary">#00F0FF</color>
     <color name="storm_cyberpunk_primary_container">#361524</color>
     <color name="storm_cyberpunk_secondary">#00F0FF</color>
     <color name="storm_cyberpunk_background">#08070C</color>
@@ -74,8 +74,8 @@
     <color name="storm_cyberpunk_on_surface">#FFFFFF</color>
     <color name="storm_cyberpunk_outline">#FCEE0A</color>
 
-    <!-- 7. WARHAMMER 40K (STORM HYPERION 2026) -->
-    <color name="storm_warhammer_40k_primary">#B45309</color>
+    <!-- 7. WARHAMMER 40K (STORM MONOLITH) -->
+    <color name="storm_warhammer_40k_primary">#F59E0B</color>
     <color name="storm_warhammer_40k_primary_container">#382520</color>
     <color name="storm_warhammer_40k_secondary">#D4AF37</color>
     <color name="storm_warhammer_40k_background">#0B0908</color>
@@ -84,7 +84,7 @@
     <color name="storm_warhammer_40k_on_surface">#FFFFFF</color>
     <color name="storm_warhammer_40k_outline">#D4AF37</color>
 
-    <!-- 8. ELEMENTS (Light - STORM HYPERION 2026) -->
+    <!-- 8. ELEMENTS (Light - STORM MONOLITH 4.0.0) -->
     <color name="storm_elemental_primary">#0F766E</color>
     <color name="storm_elemental_primary_container">#E4E1D5</color>
     <color name="storm_elemental_secondary">#0E7490</color>
@@ -115,7 +115,7 @@
     <color name="storm_dream_outline">#7C3AED</color>
 
     <!-- 11. STORM ENERGY (Dark) -->
-    <color name="storm_energy_primary">#0E7490</color>
+    <color name="storm_energy_primary">#38BDF8</color>
     <color name="storm_energy_primary_container">#26456C</color>
     <color name="storm_energy_secondary">#38BDF8</color>
     <color name="storm_energy_background">#09121E</color>
@@ -125,7 +125,7 @@
     <color name="storm_energy_outline">#38BDF8</color>
 
     <!-- 12. STORM BLADE (Dark) -->
-    <color name="storm_blade_primary">#475569</color>
+    <color name="storm_blade_primary">#94A3B8</color>
     <color name="storm_blade_primary_container">#343E4B</color>
     <color name="storm_blade_secondary">#94A3B8</color>
     <color name="storm_blade_background">#0F1216</color>
@@ -135,7 +135,7 @@
     <color name="storm_blade_outline">#64748B</color>
 
     <!-- 13. STORM ELECTRO (Dark) -->
-    <color name="storm_electro_primary">#0E7490</color>
+    <color name="storm_electro_primary">#22D3EE</color>
     <color name="storm_electro_primary_container">#1F4F78</color>
     <color name="storm_electro_secondary">#22D3EE</color>
     <color name="storm_electro_background">#061522</color>
@@ -164,7 +164,7 @@
     <color name="storm_matrix_on_surface">#FFFFFF</color>
     <color name="storm_matrix_outline">#392F63</color>
 
-    <color name="storm_gothic_primary">#7C3AED</color>
+    <color name="storm_gothic_primary">#C084FC</color>
     <color name="storm_gothic_primary_container">#39284A</color>
     <color name="storm_gothic_secondary">#C084FC</color>
     <color name="storm_gothic_background">#100B14</color>

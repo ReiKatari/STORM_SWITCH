@@ -17,7 +17,7 @@ struct JewelColors {
     QString fg;
 };
 
-/// Canonical STORM HYPER VELVET 2.0.0 harmonized deep jewel button gradients (WCAG AA >= 4.5:1, #FFFFFF fg)
+/// Canonical STORM MONOLITH 4.0.0 harmonized deep jewel button gradients (WCAG AA >= 4.5:1, #FFFFFF fg)
 inline JewelColors JewelButtonGradient(const QString& accent_hex) {
     const QString key = accent_hex.trimmed().toLower();
     if (key == QStringLiteral("#8b5cf6")) return {QStringLiteral("#7C3AED"), QStringLiteral("#6D28D9"), QStringLiteral("#FFFFFF")};
@@ -63,7 +63,7 @@ struct Palette {
     QString itemSelected;   // Row / tab selected
     QString buttonBg;       // Standard button background
     QString buttonBorder;   // Standard button border
-    // STORM HYPER VELVET 2.0.0 Thin 1px Faceted Bevel & Harmonized Jewel Tokens
+    // STORM MONOLITH 4.0.0 Thin 1px Faceted Bevel & Harmonized Jewel Tokens
     QString fTop;
     QString fLeft;
     QString fRight;
@@ -78,7 +78,9 @@ inline Palette GetThemePalette(const std::string& explicit_theme = {}) {
     if (theme.empty()) {
         theme = UISettings::values.theme;
     }
-    if (theme.empty() || theme == "storm_day" || theme == "day" || theme == "light") {
+    if (theme.empty()) {
+        theme = "storm_midnight";
+    } else if (theme == "storm_day" || theme == "day" || theme == "light") {
         theme = "storm_day";
     } else if (theme == "storm_night" || theme == "night") {
         theme = "storm_night";
@@ -112,7 +114,7 @@ inline Palette GetThemePalette(const std::string& explicit_theme = {}) {
     } else if (theme == "storm_city" || theme == "city") {
         theme = "storm_city";
     } else {
-        theme = "storm_day";
+        theme = "storm_midnight";
     }
 
     Palette pal;
@@ -402,7 +404,7 @@ inline QString GetDialogStyle(const Palette& pal = GetThemePalette()) {
 }
 
 inline QString ContrastTextForHex(const QString& bg_hex) {
-    // STORM HYPER VELVET 2.0.0: Harmonized jewel buttons always use crisp #FFFFFF (WCAG AA >= 4.5:1)
+    // STORM MONOLITH 4.0.0: Harmonized jewel buttons always use crisp #FFFFFF (WCAG AA >= 4.5:1)
     const QColor c(bg_hex);
     if (!c.isValid()) {
         return QStringLiteral("#FFFFFF");

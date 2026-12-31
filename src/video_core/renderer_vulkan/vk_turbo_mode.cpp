@@ -234,7 +234,9 @@ void TurboMode::Run(std::stop_token stop_token, const vk::Instance& instance,
         while (!stop_token.stop_requested()) {
             const auto now_ns = std::chrono::steady_clock::now().time_since_epoch().count();
             const auto last_ns = m_last_submission_ns.load(std::memory_order_relaxed);
-            if (now_ns - last_ns >= 45'000'000LL) {
+            // Only keep GPU clocked up while actively submitting frames (avoid idle/paused burn).
+            const auto elapsed_ns = now_ns - last_ns;
+            if (elapsed_ns >= 45'000'000LL && elapsed_ns < 2'000'000'000LL) {
                 cmd_buf.Begin({
                     .sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO,
                     .pNext = nullptr,

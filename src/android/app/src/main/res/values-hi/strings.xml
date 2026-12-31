@@ -2914,4 +2914,23 @@ Atmosphere DMNT VM चीट इंजन: सक्रिय (60Hz / I-Cache Sy
     <string name="bg_color_navy">गहरा नीला</string>
     <string name="bg_color_slate">स्लेट</string>
     <string name="bg_color_white">सफ़ेद</string>
+    <string name="icon_pack_title">आइकन पैक</string>
+    <string name="icon_pack_hyperion">प्रिज़्म क्रिस्टल 3D</string>
+    <string name="icon_pack_minimal">आइसोमेट्रिक डियोरामा 3D</string>
+    <string name="icon_pack_neon_cyber">कैंडी लैकर स्टूडियो</string>
+    <string name="icon_pack_crystal_glass">रंगीन कांच पहलू</string>
+    <string name="icon_pack_imperial_gold">साइबर होलोग्राम ट्यूब</string>
+    <string name="switch_picker_heading">Nintendo Switch संस्करण चुनें</string>
+    <string name="switch_picker_description_fmt">%1$s स्पष्ट Nintendo Switch या Nintendo Switch 2 फ़ोल्डर के बाहर है। लॉन्च के लिए कंसोल संस्करण चुनें।</string>
+    <string name="switch_picker_remember">इस फ़ाइल के लिए विकल्प याद रखें</string>
+    <string name="switch_picker_recommended">अनुशंसित</string>
+    <string name="post_proc_short_title">पोस्ट-प्रोसेसिंग</string>
+    <string name="log_viewer_wrap_toggle">लाइन लपेटें</string>
+    <string name="log_viewer_live_toggle">लाइव</string>
+    <string name="log_viewer_comp_all">सभी मॉड्यूल</string>
+    <string name="log_viewer_jump_top">शीर्ष</string>
+    <string name="log_viewer_jump_end">अंत</string>
+    <string name="icon_pack_tactile_clay">टैक्टाइल क्ले 3D</string>
+    <string name="icon_pack_horology_microgear">घड़ी माइक्रोगियर</string>
+    <string name="icon_pack_obsidian_plasma">ऑब्सीडियन प्लाज़्मा कोर</string>
 </resources>

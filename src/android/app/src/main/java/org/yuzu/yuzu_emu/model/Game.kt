@@ -82,6 +82,13 @@ class Game(
 
     val isSwitch2: Boolean
         get() {
+            val folderHint = org.yuzu.yuzu_emu.utils.SwitchPlatformDetector.detectFolderHint(path)
+            if (folderHint == org.yuzu.yuzu_emu.utils.SwitchPlatformDetector.FolderHint.SWITCH_2) {
+                return true
+            }
+            if (folderHint == org.yuzu.yuzu_emu.utils.SwitchPlatformDetector.FolderHint.SWITCH_1) {
+                return false
+            }
             if ((platformFlags and PLATFORM_FLAG_SWITCH2_MASK) != 0) {
                 return true
             }

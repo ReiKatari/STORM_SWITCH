@@ -55,7 +55,7 @@ object ThemeHelper {
         0xFFE2E8F0.toInt()  // 12: Platinum Silver
     )
 
-    // Canonical STORM HYPER VELVET 2.0.0 harmonized deep jewel gradients (WCAG AA >= 4.5:1, #FFFFFF fg)
+    // Canonical STORM MONOLITH 4.0.0 harmonized deep jewel gradients (WCAG AA >= 4.5:1, #FFFFFF fg)
     val JEWEL_TOP_COLORS = intArrayOf(
         0xFF7C3AED.toInt(), // 0: Violet
         0xFF0E7490.toInt(), // 1: Cyan
@@ -122,6 +122,68 @@ object ThemeHelper {
         runCatching { preferences.edit().putInt(Settings.PREF_UI_FONT, clamped).apply() }
     }
 
+    fun getSelectedIconPackIndex(): Int {
+        return runCatching {
+            preferences.getInt(Settings.PREF_ICON_PACK, 0).coerceIn(0, 7)
+        }.getOrDefault(0)
+    }
+
+    fun setSelectedIconPackIndex(index: Int) {
+        val clamped = index.coerceIn(0, 7)
+        runCatching { preferences.edit().putInt(Settings.PREF_ICON_PACK, clamped).apply() }
+    }
+
+    data class LiveThemePalette(
+        val isLight: Boolean,
+        @ColorInt val bg: Int,
+        @ColorInt val surface: Int,
+        @ColorInt val card: Int,
+        @ColorInt val onSurface: Int,
+        @ColorInt val onSurfaceVariant: Int,
+        @ColorInt val outline: Int
+    )
+
+    fun getLivePalette(themeMode: Int = getThemeModeSafe()): LiveThemePalette {
+        return when (normalizeThemeMode(themeMode)) {
+            2 -> LiveThemePalette(true, 0xFFF4F6FB.toInt(), 0xFFE9EEF7.toInt(), 0xFFFFFFFF.toInt(), 0xFF000000.toInt(), 0xFF1E293B.toInt(), 0xFFCBD5E1.toInt()) // STORM DAY
+            1 -> LiveThemePalette(false, 0xFF040508.toInt(), 0xFF0A0D14.toInt(), 0xFF101520.toInt(), 0xFFFFFFFF.toInt(), 0xFFCBD5E1.toInt(), 0xFF26334D.toInt()) // STORM NIGHT
+            11 -> LiveThemePalette(true, 0xFFE4D2FC.toInt(), 0xFFF7EEFF.toInt(), 0xFFECDFFB.toInt(), 0xFF000000.toInt(), 0xFF3B0764.toInt(), 0xFF7C3AED.toInt()) // STORM DREAM
+            8 -> LiveThemePalette(true, 0xFFEFEDE4.toInt(), 0xFFFCFBF7.toInt(), 0xFFEDEAE0.toInt(), 0xFF000000.toInt(), 0xFF1E293B.toInt(), 0xFF64748B.toInt()) // STORM ELEMENTS
+            12 -> LiveThemePalette(false, 0xFF100B14.toInt(), 0xFF21172B.toInt(), 0xFF2D1F3A.toInt(), 0xFFFFFFFF.toInt(), 0xFFE9D5FF.toInt(), 0xFF7E22CE.toInt()) // STORM GOTHIC
+            13 -> LiveThemePalette(false, 0xFF09121E.toInt(), 0xFF15273E.toInt(), 0xFF1D3554.toInt(), 0xFFFFFFFF.toInt(), 0xFFE0F2FE.toInt(), 0xFF38BDF8.toInt()) // STORM ENERGY
+            14 -> LiveThemePalette(false, 0xFF0F1216.toInt(), 0xFF1F252D.toInt(), 0xFF29313B.toInt(), 0xFFFFFFFF.toInt(), 0xFFE2E8F0.toInt(), 0xFF64748B.toInt()) // STORM BLADE
+            10 -> LiveThemePalette(false, 0xFF061522.toInt(), 0xFF102D47.toInt(), 0xFF173D5E.toInt(), 0xFFFFFFFF.toInt(), 0xFFE0F2FE.toInt(), 0xFF22D3EE.toInt()) // STORM ELECTRO
+            6 -> LiveThemePalette(false, 0xFF0E1324.toInt(), 0xFF1A1530.toInt(), 0xFF251C45.toInt(), 0xFFFFFFFF.toInt(), 0xFFFEF3C7.toInt(), 0xFF6E5835.toInt()) // STORM FANTASY
+            5 -> LiveThemePalette(false, 0xFF08070C.toInt(), 0xFF1D0C14.toInt(), 0xFF28101B.toInt(), 0xFFFFFFFF.toInt(), 0xFFFCE7F3.toInt(), 0xFFFCEE0A.toInt()) // STORM CYBERPUNK 2077
+            7 -> LiveThemePalette(false, 0xFF0B0908.toInt(), 0xFF1F1613.toInt(), 0xFF2B1D19.toInt(), 0xFFFFFFFF.toInt(), 0xFFFEF3C7.toInt(), 0xFFD4AF37.toInt()) // STORM WARHAMMER 40K
+            15 -> LiveThemePalette(true, 0xFFB9C3D1.toInt(), 0xFFD3DCE7.toInt(), 0xFFC6D1DF.toInt(), 0xFF000000.toInt(), 0xFF1E293B.toInt(), 0xFF475569.toInt()) // STORM CITY
+            else -> LiveThemePalette(false, 0xFF0D0B18.toInt(), 0xFF141026.toInt(), 0xFF191330.toInt(), 0xFFFFFFFF.toInt(), 0xFFD8D0F0.toInt(), 0xFF46428A.toInt()) // STORM MIDNIGHT
+        }
+    }
+
+    @ColorInt
+    fun getReadableAccentForSurface(@ColorInt accent: Int, isLight: Boolean): Int {
+        val r = Color.red(accent) / 255.0
+        val g = Color.green(accent) / 255.0
+        val b = Color.blue(accent) / 255.0
+        val luma = 0.2126 * r + 0.7152 * g + 0.0722 * b
+        if (isLight && luma > 0.55) {
+            return Color.rgb(
+                (Color.red(accent) * 0.55).roundToInt(),
+                (Color.green(accent) * 0.55).roundToInt(),
+                (Color.blue(accent) * 0.55).roundToInt()
+            )
+        }
+        if (!isLight && luma < 0.25) {
+            return Color.rgb(
+                (Color.red(accent) + (255 - Color.red(accent)) * 0.45).roundToInt(),
+                (Color.green(accent) + (255 - Color.green(accent)) * 0.45).roundToInt(),
+                (Color.blue(accent) + (255 - Color.blue(accent)) * 0.45).roundToInt()
+            )
+        }
+        return accent
+    }
+
     @Volatile
     private var cachedFontIndex: Int = -1
     @Volatile
@@ -172,13 +234,13 @@ object ThemeHelper {
         return tf
     }
 
-    const val DEFAULT_THEME_MODE = 2 // STORM DAY (canonical STORM HYPERION 2026 default)
+    const val DEFAULT_THEME_MODE = 3 // STORM MIDNIGHT (default requested in 20.18.0)
     private const val PREF_CACHED_THEME_MODE = "storm_cached_theme_mode"
 
     fun normalizeThemeMode(themeMode: Int): Int {
         return when (themeMode) {
             1, 2, 3, 5, 6, 7, 8, 10, 11, 12, 13, 14, 15 -> themeMode
-            0 -> DEFAULT_THEME_MODE // Unset C++ default / legacy slot -> STORM DAY
+            0 -> DEFAULT_THEME_MODE // Unset C++ default / legacy slot -> STORM MIDNIGHT
             4 -> 3 // Legacy Matrix -> STORM MIDNIGHT
             9 -> 1 // Legacy Flagship -> STORM NIGHT
             else -> DEFAULT_THEME_MODE
@@ -239,7 +301,7 @@ object ThemeHelper {
             5 -> R.style.Theme_Storm_Cyberpunk
             7 -> R.style.Theme_Storm_Warhammer40k
             15 -> R.style.Theme_Storm_City
-            else -> R.style.Theme_Storm_Day
+            else -> R.style.Theme_Storm_Midnight
         }
     }
 
@@ -379,7 +441,8 @@ object ThemeHelper {
             Settings.PREF_BLACK_BACKGROUNDS,
             Settings.PREF_UI_DESIGN_STYLE,
             Settings.PREF_ACCENT_COLOR,
-            Settings.PREF_UI_FONT
+            Settings.PREF_UI_FONT,
+            Settings.PREF_ICON_PACK
         )
         val newListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
             if (key in relevantKeys) {
@@ -390,7 +453,9 @@ object ThemeHelper {
                         recreateScheduled = false
                         val current = activityRef.get()
                         if (current != null && !current.isFinishing && !current.isDestroyed) {
-                            current.recreate()
+                            current.setTheme(getSelectedStaticThemeColor())
+                            setThemeMode(current)
+                            StormDesignEngine.applyLiveTheme(current)
                         }
                     }
                 }

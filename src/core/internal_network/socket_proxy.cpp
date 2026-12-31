@@ -131,7 +131,7 @@ std::pair<s32, Errno> ProxySocket::RecvFrom(int flags, std::span<u8> message, So
             return {-1, Errno::AGAIN};
         }
 
-        std::this_thread::yield();
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
 
         const auto time_diff = std::chrono::steady_clock::now() - timestamp;
         const auto time_diff_ms =

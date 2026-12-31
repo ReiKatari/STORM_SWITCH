@@ -784,61 +784,61 @@ QString GetColumnHeaderTitle(GameListModel::Column col) {
 
     if (lang.rfind("ru", 0) == 0 || lang.rfind("be", 0) == 0) {
         switch (col) {
-        case GameListModel::COLUMN_NAME: return QStringLiteral("НАЗВАНИЕ");
-        case GameListModel::COLUMN_FILE_TYPE: return QStringLiteral("ТИП ФАЙЛА");
-        case GameListModel::COLUMN_SIZE: return QStringLiteral("РАЗМЕР");
-        case GameListModel::COLUMN_PLAY_TIME: return QStringLiteral("ВРЕМЯ ИГРЫ");
-        case GameListModel::COLUMN_ADD_ONS: return QStringLiteral("ДОПОЛНЕНИЯ");
+        case GameListModel::COLUMN_NAME: return QStringLiteral("Название");
+        case GameListModel::COLUMN_FILE_TYPE: return QStringLiteral("Тип файла");
+        case GameListModel::COLUMN_SIZE: return QStringLiteral("Размер");
+        case GameListModel::COLUMN_PLAY_TIME: return QStringLiteral("Время игры");
+        case GameListModel::COLUMN_ADD_ONS: return QStringLiteral("Дополнения");
         default: return {};
         }
     }
     if (lang.rfind("de", 0) == 0) {
         switch (col) {
-        case GameListModel::COLUMN_NAME: return QStringLiteral("NAME");
-        case GameListModel::COLUMN_FILE_TYPE: return QStringLiteral("DATEITYP");
-        case GameListModel::COLUMN_SIZE: return QStringLiteral("GRÖSSE");
-        case GameListModel::COLUMN_PLAY_TIME: return QStringLiteral("SPIELZEIT");
-        case GameListModel::COLUMN_ADD_ONS: return QStringLiteral("ADD-ONS");
+        case GameListModel::COLUMN_NAME: return QStringLiteral("Name");
+        case GameListModel::COLUMN_FILE_TYPE: return QStringLiteral("Dateityp");
+        case GameListModel::COLUMN_SIZE: return QStringLiteral("Größe");
+        case GameListModel::COLUMN_PLAY_TIME: return QStringLiteral("Spielzeit");
+        case GameListModel::COLUMN_ADD_ONS: return QStringLiteral("Add-ons");
         default: return {};
         }
     }
     if (lang.rfind("fr", 0) == 0) {
         switch (col) {
-        case GameListModel::COLUMN_NAME: return QStringLiteral("NOM");
-        case GameListModel::COLUMN_FILE_TYPE: return QStringLiteral("TYPE DE FICHIER");
-        case GameListModel::COLUMN_SIZE: return QStringLiteral("TAILLE");
-        case GameListModel::COLUMN_PLAY_TIME: return QStringLiteral("TEMPS DE JEU");
-        case GameListModel::COLUMN_ADD_ONS: return QStringLiteral("EXTENSIONS");
+        case GameListModel::COLUMN_NAME: return QStringLiteral("Nom");
+        case GameListModel::COLUMN_FILE_TYPE: return QStringLiteral("Type de fichier");
+        case GameListModel::COLUMN_SIZE: return QStringLiteral("Taille");
+        case GameListModel::COLUMN_PLAY_TIME: return QStringLiteral("Temps de jeu");
+        case GameListModel::COLUMN_ADD_ONS: return QStringLiteral("Extensions");
         default: return {};
         }
     }
     if (lang.rfind("es", 0) == 0) {
         switch (col) {
-        case GameListModel::COLUMN_NAME: return QStringLiteral("NOMBRE");
-        case GameListModel::COLUMN_FILE_TYPE: return QStringLiteral("TIPO DE ARCHIVO");
-        case GameListModel::COLUMN_SIZE: return QStringLiteral("TAMAÑO");
-        case GameListModel::COLUMN_PLAY_TIME: return QStringLiteral("TIEMPO DE JUEGO");
-        case GameListModel::COLUMN_ADD_ONS: return QStringLiteral("COMPLEMENTOS");
+        case GameListModel::COLUMN_NAME: return QStringLiteral("Nombre");
+        case GameListModel::COLUMN_FILE_TYPE: return QStringLiteral("Tipo de archivo");
+        case GameListModel::COLUMN_SIZE: return QStringLiteral("Tamaño");
+        case GameListModel::COLUMN_PLAY_TIME: return QStringLiteral("Tiempo de juego");
+        case GameListModel::COLUMN_ADD_ONS: return QStringLiteral("Complementos");
         default: return {};
         }
     }
     if (lang.rfind("it", 0) == 0) {
         switch (col) {
-        case GameListModel::COLUMN_NAME: return QStringLiteral("NOME");
-        case GameListModel::COLUMN_FILE_TYPE: return QStringLiteral("TIPO DI FILE");
-        case GameListModel::COLUMN_SIZE: return QStringLiteral("DIMENSIONE");
-        case GameListModel::COLUMN_PLAY_TIME: return QStringLiteral("TEMPO DI GIOCO");
-        case GameListModel::COLUMN_ADD_ONS: return QStringLiteral("COMPONENTI AGGIUNTIVI");
+        case GameListModel::COLUMN_NAME: return QStringLiteral("Nome");
+        case GameListModel::COLUMN_FILE_TYPE: return QStringLiteral("Tipo di file");
+        case GameListModel::COLUMN_SIZE: return QStringLiteral("Dimensione");
+        case GameListModel::COLUMN_PLAY_TIME: return QStringLiteral("Tempo di gioco");
+        case GameListModel::COLUMN_ADD_ONS: return QStringLiteral("Componenti aggiuntivi");
         default: return {};
         }
     }
     if (lang.rfind("pt", 0) == 0) {
         switch (col) {
-        case GameListModel::COLUMN_NAME: return QStringLiteral("NOME");
-        case GameListModel::COLUMN_FILE_TYPE: return QStringLiteral("TIPO DE ARQUIVO");
-        case GameListModel::COLUMN_SIZE: return QStringLiteral("TAMANHO");
-        case GameListModel::COLUMN_PLAY_TIME: return QStringLiteral("TEMPO DE JOGO");
-        case GameListModel::COLUMN_ADD_ONS: return QStringLiteral("COMPLEMENTOS");
+        case GameListModel::COLUMN_NAME: return QStringLiteral("Nome");
+        case GameListModel::COLUMN_FILE_TYPE: return QStringLiteral("Tipo de arquivo");
+        case GameListModel::COLUMN_SIZE: return QStringLiteral("Tamanho");
+        case GameListModel::COLUMN_PLAY_TIME: return QStringLiteral("Tempo de jogo");
+        case GameListModel::COLUMN_ADD_ONS: return QStringLiteral("Complementos");
         default: return {};
         }
     }
@@ -885,11 +885,11 @@ QString GetColumnHeaderTitle(GameListModel::Column col) {
 
     // Default: English
     switch (col) {
-    case GameListModel::COLUMN_NAME: return QStringLiteral("NAME");
-    case GameListModel::COLUMN_FILE_TYPE: return QStringLiteral("FILE TYPE");
-    case GameListModel::COLUMN_SIZE: return QStringLiteral("SIZE");
-    case GameListModel::COLUMN_PLAY_TIME: return QStringLiteral("PLAY TIME");
-    case GameListModel::COLUMN_ADD_ONS: return QStringLiteral("ADD-ONS");
+    case GameListModel::COLUMN_NAME: return QStringLiteral("Name");
+    case GameListModel::COLUMN_FILE_TYPE: return QStringLiteral("File type");
+    case GameListModel::COLUMN_SIZE: return QStringLiteral("Size");
+    case GameListModel::COLUMN_PLAY_TIME: return QStringLiteral("Play time");
+    case GameListModel::COLUMN_ADD_ONS: return QStringLiteral("Add-ons");
     default: return {};
     }
 }

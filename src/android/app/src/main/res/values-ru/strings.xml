@@ -246,7 +246,7 @@
     <string name="folder">Папка</string>
     <string name="dont_show_again">Не показывать снова</string>
     <string name="add_directory_success">Новый каталог игр успешно добавлен</string>
-    <string name="enable_update_checks">Проверить обновления</string>
+    <string name="enable_update_checks">Автопроверка обновлений при запуске</string>
     <string name="enable_update_checks_description">Выполнять проверку обновлений при запуске с возможностью их автоматической загрузки и установки.</string>
     <string name="update_available">Обновление доступно</string>
     <string name="update_available_description">Новая версия приложения доступна: %1$s\n\nНе хотите ли вы скачать его\?</string>
@@ -2225,6 +2225,20 @@
     <string name="auto_opt_mode_default_short">ПО УМОЛЧАНИЮ</string>
     <string name="storm_check_updates_now">Проверить обновления</string>
     <string name="storm_check_updates_now_desc">Проверить наличие новой версии на GitHub и STORM GAMES WORLD и установить поверх текущей</string>
+    <string name="icon_pack_title">Набор иконок</string>
+    <string name="icon_pack_hyperion">Кристалл Призмы 3D</string>
+    <string name="icon_pack_minimal">Изометрическая диорама 3D</string>
+    <string name="icon_pack_neon_cyber">Глянцевый лак</string>
+    <string name="icon_pack_crystal_glass">Витражные грани</string>
+    <string name="icon_pack_imperial_gold">Кибер-голограмма</string>
+    <string name="switch_picker_heading">Выберите версию Nintendo Switch</string>
+    <string name="switch_picker_description_fmt">Файл «%1$s» находится вне явной папки Nintendo Switch или Nintendo Switch 2. Выберите версию консоли для запуска.</string>
+    <string name="switch_picker_remember">Запомнить выбор для этого файла</string>
+    <string name="switch_picker_recommended">Рекомендуется</string>
+    <string name="post_proc_short_title">Постобработка</string>
+    <string name="log_viewer_wrap_toggle">Перенос</string>
+    <string name="log_viewer_live_toggle">Авто</string>
+    <string name="log_viewer_comp_all">Все модули</string>
     <string name="storm_checking_updates">Проверка наличия обновлений...</string>
     <string name="storm_up_to_date_fmt">У вас установлена актуальная версия (%1$s)</string>
 
@@ -2896,4 +2910,9 @@
     <string name="bg_color_navy">Тёмно-синий</string>
     <string name="bg_color_slate">Сланцевый</string>
     <string name="bg_color_white">Белый</string>
+    <string name="log_viewer_jump_top">Вверх</string>
+    <string name="log_viewer_jump_end">Вниз</string>
+    <string name="icon_pack_tactile_clay">Тактильная глина 3D</string>
+    <string name="icon_pack_horology_microgear">Часовой микромеханизм</string>
+    <string name="icon_pack_obsidian_plasma">Обсидиановая плазма</string>
 </resources>

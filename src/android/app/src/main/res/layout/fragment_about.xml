@@ -86,7 +86,7 @@
                 android:clickable="true"
                 android:focusable="true"
                 app:cardBackgroundColor="?attr/colorSurfaceVariant"
-                app:cardCornerRadius="9dp"
+                app:cardCornerRadius="8dp"
                 app:cardElevation="0dp"
                 app:strokeColor="?attr/colorPrimary"
                 app:strokeWidth="1dp">
@@ -131,7 +131,7 @@
                 android:clickable="true"
                 android:focusable="true"
                 app:cardBackgroundColor="?attr/colorSurfaceVariant"
-                app:cardCornerRadius="9dp"
+                app:cardCornerRadius="8dp"
                 app:cardElevation="0dp"
                 app:strokeColor="?attr/colorPrimary"
                 app:strokeWidth="1dp">
@@ -176,7 +176,7 @@
                 android:clickable="true"
                 android:focusable="true"
                 app:cardBackgroundColor="?attr/colorSurfaceVariant"
-                app:cardCornerRadius="9dp"
+                app:cardCornerRadius="8dp"
                 app:cardElevation="0dp"
                 app:strokeColor="?attr/colorPrimary"
                 app:strokeWidth="1dp">
@@ -221,7 +221,7 @@
                 android:clickable="true"
                 android:focusable="true"
                 app:cardBackgroundColor="?attr/colorSurfaceVariant"
-                app:cardCornerRadius="9dp"
+                app:cardCornerRadius="8dp"
                 app:cardElevation="0dp"
                 app:strokeColor="?attr/colorPrimary"
                 app:strokeWidth="1dp">
@@ -303,7 +303,7 @@
                 android:layout_marginTop="12dp"
                 android:clickable="true"
                 android:focusable="true"
-                app:cardCornerRadius="9dp"
+                app:cardCornerRadius="8dp"
                 app:cardBackgroundColor="?attr/colorSurfaceVariant"
                 app:strokeColor="?attr/colorPrimary"
                 app:strokeWidth="1dp"

@@ -10,7 +10,6 @@
 #include <tuple>
 #include <boost/container/small_vector.hpp>
 #include "common/cpu_features.h"
-#include "common/cpu_features.h"
 
 #ifdef _WIN32
 #include "common/windows/timer_resolution.h"
@@ -113,10 +112,19 @@ void CoreTiming::Initialize(std::function<void()>&& on_thread_init_) {
                     } else {
                         // Queue is empty, wait until another event is scheduled and signals us to
                         // continue.
-                        wait_set = true;
+                        {
+                            std::scoped_lock lk{basic_lock};
+                            if (!event_queue.empty()) {
+                                continue;
+                            }
+                            wait_set.store(true, std::memory_order_release);
+                        }
                         event.Wait();
                     }
-                    wait_set = false;
+                    {
+                        std::scoped_lock lk{basic_lock};
+                        wait_set.store(false, std::memory_order_release);
+                    }
                 }
                 paused_set = true;
                 paused_set.notify_all();
@@ -173,31 +181,41 @@ bool CoreTiming::HasPendingEvents() const {
 
 void CoreTiming::ScheduleEvent(std::chrono::nanoseconds ns_into_future,
                                const std::shared_ptr<EventType>& event_type, bool absolute_time) {
+    bool should_wake = false;
     {
         std::scoped_lock scope{basic_lock};
         const auto next_time{absolute_time ? ns_into_future : GetGlobalTimeNs() + ns_into_future};
+        should_wake = wait_set.load(std::memory_order_acquire) || event_queue.empty() ||
+                      next_time.count() < event_queue.top().time;
 
         auto h{event_queue.emplace(Event{next_time.count(), event_fifo_id++, event_type, 0})};
         (*h).handle = h;
     }
 
-    event.Set();
+    if (should_wake) {
+        event.Set();
+    }
 }
 
 void CoreTiming::ScheduleLoopingEvent(std::chrono::nanoseconds start_time,
                                       std::chrono::nanoseconds resched_time,
                                       const std::shared_ptr<EventType>& event_type,
                                       bool absolute_time) {
+    bool should_wake = false;
     {
         std::scoped_lock scope{basic_lock};
         const auto next_time{absolute_time ? start_time : GetGlobalTimeNs() + start_time};
+        should_wake = wait_set.load(std::memory_order_acquire) || event_queue.empty() ||
+                      next_time.count() < event_queue.top().time;
 
         auto h{event_queue.emplace(
             Event{next_time.count(), event_fifo_id++, event_type, resched_time.count()})};
         (*h).handle = h;
     }
 
-    event.Set();
+    if (should_wake) {
+        event.Set();
+    }
 }
 
 void CoreTiming::UnscheduleEvent(const std::shared_ptr<EventType>& event_type,

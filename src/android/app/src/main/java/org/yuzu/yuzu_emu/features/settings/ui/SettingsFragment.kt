@@ -104,9 +104,23 @@ class SettingsFragment : Fragment() {
         val toolbarTitle = resolveToolbarTitle()
         configureToolbar(toolbarTitle)
 
+        val isLandscape = resources.configuration.orientation ==
+            android.content.res.Configuration.ORIENTATION_LANDSCAPE ||
+            resources.configuration.screenWidthDp >= 600
         binding.listSettings.apply {
             adapter = settingsAdapter
-            layoutManager = LinearLayoutManager(requireContext())
+            layoutManager = if (isLandscape) {
+                androidx.recyclerview.widget.GridLayoutManager(requireContext(), 2).apply {
+                    spanSizeLookup = object : androidx.recyclerview.widget.GridLayoutManager.SpanSizeLookup() {
+                        override fun getSpanSize(position: Int): Int {
+                            val type = settingsAdapter?.getItemViewType(position)
+                            return if (type == org.yuzu.yuzu_emu.features.settings.model.view.SettingsItem.TYPE_HEADER) 2 else 1
+                        }
+                    }
+                }
+            } else {
+                LinearLayoutManager(requireContext())
+            }
             itemAnimator = null
         }
 

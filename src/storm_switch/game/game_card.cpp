@@ -248,7 +248,7 @@ void GameCard::paint(QPainter* painter, const QStyleOptionViewItem& option,
 
     painter->restore();
 
-    // 4. STORM HYPER VELVET 2.0.0: Up to 3 lines wrapped strictly by full words (zero ellipsis/splits)
+    // 4. STORM MONOLITH 4.0.0: Up to 3 lines wrapped strictly by full words (zero ellipsis/splits)
     if (UISettings::values.show_game_name.GetValue()) {
         QRect textRect = cardRect;
         textRect.setTop(iconRect.bottom() + 4);

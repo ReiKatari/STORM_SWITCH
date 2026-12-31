@@ -142,9 +142,7 @@ class APKInstaller(private val context: Context) {
 
         private fun openSystemPackageInstaller(context: Context, apkFile: File) {
             val appContext = context.applicationContext
-            val fileUri = runCatching {
-                FileProvider.getUriForFile(appContext, "${appContext.packageName}.provider", apkFile)
-            }.getOrNull() ?: Uri.fromFile(apkFile)
+            val fileUri = FileProvider.getUriForFile(appContext, "${appContext.packageName}.provider", apkFile)
 
             val installIntent = Intent(Intent.ACTION_VIEW).apply {
                 setDataAndType(fileUri, APK_MIME)

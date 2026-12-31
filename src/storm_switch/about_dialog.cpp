@@ -16,6 +16,7 @@
 #include "core/storm_core_info.h"
 #include "ui_aboutdialog.h"
 #include "storm_switch/about_dialog.h"
+#include <QRegularExpression>
 #include "storm_switch/common/storm_design_engine.h"
 #include "storm_switch/common/storm_lang.h"
 #include "storm_switch/common/storm_theme.h"
@@ -69,9 +70,13 @@ AboutDialog::AboutDialog(QWidget* parent)
         QStringLiteral("के बारे में - STORM SWITCH")
     ));
 
+    QString header_ver = QString::fromStdString(yuzu_build_version).trimmed();
+    header_ver.remove(QRegularExpression(QStringLiteral("^[^0-9]*")));
+    if (header_ver.isEmpty()) { header_ver = QString::fromUtf8(Common::g_build_version).trimmed(); }
     ui->labelYuzu->setText(QStringLiteral(
-        "<html><head/><body><p><span style='font-size:24pt; font-weight:800; color:%1;'>STORM SWITCH</span></p></body></html>")
-        .arg(pal.accent));
+        "<html><head/><body><p><span style='font-size:24pt; font-weight:800; color:%1;'>STORM SWITCH</span>"
+        " <span style='font-size:15pt; font-weight:700; color:%2;'>%3</span></p></body></html>")
+        .arg(pal.accent, pal.textPrimary, header_ver));
 
     ui->labelBuildInfo->setText(
         ui->labelBuildInfo->text().arg(QString::fromStdString(yuzu_build_version),
@@ -159,7 +164,7 @@ AboutDialog::AboutDialog(QWidget* parent)
     ui->verticalLayout->removeWidget(ui->labelLinks);
     ui->verticalLayout->removeWidget(ui->labelLiability);
 
-    // 3x2 Canonical KPI Grid + 3 Overview Blocks (STORM HYPER VELVET 2.0.0)
+    // 3x2 Canonical KPI Grid + 3 Overview Blocks (STORM PRISM 5.0.0)
     auto* kpi_frame = new QFrame(overview_page);
     kpi_frame->setObjectName(QStringLiteral("aboutKpiGrid"));
     auto* kpi_grid = new QGridLayout(kpi_frame);
@@ -171,7 +176,7 @@ AboutDialog::AboutDialog(QWidget* parent)
         auto* card = new QFrame(kpi_frame);
         card->setStyleSheet(QStringLiteral(
             "QFrame { background-color: %1; border-top: 1px solid %2; border-left: 1px solid %3;"
-            " border-right: 1px solid %4; border-bottom: 1px solid %5; border-radius: 7px; padding: 6px 10px; }")
+            " border-right: 1px solid %4; border-bottom: 1px solid %5; border-radius: 6px; padding: 6px 10px; }")
             .arg(pal.card, pal.fTop, pal.fLeft, pal.fRight, pal.fBot));
         auto* cl = new QVBoxLayout(card);
         cl->setContentsMargins(4, 2, 4, 2);
@@ -195,7 +200,7 @@ AboutDialog::AboutDialog(QWidget* parent)
     add_kpi(0, 2, StormLang(QStringLiteral("Платформы"), QStringLiteral("Target Platforms")),
             QStringLiteral("Switch / Switch 2"));
     add_kpi(1, 0, StormLang(QStringLiteral("Дизайн"), QStringLiteral("Design System")),
-            QStringLiteral("HYPERION 2026 (3.0.0)"));
+            QStringLiteral("STORM PRISM"));
     add_kpi(1, 1, StormLang(QStringLiteral("Темы и акценты"), QStringLiteral("Themes and Accents")),
             StormLang(QStringLiteral("13 тем / 13 акцентов"), QStringLiteral("13 themes / 13 accents")));
     add_kpi(1, 2, StormLang(QStringLiteral("Локализация"), QStringLiteral("Localization")),
@@ -253,7 +258,7 @@ AboutDialog::AboutDialog(QWidget* parent)
         "<li><b>Платформа GameBanana и авторы модификаций сообщества</b> - за открытый API и крупнейший каталог пользовательских модов и графических улучшений.</li>"
         "<li><b>blawar и контрибьюторы TitleDB, а также N3evin и проект AmiiboAPI</b> - за открытые базы идентификаторов игр, обложек, обновлений и метаданных фигурок Amiibo.</li>"
         "<li><b>Авторы технических патчей 60 FPS, Dynamic FPS и Ultrawide (ChanseyIsTheBest, StevensND, Fl4sh, KeatonTheBot, boy181 и др.)</b> - за развитие патчей производительности и совместимости.</li>"
-        "<li><b>Команда STORM TEAM и портал STORM GAMES WORLD</b> - за инженерное развитие эмулятора, облако STORM SAVE SYNC, базу автопрофилей GameFix Database, дизайн STORM HYPERION 2026 (3.0.0) и инфраструктуру экосистемы.</li>"
+        "<li><b>Команда STORM TEAM и портал STORM GAMES WORLD</b> - за инженерное развитие эмулятора, облако STORM SAVE SYNC, базу автопрофилей GameFix Database, дизайн STORM PRISM и инфраструктуру экосистемы.</li>"
         "<li><b>Участники сообщества, авторы баг-репортов и тестировщики с 4PDA, GitHub, Discord и профильных форумов</b> - за тестирование сотен игр, подробные отчёты, логи и неоценимую обратную связь.</li></ul>"
         "</div>").arg(pal.textPrimary, pal.accent);
 

@@ -1040,7 +1040,16 @@ Device::Device(VkInstance instance_, vk::PhysicalDevice physical_, VkSurfaceKHR 
     }
 #endif
 
-    logical = vk::Device::Create(physical, queue_cis, ExtensionListForVulkan(loaded_extensions), first_next, dld);
+    try {
+        logical = vk::Device::Create(physical, queue_cis, ExtensionListForVulkan(loaded_extensions), first_next, dld);
+    } catch (const vk::Exception& err) {
+        if (err.GetResult() != VK_ERROR_EXTENSION_NOT_PRESENT &&
+            err.GetResult() != VK_ERROR_FEATURE_NOT_PRESENT &&
+            err.GetResult() != VK_ERROR_INITIALIZATION_FAILED) {
+            throw;
+        }
+#include "video_core/vulkan_common/vulkan_device_retry.inl"
+    }
     if (!extensions.synchronization2) {
         // Prevent vkCmdPipelineBarrier2 / vkQueueSubmit2 calls when synchronization2 feature is disabled (e.g. Mali proprietary drivers)
         dld.vkCmdPipelineBarrier2 = nullptr;
@@ -1479,8 +1488,10 @@ bool Device::GetSuitability(bool requires_swapchain) {
 #ifdef VK_KHR_PRESENT_WAIT_EXTENSION_NAME
     if (extensions.swapchain) { EXTENSION(KHR, PRESENT_WAIT, present_wait); }
 #endif
+    const bool allow_vulkan_video = Settings::values.use_vulkan_video_decode.GetValue() &&
+                                    (instance_version >= VK_API_VERSION_1_3 || extensions.synchronization2);
 #ifdef VK_KHR_VIDEO_QUEUE_EXTENSION_NAME
-    EXTENSION(KHR, VIDEO_QUEUE, video_queue);
+    if (allow_vulkan_video) { EXTENSION(KHR, VIDEO_QUEUE, video_queue); }
 #endif
 #ifdef VK_KHR_VIDEO_DECODE_QUEUE_EXTENSION_NAME
     if (extensions.video_queue) { EXTENSION(KHR, VIDEO_DECODE_QUEUE, video_decode_queue); }
@@ -1494,7 +1505,6 @@ bool Device::GetSuitability(bool requires_swapchain) {
 #ifdef VK_KHR_VIDEO_DECODE_VP9_EXTENSION_NAME
     if (extensions.video_decode_queue) { EXTENSION(KHR, VIDEO_DECODE_VP9, video_decode_vp9); }
 #endif
-
     if (supported_extensions.contains(VK_KHR_ROBUSTNESS_2_EXTENSION_NAME)) {
         loaded_extensions.erase(VK_EXT_ROBUSTNESS_2_EXTENSION_NAME);
         loaded_extensions.insert(VK_KHR_ROBUSTNESS_2_EXTENSION_NAME);
@@ -1505,33 +1515,18 @@ bool Device::GetSuitability(bool requires_swapchain) {
     } else {
         extensions.robustness_2 = false;
     }
-
 #undef FEATURE_EXTENSION
 #undef EXTENSION
-
-// Some extensions are mandatory. Check those.
 #define CHECK_EXTENSION(extension_name)                                                            \
     if (!loaded_extensions.contains(extension_name)) {                                             \
-            LOG_ERROR(Render_Vulkan, "Missing required extension {}", extension_name);                 \
-            suitable = false;                                                                          \
-    }
-
+        LOG_ERROR(Render_Vulkan, "Missing required extension {}", extension_name); suitable = false; }
 #define LOG_EXTENSION(extension_name)                                                              \
     if (!loaded_extensions.contains(extension_name)) {                                             \
-            LOG_INFO(Render_Vulkan, "Device doesn't support extension {}", extension_name);            \
-    }
-
+        LOG_INFO(Render_Vulkan, "Device doesn't support extension {}", extension_name); }
     FOR_EACH_VK_RECOMMENDED_EXTENSION(LOG_EXTENSION);
     FOR_EACH_VK_MANDATORY_EXTENSION(CHECK_EXTENSION);
-
-    if (requires_swapchain) {
-        CHECK_EXTENSION(VK_KHR_SWAPCHAIN_EXTENSION_NAME);
-    }
-
-    if (instance_version < VK_API_VERSION_1_2) {
-        CHECK_EXTENSION(VK_EXT_DESCRIPTOR_INDEXING_EXTENSION_NAME);
-    }
-
+    if (requires_swapchain) { CHECK_EXTENSION(VK_KHR_SWAPCHAIN_EXTENSION_NAME); }
+    if (instance_version < VK_API_VERSION_1_2) { CHECK_EXTENSION(VK_EXT_DESCRIPTOR_INDEXING_EXTENSION_NAME); }
 #undef LOG_EXTENSION
 #undef CHECK_EXTENSION
 

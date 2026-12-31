@@ -501,7 +501,7 @@
             android:textSize="13sp"
             android:textStyle="bold"
             app:backgroundTint="?attr/colorPrimary"
-            app:cornerRadius="12dp"
+            app:cornerRadius="6dp"
             android:layout_marginTop="4dp"
         app:strokeWidth="0dp"
         app:strokeColor="?attr/colorPrimary"

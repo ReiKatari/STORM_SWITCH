@@ -8,6 +8,8 @@
 
 #include <array>
 #include <tuple>
+#include <utility>
+#include <vector>
 
 #include "common/common_funcs.h"
 #include "core/hle/kernel/k_light_lock.h"
@@ -274,8 +276,11 @@ private:
         }
 
         void Close(KPhysicalAddress address, size_t num_pages,
-                   Core::DeviceMemory* device_memory = nullptr,
-                   size_t reclaim_threshold_pages = 16);
+                   std::vector<std::pair<KPhysicalAddress, size_t>>* out_reclaim_ranges = nullptr,
+                   size_t reclaim_threshold_pages = 32);
+        void FreeReclaimedRange(KPhysicalAddress free_addr, size_t num_pages) {
+            this->Free(free_addr, num_pages);
+        }
 
     private:
         using RefCount = u16;

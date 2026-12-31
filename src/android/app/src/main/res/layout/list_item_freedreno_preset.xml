@@ -15,7 +15,7 @@
         android:layout_height="wrap_content"
         android:minWidth="100dp"
         tools:text="Preset"
-        app:cornerRadius="14dp"
+        app:cornerRadius="6dp"
         app:strokeWidth="0dp"
         app:strokeColor="?attr/colorOutline"
     android:breakStrategy="simple"

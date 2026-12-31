@@ -3,6 +3,7 @@
 
 #include "core/file_sys/ncz_virtual_file.h"
 #include "core/file_sys/ncz_readahead_cache.h"
+#include "common/memory_detect.h"
 #include "common/settings.h"
 #include "core/core.h"
 #include "core/perf_bottleneck.h"
@@ -589,7 +590,9 @@ void NCZVirtualFile::ConfigureBlockSectionCrypto(const u8* dec_header_data, std:
 }
 
 NCZVirtualFile::~NCZVirtualFile() {
+    if (alive_flag) alive_flag->store(false, std::memory_order_release);
     FileSys::NczReadAheadCache::Instance().ClearFile(reinterpret_cast<u64>(this));
+    if (raw_io_mutex) { std::lock_guard<std::mutex> wait_io(*raw_io_mutex); }
     if (solid_out_file) {
         solid_out_file->Close();
         solid_out_file.reset();
@@ -635,7 +638,7 @@ std::size_t NCZVirtualFile::Read(u8* data, std::size_t length, std::size_t offse
             vfs_file ? (!vfs_file->GetFullPath().empty() ? vfs_file->GetFullPath() : vfs_file->GetName())
                      : GetName();
         try {
-            std::lock_guard<std::mutex> lock(raw_io_mutex);
+            std::lock_guard<std::mutex> lock(*raw_io_mutex);
             std::size_t b_read = vfs_file->Read(buffer, size, off);
             if (b_read == 0 && size > 0) {
                 LOG_ERROR(Service_FS,
@@ -890,11 +893,10 @@ std::size_t NCZVirtualFile::Read(u8* data, std::size_t length, std::size_t offse
                 }
             } else {
 #ifdef __ANDROID__
-                constexpr std::size_t MAX_CACHED_BLOCKS = 64;
-                constexpr std::size_t MAX_CACHED_BYTES = 192ULL * 1024ULL * 1024ULL;
+                const bool low_ram = Common::GetMemInfo().TotalPhysicalMemory > 0 && Common::GetMemInfo().TotalPhysicalMemory <= (4608ULL << 20);
+                const std::size_t MAX_CACHED_BLOCKS = low_ram ? 24 : 64, MAX_CACHED_BYTES = low_ram ? (48ULL << 20) : (192ULL << 20);
 #else
-                constexpr std::size_t MAX_CACHED_BLOCKS = 256;
-                constexpr std::size_t MAX_CACHED_BYTES = 512ULL * 1024ULL * 1024ULL;
+                constexpr std::size_t MAX_CACHED_BLOCKS = 256, MAX_CACHED_BYTES = 512ULL << 20;
 #endif
                 bool hit = false;
                 {
@@ -963,18 +965,18 @@ std::size_t NCZVirtualFile::Read(u8* data, std::size_t length, std::size_t offse
                         const u64 fid = reinterpret_cast<u64>(this);
                         for (size_t pf = 1; pf <= 2 && block_index + pf < blocks.size(); ++pf) {
                             const u32 pf_idx = static_cast<u32>(block_index + pf);
+                            { std::unique_lock<std::mutex> cl(cache_mutex); if (block_cache_map.contains(pf_idx)) continue; }
                             const auto pf_blk = blocks[pf_idx];
-                            const size_t pf_exp = std::min<size_t>(
-                                block_size, decompressed_size - (static_cast<size_t>(pf_idx) * block_size));
+                            const size_t pf_exp = std::min<size_t>(block_size, decompressed_size - (static_cast<size_t>(pf_idx) * block_size));
                             FileSys::NczReadAheadCache::Instance().PrefetchBlock(
-                                fid, pf_idx, [f = this->file, pf_blk, pf_exp]() -> std::vector<u8> {
-                                    if (!f) {
-                                        return {};
-                                    }
+                                fid, pf_idx, [f = this->file, io_mtx = this->raw_io_mutex, alive = this->alive_flag, pf_blk, pf_exp]() -> std::vector<u8> {
+                                    if (!alive || !io_mtx || !f || !alive->load(std::memory_order_acquire)) return {};
                                     try {
                                         std::vector<u8> comp(pf_blk.compressed_size);
-                                        if (f->Read(comp.data(), pf_blk.compressed_size, pf_blk.offset) != pf_blk.compressed_size) {
-                                            return {};
+                                        {
+                                            std::lock_guard<std::mutex> io_lock(*io_mtx);
+                                            if (!alive->load(std::memory_order_acquire) ||
+                                                f->Read(comp.data(), pf_blk.compressed_size, pf_blk.offset) != pf_blk.compressed_size) return {};
                                         }
                                         std::vector<u8> out(pf_exp);
                                         return DecompressZstdBlock(comp.data(), comp.size(), out.data(), pf_exp) ? out : std::vector<u8>{};
@@ -1149,7 +1151,7 @@ bool NCZVirtualFile::EnsureSolidPrefixCached(std::size_t needed_end) const {
                 const std::string file_path =
                     !file->GetFullPath().empty() ? file->GetFullPath() : file->GetName();
                 try {
-                    std::lock_guard<std::mutex> rlock(raw_io_mutex);
+                    std::lock_guard<std::mutex> rlock(*raw_io_mutex);
                     const std::size_t read_hdr = file->Read(solid_prefix_buffer.data(), 0x4000, 0);
                     if (read_hdr < 0x4000) {
                         LOG_ERROR(Service_FS,
@@ -1252,13 +1254,9 @@ bool NCZVirtualFile::AdvanceSolidStream(void* dctx, std::size_t& comp_offset, st
             const std::size_t to_read = std::min<std::size_t>(comp_chunk.size() - carry_over, remaining_comp);
             if (to_read > 0) {
                 std::size_t r = 0;
-                {
-                    std::lock_guard<std::mutex> rlock(raw_io_mutex);
-                    r = file->Read(comp_chunk.data() + carry_over, to_read, comp_offset);
-                }
-                comp_offset += r;
-                remaining_comp -= r;
-                carry_over += r;
+                { std::lock_guard<std::mutex> rlock(*raw_io_mutex); r = file->Read(comp_chunk.data() + carry_over, to_read, comp_offset); }
+                if (r == 0) { remaining_comp = 0; return false; } // Truncated/EOF stream: avoid hang and .completed write
+                comp_offset += r; remaining_comp -= r; carry_over += r;
             }
 
             const std::size_t max_out = std::min<std::size_t>({
@@ -1371,7 +1369,7 @@ bool NCZVirtualFile::EnsureSolidDiskCacheUpTo(std::size_t needed_end) const {
                 std::memcpy(solid_header_cache.data(), decrypted_header.data(),
                             std::min(solid_header_cache.size(), decrypted_header.size()));
             } else {
-                std::lock_guard<std::mutex> rlock(raw_io_mutex);
+                std::lock_guard<std::mutex> rlock(*raw_io_mutex);
                 if (file->Read(solid_header_cache.data(), 0x4000, 0) < 0x4000) {
                     solid_out_file->Close();
                     solid_out_file.reset();
@@ -1459,7 +1457,7 @@ bool NCZVirtualFile::DecompressSolidTo(const std::filesystem::path& dest_path) c
     if (!decrypted_header.empty()) {
         std::memcpy(header_data.data(), decrypted_header.data(), std::min(header_data.size(), decrypted_header.size()));
     } else {
-        std::lock_guard<std::mutex> rlock(raw_io_mutex);
+        std::lock_guard<std::mutex> rlock(*raw_io_mutex);
         if (file->Read(header_data.data(), 0x4000, 0) < 0x4000) {
             return false;
         }

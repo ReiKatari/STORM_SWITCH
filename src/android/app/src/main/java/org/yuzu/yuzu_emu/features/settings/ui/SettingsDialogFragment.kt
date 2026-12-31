@@ -582,7 +582,15 @@ class SettingsDialogFragment : DialogFragment(), DialogInterface.OnClickListener
             .setNegativeButton(android.R.string.cancel, defaultCancelListener)
             .create()
 
-        val layoutManager = LinearLayoutManager(themedContext)
+        val dm = themedContext.resources.displayMetrics
+        val isLandscape = themedContext.resources.configuration.orientation ==
+            android.content.res.Configuration.ORIENTATION_LANDSCAPE
+        val useTwoColumns = isLandscape && choices.size >= 8
+        val layoutManager = if (useTwoColumns) {
+            androidx.recyclerview.widget.GridLayoutManager(themedContext, 2)
+        } else {
+            LinearLayoutManager(themedContext)
+        }
         listBinding.dialogList.apply {
             this.layoutManager = layoutManager
             setHasFixedSize(true)
@@ -592,7 +600,16 @@ class SettingsDialogFragment : DialogFragment(), DialogInterface.OnClickListener
                 onClick(dialog, which)
             }
             if (selectedIndex in choices.indices && selectedIndex > 0) {
-                layoutManager.scrollToPositionWithOffset(selectedIndex, 0)
+                layoutManager.scrollToPosition(selectedIndex)
+            }
+        }
+        dialog.setOnShowListener {
+            org.yuzu.yuzu_emu.utils.StormDesignEngine.applyToDialog(dialog, themedContext)
+            if (isLandscape) {
+                dialog.window?.setLayout(
+                    (dm.widthPixels * 0.86f).toInt().coerceAtMost((560f * dm.density).toInt()),
+                    (dm.heightPixels * 0.88f).toInt()
+                )
             }
         }
         return dialog
@@ -619,6 +636,7 @@ class SettingsDialogFragment : DialogFragment(), DialogInterface.OnClickListener
         override fun onBindViewHolder(holder: ChoiceViewHolder, position: Int) {
             holder.binding.title.text = choices[position]
             holder.binding.radioButton.isChecked = position == selectedIndex
+            org.yuzu.yuzu_emu.utils.StormDesignEngine.applyToViewTree(holder.binding.root)
             holder.binding.root.setOnClickListener {
                 val adapterPos = holder.bindingAdapterPosition
                 if (adapterPos != RecyclerView.NO_POSITION) {

@@ -153,7 +153,7 @@ void KScheduler::RescheduleCurrentCore(KernelCore bitand kernel) {
 
     GetCurrentThread(kernel).EnableDispatch(kernel);
 
-    if (m_state.needs_scheduling.load()) {
+    if (m_state.needs_scheduling.load(std::memory_order_acquire)) {
         // Disable interrupts, and then check again if rescheduling is needed.
         // KScopedInterruptDisable intr_disable;
 
@@ -163,7 +163,7 @@ void KScheduler::RescheduleCurrentCore(KernelCore bitand kernel) {
 
 void KScheduler::RescheduleCurrentCoreImpl(KernelCore bitand kernel) {
     // Check that scheduling is needed.
-    if (m_state.needs_scheduling.load()) [[likely]] {
+    if (m_state.needs_scheduling.load(std::memory_order_acquire)) [[likely]] {
         GetCurrentThread(kernel).DisableDispatch(kernel);
         Schedule(kernel);
         GetCurrentThread(kernel).EnableDispatch(kernel);

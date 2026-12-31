@@ -831,6 +831,14 @@ void SetNceEnabled(bool is_39bit) {
             "Program does not utilize 39-bit address space, unable to natively execute code");
     }
     is_nce_enabled = fastmem_ok && arena_ok && is_nce_selected && is_39bit;
+    LOG_INFO(Common,
+             "STORM COMPILER backend selection: result={} (cpu_backend={}, fastmem_ok={}, arena_ok={}, arena_gib={}, is_39bit={})",
+             is_nce_enabled ? "NCE" : "JIT",
+             is_nce_selected ? "NCE" : "Dynarmic",
+             fastmem_ok,
+             arena_ok,
+             Common::HostMemory::GetFastmemArenaSize() >> 30,
+             is_39bit);
 #else
     is_nce_enabled = false;
 #endif

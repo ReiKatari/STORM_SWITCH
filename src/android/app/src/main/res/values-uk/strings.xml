@@ -2677,4 +2677,23 @@
     <string name="bg_color_navy">Темно-синій</string>
     <string name="bg_color_slate">Сланцевий</string>
     <string name="bg_color_white">Білий</string>
+    <string name="icon_pack_title">Набір іконок</string>
+    <string name="icon_pack_hyperion">Кристал Призми 3D</string>
+    <string name="icon_pack_minimal">Ізометрична діорама 3D</string>
+    <string name="icon_pack_neon_cyber">Глянцевий лак</string>
+    <string name="icon_pack_crystal_glass">Вітражні грані</string>
+    <string name="icon_pack_imperial_gold">Кібер-голограма</string>
+    <string name="switch_picker_heading">Вибір версії Nintendo Switch</string>
+    <string name="switch_picker_description_fmt">%1$s знаходиться поза явною папкою Nintendo Switch або Nintendo Switch 2. Оберіть версію консолі для запуску.</string>
+    <string name="switch_picker_remember">Запам\'ятати вибір для цього файлу</string>
+    <string name="switch_picker_recommended">Рекомендовано</string>
+    <string name="post_proc_short_title">Постобробка</string>
+    <string name="log_viewer_wrap_toggle">Перенос</string>
+    <string name="log_viewer_live_toggle">Наживо</string>
+    <string name="log_viewer_comp_all">Усі модулі</string>
+    <string name="log_viewer_jump_top">Вгору</string>
+    <string name="log_viewer_jump_end">Вниз</string>
+    <string name="icon_pack_tactile_clay">Тактильна глина 3D</string>
+    <string name="icon_pack_horology_microgear">Годинниковий мікромеханізм</string>
+    <string name="icon_pack_obsidian_plasma">Обсидіанова плазма</string>
 </resources>

@@ -2673,4 +2673,23 @@
     <string name="bg_color_navy">گہرا نیلا</string>
     <string name="bg_color_slate">سلیٹی</string>
     <string name="bg_color_white">سفید</string>
+    <string name="icon_pack_title">آئیکن پیک</string>
+    <string name="icon_pack_hyperion">پرزم کرسٹل 3D</string>
+    <string name="icon_pack_minimal">آئیسومیٹرک ڈائراما 3D</string>
+    <string name="icon_pack_neon_cyber">کینڈی لیکر اسٹوڈیو</string>
+    <string name="icon_pack_crystal_glass">رنگین شیشہ پہلو</string>
+    <string name="icon_pack_imperial_gold">سائبر ہولوگرام ٹیوب</string>
+    <string name="switch_picker_heading">Nintendo Switch ایڈیشن منتخب کریں</string>
+    <string name="switch_picker_description_fmt">%1$s واضح Nintendo Switch یا Nintendo Switch 2 فولڈر سے باہر ہے۔ چلانے کے لیے کنسول ایڈیشن منتخب کریں۔</string>
+    <string name="switch_picker_remember">اس فائل کے لیے انتخاب یاد رکھیں</string>
+    <string name="switch_picker_recommended">تجویز کردہ</string>
+    <string name="post_proc_short_title">پوسٹ پروسیسنگ</string>
+    <string name="log_viewer_wrap_toggle">لپیٹیں</string>
+    <string name="log_viewer_live_toggle">لائیو</string>
+    <string name="log_viewer_comp_all">تمام ماڈیولز</string>
+    <string name="log_viewer_jump_top">اوپر</string>
+    <string name="log_viewer_jump_end">نیچے</string>
+    <string name="icon_pack_tactile_clay">ٹیکٹائل کلے 3D</string>
+    <string name="icon_pack_horology_microgear">گھڑی مائیکروگیئر</string>
+    <string name="icon_pack_obsidian_plasma">اوبسیڈین پلازما کور</string>
 </resources>

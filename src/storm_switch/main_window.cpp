@@ -57,7 +57,7 @@ static inline void EnsureModalDialogScalableAndStyled(QWidget* w) {
         return;
     }
 
-    // 1. Unified STORM HYPERION 2026 modal dialog styling via StormDesign::ApplyDialogDesign
+    // 1. Unified STORM MONOLITH 4.0.0 modal dialog styling via StormDesign::ApplyDialogDesign
     StormDesign::ApplyDialogDesign(dlg);
 
     // 2. Localize and style all Cancel buttons across all dialogs, message boxes, and progress dialogs

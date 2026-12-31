@@ -438,7 +438,7 @@ public:
             "QFrame#HeaderBox {"
             "    background: %3;"
             "    border: none;"
-            "    border-radius: 10px;"
+            "    border-radius: 8px;"
             "    padding: 10px;"
             "}"
             "QTreeWidget {"

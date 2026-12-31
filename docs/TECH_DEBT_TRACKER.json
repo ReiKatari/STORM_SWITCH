@@ -73,7 +73,7 @@
       "tag": "TODO",
       "subsystem": "core",
       "file": "src/core/arm/nce/arm_nce.cpp",
-      "line": 765,
+      "line": 799,
       "owner": "",
       "summary": "finding and creating the post handler needs to be locked",
       "status": "open"
@@ -392,7 +392,7 @@
       "tag": "TODO",
       "subsystem": "core",
       "file": "src/core/hle/kernel/k_page_table_base.cpp",
-      "line": 5815,
+      "line": 5809,
       "owner": "",
       "summary": "Free page entries once they are allocated in guest memory.",
       "status": "open"
@@ -3637,7 +3637,7 @@
       "tag": "TODO",
       "subsystem": "video_core",
       "file": "src/video_core/renderer_vulkan/vk_graphics_pipeline.cpp",
-      "line": 391,
+      "line": 376,
       "owner": "crueter",
       "summary": "This is the worst-formatted code I have EVER seen",
       "status": "open"
@@ -3648,7 +3648,7 @@
       "tag": "TODO",
       "subsystem": "video_core",
       "file": "src/video_core/renderer_vulkan/vk_graphics_pipeline.cpp",
-      "line": 1358,
+      "line": 1343,
       "owner": "alekpop",
       "summary": "Transfer from regs",
       "status": "open"
@@ -3978,7 +3978,7 @@
       "tag": "TODO",
       "subsystem": "common",
       "file": "src/common/host_memory.cpp",
-      "line": 316,
+      "line": 317,
       "owner": "",
       "summary": "(no description)",
       "status": "open"
@@ -4099,7 +4099,7 @@
       "tag": "TODO",
       "subsystem": "common",
       "file": "src/common/thread.cpp",
-      "line": 648,
+      "line": 656,
       "owner": "",
       "summary": "We have priorities for 3D rendering applications - may help lavapipe?",
       "status": "open"
@@ -4803,7 +4803,7 @@
       "tag": "TODO",
       "subsystem": "storm_switch",
       "file": "src/storm_switch/main_window_boot.cpp",
-      "line": 1322,
+      "line": 1355,
       "owner": "crueter",
       "summary": "make this common as well (frontend_common?)",
       "status": "open"
@@ -4814,7 +4814,7 @@
       "tag": "TODO",
       "subsystem": "storm_switch",
       "file": "src/storm_switch/main_window_boot.cpp",
-      "line": 1373,
+      "line": 1406,
       "owner": "crueter",
       "summary": "Common profile selector",
       "status": "open"

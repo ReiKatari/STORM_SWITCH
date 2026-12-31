@@ -177,7 +177,7 @@ static void OverrideWindowsFont() {
 #endif
 
 static Qt::HighDpiScaleFactorRoundingPolicy GetHighDpiRoundingPolicy() {
-    // STORM HYPER VELVET 2.0.0: Crisp Hi-DPI fractional scaling (125%, 150%, 175%, 200%)
+    // STORM MONOLITH 4.0.0: Crisp Hi-DPI fractional scaling (125%, 150%, 175%, 200%)
     return Qt::HighDpiScaleFactorRoundingPolicy::PassThrough;
 }
 

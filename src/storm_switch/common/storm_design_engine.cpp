@@ -11,6 +11,8 @@
 #include <QColor>
 #include <QComboBox>
 #include <QDialogButtonBox>
+#include <QDir>
+#include <QFileInfo>
 #include <QDynamicPropertyChangeEvent>
 #include <QEasingCurve>
 #include <QEvent>
@@ -21,9 +23,12 @@
 #include <QGraphicsOpacityEffect>
 #include <QKeyEvent>
 #include <QLineEdit>
+#include <QPainter>
+#include <QPixmap>
 #include <QPointer>
 #include <QPropertyAnimation>
 #include <QPushButton>
+#include <QStandardPaths>
 #include <QTabWidget>
 #include <QTimer>
 #include <QToolButton>
@@ -46,9 +51,7 @@
 #include "storm_switch/util/controller_navigation.h"
 
 namespace StormDesign {
-
 namespace {
-
 QString RgbaCss(const QColor& c, int alpha_255) {
     const QColor valid = c.isValid() ? c : QColor(139, 92, 246);
     return QStringLiteral("rgba(%1, %2, %3, %4)")
@@ -165,7 +168,7 @@ DerivedTokens ComputeTokens(const StormTheme::Palette& pal, Preset preset) {
         "padding: 7px 16px 5px 16px;")
         .arg(btnBotRich.darker(110).name(), t.accent.name());
 
-    // STORM HYPER VELVET 2.0.0: Thin 1px visible faceted field bevel (zero glare overlays)
+    // STORM MONOLITH (4.0.0): Thin 1px visible faceted field bevel (zero glare overlays)
     t.inputNormal = QStringLiteral(
         "background-color: %1;"
         "border-top: 1px solid %2; border-left: 1px solid %3; border-right: 1px solid %4; border-bottom: 1px solid %5;"
@@ -366,11 +369,9 @@ QString BuildCoreControlsQss(const StormTheme::Palette& pal, const DerivedTokens
         "  background: %2; background-color: %2; color: %1; border: none;"
         "}"
     ).arg(pal.textPrimary, pal.bg, pal.textSecondary, pal.card, pal.border, pal.borderHover);
-
     qss += QStringLiteral("QGroupBox { %1 color: %2; font-weight: bold; }")
                .arg(t.groupBoxRule, pal.textPrimary);
     qss += QStringLiteral("QGroupBox::title { %1 }").arg(t.groupTitleRule);
-
     qss += QStringLiteral("QTabWidget::pane { %1 }").arg(t.tabPaneRule);
     qss += t.tabRule;
     qss += t.selectorListRule;
@@ -383,7 +384,6 @@ QString BuildCoreControlsQss(const StormTheme::Palette& pal, const DerivedTokens
     const QString dis_handle_bd = QColor(pal.border).name();
     const QString acc_dark_fg = StormTheme::ContrastTextForHex(t.accentDark.name());
     const QString focus_ring = pal.is_light ? t.accentDark.name() : t.accentLight.name();
-
     const QString acc_sel_bg = RgbaCss(t.accent, pal.is_light ? 36 : 56);
     // 3D Recessed Input Fields, SpinBoxes, PlainTextEdit, QTextEdit & Dropdowns
     qss += QStringLiteral(
@@ -570,14 +570,12 @@ QString BuildCoreControlsQss(const StormTheme::Palette& pal, const DerivedTokens
     const QString dng_focus_bd = pal.is_light ? QStringLiteral("#7F1D1D") : QStringLiteral("#FECACA");
     const QString dng_dis_bg = RgbaCss(dng_col, pal.is_light ? 20 : 24);
     const QString dng_dis_bd = RgbaCss(dng_col, 75);
-
     const QString pri_dis_bg = RgbaCss(t.accent, pal.is_light ? 26 : 32);
     const QString pri_dis_bd = RgbaCss(t.accent, 85);
     const QString chip_hover_bg = RgbaCss(t.accent, pal.is_light ? 28 : 44);
     const QString chip_press_bg = RgbaCss(t.accent, pal.is_light ? 48 : 74);
     const QString btn_checked = QStringLiteral("background: %1; background-color: %1; color: %2; border: 1.5px solid %3; border-radius: %4; padding: 4px 12px; font-weight: 700;").arg(acc_sel_bg, pal.textPrimary, pal.accent, t.btnRadius);
     const QString btn_checked_hover = QStringLiteral("background: %1; background-color: %1; color: %2; border: 1.5px solid %3; border-radius: %4; padding: 4px 12px; font-weight: 700;").arg(RgbaCss(t.accent, pal.is_light ? 56 : 82), pal.textPrimary, t.accentLight.name(), t.btnRadius);
-
     qss += QStringLiteral(
         "QPushButton, QDialogButtonBox QPushButton, QToolButton, QCommandLinkButton, QWizard QPushButton, QMessageBox QPushButton, QPushButton[flat=\"true\"], QToolButton[flat=\"true\"] { %1 color: %2; font-weight: 600; min-height: 24px; }"
         "QPushButton:hover, QDialogButtonBox QPushButton:hover, QToolButton:hover, QCommandLinkButton:hover, QWizard QPushButton:hover, QMessageBox QPushButton:hover, QPushButton[flat=\"true\"]:hover, QToolButton[flat=\"true\"]:hover { %3 color: %2; }"
@@ -620,7 +618,6 @@ QString BuildCoreControlsQss(const StormTheme::Palette& pal, const DerivedTokens
         .arg(t.btnPrimaryNormal, t.btnPrimaryHover, t.btnPrimaryPressed, focus_ring,
              t.accentDark.name(), acc_dark_fg, t.accentLight.name(),
              pri_dis_bg, dis_fg, pri_dis_bd, t.btnRadius);
-
     qss += QStringLiteral(
         "QPushButton[stormVariant=\"secondary\"], QToolButton[stormVariant=\"secondary\"] {"
         "  background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 %1, stop:1 %2);"
@@ -648,7 +645,6 @@ QString BuildCoreControlsQss(const StormTheme::Palette& pal, const DerivedTokens
         .arg(sec_top.name(), sec_bot.name(), pal.textPrimary, sec_border.name(), t.btnRadius,
              pal.cardAlt, pal.accent, pal.surface, focus_ring, sec_checked_bg, sec_checked_fg)
         .arg(chip_press_bg, dis_input_bg, dis_fg, dis_input_bd);
-
     qss += QStringLiteral(
         "QPushButton[stormVariant=\"success\"], QToolButton[stormVariant=\"success\"] {"
         "  background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 %1, stop:1 %2);"
@@ -673,7 +669,6 @@ QString BuildCoreControlsQss(const StormTheme::Palette& pal, const DerivedTokens
         .arg(succ_top_col.name(), succ_col.name(), succ_fg, t.btnRadius, succ_hover_fg,
              succ_focus_bd, succ_press_col.name(), succ_press_fg, succ_dis_bg, dis_fg, succ_dis_bd)
         .arg(succ_border_col, succ_hover_col.name());
-
     qss += QStringLiteral(
         "QPushButton[stormVariant=\"danger\"], QToolButton[stormVariant=\"danger\"] {"
         "  background: %1; color: %2; border: 1px solid %3; border-radius: %4;"
@@ -737,7 +732,6 @@ QString BuildCoreControlsQss(const StormTheme::Palette& pal, const DerivedTokens
         "")
         .arg(pal.inputBg, pal.textPrimary, pal.border, t.btnRadius,
              pal.accent, RgbaCss(t.accent, 210));
-
     return qss;
 }
 
@@ -1069,7 +1063,7 @@ QString BuildSharedStructureQss(const StormTheme::Palette& pal) {
         "}"
         "QLabel#ShaderBuildingLabel[compiling=\"true\"] {"
         "  background-color: %9; color: %10; border: 1px solid %11;"
-        "  border-radius: 6px; padding: 2px 8px; min-height: 24px; max-height: 28px; font-size: 8pt; font-weight: 700;"
+        "  border-radius: 6px; padding: 3px 9px; min-height: 22px; max-height: 32px; font-size: 8pt; font-weight: 700;"
         "}")
         .arg(pal.surface, pal.border, pal.textPrimary, accentRgba15, listHoverFg,
              accentRgba22, accentHex, pal.card, shaderBg, shaderFg, shaderBorder);
@@ -1125,12 +1119,9 @@ Preset GetActivePreset(const std::string& explicit_id) {
 
 std::string GetActiveDesignId() {
     const std::string val = UISettings::values.ui_design.GetValue();
-    for (const auto& [id, _] : kDesigns) {
-        if (val == id) {
-            return val;
-        }
-    }
-    return "hyper_velvet";
+    if (val == "hyper_velvet" || val == "storm_monolith") return "storm_prism";
+    for (const auto& [id, _] : kDesigns) { if (val == id) return val; }
+    return "storm_prism";
 }
 
 QString GetDesignSelectorLabel() {
@@ -1178,13 +1169,10 @@ QString GetLocalizedDesignName(const std::string& design_id) {
             QStringLiteral("STORM CHRONO-NEXUS COMMANDER - Centro di comando Esports"), QStringLiteral("STORM CHRONO-NEXUS COMMANDER - Centro de comando Esports"),
             QStringLiteral("STORM CHRONO-NEXUS COMMANDER - ई-स्पोर्ट्स कमांड सेंटर"));
     }
-    return StormLangStorm11(
-        QStringLiteral("STORM HYPERION GLASS 3D - Голографическое 3D-стекло"), QStringLiteral("STORM HYPERION GLASS 3D - Holographic 3D Glass"),
-        QStringLiteral("STORM HYPERION GLASS 3D - Holografisches 3D-Glas"), QStringLiteral("STORM HYPERION GLASS 3D - Verre 3D holographique"),
-        QStringLiteral("STORM HYPERION GLASS 3D - 全息 3D 玻璃"), QStringLiteral("STORM HYPERION GLASS 3D - 홀로그래픽 3D 글래스"),
-        QStringLiteral("STORM HYPERION GLASS 3D - ホログラフィック 3D グラス"), QStringLiteral("STORM HYPERION GLASS 3D - Cristal 3D holográfico"),
-        QStringLiteral("STORM HYPERION GLASS 3D - Vetro 3D olografico"), QStringLiteral("STORM HYPERION GLASS 3D - Vidro 3D holográfico"),
-        QStringLiteral("STORM HYPERION GLASS 3D - होलोग्राफिक 3D ग्लास"));
+    if (design_id == "storm_prism" || design_id == "storm_monolith" || design_id == "hyper_velvet") {
+        return StormLangStorm11(QStringLiteral("STORM PRISM - Кристальная архитектура"), QStringLiteral("STORM PRISM - Crystal Glass Architecture"), QStringLiteral("STORM PRISM - Kristallglas-Architektur"), QStringLiteral("STORM PRISM - Architecture verre cristal"), QStringLiteral("STORM PRISM - 棱镜水晶架构"), QStringLiteral("STORM PRISM - 프리즘 글래스 아키텍처"), QStringLiteral("STORM PRISM - プリズムガラス建築"), QStringLiteral("STORM PRISM - Arquitectura de cristal"), QStringLiteral("STORM PRISM - Architettura cristallo"), QStringLiteral("STORM PRISM - Arquitetura cristal"), QStringLiteral("STORM PRISM - क्रिस्टल आर्किटेक्चर"));
+    }
+    return StormLangStorm11(QStringLiteral("STORM HYPERION GLASS - Голографическое стекло"), QStringLiteral("STORM HYPERION GLASS - Holographic Glass"), QStringLiteral("STORM HYPERION GLASS - Holografisches Glas"), QStringLiteral("STORM HYPERION GLASS - Verre holographique"), QStringLiteral("STORM HYPERION GLASS - 全息玻璃"), QStringLiteral("STORM HYPERION GLASS - 홀로그래픽 글래스"), QStringLiteral("STORM HYPERION GLASS - ホログラフィックグラス"), QStringLiteral("STORM HYPERION GLASS - Cristal holográfico"), QStringLiteral("STORM HYPERION GLASS - Vetro olografico"), QStringLiteral("STORM HYPERION GLASS - Vidro holográfico"), QStringLiteral("STORM HYPERION GLASS - होलोग्राफिक ग्लास"));
 }
 
 QString GetLocalizedDesignTooltip() {
@@ -1345,10 +1333,13 @@ QString BuildMainWindowDesignOverlay(const StormTheme::Palette& pal, const std::
     const QString alt_row_bg = MixColors(QColor(pal.inputBg), QColor(pal.card), pal.is_light ? 0.55 : 0.48).name();
     const QString sel_tint_bg = RgbaCss(acc_col, pal.is_light ? 36 : 56);
 
+    const QColor gbg(pal.bg), gacc(acc); QString gdir = QStandardPaths::writableLocation(QStandardPaths::CacheLocation); if (gdir.isEmpty()) gdir = QDir::tempPath(); QDir().mkpath(gdir); const QString gpath = gdir + QStringLiteral("/storm_prism_grid22_%1_%2_%3.png").arg(gbg.name().mid(1), gacc.name().mid(1)).arg(pal.is_light ? 1 : 0);
+    if (!QFileInfo::exists(gpath)) { QPixmap tile(176, 176); tile.fill(gbg); QPainter tp(&tile); tp.setRenderHint(QPainter::Antialiasing, true); tp.setPen(Qt::NoPen); const QColor dot = pal.is_light ? QColor(15, 23, 42, 26) : QColor(226, 232, 240, 24); QColor adot = gacc; adot.setAlpha(pal.is_light ? 64 : 84); for (int r = 0; r < 8; ++r) for (int c = 0; c < 8; ++c) { tp.setBrush(((r + c) & 7) == 0 ? adot : dot); tp.drawEllipse(QPointF(c * 22.0 + 11.0, r * 22.0 + 11.0), 1.0, 1.0); } tile.save(gpath, "PNG"); } const QString grid_url = QString::fromLatin1(QByteArray(gpath.toUtf8()).replace('\\', '/'));
     QString qss = QStringLiteral(
-        "\n/* === STORM HYPERION 2026 (3.0.0) UI ARCHITECTURE OVERLAY === */\n"
+        "\n/* === STORM PRISM 5.0.0 UI ARCHITECTURE OVERLAY === */\n"
         "QWidget { color: %3; }"
-        "QMainWindow, QDialog, QStackedWidget, QWidget#centralwidget { background: %1; background-color: %2; color: %3; }"
+        "QMainWindow, QDialog { background: %1; background-color: %2; background-image: url(\"%18\"); background-repeat: repeat; color: %3; }"
+        "QStackedWidget, QWidget#centralwidget { background: transparent; color: %3; }"
         "QMenuBar { background-color: %4; color: %3; border-bottom: 1.5px solid %5; padding: 2px 6px; }"
         "QMenuBar::item { padding: 5px 11px; border-radius: %6; border: 1px solid transparent; background: transparent; color: %3; font-weight: 600; }"
         "QMenuBar::item:selected, QMenuBar::item:pressed { background-color: %17; color: %3; border: 1.5px solid %7; }"
@@ -1365,7 +1356,7 @@ QString BuildMainWindowDesignOverlay(const StormTheme::Palette& pal, const std::
         "QTreeView, QListView, QTableView, QTreeWidget, QTableWidget { background-color: %14; alternate-background-color: %15; color: %3; border: 1px solid %5; gridline-color: %5; selection-background-color: %17; selection-color: %3; }"
         "QTreeView::item:hover, QListView::item:hover, QTableView::item:hover, QTreeWidget::item:hover, QTableWidget::item:hover { background-color: %16; color: %3; }"
         "QTreeView::item:selected, QListView::item:selected, QTableView::item:selected, QTreeWidget::item:selected, QTableWidget::item:selected { background-color: %17; color: %3; border: 1px solid %7; }"
-        "QStatusBar { background-color: %4; color: %3; border-top: 1px solid %5; min-height: 42px; padding: 0px; }"
+        "QStatusBar { background-color: %4; color: %3; border-top: 1px solid %5; min-height: 50px; padding: 0px; }"
         "QStatusBar::item { border: none; }"
         "QScrollBar:vertical { background-color: %4; width: 9px; margin: 0px; border: none; }"
         "QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical { background: %4; }"
@@ -1380,7 +1371,7 @@ QString BuildMainWindowDesignOverlay(const StormTheme::Palette& pal, const std::
         .arg(t.windowBackdrop, pal.bg, pal.textPrimary, pal.surface, pal.border,
              t.btnRadius, acc, t.deepShadow.name(),
              t.btnNormal, t.btnHover, t.btnPressed, pal.card, dis_menu_fg,
-             pal.inputBg, alt_row_bg, pal.itemHover, sel_tint_bg);
+             pal.inputBg, alt_row_bg, pal.itemHover, sel_tint_bg, grid_url);
 
     qss += BuildInputSubcontrolsQss(pal, t);
     qss += BuildIndicatorControlsQss(pal);
@@ -1406,23 +1397,23 @@ QString BuildMainWindowDesignOverlay(const StormTheme::Palette& pal, const std::
             "QStatusBar QPushButton#NetworkStatusButton%1, QStatusBar QPushButton#VolumeButton%1").arg(st);
     };
     qss += QStringLiteral(
-        "QPushButton#FooterCustomizeButton { background-color: %1; color: %2; border: 1px solid %13; border-radius: 6px; font-size: 11pt; font-weight: bold; padding: 0px; min-width: 26px; max-width: 26px; min-height: 26px; max-height: 26px; }"
+        "QPushButton#FooterCustomizeButton { background-color: %1; color: %2; border: 1px solid %13; border-radius: 6px; font-size: 11pt; font-weight: bold; padding: 0px; min-width: 30px; max-width: 30px; min-height: 30px; max-height: 30px; }"
         "QPushButton#FooterCustomizeButton:hover { background-color: %4; color: %5; border-color: %4; }"
-        "QWidget#StatusBarGroup { background-color: %6; border: 1px solid %3; border-radius: 8px; margin: 0px 2px; padding: 0px; }"
+        "QWidget#StatusBarGroup { background-color: %6; border: 1px solid %3; border-radius: 8px; margin: 0px 2px; padding: 0px; min-height: 38px; }"
         "QWidget#StatusBarGroup:hover { background-color: %7; border: 1px solid %8; }"
         "QWidget#StatusBarBtnRow { background: transparent; border: none; }"
-        "QToolButton[stormSectionIcon=\"true\"] { min-width: 26px; max-width: 26px; min-height: 26px; max-height: 26px; border-radius: 6px; padding: 0px; margin: 0px; border: 1px solid transparent; background: transparent; color: %2; }"
+        "QToolButton[stormSectionIcon=\"true\"] { min-width: 28px; max-width: 28px; min-height: 28px; max-height: 28px; border-radius: 6px; padding: 0px; margin: 0px; border: 1px solid transparent; background: transparent; color: %2; }"
         "QToolButton[stormSectionIcon=\"true\"]:hover { background-color: %9; border: 1px solid %10; }"
         "QToolButton[stormSectionIcon=\"true\"]:pressed { background-color: %11; border: 1px solid %4; }"
         "QWidget#StatusBarGroup QLabel { color: %2; background: transparent; border: none; font-size: 8.5pt; font-weight: 700; padding: 0px 6px; }"
         "QWidget#StatusBarGroup QLabel:hover { background-color: %12; border-radius: 4px; }\n")
         .arg(pal.card, pal.textPrimary, pal.border, acc, acc_fg, grp_bg, grp_hover_bg,
              pal.borderHover, sec_hover_bg, sec_hover_bd, sec_press_bg, lbl_hover_bg, pal.buttonBorder);
-    qss += QStringLiteral("%1 { background-color: %2; color: %3; border: 1px solid %4; border-radius: 6px; padding: 2px 9px; font-size: 8.5pt; font-weight: 600; min-height: 24px; max-height: 28px; }"
-                          "%5 { background-color: %6; color: %3; border: 1px solid %7; padding: 2px 9px; }"
-                          "%8 { background-color: %9; color: %3; border: 1px solid %7; padding: 2px 9px; }"
-                          "%10 { background-color: %11; color: %3; border: 1px solid %7; padding: 2px 9px; }"
-                          "%12 { background-color: %9; color: %3; border: 1px solid %13; padding: 2px 9px; }\n")
+    qss += QStringLiteral("%1 { background-color: %2; color: %3; border: 1px solid %4; border-radius: 6px; padding: 3px 10px; font-size: 8.5pt; font-weight: 600; min-height: 22px; max-height: 32px; }"
+                          "%5 { background-color: %6; color: %3; border: 1px solid %7; padding: 3px 10px; }"
+                          "%8 { background-color: %9; color: %3; border: 1px solid %7; padding: 3px 10px; }"
+                          "%10 { background-color: %11; color: %3; border: 1px solid %7; padding: 3px 10px; }"
+                          "%12 { background-color: %9; color: %3; border: 1px solid %13; padding: 3px 10px; }\n")
         .arg(pill_sel(QString{}), pal.surface, pal.textPrimary, pal.buttonBorder,
              pill_sel(QStringLiteral(":hover")), pill_hover_bg, acc,
              pill_sel(QStringLiteral(":pressed")), pill_chk_hover_bg,
@@ -1463,16 +1454,16 @@ QString BuildMainWindowDesignOverlay(const StormTheme::Palette& pal, const std::
     const QString ram_bd = pal.is_light ? QStringLiteral("rgba(109, 40, 217, 96)") : QStringLiteral("rgba(192, 132, 252, 85)");
 
     qss += QStringLiteral(
-        "QLabel#EmuSpeedLabel { background-color: %2; color: %3; border: 1px solid %4; border-radius: 6px; padding: 2px 8px; min-height: 24px; max-height: 28px; font-family: \"%1\", \"Segoe UI\", sans-serif; font-size: 8pt; font-weight: 700; }"
-        "QLabel#GameFpsLabel, QLabel#EmuFpsLabel { background-color: %5; color: %6; border: 1px solid %7; border-radius: 6px; padding: 2px 8px; min-height: 24px; max-height: 28px; font-family: \"%1\", \"Segoe UI\", sans-serif; font-size: 8pt; font-weight: 700; }"
-        "QLabel#EmuFrametimeLabel { background-color: %8; color: %9; border: 1px solid %10; border-radius: 6px; padding: 2px 8px; min-height: 24px; max-height: 28px; font-family: \"%1\", \"Segoe UI\", sans-serif; font-size: 8pt; font-weight: 700; }"
-        "QLabel#EmuRamLabel { background-color: %11; color: %12; border: 1px solid %13; border-radius: 6px; padding: 2px 8px; min-height: 24px; max-height: 28px; font-family: \"%1\", \"Segoe UI\", sans-serif; font-size: 8pt; font-weight: 700; }\n")
+        "QLabel#EmuSpeedLabel { background-color: %2; color: %3; border: 1px solid %4; border-radius: 6px; padding: 3px 9px; min-height: 22px; max-height: 32px; font-family: \"%1\", \"Segoe UI\", sans-serif; font-size: 8pt; font-weight: 700; }"
+        "QLabel#GameFpsLabel, QLabel#EmuFpsLabel { background-color: %5; color: %6; border: 1px solid %7; border-radius: 6px; padding: 3px 9px; min-height: 22px; max-height: 32px; font-family: \"%1\", \"Segoe UI\", sans-serif; font-size: 8pt; font-weight: 700; }"
+        "QLabel#EmuFrametimeLabel { background-color: %8; color: %9; border: 1px solid %10; border-radius: 6px; padding: 3px 9px; min-height: 22px; max-height: 32px; font-family: \"%1\", \"Segoe UI\", sans-serif; font-size: 8pt; font-weight: 700; }"
+        "QLabel#EmuRamLabel { background-color: %11; color: %12; border: 1px solid %13; border-radius: 6px; padding: 3px 9px; min-height: 22px; max-height: 32px; font-family: \"%1\", \"Segoe UI\", sans-serif; font-size: 8pt; font-weight: 700; }\n")
         .arg(ui_font, spd_bg, spd_fg, spd_bd, fps_bg, fps_fg, fps_bd, ft_bg, ft_fg, ft_bd, ram_bg, ram_fg, ram_bd);
 
     qss += QStringLiteral(
         "QLabel#TASlabel, QLabel#TASlabel:hover {"
         "  background-color: %2; color: %3; border: 1px solid %4; border-radius: 6px;"
-        "  padding: 2px 8px; min-height: 24px; max-height: 28px; font-family: \"%1\", \"Segoe UI\", sans-serif; font-size: 8pt; font-weight: 700;"
+        "  padding: 3px 9px; min-height: 22px; max-height: 32px; font-family: \"%1\", \"Segoe UI\", sans-serif; font-size: 8pt; font-weight: 700;"
         "}\n")
         .arg(ui_font, pal.surface, pal.textPrimary, pal.border);
 

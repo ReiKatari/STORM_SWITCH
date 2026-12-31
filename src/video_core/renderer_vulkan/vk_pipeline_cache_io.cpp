@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "video_core/renderer_vulkan/vk_pipeline_cache_io.h"
+#include <algorithm>
 
 #include <fstream>
 #include <system_error>
@@ -63,7 +64,9 @@ bool MappedFileView::Open(const std::filesystem::path& path) noexcept {
         return false;
     }
     struct stat st{};
-    if (::fstat(opened, &st) != 0 || st.st_size <= 0) {
+    constexpr off_t kMaxMappedCacheBytes = 512LL * 1024LL * 1024LL;
+    if (::fstat(opened, &st) != 0 || !S_ISREG(st.st_mode) || st.st_size <= 0 ||
+        st.st_size > kMaxMappedCacheBytes) {
         ::close(opened);
         return false;
     }
@@ -134,6 +137,8 @@ void AsyncPipelineCacheWriter::EnqueueWrite(std::filesystem::path filename,
         return;
     }
     std::scoped_lock lock{mutex};
+    // Coalesce stale queued snapshots for the same path so reopen/save never races duplicate writes
+    std::erase_if(jobs, [&filename](const Job& j) { return j.filename == filename; });
     if (jobs.size() >= 8U) {
         jobs.pop_front();
     }
@@ -141,9 +146,22 @@ void AsyncPipelineCacheWriter::EnqueueWrite(std::filesystem::path filename,
     cv.notify_one();
 }
 
+void AsyncPipelineCacheWriter::DrainPath(const std::filesystem::path& filename) {
+    if (filename.empty()) {
+        return;
+    }
+    std::unique_lock lock{mutex};
+    // Wait until any in-flight write to this exact path finishes, and drop obsolete queued snapshots
+    cv.wait(lock, [this, &filename] {
+        return active_path != filename &&
+               std::none_of(jobs.begin(), jobs.end(),
+                            [&filename](const Job& j) { return j.filename == filename; });
+    });
+}
+
 void AsyncPipelineCacheWriter::WaitAllPending() {
     std::unique_lock lock{mutex};
-    cv.wait(lock, [this] { return jobs.empty(); });
+    cv.wait(lock, [this] { return jobs.empty() && active_path.empty(); });
 }
 
 void AsyncPipelineCacheWriter::WorkerLoop(std::stop_token token) {
@@ -162,6 +180,7 @@ void AsyncPipelineCacheWriter::WorkerLoop(std::stop_token token) {
             }
             job = std::move(jobs.front());
             jobs.pop_front();
+            active_path = job.filename;
         }
         auto tmp = job.filename;
         tmp += ".tmp";
@@ -185,10 +204,11 @@ void AsyncPipelineCacheWriter::WorkerLoop(std::stop_token token) {
                 Common::FS::RemoveFile(tmp);
             }
         }
-        std::scoped_lock lock{mutex};
-        if (jobs.empty()) {
-            cv.notify_all();
+        {
+            std::scoped_lock lock{mutex};
+            active_path.clear();
         }
+        cv.notify_all();
     }
 }
 

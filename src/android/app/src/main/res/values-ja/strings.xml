@@ -2807,4 +2807,23 @@ Atmosphere DMNT VM チートエンジン: 有効 (60Hz / I-Cache 同期)</string
     <string name="bg_color_navy">ディープネイビー</string>
     <string name="bg_color_slate">スレート</string>
     <string name="bg_color_white">ホワイト</string>
+    <string name="icon_pack_title">アイコンパック</string>
+    <string name="icon_pack_hyperion">プリズムクリスタル 3D</string>
+    <string name="icon_pack_minimal">アイソメトリックジオラマ 3D</string>
+    <string name="icon_pack_neon_cyber">キャンディラッカー</string>
+    <string name="icon_pack_crystal_glass">ステンドグラス面</string>
+    <string name="icon_pack_imperial_gold">サイバーホログラム管</string>
+    <string name="switch_picker_heading">Nintendo Switch の版を選択</string>
+    <string name="switch_picker_description_fmt">%1$s は明示的な Nintendo Switch または Nintendo Switch 2 フォルダ外にあります。起動する本体バージョンを選択してください。</string>
+    <string name="switch_picker_remember">このファイルの選択を記憶する</string>
+    <string name="switch_picker_recommended">推奨</string>
+    <string name="post_proc_short_title">ポストプロセス</string>
+    <string name="log_viewer_wrap_toggle">折り返し</string>
+    <string name="log_viewer_live_toggle">自動更新</string>
+    <string name="log_viewer_comp_all">全モジュール</string>
+    <string name="log_viewer_jump_top">先頭</string>
+    <string name="log_viewer_jump_end">末尾</string>
+    <string name="icon_pack_tactile_clay">タクタイル粘土 3D</string>
+    <string name="icon_pack_horology_microgear">時計マイクロギア</string>
+    <string name="icon_pack_obsidian_plasma">オブシディアンプラズマ核</string>
 </resources>

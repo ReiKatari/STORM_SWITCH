@@ -52,7 +52,7 @@ void MigrationWorker::process() {
             emit error(tr("Linking the old directory failed. You may need to re-run with "
                           "administrative privileges on Windows.\nOS gave error: %1")
                            .arg(tr(e.what())));
-            std::exit(-1);
+            return;
         }
 
         // Windows doesn't need any more links, because cache and config

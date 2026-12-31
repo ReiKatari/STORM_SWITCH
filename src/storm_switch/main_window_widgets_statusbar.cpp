@@ -965,7 +965,7 @@ void MainWindow::InitializeStatusBarModeButtons() {
                   QStringLiteral("Personnaliser l'affichage des sections et boutons du pied de page"),
                   QStringLiteral("自定义底部栏分区与按钮显示"),
                   QStringLiteral("フッターのセクションとボタンの表示をカスタマイズ")));
-    footer_customize_button->setFixedSize(26, 26);
+    footer_customize_button->setFixedSize(30, 30);
     // A-10: FooterCustomizeButton, StatusBarGroup capsules and StatusBarBtnRow are styled
     // once in the global application stylesheet via object names and [stormGroupIdx].
     connect(footer_customize_button, &QPushButton::clicked, this,

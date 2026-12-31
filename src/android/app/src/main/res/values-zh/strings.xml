@@ -2859,4 +2859,23 @@ Atmosphere DMNT VM 金手指引擎: 已激活 (60Hz / I-Cache Sync)</string>
     <string name="bg_color_navy">深海蓝</string>
     <string name="bg_color_slate">石板灰</string>
     <string name="bg_color_white">纯白</string>
+    <string name="icon_pack_title">图标包</string>
+    <string name="icon_pack_hyperion">棱镜水晶 3D</string>
+    <string name="icon_pack_minimal">等距微缩景观 3D</string>
+    <string name="icon_pack_neon_cyber">糖果亮漆工作室</string>
+    <string name="icon_pack_crystal_glass">彩绘玻璃切面</string>
+    <string name="icon_pack_imperial_gold">赛博全息灯管</string>
+    <string name="switch_picker_heading">选择 Nintendo Switch 版本</string>
+    <string name="switch_picker_description_fmt">%1$s 不在明确的 Nintendo Switch 或 Nintendo Switch 2 文件夹内。请选择要启动的主机版本。</string>
+    <string name="switch_picker_remember">记住此文件的选择</string>
+    <string name="switch_picker_recommended">推荐</string>
+    <string name="post_proc_short_title">后期处理</string>
+    <string name="log_viewer_wrap_toggle">自动换行</string>
+    <string name="log_viewer_live_toggle">实时刷新</string>
+    <string name="log_viewer_comp_all">全部模块</string>
+    <string name="log_viewer_jump_top">顶部</string>
+    <string name="log_viewer_jump_end">底部</string>
+    <string name="icon_pack_tactile_clay">触感软陶 3D</string>
+    <string name="icon_pack_horology_microgear">钟表微齿轮</string>
+    <string name="icon_pack_obsidian_plasma">黑曜石等离子核</string>
 </resources>

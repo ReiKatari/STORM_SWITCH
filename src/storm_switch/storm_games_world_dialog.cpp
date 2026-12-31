@@ -680,7 +680,7 @@ void StormGamesWorldDialog::ApplyStormStyles() {
     custom_style.reserve(4096);
     custom_style += QStringLiteral(
         "QDialog { background-color: %1; color: %2; font-family: \"%3\", \"Segoe UI\", sans-serif; }"
-        "QFrame#details_panel { background: %4; border: none; border-radius: 10px; }"
+        "QFrame#details_panel { background: %4; border: none; border-radius: 8px; }"
         "QFrame#HeaderCard, QFrame#DownloadBox { background: %5; border: none; border-radius: 8px; }"
     ).arg(pal.bg, pal.textPrimary, ui_font, pal.card, pal.cardAlt);
 

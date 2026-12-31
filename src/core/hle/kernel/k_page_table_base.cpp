@@ -322,20 +322,14 @@ Result KPageTableBase::InitializeForProcess(Svc::CreateProcessFlag as_type, bool
     const size_t needed_size =
         (alias_region_size + heap_region_size + stack_region_size + kernel_map_region_size);
     R_UNLESS(alloc_size >= needed_size, ResultOutOfMemory);
-
     const size_t remaining_size = alloc_size - needed_size;
-
     size_t effective_remaining = remaining_size;
 #ifdef HAS_NCE
     if (Settings::IsNceEnabled() || GetInteger(aslr_space_start) != 0) {
-        const u64 fastmem_end = GetInteger(aslr_space_start) + (1ULL << 38);
-        if (GetInteger(alloc_start) + needed_size <= fastmem_end) {
-            effective_remaining = (std::min<size_t>)(
-                effective_remaining,
-                static_cast<size_t>(fastmem_end - (GetInteger(alloc_start) + needed_size)));
-        } else {
-            effective_remaining = 0;
-        }
+        const size_t ra = Common::HostMemory::GetFastmemArenaSize();
+        const u64 fastmem_end = GetInteger(aslr_space_start) + (ra >= (1ULL << 34) ? (std::min<u64>)(1ULL << 38, static_cast<u64>(ra)) : (1ULL << 38));
+        effective_remaining = (GetInteger(alloc_start) + needed_size <= fastmem_end)
+            ? (std::min<size_t>)(effective_remaining, static_cast<size_t>(fastmem_end - (GetInteger(alloc_start) + needed_size))) : 0;
     }
 #endif
     size_t alias_rnd = 0, heap_rnd = 0, stack_rnd = 0, kmap_rnd = 0;

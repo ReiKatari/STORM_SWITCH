@@ -601,7 +601,7 @@
             android:minHeight="38dp"
             android:minWidth="115dp"
             android:paddingHorizontal="18dp"
-            app:cornerRadius="10dp"
+            app:cornerRadius="6dp"
             app:strokeWidth="0dp"
             app:strokeColor="?attr/colorOutline"
             android:text="@string/cancel"

@@ -461,8 +461,75 @@ void RenderSvgToPainter(QPainter& p, const QByteArray& raw_svg, const QRectF& ta
         const QString hex = accent.isValid() ? accent.name(QColor::HexRgb) : QStringLiteral("#38BDF8");
         svg_data.replace("{{ACCENT}}", hex.toUtf8());
     }
+    const int icon_pack = std::clamp(UISettings::values.icon_pack.GetValue(), 0, 7);
+    const bool is_light = !UISettings::IsDarkTheme();
+    auto remap_pairs = [&](std::initializer_list<std::pair<const char*, const char*>> map) {
+        for (const auto& [src, dst] : map) {
+            if (svg_data.contains(src)) { svg_data.replace(src, dst); }
+        }
+    };
+    if (icon_pack == 1) {
+        // Pack 1: Isometric Diorama 3D (architectural cobalt/emerald/amber/slate)
+        remap_pairs({
+            {"#c084fc", "#4f46e5"}, {"#C084FC", "#4f46e5"}, {"#8b5cf6", "#3b82f6"}, {"#8B5CF6", "#3b82f6"},
+            {"#38bdf8", "#0ea5e9"}, {"#38BDF8", "#0ea5e9"}, {"#22d3ee", "#14b8a6"}, {"#22D3EE", "#14b8a6"},
+            {"#34d399", "#10b981"}, {"#34D399", "#10b981"}, {"#fbbf24", "#f59e0b"}, {"#FBBF24", "#f59e0b"},
+            {"#f472b6", "#f97316"}, {"#F472B6", "#f97316"}, {"#fb7185", "#ef4444"}, {"#FB7185", "#ef4444"},
+        });
+    } else if (icon_pack == 2) {
+        // Pack 2: Candy Lacquer Studio (glossy cherry/sky/mint/butterscotch)
+        remap_pairs({
+            {"#c084fc", "#e879f9"}, {"#C084FC", "#e879f9"}, {"#8b5cf6", "#d946ef"}, {"#8B5CF6", "#d946ef"},
+            {"#818cf8", "#38bdf8"}, {"#818CF8", "#38bdf8"}, {"#22d3ee", "#2dd4bf"}, {"#22D3EE", "#2dd4bf"},
+            {"#34d399", "#4ade80"}, {"#34D399", "#4ade80"}, {"#fbbf24", "#facc15"}, {"#FBBF24", "#facc15"},
+            {"#f472b6", "#fb7185"}, {"#F472B6", "#fb7185"}, {"#60a5fa", "#38bdf8"}, {"#60A5FA", "#38bdf8"},
+        });
+    } else if (icon_pack == 3) {
+        // Pack 3: Stained Glass Facets (cathedral ruby/sapphire/amethyst/emerald)
+        remap_pairs({
+            {"#fbbf24", "#818cf8"}, {"#FBBF24", "#818cf8"}, {"#f59e0b", "#6366f1"}, {"#F59E0B", "#6366f1"},
+            {"#fb923c", "#60a5fa"}, {"#FB923C", "#60a5fa"}, {"#f472b6", "#c084fc"}, {"#F472B6", "#c084fc"},
+            {"#fb7185", "#ec4899"}, {"#FB7185", "#ec4899"}, {"#34d399", "#2dd4bf"}, {"#34D399", "#2dd4bf"},
+            {"#10b981", "#0d9488"}, {"#10B981", "#0d9488"}, {"#a3e635", "#38bdf8"}, {"#A3E635", "#38bdf8"},
+        });
+    } else if (icon_pack == 4) {
+        // Pack 4: Cyber Hologram Tube (electric cyan/magenta/lime/yellow)
+        remap_pairs({
+            {"#c084fc", "#a855f7"}, {"#C084FC", "#a855f7"}, {"#8b5cf6", "#a855f7"}, {"#8B5CF6", "#a855f7"},
+            {"#818cf8", "#00f0ff"}, {"#818CF8", "#00f0ff"}, {"#38bdf8", "#00f0ff"}, {"#38BDF8", "#00f0ff"},
+            {"#22d3ee", "#00f0ff"}, {"#22D3EE", "#00f0ff"}, {"#06b6d4", "#00f0ff"}, {"#06B6D4", "#00f0ff"},
+            {"#34d399", "#39ff14"}, {"#34D399", "#39ff14"}, {"#10b981", "#39ff14"}, {"#10B981", "#39ff14"},
+            {"#fbbf24", "#fcee0a"}, {"#FBBF24", "#fcee0a"}, {"#f59e0b", "#fcee0a"}, {"#F59E0B", "#fcee0a"},
+            {"#f472b6", "#ff2a85"}, {"#F472B6", "#ff2a85"}, {"#fb7185", "#ff2a85"}, {"#FB7185", "#ff2a85"},
+        });
+    } else if (icon_pack == 5) {
+        // Pack 5: Tactile Clay Soft 3D (pastel coral/lavender/sage/peach)
+        remap_pairs({
+            {"#c084fc", "#d8b4fe"}, {"#C084FC", "#d8b4fe"}, {"#8b5cf6", "#c4b5fd"}, {"#8B5CF6", "#c4b5fd"},
+            {"#38bdf8", "#7dd3fc"}, {"#38BDF8", "#7dd3fc"}, {"#22d3ee", "#67e8f9"}, {"#22D3EE", "#67e8f9"},
+            {"#34d399", "#86efac"}, {"#34D399", "#86efac"}, {"#10b981", "#6ee7b7"}, {"#10B981", "#6ee7b7"},
+            {"#fbbf24", "#fcd34d"}, {"#FBBF24", "#fcd34d"}, {"#f472b6", "#f9a8d4"}, {"#F472B6", "#f9a8d4"},
+        });
+    } else if (icon_pack == 6) {
+        // Pack 6: Horology Microgear (antique brass/champagne gold/copper)
+        remap_pairs({
+            {"#c084fc", "#d4af37"}, {"#C084FC", "#d4af37"}, {"#8b5cf6", "#f59e0b"}, {"#8B5CF6", "#f59e0b"},
+            {"#818cf8", "#d4af37"}, {"#818CF8", "#d4af37"}, {"#38bdf8", "#fbbf24"}, {"#38BDF8", "#fbbf24"},
+            {"#22d3ee", "#eab308"}, {"#22D3EE", "#eab308"}, {"#06b6d4", "#f59e0b"}, {"#06B6D4", "#f59e0b"},
+            {"#34d399", "#d97706"}, {"#34D399", "#d97706"}, {"#10b981", "#b45309"}, {"#10B981", "#b45309"},
+            {"#60a5fa", "#fbbf24"}, {"#60A5FA", "#fbbf24"}, {"#f472b6", "#b45309"}, {"#F472B6", "#b45309"},
+        });
+    } else if (icon_pack == 7) {
+        // Pack 7: Obsidian Plasma Core (plasma cyan/violet/crimson on obsidian)
+        remap_pairs({
+            {"#c084fc", "#9333ea"}, {"#C084FC", "#9333ea"}, {"#8b5cf6", "#7c3aed"}, {"#8B5CF6", "#7c3aed"},
+            {"#38bdf8", "#06b6d4"}, {"#38BDF8", "#06b6d4"}, {"#22d3ee", "#00d4ff"}, {"#22D3EE", "#00d4ff"},
+            {"#34d399", "#10b981"}, {"#34D399", "#10b981"}, {"#fbbf24", "#ec4899"}, {"#FBBF24", "#ec4899"},
+            {"#f472b6", "#e11d48"}, {"#F472B6", "#e11d48"}, {"#60a5fa", "#6366f1"}, {"#60A5FA", "#6366f1"},
+        });
+    }
     // Law 61 DAY theme WCAG AA >= 4.5:1 multi-color icon contrast remapping (--ico-*)
-    if (!UISettings::IsDarkTheme()) {
+    if (is_light) {
         static constexpr std::pair<const char*, const char*> kDayIconMap[] = {
             {"#c084fc", "#6d28d9"}, {"#C084FC", "#6d28d9"},
             {"#818cf8", "#4338ca"}, {"#818CF8", "#4338ca"},
@@ -475,6 +542,17 @@ void RenderSvgToPainter(QPainter& p, const QByteArray& raw_svg, const QRectF& ta
             {"#fb923c", "#c2410c"}, {"#FB923C", "#c2410c"},
             {"#fb7185", "#be123c"}, {"#FB7185", "#be123c"},
             {"#f472b6", "#be185d"}, {"#F472B6", "#be185d"},
+            {"#00f0ff", "#0e7490"}, {"#39ff14", "#15803d"},
+            {"#fcee0a", "#a16207"}, {"#ff2a85", "#be123c"},
+            {"#d4af37", "#92400e"}, {"#f59e0b", "#b45309"},
+            {"#d8b4fe", "#6d28d9"}, {"#c4b5fd", "#6d28d9"},
+            {"#7dd3fc", "#0369a1"}, {"#67e8f9", "#0e7490"},
+            {"#86efac", "#047857"}, {"#6ee7b7", "#047857"},
+            {"#fcd34d", "#b45309"}, {"#f9a8d4", "#be185d"},
+            {"#4ade80", "#047857"}, {"#facc15", "#a16207"},
+            {"#e879f9", "#86198f"}, {"#eab308", "#a16207"},
+            {"#00d4ff", "#0e7490"}, {"#06b6d4", "#0e7490"},
+            {"#10b981", "#047857"}, {"#d97706", "#b45309"},
         };
         for (const auto& [dark_hex, day_hex] : kDayIconMap) {
             if (svg_data.contains(dark_hex)) {
@@ -596,8 +674,10 @@ QPixmap RenderCachedPixmap(const QString& key, const QSize& logical_size, qreal 
     const int lh = std::max(1, logical_size.height());
     const qreal eff_dpr = ResolveDpr(dpr);
     const int dpr_i = static_cast<int>(std::lround(eff_dpr * 100.0));
-    const QString cache_key = QStringLiteral("storm_svg_%1_%2x%3_%4_%5_%6")
+    const int pack = std::clamp(UISettings::values.icon_pack.GetValue(), 0, 7);
+    const QString cache_key = QStringLiteral("storm_svg_%1_p%2_%3x%4_%5_%6_%7")
                                   .arg(key)
+                                  .arg(pack)
                                   .arg(lw)
                                   .arg(lh)
                                   .arg(dpr_i)

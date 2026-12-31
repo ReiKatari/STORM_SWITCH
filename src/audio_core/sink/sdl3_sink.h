@@ -6,6 +6,7 @@
 
 #pragma once
 
+#include <mutex>
 #include <string>
 #include <vector>
 
@@ -84,6 +85,8 @@ private:
     std::string output_device;
     /// Name of the input device used by streams
     std::string input_device;
+    /// Mutex guarding sink_streams against concurrent acquire/close/volume operations
+    mutable std::mutex sink_mutex;
     /// Vector of streams managed by this sink
     std::vector<SinkStreamPtr> sink_streams;
 };

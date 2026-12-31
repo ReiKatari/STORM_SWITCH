@@ -744,6 +744,12 @@ void PresentManager::CopyToSwapchainImpl(Frame* frame) {
         RecreateSwapchain(frame);
     }
 
+    const VkExtent2D pre_extent = swapchain.GetExtent();
+    if (pre_extent.width == 0 || pre_extent.height == 0 || swapchain.GetImageCount() == 0) {
+        DrainSkippedFrame(frame);
+        return;
+    }
+
     u32 acquire_attempts = 0;
     while (swapchain.AcquireNextImage(!use_present_thread)) {
         if (++acquire_attempts >= 3) {

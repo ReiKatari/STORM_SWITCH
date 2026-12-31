@@ -2681,4 +2681,23 @@
     <string name="bg_color_navy">كحلي داكن</string>
     <string name="bg_color_slate">رمادي داكن</string>
     <string name="bg_color_white">أبيض</string>
+    <string name="icon_pack_title">حزمة الأيقونات</string>
+    <string name="icon_pack_hyperion">كريستال المنشور 3D</string>
+    <string name="icon_pack_minimal">ديو라마 متساوي 3D</string>
+    <string name="icon_pack_neon_cyber">طلاء لامع استوديو</string>
+    <string name="icon_pack_crystal_glass">زجاج معشق</string>
+    <string name="icon_pack_imperial_gold">أنبوب هولوغرام سيبراني</string>
+    <string name="switch_picker_heading">اختر إصدار Nintendo Switch</string>
+    <string name="switch_picker_description_fmt">%1$s خارج مجلد Nintendo Switch أو Nintendo Switch 2 الصريح. اختر إصدار الجهاز للتشغيل.</string>
+    <string name="switch_picker_remember">تذكر الاختيار لهذا الملف</string>
+    <string name="switch_picker_recommended">موصى به</string>
+    <string name="post_proc_short_title">المعالجة اللاحقة</string>
+    <string name="log_viewer_wrap_toggle">التفاف</string>
+    <string name="log_viewer_live_toggle">مباشر</string>
+    <string name="log_viewer_comp_all">جميع الوحدات</string>
+    <string name="log_viewer_jump_top">الأعلى</string>
+    <string name="log_viewer_jump_end">الأسفل</string>
+    <string name="icon_pack_tactile_clay">صلصال لمسي 3D</string>
+    <string name="icon_pack_horology_microgear">ترس ساعات دقيق</string>
+    <string name="icon_pack_obsidian_plasma">نواة بلازما أوبسيديان</string>
 </resources>

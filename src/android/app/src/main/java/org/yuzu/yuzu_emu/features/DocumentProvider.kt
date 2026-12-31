@@ -55,9 +55,25 @@ class DocumentProvider : DocumentsProvider() {
     /**
      * @return The [File] that corresponds to the document ID supplied by [getDocumentId]
      */
+    private fun sanitizeDisplayName(name: String): String {
+        val trimmed = name.trim()
+        if (trimmed.isEmpty() || trimmed == "." || trimmed == ".." ||
+            trimmed.contains('/') || trimmed.contains('\\') || trimmed.contains('\u0000')
+        ) {
+            throw FileNotFoundException("Invalid document name '$name'")
+        }
+        return trimmed
+    }
+
     private fun getFile(documentId: String): File {
         if (documentId.startsWith(ROOT_ID)) {
-            val file = baseDirectory.resolve(documentId.drop(ROOT_ID.length + 1))
+            val baseCanon = baseDirectory.canonicalFile
+            val rel = documentId.drop(ROOT_ID.length).trimStart('/')
+            val file = if (rel.isEmpty()) baseCanon else File(baseCanon, rel).canonicalFile
+            val basePrefix = baseCanon.path.trimEnd(File.separatorChar) + File.separatorChar
+            if (file != baseCanon && !file.path.startsWith(basePrefix)) {
+                throw SecurityException("Document path escapes root boundary: '$documentId'")
+            }
             if (!file.exists()) {
                 throw FileNotFoundException(
                     "${file.absolutePath} ($documentId) not found"
@@ -128,7 +144,8 @@ class DocumentProvider : DocumentsProvider() {
         displayName: String
     ): String {
         val parentFile = getFile(parentDocumentId!!)
-        val newFile = parentFile.resolveWithoutConflict(displayName)
+        val safeName = sanitizeDisplayName(displayName)
+        val newFile = parentFile.resolveWithoutConflict(safeName)
 
         try {
             if (DocumentsContract.Document.MIME_TYPE_DIR == mimeType) {
@@ -173,13 +190,17 @@ class DocumentProvider : DocumentsProvider() {
                 "Couldn't rename document '$documentId' as the new name is null"
             )
         }
+        val safeDisplayName = sanitizeDisplayName(displayName)
 
         val sourceFile = getFile(documentId!!)
+        if (sourceFile.canonicalFile == baseDirectory.canonicalFile) {
+            throw SecurityException("Cannot rename root directory '$documentId'")
+        }
         val sourceParentFile = sourceFile.parentFile
             ?: throw FileNotFoundException(
                 "Couldn't rename document '$documentId' as it has no parent"
             )
-        val destFile = sourceParentFile.resolve(displayName)
+        val destFile = sourceParentFile.resolve(safeDisplayName)
 
         try {
             if (!sourceFile.renameTo(destFile)) {

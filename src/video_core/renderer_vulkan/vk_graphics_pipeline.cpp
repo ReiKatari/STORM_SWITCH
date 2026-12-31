@@ -312,40 +312,22 @@ bool GplFragmentOutputKey::operator==(const GplFragmentOutputKey& rhs) const noe
     return std::memcmp(this, &rhs, sizeof(*this)) == 0;
 }
 
-VkPipeline GplLibraryCache::GetOrCreateVertexInput(const Device& device, VkPipelineCache cache,
-                                                   const GplVertexInputKey& key,
-                                                   const VkGraphicsPipelineCreateInfo& ci) {
-    {
-        std::scoped_lock lock{vi_mutex};
-        if (const auto it = vi_cache.find(key); it != vi_cache.end()) {
-            return *it->second;
-        }
-    }
+VkPipeline GplLibraryCache::GetOrCreateVertexInput(const Device& device, VkPipelineCache cache, const GplVertexInputKey& key, const VkGraphicsPipelineCreateInfo& ci) {
+    { std::scoped_lock lock{vi_mutex}; if (const auto it = vi_cache.find(key); it != vi_cache.end()) { return *it->second; } }
     vk::Pipeline created = device.GetLogical().CreateGraphicsPipeline(ci, cache);
-    if (!created) {
-        return VK_NULL_HANDLE;
-    }
+    if (!created) { return VK_NULL_HANDLE; }
     std::scoped_lock lock{vi_mutex};
-    auto [it, inserted] = vi_cache.try_emplace(key, std::move(created));
-    return *it->second;
+    if (vi_cache.size() >= 2048 && !vi_cache.contains(key)) { auto v = vi_cache.begin(); RetireSuperseded(0, std::move(v->second), nullptr, nullptr); vi_cache.erase(v); }
+    return *vi_cache.try_emplace(key, std::move(created)).first->second;
 }
 
-VkPipeline GplLibraryCache::GetOrCreateFragmentOutput(const Device& device, VkPipelineCache cache,
-                                                      const GplFragmentOutputKey& key,
-                                                      const VkGraphicsPipelineCreateInfo& ci) {
-    {
-        std::scoped_lock lock{fo_mutex};
-        if (const auto it = fo_cache.find(key); it != fo_cache.end()) {
-            return *it->second;
-        }
-    }
+VkPipeline GplLibraryCache::GetOrCreateFragmentOutput(const Device& device, VkPipelineCache cache, const GplFragmentOutputKey& key, const VkGraphicsPipelineCreateInfo& ci) {
+    { std::scoped_lock lock{fo_mutex}; if (const auto it = fo_cache.find(key); it != fo_cache.end()) { return *it->second; } }
     vk::Pipeline created = device.GetLogical().CreateGraphicsPipeline(ci, cache);
-    if (!created) {
-        return VK_NULL_HANDLE;
-    }
+    if (!created) { return VK_NULL_HANDLE; }
     std::scoped_lock lock{fo_mutex};
-    auto [it, inserted] = fo_cache.try_emplace(key, std::move(created));
-    return *it->second;
+    if (fo_cache.size() >= 2048 && !fo_cache.contains(key)) { auto v = fo_cache.begin(); RetireSuperseded(0, std::move(v->second), nullptr, nullptr); fo_cache.erase(v); }
+    return *fo_cache.try_emplace(key, std::move(created)).first->second;
 }
 
 void GplLibraryCache::RetireSuperseded(u64 retire_tick, vk::Pipeline old_fast,
@@ -373,6 +355,9 @@ void GplLibraryCache::ReclaimRetired(const Scheduler& scheduler) {
         }
         size_t write_idx = 0;
         for (size_t i = 0; i < retired_pipelines.size(); ++i) {
+            if (retired_pipelines[i].retire_tick == 0) {
+                retired_pipelines[i].retire_tick = scheduler.CurrentTick() + 4ULL;
+            }
             if (scheduler.IsFree(retired_pipelines[i].retire_tick)) {
                 to_destroy.push_back(std::move(retired_pipelines[i]));
             } else {

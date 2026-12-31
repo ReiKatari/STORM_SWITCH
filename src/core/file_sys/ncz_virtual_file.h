@@ -9,6 +9,7 @@
 #include <unordered_map>
 #include <vector>
 #include <filesystem>
+#include <atomic>
 #include <future>
 #include "common/common_types.h"
 #include "common/swap.h"
@@ -151,7 +152,8 @@ public:
     mutable std::mutex cache_mutex;
     mutable std::mutex solid_mutex;
     mutable std::mutex header_mutex;
-    mutable std::mutex raw_io_mutex;
+    std::shared_ptr<std::mutex> raw_io_mutex = std::make_shared<std::mutex>();
+    std::shared_ptr<std::atomic<bool>> alive_flag = std::make_shared<std::atomic<bool>>(true);
     mutable std::size_t last_accessed_block = SIZE_MAX;
     mutable std::shared_future<void> prefetch_future;
     mutable std::size_t prefetching_block_index = SIZE_MAX;

@@ -10,6 +10,7 @@
 #include <dynarmic/interface/optimization_flags.h>
 #include "common/common_types.h"
 #include "common/literals.h"
+#include "common/memory_detect.h"
 #include "common/settings.h"
 
 namespace Core {
@@ -61,12 +62,32 @@ public:
     }
 
     [[nodiscard]] static inline bool IsRedundantSelfMov64(u32 inst) noexcept {
-        if ((inst & A64_MOV_REG_MASK) != A64_MOV_REG_VAL) [[likely]] {
-            return false;
+        if ((inst & A64_MOV_REG_MASK) == A64_MOV_REG_VAL) {
+            const u32 rd = inst & 0x1FU;
+            const u32 rm = (inst >> 16) & 0x1FU;
+            return rd == rm && rd != 31U;
         }
-        const u32 rd = inst & 0x1FU;
-        const u32 rm = (inst >> 16) & 0x1FU;
-        return rd == rm && rd != 31U;
+        // ADD Xd, Xd, #0 (0x91000000) / SUB Xd, Xd, #0 (0xD1000000) without flag set (S=0, sh=0, imm12=0)
+        if ((inst & 0xBFFFFC00U) == 0x91000000U) {
+            const u32 rd = inst & 0x1FU;
+            const u32 rn = (inst >> 5) & 0x1FU;
+            return rd == rn && rd != 31U;
+        }
+        // ORR Xd, Xd, Xd (non-flag, non-shift, 0xAA000000)
+        if ((inst & 0xFFE0FC00U) == 0xAA000000U) {
+            const u32 rd = inst & 0x1FU;
+            const u32 rn = (inst >> 5) & 0x1FU;
+            const u32 rm = (inst >> 16) & 0x1FU;
+            return rd == rn && rd == rm && rd != 31U;
+        }
+        // AND Xd, Xd, Xd (64-bit non-flag, non-shift, 0x8A000000; never fold 32-bit Wd)
+        if ((inst & 0xFFE0FC00U) == 0x8A000000U) {
+            const u32 rd = inst & 0x1FU;
+            const u32 rn = (inst >> 5) & 0x1FU;
+            const u32 rm = (inst >> 16) & 0x1FU;
+            return rd == rn && rd == rm && rd != 31U;
+        }
+        return false;
     }
 
     [[nodiscard]] static inline u32 OptimizeInstruction64(u32 inst, bool enabled) noexcept {
@@ -134,7 +155,7 @@ public:
         return OptimizeInstruction64(inst, Settings::values.use_storm_tier2_compiler.GetValue());
     }
 
-    static inline void OptimizePage64(std::span<u32> page) noexcept {
+    static inline void OptimizePage64(std::span<u32> page, bool preserve_pauth = false) noexcept {
         if (!Settings::values.use_storm_tier2_compiler.GetValue() || page.empty()) {
             return;
         }
@@ -156,7 +177,7 @@ public:
                 } else if ((inst & A64_BTI_MASK) == A64_BTI_VAL) {
                     page[i] = A64_NOP;
                     ++rewritten;
-                } else if ((inst & 0xFFFFF01FU) == 0xD503201FU &&
+                } else if (!preserve_pauth && (inst & 0xFFFFF01FU) == 0xD503201FU &&
                            inst != A64_NOP && inst != A64_YIELD &&
                            inst != A64_WFE && inst != A64_WFI &&
                            inst != A64_SEV && inst != A64_SEVL) {
@@ -164,6 +185,11 @@ public:
                     ++rewritten;
                 }
                 inst = page[i];
+            } else if ((inst & 0xFFC00000U) == 0xF9800000U) [[unlikely]] {
+                // Fold all PRFM immediate prefetch hints (including PST*) -> NOP (zero side effect / zero fault)
+                page[i] = A64_NOP;
+                inst = A64_NOP;
+                ++superblock_opts;
             } else if (IsRedundantSelfMov64(inst)) [[unlikely]] {
                 page[i] = A64_NOP;
                 inst = A64_NOP;
@@ -189,11 +215,15 @@ public:
             return;
         }
         if (!is_null_jit) {
-#if defined(ARCHITECTURE_arm64)
-            config.code_cache_size = (std::max)(config.code_cache_size, static_cast<std::uint32_t>(128_MiB));
-#else
-            config.code_cache_size = (std::max)(config.code_cache_size, static_cast<std::uint32_t>(128_MiB));
-#endif
+            // Respect 4GB / 6GB Android LMKD RAM ceilings instead of blindly forcing 128 MiB per core.
+            const u64 host_ram = Common::GetMemInfo().TotalPhysicalMemory;
+            if (host_ram > 0 && host_ram <= (4608ULL * 1024ULL * 1024ULL)) {
+                config.code_cache_size = (std::min)(config.code_cache_size, static_cast<std::uint32_t>(48_MiB));
+            } else if (host_ram > 0 && host_ram <= (6656ULL * 1024ULL * 1024ULL)) {
+                config.code_cache_size = (std::min)(config.code_cache_size, static_cast<std::uint32_t>(64_MiB));
+            } else {
+                config.code_cache_size = (std::max)(config.code_cache_size, static_cast<std::uint32_t>(128_MiB));
+            }
         }
 
         const auto accuracy = Settings::values.cpu_accuracy.GetValue();
@@ -225,11 +255,15 @@ public:
             return;
         }
         if (!is_null_jit) {
-#if defined(ARCHITECTURE_arm64)
-            config.code_cache_size = (std::max)(config.code_cache_size, static_cast<std::uint32_t>(128_MiB));
-#else
-            config.code_cache_size = (std::max)(config.code_cache_size, static_cast<std::uint32_t>(128_MiB));
-#endif
+            // Respect 4GB / 6GB Android LMKD RAM ceilings instead of blindly forcing 128 MiB per core.
+            const u64 host_ram = Common::GetMemInfo().TotalPhysicalMemory;
+            if (host_ram > 0 && host_ram <= (4608ULL * 1024ULL * 1024ULL)) {
+                config.code_cache_size = (std::min)(config.code_cache_size, static_cast<std::uint32_t>(48_MiB));
+            } else if (host_ram > 0 && host_ram <= (6656ULL * 1024ULL * 1024ULL)) {
+                config.code_cache_size = (std::min)(config.code_cache_size, static_cast<std::uint32_t>(64_MiB));
+            } else {
+                config.code_cache_size = (std::max)(config.code_cache_size, static_cast<std::uint32_t>(128_MiB));
+            }
         }
 
         const auto accuracy = Settings::values.cpu_accuracy.GetValue();

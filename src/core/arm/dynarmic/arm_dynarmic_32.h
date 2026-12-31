@@ -6,6 +6,8 @@
 
 #pragma once
 
+#include <array>
+#include <atomic>
 #include <dynarmic/interface/A32/a32.h>
 #include <dynarmic/interface/code_page.h>
 
@@ -36,7 +38,10 @@ public:
     u64 MemoryRead64(u32 vaddr) override;
     std::optional<u32> MemoryReadCode(u32 vaddr) override;
     void InstructionSynchronizationBarrierRaised() override {
-        last_code_addr = u64(-1); //reset back, force refetch
+        ClearCodePageCache();
+    }
+    void ClearCodePageCache() noexcept {
+        code_cache_epoch.fetch_add(1, std::memory_order_release);
     }
     void MemoryWrite8(u32 vaddr, u8 value) override;
     void MemoryWrite16(u32 vaddr, u16 value) override;
@@ -53,8 +58,14 @@ public:
     bool CheckMemoryAccess(u64 addr, u64 size, Kernel::DebugWatchpointType type);
     void ReturnException(u32 pc, Dynarmic::HaltReason hr);
     //
-    Dynarmic::CodePage cached_code_page;
-    u64 last_code_addr = u64(-1);
+    static constexpr size_t CODE_PAGE_CACHE_SLOTS_32 = 16;
+    struct CodePageEntry32 {
+        Dynarmic::CodePage page{};
+        u64 addr{u64(-1)};
+        u64 epoch{0};
+    };
+    std::atomic<u64> code_cache_epoch{1};
+    std::array<CodePageEntry32, CODE_PAGE_CACHE_SLOTS_32> cached_code_pages{};
     ArmDynarmic32& m_parent;
     Core::Memory::Memory& m_memory;
     Kernel::KProcess* m_process{};

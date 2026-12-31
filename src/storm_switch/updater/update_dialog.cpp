@@ -1935,9 +1935,13 @@ void UpdateDialog::DownloadFromMirrorIndex(int mirror_index) {
 
     m_progress_status->setText(Tr12("Загрузка обновления (%1)...", "Downloading update (%1)...", "Update wird heruntergeladen (%1)...", "Descargando actualización (%1)...", "Téléchargement (%1)...", "Mengunduh pembaruan (%1)...", "Download (%1)...", "ダウンロード中 (%1)...", "업데이트 다운로드 중 (%1)...", "Baixando atualização (%1)...", "正在下载更新 (%1)...", "अपडेट डाउनलोड (%1)...").arg(mirror_name));
 
+    QString safe_ver = m_info.new_version;
+    static const QRegularExpression kSafeVerRe(QStringLiteral("^[0-9A-Za-z._-]+$"));
+    if (safe_ver.isEmpty() || safe_ver.contains(QStringLiteral("..")) || !kSafeVerRe.match(safe_ver).hasMatch()) {
+        safe_ver = QStringLiteral("latest");
+    }
     const QString temp_dir = QStandardPaths::writableLocation(QStandardPaths::TempLocation) +
-                             QStringLiteral("/storm_switch_update_") +
-                             (m_info.new_version.isEmpty() ? QStringLiteral("latest") : m_info.new_version);
+                             QStringLiteral("/storm_switch_update_") + safe_ver;
     QDir(temp_dir).removeRecursively();
     QDir().mkpath(temp_dir);
 
@@ -2433,23 +2437,19 @@ void UpdateDialog::CompleteExtractedPackage(const QString& temp_dir, const QStri
     QFile bat_file(bat_path);
     if (bat_file.open(QIODevice::WriteOnly | QIODevice::Text)) {
         QTextStream ts(&bat_file);
-        ts << "@echo off\n";
-        ts << "chcp 65001 >nul\n";
-        ts << "timeout /t 2 /nobreak >nul\n";
-        ts << "taskkill /F /PID " << app_pid << " >nul 2>&1\n";
-        ts << "set RETRY_COUNT=0\n";
-        ts << ":RETRY_COPY\n";
-        ts << "xcopy /E /Y /I /R \"" << native_stage << "\\*\" \"" << app_dir << "\\\" >nul 2>&1\n";
-        ts << "if errorlevel 1 (\n";
-        ts << "    set /A RETRY_COUNT+=1\n";
-        ts << "    if %RETRY_COUNT% LEQ 10 (\n";
-        ts << "        timeout /t 1 /nobreak >nul\n";
-        ts << "        goto RETRY_COPY\n";
-        ts << "    )\n";
-        ts << ")\n";
-        ts << "start \"\" \"" << app_exe << "\"\n";
-        ts << "rmdir /S /Q \"" << native_temp_dir << "\" >nul 2>&1\n";
-        ts << "exit\n";
+        ts << QStringLiteral("@echo off\nchcp 65001 >nul\nset WAIT_COUNT=0\n:WAIT_EXIT\n"
+                             "tasklist /FI \"PID eq %1\" 2>nul | find \"%1\" >nul\n"
+                             "if not errorlevel 1 (\n set /A WAIT_COUNT+=1\n"
+                             " if %WAIT_COUNT% LEQ 15 ( timeout /t 1 /nobreak >nul & goto WAIT_EXIT )\n"
+                             " taskkill /F /PID %1 >nul 2>&1\n)\n"
+                             "set BACKUP_DIR=%2\\rollback\nmkdir \"%BACKUP_DIR%\" >nul 2>&1\n"
+                             "copy /Y \"%5\\*.exe\" \"%BACKUP_DIR%\\\" >nul 2>&1\ncopy /Y \"%5\\*.dll\" \"%BACKUP_DIR%\\\" >nul 2>&1\nset RETRY_COUNT=0\n:RETRY_COPY\n"
+                             "xcopy /E /Y /I /R \"%4\\*\" \"%5\\\" >nul 2>&1\n"
+                             "if errorlevel 1 (\n set /A RETRY_COUNT+=1\n"
+                             " if %RETRY_COUNT% LEQ 10 ( timeout /t 1 /nobreak >nul & goto RETRY_COPY )\n"
+                             " copy /Y \"%BACKUP_DIR%\\*\" \"%5\\\" >nul 2>&1\n)\n"
+                             "start \"\" \"%3\"\nrmdir /S /Q \"%2\" >nul 2>&1\nexit\n")
+                  .arg(app_pid).arg(native_temp_dir, app_exe, native_stage, app_dir);
         bat_file.close();
     }
 

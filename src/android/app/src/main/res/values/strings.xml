@@ -254,7 +254,7 @@
     <string name="folder">Folder</string>
     <string name="dont_show_again">Don\'t show again</string>
     <string name="add_directory_success">New game directory added successfully </string>
-    <string name="enable_update_checks">Check for updates</string>
+    <string name="enable_update_checks">Auto-check updates on launch</string>
     <string name="enable_update_checks_description">Check for updates on launch, and optionally download and install the new update.</string>
     <string name="update_available">Update available</string>
     <string name="update_available_description">A new version is available: %1$s\n\nWould you like to download it?</string>
@@ -2916,6 +2916,20 @@ Atmosphere DMNT VM cheat engine: active (60Hz / I-cache sync)</string>
 
     <string name="storm_check_updates_now">Check for updates now</string>
     <string name="storm_check_updates_now_desc">Check GitHub and STORM GAMES WORLD for a newer release and install it in place</string>
+    <string name="icon_pack_title">Icon pack</string>
+    <string name="icon_pack_hyperion">Prism Crystal 3D</string>
+    <string name="icon_pack_minimal">Isometric Diorama 3D</string>
+    <string name="icon_pack_neon_cyber">Candy Lacquer Studio</string>
+    <string name="icon_pack_crystal_glass">Stained Glass Facets</string>
+    <string name="icon_pack_imperial_gold">Cyber Hologram Tube</string>
+    <string name="switch_picker_heading">Choose Nintendo Switch edition</string>
+    <string name="switch_picker_description_fmt">%1$s is outside an explicit Nintendo Switch or Nintendo Switch 2 folder. Pick the console edition to launch.</string>
+    <string name="switch_picker_remember">Remember choice for this file</string>
+    <string name="switch_picker_recommended">Recommended</string>
+    <string name="post_proc_short_title">Post-Processing</string>
+    <string name="log_viewer_wrap_toggle">Wrap</string>
+    <string name="log_viewer_live_toggle">Live</string>
+    <string name="log_viewer_comp_all">All components</string>
     <string name="storm_checking_updates">Checking for updates...</string>
     <string name="storm_up_to_date_fmt">You have the latest version installed (%1$s)</string>
 
@@ -3199,6 +3213,8 @@ Atmosphere DMNT VM cheat engine: active (60Hz / I-cache sync)</string>
     <string name="game_dlc_count_badge_fmt" translatable="false">%1$d DLC</string>
     <string name="storm_switch_version_fmt" translatable="false">STORM SWITCH %1$s</string>
     <string name="log_viewer_subtitle_fmt" translatable="false">%1$s%2$s | %3$s</string>
+    <string name="log_viewer_chip_count_fmt" translatable="false">%1$s (%2$d)</string>
+    <string name="switch_picker_rec_fmt" translatable="false">%1$s (%2$s)</string>
     <string name="label_ext_bin" translatable="false">.bin</string>
     <string name="label_telegram_max" translatable="false">Telegram / MAX</string>
     <string name="label_pro_badge" translatable="false">PRO</string>
@@ -3635,4 +3651,9 @@ Atmosphere DMNT VM cheat engine: active (60Hz / I-cache sync)</string>
     <string name="bg_color_navy">Deep navy</string>
     <string name="bg_color_slate">Slate</string>
     <string name="bg_color_white">White</string>
+    <string name="log_viewer_jump_top">Top</string>
+    <string name="log_viewer_jump_end">End</string>
+    <string name="icon_pack_tactile_clay">Tactile Clay Soft 3D</string>
+    <string name="icon_pack_horology_microgear">Horology Microgear</string>
+    <string name="icon_pack_obsidian_plasma">Obsidian Plasma Core</string>
 </resources>

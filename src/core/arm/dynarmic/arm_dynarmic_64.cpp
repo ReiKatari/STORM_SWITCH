@@ -86,10 +86,15 @@ std::optional<u32> DynarmicCallbacks64::MemoryReadCode(u64 vaddr) {
     if (!m_memory.IsValidVirtualAddressRange(vaddr, sizeof(u32)))
         return std::nullopt;
     m_memory.ReadBlock(aligned_vaddr, &entry.page, sizeof(entry.page));
-    // G-13: Controlled via Category::Debugging setting `storm_tier2_rewrite` (with legacy override compatibility).
+    // G-13: Run Tier-2 page pre-optimizer automatically when enabled (preserving PAuth hints on Switch 2).
     static const bool env_tier2_rewrite = Settings::GetDebugOverride("STORM_TIER2_REWRITE") != nullptr;
-    if (Settings::values.storm_tier2_rewrite.GetValue() || env_tier2_rewrite) {
-        StormTier2Compiler::OptimizePage64(entry.page.inst);
+    const auto cpu_acc = Settings::values.cpu_accuracy.GetValue();
+    if ((Settings::values.use_storm_tier2_compiler.GetValue() &&
+         cpu_acc != Settings::CpuAccuracy::Debugging &&
+         cpu_acc != Settings::CpuAccuracy::Paranoid) ||
+        Settings::values.storm_tier2_rewrite.GetValue() || env_tier2_rewrite) {
+        const bool preserve_pauth = m_process && (m_process->IsSwitch2() || m_process->UsesPAuthReturns());
+        StormTier2Compiler::OptimizePage64(entry.page.inst, preserve_pauth);
     }
     entry.process = m_process;
     entry.addr = aligned_vaddr;

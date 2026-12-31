@@ -11,6 +11,7 @@ namespace Core {
 class System;
 }
 
+class QComboBox;
 class QFrame;
 class QLabel;
 class QPushButton;
@@ -38,6 +39,7 @@ private slots:
     void OnThemeChanged(int index);
     void OnAccentChanged(int index);
     void OnFontChanged(int index);
+    void OnIconPackChanged(int index);
 
 signals:
     void LanguageChanged(const QString& locale);
@@ -73,6 +75,8 @@ private:
     Core::System& system;
     bool m_fonts_fully_populated{false};
     QFrame* m_appearance_preview{};
+    QLabel* m_icon_pack_label{};
+    QComboBox* m_icon_pack_combobox{};
     QLabel* m_preview_title{};
     QLabel* m_preview_meta{};
     QPushButton* m_preview_primary_btn{};

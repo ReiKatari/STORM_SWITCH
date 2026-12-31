@@ -1150,7 +1150,7 @@ void ModManagerDialog::SetupCnxBuilderTab(QWidget* tab) {
     cnx_icon_preview->setFixedSize(160, 160);
     cnx_icon_preview->setAlignment(Qt::AlignCenter);
     cnx_icon_preview->setStyleSheet(QStringLiteral(
-        "background: %1; border: 2px dashed %2; border-radius: 10px; color: %3; font-weight: bold;").arg(pal.inputBg, pal.border, pal.textPrimary));
+        "background: %1; border: 2px dashed %2; border-radius: 8px; color: %3; font-weight: bold;").arg(pal.inputBg, pal.border, pal.textPrimary));
     right_col->addWidget(cnx_icon_preview, 0, Qt::AlignHCenter);
 
     auto* btn_save_cfg = new QPushButton(StormLang(QStringLiteral("Сохранить профиль (.json)"), QStringLiteral("Save Profile (.json)")), tab);

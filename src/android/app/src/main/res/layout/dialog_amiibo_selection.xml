@@ -198,7 +198,7 @@
             android:paddingVertical="0dp"
             android:insetTop="0dp"
             android:insetBottom="0dp"
-            app:cornerRadius="12dp"
+            app:cornerRadius="6dp"
             app:strokeWidth="0dp"
             app:strokeColor="?attr/colorOutline"
             android:breakStrategy="simple"

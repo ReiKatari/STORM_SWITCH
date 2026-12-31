@@ -892,7 +892,20 @@ object FileUtil {
                 return
             }
 
-            val newFile = File(file, it.name!!)
+            val rawName = it.name ?: return@forEach
+            if (rawName.isBlank() || rawName == "." || rawName == ".." ||
+                rawName.contains('/') || rawName.contains('\\') || rawName.contains('\u0000')
+            ) {
+                Log.warning("[FileUtil] Skipped unsafe entry name in copyFilesTo: $rawName")
+                return@forEach
+            }
+            val baseCanon = file.canonicalFile
+            val newFile = File(baseCanon, rawName).canonicalFile
+            val basePrefix = baseCanon.path.trimEnd(File.separatorChar) + File.separatorChar
+            if (!newFile.path.startsWith(basePrefix)) {
+                Log.warning("[FileUtil] Blocked path traversal in copyFilesTo: $rawName")
+                return@forEach
+            }
             if (it.isDirectory) {
                 newFile.mkdirs()
                 DocumentFile.fromTreeUri(YuzuApplication.appContext, it.uri)?.copyFilesTo(newFile)

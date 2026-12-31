@@ -2826,4 +2826,23 @@ Motor de cheats Atmosphere DMNT VM: Ativo (60Hz / I-Cache Sync)</string>
     <string name="bg_color_navy">Azul-marinho</string>
     <string name="bg_color_slate">Ardósia</string>
     <string name="bg_color_white">Branco</string>
+    <string name="icon_pack_title">Pacote de ícones</string>
+    <string name="icon_pack_hyperion">Cristal Prisma 3D</string>
+    <string name="icon_pack_minimal">Diorama isométrico 3D</string>
+    <string name="icon_pack_neon_cyber">Laca brilhante estúdio</string>
+    <string name="icon_pack_crystal_glass">Facetas de vitral</string>
+    <string name="icon_pack_imperial_gold">Tubo holograma ciber</string>
+    <string name="switch_picker_heading">Escolher edição Nintendo Switch</string>
+    <string name="switch_picker_description_fmt">%1$s está fora de uma pasta explícita Nintendo Switch ou Nintendo Switch 2. Escolha a edição da consola.</string>
+    <string name="switch_picker_remember">Memorizar escolha para este ficheiro</string>
+    <string name="switch_picker_recommended">Recomendado</string>
+    <string name="post_proc_short_title">Pós-processamento</string>
+    <string name="log_viewer_wrap_toggle">Quebra</string>
+    <string name="log_viewer_live_toggle">Em direto</string>
+    <string name="log_viewer_comp_all">Todos os módulos</string>
+    <string name="log_viewer_jump_top">Topo</string>
+    <string name="log_viewer_jump_end">Fim</string>
+    <string name="icon_pack_tactile_clay">Argila tátil 3D</string>
+    <string name="icon_pack_horology_microgear">Microengrenagem relojoeira</string>
+    <string name="icon_pack_obsidian_plasma">Núcleo plasma obsidiana</string>
 </resources>

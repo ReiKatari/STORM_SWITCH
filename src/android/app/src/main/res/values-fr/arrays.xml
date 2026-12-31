@@ -307,44 +307,13 @@
         <item>@string/theme_mode_light</item>
         <item>@string/theme_mode_dark</item>
     </string-array>
-    <string-array name="appLanguageNames">
-        <item>@string/app_language_system</item>
-        <item>@string/app_language_english</item>
-        <item>@string/app_language_spanish</item>
-        <item>@string/app_language_french</item>
-        <item>@string/app_language_german</item>
-        <item>@string/app_language_italian</item>
-        <item>@string/app_language_portuguese</item>
-        <item>@string/app_language_brazilian_portuguese</item>
-        <item>@string/app_language_russian</item>
-        <item>@string/app_language_japanese</item>
-        <item>@string/app_language_korean</item>
-        <item>@string/app_language_simplified_chinese</item>
-        <item>@string/app_language_traditional_chinese</item>
-        <item>@string/app_language_hindi</item>
-    </string-array>
-    <string-array name="outputEngineEntries">
+<string-array name="outputEngineEntries">
         <item>@string/auto</item>
         <item>@string/sdl3</item>
         <item>@string/cubeb</item>
         <item>@string/string_null</item>
     </string-array>
-    <string-array name="staticThemeNames">
-        <item>@string/theme_storm_day</item>
-        <item>@string/theme_storm_night</item>
-        <item>@string/theme_storm_midnight</item>
-        <item>@string/theme_storm_dream</item>
-        <item>@string/theme_storm_elements</item>
-        <item>@string/theme_storm_gothic</item>
-        <item>@string/theme_storm_energy</item>
-        <item>@string/theme_storm_blade</item>
-        <item>@string/theme_storm_electro</item>
-        <item>@string/theme_storm_fantasy</item>
-        <item>@string/theme_storm_cyberpunk</item>
-        <item>@string/theme_storm_warhammer_40k</item>
-        <item>@string/theme_storm_city</item>
-    </string-array>
-    <string-array name="uiDesignStyleNames">
+<string-array name="uiDesignStyleNames">
         <item>@string/ui_design_style_hyperion</item>
         <item>@string/ui_design_style_cyberdeck</item>
         <item>@string/ui_design_style_aurora</item>

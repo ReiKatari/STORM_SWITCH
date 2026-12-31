@@ -29,15 +29,15 @@ std::string ToLowerAscii(std::string s) {
 
 std::string CanonicalizeThemeId(const std::string& raw_theme) {
     const std::string t = ToLowerAscii(raw_theme);
-    if (t.empty() || t == "day" || t == "light" || t == "storm_day") {
+    if (t.empty() || t == "midnight" || t == "storm_midnight" || t == "matrix" || t == "storm_matrix" ||
+        t == "storm" || t == "flagship" || t == "storm_flagship" || t == "storm_aurora") {
+        return "storm_midnight";
+    }
+    if (t == "day" || t == "light" || t == "storm_day") {
         return "storm_day";
     }
     if (t == "night" || t == "storm_night") {
         return "storm_night";
-    }
-    if (t == "midnight" || t == "storm_midnight" || t == "matrix" || t == "storm_matrix" ||
-        t == "storm" || t == "flagship" || t == "storm_flagship" || t == "storm_aurora") {
-        return "storm_midnight";
     }
     if (t == "dream" || t == "storm_dream") {
         return "storm_dream";
@@ -71,7 +71,7 @@ std::string CanonicalizeThemeId(const std::string& raw_theme) {
     if (t == "city" || t == "storm_city") {
         return "storm_city";
     }
-    return "storm_day";
+    return "storm_midnight";
 }
 
 std::string ToEcosystemThemeKey(const std::string& switch_theme) {
@@ -209,8 +209,8 @@ bool SaveCurrent() {
         existing.close();
     }
 
-    obj.insert(QStringLiteral("design_system"), QStringLiteral("STORM HYPERION 2026"));
-    obj.insert(QStringLiteral("design_system_version"), QStringLiteral("3.0.0"));
+    obj.insert(QStringLiteral("design_system"), QStringLiteral("STORM PRISM"));
+    obj.insert(QStringLiteral("design_system_version"), QStringLiteral("5.0.0"));
     obj.insert(QStringLiteral("theme"),
                QString::fromStdString(ToEcosystemThemeKey(UISettings::values.theme)));
     obj.insert(QStringLiteral("accent"),

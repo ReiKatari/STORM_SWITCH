@@ -47,8 +47,8 @@
                 android:id="@+id/search_background"
                 style="@style/StormCard"
                 android:layout_width="match_parent"
-                android:layout_height="38dp"
-                app:cardCornerRadius="19dp"
+                android:layout_height="34dp"
+                app:cardCornerRadius="8dp"
                 app:cardBackgroundColor="?attr/colorSurfaceVariant"
                 app:cardElevation="0dp"
                 app:strokeColor="?attr/colorOutline"
@@ -106,15 +106,15 @@
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/view_button"
             style="@style/StormCard"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
+            android:layout_width="34dp"
+            android:layout_height="34dp"
             android:background="@android:color/transparent"
-            app:cardCornerRadius="18dp"
+            app:cardCornerRadius="8dp"
             app:cardBackgroundColor="@android:color/transparent"
             app:cardElevation="0dp"
             app:strokeColor="?attr/colorOutline"
             app:strokeWidth="1dp"
-            android:padding="6dp">
+            android:padding="5dp">
 
             <ImageView
                 android:layout_width="16dp"
@@ -126,21 +126,21 @@
         </com.google.android.material.card.MaterialCardView>
 
         <Space
-            android:layout_width="8dp"
+            android:layout_width="6dp"
             android:layout_height="wrap_content" />
 
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/filter_button"
             style="@style/StormCard"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
+            android:layout_width="34dp"
+            android:layout_height="34dp"
             android:background="@android:color/transparent"
-            app:cardCornerRadius="18dp"
+            app:cardCornerRadius="8dp"
             app:cardBackgroundColor="@android:color/transparent"
             app:cardElevation="0dp"
             app:strokeColor="?attr/colorOutline"
             app:strokeWidth="1dp"
-            android:padding="6dp">
+            android:padding="5dp">
 
             <ImageView
                 android:layout_width="16dp"
@@ -152,21 +152,21 @@
         </com.google.android.material.card.MaterialCardView>
 
         <Space
-            android:layout_width="8dp"
+            android:layout_width="6dp"
             android:layout_height="wrap_content" />
 
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/storm_world_button"
             style="@style/StormCard"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
+            android:layout_width="34dp"
+            android:layout_height="34dp"
             android:background="@android:color/transparent"
-            app:cardCornerRadius="18dp"
+            app:cardCornerRadius="8dp"
             app:cardBackgroundColor="@android:color/transparent"
             app:cardElevation="0dp"
             app:strokeColor="?attr/colorOutline"
             app:strokeWidth="1dp"
-            android:padding="6dp">
+            android:padding="5dp">
 
             <ImageView
                 android:layout_width="16dp"
@@ -178,21 +178,21 @@
         </com.google.android.material.card.MaterialCardView>
 
         <Space
-            android:layout_width="8dp"
+            android:layout_width="6dp"
             android:layout_height="wrap_content" />
 
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/settings_button"
             style="@style/StormCard"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
+            android:layout_width="34dp"
+            android:layout_height="34dp"
             android:background="@android:color/transparent"
-            app:cardCornerRadius="18dp"
+            app:cardCornerRadius="8dp"
             app:cardBackgroundColor="@android:color/transparent"
             app:cardElevation="0dp"
             app:strokeColor="?attr/colorOutline"
             app:strokeWidth="1dp"
-            android:padding="6dp">
+            android:padding="5dp">
 
             <ImageView
                 android:layout_width="16dp"

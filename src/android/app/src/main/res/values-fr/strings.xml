@@ -2857,4 +2857,23 @@ Moteur de triche Atmosphere DMNT VM : Actif (60Hz / I-Cache Sync)</string>
     <string name="bg_color_navy">Bleu marine</string>
     <string name="bg_color_slate">Ardoise</string>
     <string name="bg_color_white">Blanc</string>
+    <string name="icon_pack_title">Pack d\'icônes</string>
+    <string name="icon_pack_hyperion">Cristal Prisme 3D</string>
+    <string name="icon_pack_minimal">Diorama isométrique 3D</string>
+    <string name="icon_pack_neon_cyber">Laque studio brillante</string>
+    <string name="icon_pack_crystal_glass">Facettes de vitrail</string>
+    <string name="icon_pack_imperial_gold">Tube hologramme cyber</string>
+    <string name="switch_picker_heading">Choisir l\'édition Nintendo Switch</string>
+    <string name="switch_picker_description_fmt">%1$s se trouve hors d\'un dossier Nintendo Switch ou Nintendo Switch 2 explicite. Choisissez l\'édition de la console.</string>
+    <string name="switch_picker_remember">Mémoriser le choix pour ce fichier</string>
+    <string name="switch_picker_recommended">Recommandé</string>
+    <string name="post_proc_short_title">Post-traitement</string>
+    <string name="log_viewer_wrap_toggle">Retour ligne</string>
+    <string name="log_viewer_live_toggle">En direct</string>
+    <string name="log_viewer_comp_all">Tous les modules</string>
+    <string name="log_viewer_jump_top">Haut</string>
+    <string name="log_viewer_jump_end">Bas</string>
+    <string name="icon_pack_tactile_clay">Argile tactile 3D</string>
+    <string name="icon_pack_horology_microgear">Micro-engrenage horloger</string>
+    <string name="icon_pack_obsidian_plasma">Noyau plasma obsidienne</string>
 </resources>

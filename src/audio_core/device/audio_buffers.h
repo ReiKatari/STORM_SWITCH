@@ -33,7 +33,8 @@ constexpr s32 BufferAppendLimit = 4;
 template <size_t N>
 class AudioBuffers {
 public:
-    explicit AudioBuffers(size_t limit) : append_limit{static_cast<u32>(limit)} {}
+    explicit AudioBuffers(size_t limit)
+        : append_limit{static_cast<u32>(std::clamp<size_t>(limit, 1, N))} {}
 
     /**
      * Append a new audio buffer to the ring.
@@ -42,6 +43,9 @@ public:
      */
     void AppendBuffer(const AudioBuffer& buffer) {
         std::scoped_lock l{lock};
+        if (static_cast<u32>(appended_count + registered_count + released_count) >= append_limit) {
+            return;
+        }
         buffers[appended_index] = buffer;
         appended_count++;
         appended_index = (appended_index + 1) % append_limit;
@@ -60,7 +64,7 @@ public:
         for (s32 i = 0; i < to_register; i++) {
             s32 index{appended_index - appended_count};
             if (index < 0) {
-                index += N;
+                index += static_cast<s32>(append_limit);
             }
 
             out_buffers.push_back(buffers[index]);
@@ -104,7 +108,7 @@ public:
         while (registered_count > 0) {
             auto index{registered_index - registered_count};
             if (index < 0) {
-                index += N;
+                index += static_cast<s32>(append_limit);
             }
 
             // Check with the backend if this buffer can be released yet.
@@ -135,7 +139,7 @@ public:
         while (released_count > 0) {
             auto index{released_index - released_count};
             if (index < 0) {
-                index += N;
+                index += static_cast<s32>(append_limit);
             }
 
             auto& buffer{buffers[index]};
@@ -188,7 +192,7 @@ public:
         while (registered_count > 0) {
             auto index{registered_index - registered_count};
             if (index < 0) {
-                index += N;
+                index += static_cast<s32>(append_limit);
             }
 
             buffers_flushed.push_back(buffers[index]);
@@ -205,7 +209,7 @@ public:
         while (appended_count > 0) {
             auto index{appended_index - appended_count};
             if (index < 0) {
-                index += N;
+                index += static_cast<s32>(append_limit);
             }
 
             buffers_flushed.push_back(buffers[index]);
@@ -238,7 +242,7 @@ public:
 
         auto index{released_index - released_count};
         if (index < 0) {
-            index += append_limit;
+            index += static_cast<s32>(append_limit);
         }
 
         for (s32 i = 0; i < registered_buffers; i++) {
@@ -301,7 +305,7 @@ public:
         std::scoped_lock l{lock};
         auto index{appended_index - 1};
         if (index < 0) {
-            index += append_limit;
+            index += static_cast<s32>(append_limit);
         }
         return buffers[index].end_timestamp;
     }
@@ -310,7 +314,7 @@ public:
         std::scoped_lock l{lock};
         auto index{appended_index - 1};
         if (index < 0) {
-            index += append_limit;
+            index += static_cast<s32>(append_limit);
         }
         buffers[index].end_timestamp = current_played_sample_count;
     }

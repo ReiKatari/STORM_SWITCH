@@ -2690,9 +2690,7 @@ bool PipelineCache::SerializeVulkanPipelineCache(const std::filesystem::path& fi
 vk::PipelineCache PipelineCache::LoadVulkanPipelineCache(const std::filesystem::path& filename,
                                                          u32 expected_cache_version,
                                                          bool* loaded_from_disk) {
-    if (loaded_from_disk != nullptr) {
-        *loaded_from_disk = false;
-    }
+    AsyncPipelineCacheWriter::Instance().DrainPath(filename); if (loaded_from_disk != nullptr) { *loaded_from_disk = false; }
     const auto create_pipeline_cache = [this](size_t data_size, const void* data) {
         VkPipelineCacheCreateInfo pipeline_cache_ci = {
             .sType = VK_STRUCTURE_TYPE_PIPELINE_CACHE_CREATE_INFO,

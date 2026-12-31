@@ -59,6 +59,7 @@ public:
 
     /// Returns true if the most recent large virtual arena (fastmem) reservation succeeded.
     [[nodiscard]] static bool IsFastmemArenaAvailable() noexcept;
+    [[nodiscard]] static size_t GetFastmemArenaSize() noexcept;
 
     [[nodiscard]] u8* BackingBasePointer() noexcept {
         return backing_base;
@@ -100,6 +101,7 @@ private:
     size_t virtual_base_offset{};
     // Windows requires it for kernels whom lack proper support for some functions!
     bool fallback_buffer{false};
+    bool direct_mapped_enabled{false};
 };
 
 } // namespace Common

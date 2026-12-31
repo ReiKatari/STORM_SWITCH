@@ -4069,7 +4069,7 @@ class TestRelease20140StormTeamWaveDEF(unittest.TestCase):
         self.assertIn("Century Gothic", css)
         self.assertIn("prefers-reduced-motion", css)
         parity = json.loads(self._read(".agents/storm_design_parity.json"))
-        self.assertEqual(parity.get("design_system_version"), "3.0.0")
+        self.assertEqual(parity.get("design_system_version"), "5.0.0")
         self.assertEqual(parity.get("themes"), 13)
 
         # Desktop Qt6 engine + ecosystem profile + guide dialog
@@ -4185,7 +4185,7 @@ class TestRelease20150StormTeamAudit(unittest.TestCase):
         nce = self._read("src/core/arm/nce/arm_nce.cpp")
         self.assertIn("IsWriteAccessFault", nce)
         self.assertIn("ESR_MAGIC", nce)
-        self.assertIn("repeat_count > 1024U", nce)
+        self.assertIn("repeat_count > 256U", nce)
         self.assertIn("HandleFailedGuestFault", nce)
         drirc = self._read("src/android/app/src/main/java/org/yuzu/yuzu_emu/utils/PerGameDrircGenerator.kt")
         self.assertIn("0100152000022", drirc)
@@ -4218,7 +4218,7 @@ class TestRelease20150StormTeamAudit(unittest.TestCase):
 
     def test_05_main_window_footer_gametree_scrollbar_and_law72_checkmarks(self):
         sb = self._read("src/storm_switch/main_window_widgets_statusbar.cpp")
-        self.assertIn("footer_customize_button->setFixedSize(26, 26);", sb)
+        self.assertIn("footer_customize_button->setFixedSize(30, 30);", sb)
         gt = self._read("src/storm_switch/game/game_tree.cpp")
         self.assertIn("verticalScrollBar", gt)
         self.assertIn("hdr->resizeSection(GameListModel::COLUMN_NAME, target_name);", gt)
@@ -4315,8 +4315,8 @@ class TestRelease20150StormTeamAudit(unittest.TestCase):
         self.assertIn("isExpandedWidth", pp)
         self.assertIn("applyDialogWindowSize", pp)
         parity = json.loads(self._read(".agents/storm_design_parity.json"))
-        self.assertEqual(parity.get("design_system"), "STORM HYPERION 2026")
-        self.assertEqual(parity.get("design_system_version"), "3.0.0")
+        self.assertEqual(parity.get("design_system"), "STORM PRISM")
+        self.assertEqual(parity.get("design_system_version"), "5.0.0")
         self.assertEqual(parity.get("themes"), 13)
         st = self._read("src/storm_switch/common/storm_theme.h")
         self.assertIn("storm_cyberpunk_2077", st)
@@ -4351,7 +4351,7 @@ class TestRelease20150StormTeamAudit(unittest.TestCase):
         self.assertIn("styleCheckBox", sde)
         self.assertIn("setButtonTintList(checkBox, null)", sde)
         th = self._read("src/android/app/src/main/java/org/yuzu/yuzu_emu/utils/ThemeHelper.kt")
-        self.assertIn("const val DEFAULT_THEME_MODE = 2", th)
+        self.assertIn("const val DEFAULT_THEME_MODE = 3", th)
         # Synergy Guard 3: Android physical keyboard gameplay dispatch & SGW detail ChipGroup
         ih = self._read("src/android/app/src/main/java/org/yuzu/yuzu_emu/utils/InputHandler.kt")
         self.assertIn("dispatchPhysicalKeyboardKeyEvent", ih)
@@ -4442,7 +4442,7 @@ class TestRelease20160StormTeamAudit(unittest.TestCase):
 
     def test_03_desktop_hyperion_2026_and_settings_deduplication(self):
         sde = self._read("src/storm_switch/common/storm_design_engine.cpp")
-        for tok in ("STORM HYPERION 2026", "3.0.0", "border-radius: 6px", "border-radius: 8px", "accentSelBg"):
+        for tok in ("STORM MONOLITH", "border-radius: 6px", "border-radius: 8px", "accentSelBg"):
             self.assertIn(tok, sde)
         cd = self._read("src/storm_switch/configuration/configure_dialog.cpp")
         self.assertIn("CheckConflicts()", cd)
@@ -4598,7 +4598,7 @@ class TestRelease20160StormTeamAudit(unittest.TestCase):
         ew = self._read("src/android/app/src/main/jni/emu_window/emu_window.cpp")
         self.assertIn("Settings::values.enable_vrr.GetValue()", ew)
         th_xml = self._read("src/android/app/src/main/res/values/themes.xml")
-        self.assertIn('<item name="postSplashScreenTheme">@style/Theme.Storm.Day</item>', th_xml)
+        self.assertIn('<item name="postSplashScreenTheme">@style/Theme.Storm.Midnight</item>', th_xml)
         self.assertIn('<item name="windowSplashScreenBackground">@color/storm_day_background</item>', th_xml)
         self.assertIn('<item name="colorPrimary">@color/storm_day_primary</item>', th_xml)
         qs_chip = self._read("src/android/app/src/main/res/drawable/qs_chip_bg.xml")
@@ -4931,7 +4931,7 @@ class TestRelease20160StormTeamAudit(unittest.TestCase):
         )
 
         sh = self._read("src/storm_switch/configuration/storm_ui_structure_helper.cpp")
-        m_esc = re.search(r"bool EscDismissFilter::eventFilter\([\s\S]{0,1200}?\n\}", sh)
+        m_esc = re.search(r"bool EscDismissFilter::eventFilter\([\s\S]{0,2400}?\n\}", sh)
         self.assertIsNotNone(m_esc)
         self.assertIn("QWidget::keyboardGrabber() != nullptr", m_esc.group(0))
 
@@ -5279,6 +5279,190 @@ class TestRelease20170Wave5NextGenSyncTranslatorCapture(unittest.TestCase):
         self.assertIn("HwRecorder::Instance().SubmitFrame", rv_cpp)
         and_rec = self._read("src/android/app/src/main/java/org/yuzu/yuzu_emu/utils/HwMediaRecorderEngine.kt")
         self.assertIn("VERSION_CODES.O", and_rec)
+
+
+class TestRelease20180StabilityCompilerMonolith(unittest.TestCase):
+    """Verify 20.18.0 P0 crash fixes, NCE/JIT compiler upgrade, STORM MONOLITH, Switch 1/2 picker, and 5 icon packs."""
+
+    def _read(self, rel_path: str) -> str:
+        return (REPO / rel_path).read_text(encoding="utf-8", errors="ignore")
+
+    def test_p0_ncz_nce_kernel_vulkan_tier2_fixes(self):
+        ncz_h = self._read("src/core/file_sys/ncz_virtual_file.h")
+        ncz_cpp = self._read("src/core/file_sys/ncz_virtual_file.cpp")
+        self.assertIn("std::shared_ptr<std::mutex> raw_io_mutex", ncz_h)
+        self.assertIn("alive_flag", ncz_h)
+        self.assertIn("block_cache_map.contains(pf_idx)", ncz_cpp)
+
+        hm_h = self._read("src/common/host_memory.h")
+        hm_cpp = self._read("src/common/host_memory.cpp")
+        self.assertIn("GetFastmemArenaSize", hm_h)
+        self.assertIn("FindLargestFreeGapFromProcMaps", hm_cpp)
+
+        kpt = self._read("src/core/hle/kernel/k_page_table_base.cpp")
+        self.assertIn("GetFastmemArenaSize", kpt)
+
+        nce = self._read("src/core/arm/nce/arm_nce.cpp")
+        self.assertIn("0x00FFFFFFFFFFFFFFULL", nce)
+
+        kmm = self._read("src/core/hle/kernel/k_memory_manager.cpp")
+        self.assertIn("FreeReclaimedRange", kmm)
+
+        vkd = self._read("src/video_core/vulkan_common/vulkan_device.cpp")
+        vkd_retry = self._read("src/video_core/vulkan_common/vulkan_device_retry.inl")
+        self.assertIn("allow_vulkan_video", vkd)
+        self.assertIn("vulkan_device_retry.inl", vkd)
+        self.assertNotIn("device_ci.queueCreateInfoCount", vkd_retry)
+
+        t2 = self._read("src/core/arm/dynarmic/storm_tier2_compiler.h")
+        self.assertIn("memory_detect.h", t2)
+
+    def test_switch1_switch2_detection_and_picker_dialogs(self):
+        hdr = self._read("src/common/switch_platform_detect.h")
+        self.assertIn("nx2_title_id.h", hdr)
+        self.assertNotIn("switch2_title_id.h", hdr)
+        self.assertIn("swich 2", hdr)
+        self.assertIn("DetectFolderPlatformHint", self._read("src/qt_common/game_list/game_list_p.h"))
+        self.assertTrue((REPO / "src/storm_switch/switch_version_picker_dialog.cpp").is_file())
+        self.assertTrue((REPO / "src/android/app/src/main/java/org/yuzu/yuzu_emu/utils/SwitchPlatformDetector.kt").is_file())
+        self.assertTrue((REPO / "src/android/app/src/main/java/org/yuzu/yuzu_emu/fragments/SwitchVersionPickerDialogFragment.kt").is_file())
+        self.assertIn("SwitchPlatformDetector.detectFolderHint", self._read("src/android/app/src/main/java/org/yuzu/yuzu_emu/model/Game.kt"))
+
+    def test_storm_midnight_language_fix_icon_packs_and_monolith(self):
+        res_dir = SRC / "android" / "app" / "src" / "main" / "res"
+        for loc in ("de", "es", "fr", "hi", "id", "it", "ja", "ko", "pt-rBR", "ru", "zh-rCN"):
+            arr = (res_dir / f"values-{loc}" / "arrays.xml").read_text(encoding="utf-8")
+            self.assertNotIn('name="appLanguageNames"', arr, loc)
+            self.assertNotIn('name="staticThemeNames"', arr, loc)
+
+        self.assertIn("DEFAULT_THEME_MODE = 3", self._read("src/android/app/src/main/java/org/yuzu/yuzu_emu/utils/ThemeHelper.kt"))
+        self.assertIn('parent="Theme.Storm.Midnight"', self._read("src/android/app/src/main/res/values/themes.xml"))
+        self.assertIn("Theme::StormMidnight", self._read("src/qt_common/config/uisettings.h"))
+        self.assertIn("storm_prism", self._read("src/storm_switch/common/storm_design_engine.h"))
+        self.assertIn("storm_prism", self._read("src/storm_switch/common/storm_design_engine.cpp"))
+        self.assertNotIn("StormMonolithBadge", self._read("src/storm_switch/main_window_widgets.cpp"))
+        self.assertIn("StormPrismBadge", self._read("src/storm_switch/configuration/configure_ui.cpp"))
+        self.assertIn("icon_pack", self._read("src/storm_switch/common/storm_icons.cpp"))
+        self.assertIn("OnIconPackChanged", self._read("src/storm_switch/configuration/configure_ui.cpp"))
+        self.assertTrue((REPO / "src/android/app/src/main/java/org/yuzu/yuzu_emu/utils/StormIconPackEngine.kt").is_file())
+        self.assertTrue((REPO / "src/android/app/src/main/java/org/yuzu/yuzu_emu/features/settings/ui/SettingsAppearanceHelper.kt").is_file())
+        self.assertTrue((REPO / "src/android/app/src/main/res/layout-land/dialog_log_viewer.xml").is_file())
+        self.assertIn('QStringLiteral("Название")', self._read("src/qt_common/game_list/model.cpp"))
+        self.assertIn('StartActivityAndCollapseDeprecated', self._read("src/android/app/src/main/java/org/yuzu/yuzu_emu/features/quickresume/QuickResumeTileService.kt"))
+        self.assertIn("OnExportBugBundle", self._read("src/storm_switch/log_viewer_dialog.cpp"))
+
+    def test_footer_height_monolith_radii_and_core_compiler_upgrades(self):
+        # 1. Desktop footer height (zero capsule border clipping)
+        sde = self._read("src/storm_switch/common/storm_design_engine.cpp")
+        self.assertIn("QStatusBar { background-color: %4; color: %3; border-top: 1px solid %5; min-height: 50px; padding: 0px; }", sde)
+        self.assertIn("QWidget#StatusBarGroup { background-color: %6; border: 1px solid %3; border-radius: 8px; margin: 0px 2px; padding: 0px; min-height: 38px; }", sde)
+        self.assertIn("statusBar()->setMinimumHeight(50);", self._read("src/storm_switch/main_window_widgets.cpp"))
+        self.assertIn("footer_customize_button->setFixedSize(30, 30);", self._read("src/storm_switch/main_window_widgets_statusbar.cpp"))
+        self.assertIn('"design_system_version"), QStringLiteral("5.0.0")', self._read("src/storm_switch/common/storm_ecosystem_profile.cpp"))
+
+        # 2. STORM MONOLITH 4.0.0 radii (<=8px cards/panels, <=6px controls)
+        css = self._read("src/storm_switch/themes/storm_hyper_velvet.css")
+        self.assertNotRegex(css, r"border-radius:\s*(?:7|9|99)px")
+        self.assertIn("STORM MONOLITH (Design System 4.0.0", css)
+        for rel in (
+            "src/storm_switch/loading_screen.cpp",
+            "src/storm_switch/main_window_save_states_dialog.cpp",
+            "src/storm_switch/migration_dialog.cpp",
+            "src/storm_switch/mod_manager_dialog.cpp",
+            "src/storm_switch/online_tools_dialog.cpp",
+            "src/storm_switch/storm_games_world_dialog.cpp",
+            "src/storm_switch/storm_games_world_helpers.cpp",
+            "src/storm_switch/user_data_migration.cpp",
+            "src/storm_switch/configuration/retroarch_shader_catalog.h",
+        ):
+            self.assertNotRegex(self._read(rel), r"border-radius:\s*(?:9|1\d|2\d)px", rel)
+        res_dir = SRC / "android" / "app" / "src" / "main" / "res" / "drawable"
+        for name in (
+            "dialog_background_storm.xml", "eden_dialog_background.xml",
+            "storm_dialog_card_bg.xml", "theme_dialog_background.xml",
+            "eden_card_elevated_background.xml", "eden_button_primary_background.xml",
+            "storm_cooling_banner_bg.xml", "storm_input_3d.xml",
+        ):
+            txt = (res_dir / name).read_text(encoding="utf-8")
+            self.assertNotRegex(txt, r'radius="(?:9|1\d|2\d)dp"', name)
+
+        # 3. STORM COMPILER & STORM CORE upgrades
+        tr_h = self._read("src/core/arm/dynarmic/tiered_recompiler.h")
+        tr_cpp = self._read("src/core/arm/dynarmic/tiered_recompiler.cpp")
+        self.assertIn("m_promotion_threshold", tr_h)
+        self.assertIn("InvalidateRange(", tr_h)
+        report_fn = tr_cpp.split("void* TieredRecompiler::ReportExecution", 1)[1].split("void TieredRecompiler::SetTier2RecompileCallback", 1)[0]
+        self.assertNotIn("GetMemInfo", report_fn)
+        self.assertIn("kMaxBatchSize = 8", tr_cpp)
+
+        t2 = self._read("src/core/arm/dynarmic/storm_tier2_compiler.h")
+        self.assertIn("preserve_pauth = false", t2)
+        self.assertIn("0xFFC00000U", t2)
+        self.assertIn("0xF9800000U", t2)
+        self.assertIn("0x8A000000U", t2)
+        self.assertIn("code_cache_epoch", self._read("src/core/arm/dynarmic/arm_dynarmic_32.h"))
+        self.assertIn("m_invalidate_epoch", tr_h)
+        a64 = self._read("src/core/arm/dynarmic/arm_dynarmic_64.cpp")
+        self.assertIn("preserve_pauth", a64)
+
+        a32_h = self._read("src/core/arm/dynarmic/arm_dynarmic_32.h")
+        a32_cpp = self._read("src/core/arm/dynarmic/arm_dynarmic_32.cpp")
+        self.assertIn("CODE_PAGE_CACHE_SLOTS_32 = 16", a32_h)
+        self.assertIn("48_MiB", a32_cpp)
+        self.assertIn("DisableVerification", a32_cpp)
+
+        patcher = self._read("src/core/arm/nce/patcher.cpp")
+        self.assertIn("MidrEl1", patcher)
+        self.assertIn("0x410FD4B0ULL", patcher)
+        self.assertGreaterEqual(patcher.count("mrs.GetRt() != 31"), 5)
+
+        ct = self._read("src/core/core_timing.cpp")
+        self.assertEqual(ct.count('#include "common/cpu_features.h"'), 1)
+        self.assertIn("should_wake", ct)
+        self.assertIn("memory_order_acquire", self._read("src/core/hle/kernel/k_scheduler.cpp"))
+
+
+class TestRelease2100StormPrismAndAuditHardening(unittest.TestCase):
+    """Verify 21.0.0 STORM PRISM 5.0.0, 8 icon packs, 22px dot-grid, PBR 3D icon, and P0/P1 audit fixes."""
+
+    def _read(self, rel_path: str) -> str:
+        return (REPO / rel_path).read_text(encoding="utf-8", errors="ignore")
+
+    def test_prism_5_dotgrid_8packs_and_def045(self):
+        self.assertIn("storm_prism_grid22_", self._read("src/storm_switch/common/storm_design_engine.cpp"))
+        self.assertIn("cachedDotGridDrawables", self._read("src/android/app/src/main/java/org/yuzu/yuzu_emu/utils/StormDesignEngine.kt"))
+        self.assertIn("PaintOpticalDotGrid", (REPO.parent / "installer" / "Program.cs").read_text(encoding="utf-8"))
+        self.assertIn("std::clamp(UISettings::values.icon_pack.GetValue(), 0, 7)", self._read("src/storm_switch/common/storm_icons.cpp"))
+        self.assertIn("PACK_OBSIDIAN_PLASMA", self._read("src/android/app/src/main/java/org/yuzu/yuzu_emu/utils/StormIconPackEngine.kt"))
+        self.assertIn("icon_pack_obsidian_plasma", self._read("src/android/app/src/main/res/values/arrays.xml"))
+        self.assertIn('parent="Theme.Storm.Midnight"', self._read("src/android/app/src/main/res/values/themes.xml"))
+        self.assertIn("postSplashScreenTheme\">@style/Theme.Storm.Midnight", self._read("src/android/app/src/main/res/values/themes.xml"))
+        self.assertNotIn('cardCornerRadius="9dp"', self._read("src/android/app/src/main/res/layout/fragment_about.xml"))
+        self.assertIn("StormModalStack", self._read("src/storm_switch/configuration/storm_ui_structure_helper.cpp"))
+        self.assertIn("QComboBox::highlighted", self._read("src/storm_switch/configuration/configure_ui.cpp"))
+        self.assertIn('return "storm_midnight";', self._read("src/storm_switch/common/storm_ecosystem_profile.cpp"))
+        self.assertTrue((REPO / "dist/AppIcon.ico").stat().st_size > 100000)
+
+    def test_p0_p1_core_vulkan_and_appsec_fixes(self):
+        self.assertIn("remaining_comp = 0;", self._read("src/core/file_sys/ncz_virtual_file.cpp"))
+        self.assertIn("sink_mutex", self._read("src/audio_core/sink/sdl3_sink.h"))
+        self.assertIn("std::scoped_lock lock{sink_mutex};", self._read("src/audio_core/sink/sdl3_sink.cpp"))
+        self.assertIn("static_cast<s32>(append_limit)", self._read("src/audio_core/device/audio_buffers.h"))
+        self.assertIn("any_new |= manager.ProcessOptimizedAllocation", self._read("src/core/hle/kernel/k_memory_manager.cpp"))
+        self.assertIn("std::memory_order_release", self._read("src/core/memory.cpp"))
+        self.assertIn("wait_set.store(true, std::memory_order_release)", self._read("src/core/core_timing.cpp"))
+        self.assertIn("4608ULL << 20", self._read("src/core/save_state.cpp"))
+        self.assertIn("DrainPath", self._read("src/video_core/renderer_vulkan/vk_pipeline_cache_io.cpp"))
+        self.assertIn("DrainPath(filename)", self._read("src/video_core/renderer_vulkan/vk_pipeline_cache.cpp"))
+        self.assertIn("vi_cache.size() >= 2048", self._read("src/video_core/renderer_vulkan/vk_graphics_pipeline.cpp"))
+        self.assertIn("fo_cache.size() >= 2048", self._read("src/video_core/renderer_vulkan/vk_graphics_pipeline.cpp"))
+        self.assertIn("pre_extent.width == 0", self._read("src/video_core/renderer_vulkan/vk_present_manager.cpp"))
+        self.assertIn("canonicalFile", self._read("src/android/app/src/main/java/org/yuzu/yuzu_emu/features/DocumentProvider.kt"))
+        self.assertNotIn("Uri.fromFile", self._read("src/android/app/src/main/java/org/yuzu/yuzu_emu/updater/APKInstaller.kt"))
+        self.assertIn("Blocked path traversal", self._read("src/android/app/src/main/java/org/yuzu/yuzu_emu/utils/FileUtil.kt"))
+        self.assertIn("storm_switch.txt", self._read("src/core/bug_bundle_exporter.cpp"))
+        self.assertIn("kBearer", self._read("src/core/bug_bundle_exporter.cpp"))
+        self.assertNotIn("std::exit(-1)", self._read("src/storm_switch/migration_worker.cpp"))
 
 
 if __name__ == "__main__":

@@ -127,7 +127,7 @@
                 android:textSize="13sp"
                 android:textStyle="bold"
                 android:textColor="?attr/colorOnPrimary"
-                app:cornerRadius="10dp"
+                app:cornerRadius="6dp"
                 app:backgroundTint="?attr/colorPrimary"
         app:strokeWidth="0dp"
         app:strokeColor="?attr/colorPrimary"

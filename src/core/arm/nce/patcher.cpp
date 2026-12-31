@@ -150,7 +150,8 @@ bool Patcher::PatchText(std::span<const u8> program_image, const Kernel::CodeSet
         // MRS Xn, TPIDR_EL0
         // MRS Xn, TPIDRRO_EL0
         if (auto mrs = MRS{inst};
-            mrs.Verify() && (mrs.GetSystemReg() == TpidrroEl0 || mrs.GetSystemReg() == TpidrEl0)) {
+            mrs.Verify() && mrs.GetRt() != 31 &&
+            (mrs.GetSystemReg() == TpidrroEl0 || mrs.GetSystemReg() == TpidrEl0)) {
             const auto src_reg = mrs.GetSystemReg() == TpidrroEl0 ? oaknut::SystemReg::TPIDRRO_EL0
                                                                   : oaknut::SystemReg::TPIDR_EL0;
             const auto dest_reg = oaknut::XReg{static_cast<int>(mrs.GetRt())};
@@ -166,7 +167,8 @@ bool Patcher::PatchText(std::span<const u8> program_image, const Kernel::CodeSet
 
         // MRS Xn, CNTPCT_EL0 / CNTVCT_EL0
         if (auto mrs = MRS{inst};
-            mrs.Verify() && (mrs.GetSystemReg() == CntpctEl0 || mrs.GetSystemReg() == CntvctEl0)) {
+            mrs.Verify() && mrs.GetRt() != 31 &&
+            (mrs.GetSystemReg() == CntpctEl0 || mrs.GetSystemReg() == CntvctEl0)) {
             bool pre_buffer = false;
             auto ret = AddRelocations(pre_buffer);
             if (pre_buffer) {
@@ -178,13 +180,33 @@ bool Patcher::PatchText(std::span<const u8> program_image, const Kernel::CodeSet
         }
 
         // MRS Xn, CNTFRQ_EL0
-        if (auto mrs = MRS{inst}; mrs.Verify() && mrs.GetSystemReg() == CntfrqEl0) {
+        if (auto mrs = MRS{inst}; mrs.Verify() && mrs.GetRt() != 31 && mrs.GetSystemReg() == CntfrqEl0) {
             bool pre_buffer = false;
             auto ret = AddRelocations(pre_buffer);
             if (pre_buffer) {
                 WriteCntfrqHandler(ret, oaknut::XReg{static_cast<int>(mrs.GetRt())}, c_pre);
             } else {
                 WriteCntfrqHandler(ret, oaknut::XReg{static_cast<int>(mrs.GetRt())}, c);
+            }
+            continue;
+        }
+
+        // MRS Xn, CTR_EL0 / DCZID_EL0 / MIDR_EL1 (STORM COMPILER inline zero-trap immediate patch)
+        if (auto mrs = MRS{inst};
+            mrs.Verify() && mrs.GetRt() != 31 &&
+            (mrs.GetSystemReg() == CtrEl0 || mrs.GetSystemReg() == DczidEl0 ||
+             mrs.GetSystemReg() == MidrEl1)) {
+            const u64 imm = (mrs.GetSystemReg() == CtrEl0)
+                                ? (Settings::IsCurrentProgramSwitch2() ? 0x84448004ULL : 0x8444C004ULL)
+                            : (mrs.GetSystemReg() == MidrEl1)
+                                ? (Settings::IsCurrentProgramSwitch2() ? 0x410FD4B0ULL : 0x411FD071ULL)
+                                : 0x00000004ULL;
+            bool pre_buffer = false;
+            auto ret = AddRelocations(pre_buffer);
+            if (pre_buffer) {
+                WriteImmediateHandler(ret, oaknut::XReg{static_cast<int>(mrs.GetRt())}, imm, c_pre);
+            } else {
+                WriteImmediateHandler(ret, oaknut::XReg{static_cast<int>(mrs.GetRt())}, imm, c);
             }
             continue;
         }

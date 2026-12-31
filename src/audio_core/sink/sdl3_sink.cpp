@@ -355,6 +355,7 @@ SDLSink::~SDLSink() = default;
 
 SinkStream* SDLSink::AcquireSinkStream(Core::System& system, u32 system_channels_,
                                        const std::string&, StreamType type) {
+    std::scoped_lock lock{sink_mutex};
     system_channels = system_channels_;
     SinkStreamPtr& stream = sink_streams.emplace_back(std::make_unique<SDLSinkStream>(
         device_channels, system_channels, output_device, input_device, type, system));
@@ -362,20 +363,30 @@ SinkStream* SDLSink::AcquireSinkStream(Core::System& system, u32 system_channels
 }
 
 void SDLSink::CloseStream(SinkStream* stream) {
-    for (size_t i = 0; i < sink_streams.size(); i++) {
-        if (sink_streams[i].get() == stream) {
-            sink_streams[i].reset();
-            sink_streams.erase(sink_streams.begin() + i);
-            break;
+    SinkStreamPtr removed;
+    {
+        std::scoped_lock lock{sink_mutex};
+        for (size_t i = 0; i < sink_streams.size(); i++) {
+            if (sink_streams[i].get() == stream) {
+                removed = std::move(sink_streams[i]);
+                sink_streams.erase(sink_streams.begin() + i);
+                break;
+            }
         }
     }
+    // Destroy removed stream outside sink_mutex to avoid deadlocks with audio callbacks.
 }
 
 void SDLSink::CloseStreams() {
-    sink_streams.clear();
+    std::vector<SinkStreamPtr> removed;
+    {
+        std::scoped_lock lock{sink_mutex};
+        removed.swap(sink_streams);
+    }
 }
 
 void SDLSink::ClearStreams() {
+    std::scoped_lock lock{sink_mutex};
     for (auto& stream : sink_streams) {
         if (stream) {
             static_cast<SDLSinkStream*>(stream.get())->ClearQueueAndSDL();
@@ -384,6 +395,7 @@ void SDLSink::ClearStreams() {
 }
 
 f32 SDLSink::GetDeviceVolume() const {
+    std::scoped_lock lock{sink_mutex};
     if (sink_streams.empty()) {
         return 1.0f;
     }
@@ -392,14 +404,20 @@ f32 SDLSink::GetDeviceVolume() const {
 }
 
 void SDLSink::SetDeviceVolume(f32 volume) {
+    std::scoped_lock lock{sink_mutex};
     for (auto& stream : sink_streams) {
-        stream->SetDeviceVolume(volume);
+        if (stream) {
+            stream->SetDeviceVolume(volume);
+        }
     }
 }
 
 void SDLSink::SetSystemVolume(f32 volume) {
+    std::scoped_lock lock{sink_mutex};
     for (auto& stream : sink_streams) {
-        stream->SetSystemVolume(volume);
+        if (stream) {
+            stream->SetSystemVolume(volume);
+        }
     }
 }
 

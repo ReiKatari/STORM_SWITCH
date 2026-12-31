@@ -108,6 +108,7 @@ object Settings {
     const val PREF_UI_DESIGN_STYLE = "ui_design_style"
     const val PREF_ACCENT_COLOR = "StormAccentColor"
     const val PREF_UI_FONT = "StormUiFont"
+    const val PREF_ICON_PACK = "StormIconPack"
     const val PREF_APP_FULLSCREEN = "AppFullscreen"
     const val APP_FULLSCREEN_DEFAULT = true
 

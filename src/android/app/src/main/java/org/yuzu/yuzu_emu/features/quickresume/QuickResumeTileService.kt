@@ -67,8 +67,7 @@ class QuickResumeTileService : TileService() {
                 )
                 startActivityAndCollapse(pendingIntent)
             } else {
-                @Suppress("DEPRECATION")
-                startActivityAndCollapse(intent)
+                startLegacyActivityAndCollapse(intent)
             }
         }
 
@@ -77,6 +76,12 @@ class QuickResumeTileService : TileService() {
         } else {
             launchRunnable.run()
         }
+    }
+
+    @android.annotation.SuppressLint("StartActivityAndCollapseDeprecated")
+    @Suppress("DEPRECATION")
+    private fun startLegacyActivityAndCollapse(intent: Intent) {
+        startActivityAndCollapse(intent)
     }
 
     private fun updateTileState() {

@@ -2,8 +2,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "storm_switch/main_window_internal.h"
+#include <QSettings>
+#include "common/switch_platform_detect.h"
 #include "core/file_sys/romfs_factory.h"
 #include "core/hle/service/glue/glue_manager.h"
+#include "storm_switch/switch_version_picker_dialog.h"
 
 void MainWindow::StormSessionBackup::Capture() {
     if (is_active) {
@@ -430,19 +433,49 @@ void MainWindow::BootGame(const QString& filename, Service::AM::FrontendAppletPa
         params.program_id = title_id;
     }
 
+    const bool raw_is_s2 =
+        (params.program_id != 0 && Common::IsSwitch2TitleId(params.program_id)) ||
+        filename.endsWith(QStringLiteral(".nup"), Qt::CaseInsensitive);
+    const auto platform_res = Common::SwitchPlatform::ResolveGamePlatform(
+        filename.toStdString(), params.program_id, raw_is_s2);
+    bool is_switch2_boot = platform_res.is_switch2;
+    if (platform_res.needs_user_prompt) {
+        const QString pref_key = QStringLiteral("SwitchPlatformOverride/%1")
+                                     .arg(QString::number(qHash(filename), 16));
+        const QString app_name = QFileInfo(filename).completeBaseName();
+        QSettings platform_settings(QStringLiteral("STORM SOFT"), QStringLiteral("STORM SWITCH"));
+        const int saved_override = platform_settings.value(pref_key, -1).toInt();
+        if (saved_override == 0 || saved_override == 1) {
+            is_switch2_boot = (saved_override == 1);
+        } else if (QGuiApplication::platformName().compare(QStringLiteral("offscreen"),
+                                                           Qt::CaseInsensitive) != 0) {
+            SwitchVersionPickerDialog picker(app_name, filename, platform_res.recommended_is_switch2,
+                                             this);
+            if (picker.exec() != QDialog::Accepted ||
+                picker.SelectedChoice() == SwitchVersionPickerDialog::Choice::Cancel) {
+                return;
+            }
+            is_switch2_boot =
+                (picker.SelectedChoice() == SwitchVersionPickerDialog::Choice::Switch2);
+            if (picker.ShouldRememberChoice()) {
+                platform_settings.setValue(pref_key, is_switch2_boot ? 1 : 0);
+            }
+        }
+    }
     if (params.program_id != 0) {
         Settings::SetCurrentProgramID(params.program_id);
-        const bool is_s2 = Common::IsSwitch2TitleId(params.program_id);
-        Settings::SetCurrentProgramIsSwitch2(is_s2);
-        if (is_s2) {
+        Settings::SetCurrentProgramIsSwitch2(is_switch2_boot);
+        if (is_switch2_boot) {
             Settings::values.cpuopt_ignore_memory_aborts.SetGlobal(false);
             Settings::values.cpuopt_ignore_memory_aborts.SetValue(true);
         }
     }
-
-    const bool is_switch2_boot =
-        (params.program_id != 0 && Common::IsSwitch2TitleId(params.program_id)) ||
-        filename.endsWith(QStringLiteral(".nup"), Qt::CaseInsensitive);
+    if (is_switch2_boot != raw_is_s2) {
+        Settings::values.console_hardware_mode.SetGlobal(false);
+        Settings::values.console_hardware_mode.SetValue(
+            is_switch2_boot ? Settings::ConsoleHardwareMode::Switch2Ounce
+                            : Settings::ConsoleHardwareMode::Switch1);
+    }
     if (params.launch_type != Service::AM::LaunchType::ApplicationInitiated &&
         !CheckFirmwarePresence()) {
         const bool is_headless_boot =

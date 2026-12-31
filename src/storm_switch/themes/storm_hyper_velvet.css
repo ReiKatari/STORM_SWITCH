@@ -1,5 +1,5 @@
 /* ============================================================================
-   STORM HYPERION 2026 (Design System 3.0.0 - Approved Canonical SSOT)
+   STORM MONOLITH (Design System 4.0.0 - Approved Canonical SSOT)
    Laws 71-76: 13 STORM Themes (STORM DAY default, pure #000000/#ffffff contrast)
    + 13 Accents + Law 72 1-to-1 Controls/Tables/Scrollbars + Law 75 Resizable Sidebar
    Owner: STORM TEAM Department 48 | SSOT: standards/design_system_manifest.json
@@ -71,7 +71,7 @@
   --ico-pink: #f472b6;
 }
 
-/* 13 Canonical STORM HYPERION 2026 Themes + Legacy Alias Selectors */
+/* 13 Canonical STORM MONOLITH Themes + Legacy Alias Selectors */
 /* T01: STORM DAY (light) */
 [data-theme="t01"], body.theme-day, [data-theme="day"] {
   --bg: #f8fafd;
@@ -712,7 +712,7 @@ body.theme-warhammer, [data-theme="warhammer"], body.theme-warhammer40k, [data-t
 }
 
 /* ============================================================================
-   Core STORM HYPER VELVET Typography, Panels & Faceted Fields
+   Core STORM MONOLITH Typography, Panels & Faceted Fields
    ============================================================================ */
 .hv-field-label {
   font-weight: 700;
@@ -726,7 +726,7 @@ body.theme-warhammer, [data-theme="warhammer"], body.theme-warhammer40k, [data-t
 .hv-panel {
   background: var(--bg-2);
   border: 1px solid var(--s-border);
-  border-radius: 9px;
+  border-radius: 8px;
   box-shadow:
     -3px -3px 8px var(--s-hi),
     4px 4px 12px var(--s-shadow-soft),
@@ -785,7 +785,7 @@ body.theme-day .hv-ico-well,
   border-left-color: var(--f-left);
   border-right-color: var(--f-right);
   border-bottom-color: var(--f-bot);
-  border-radius: 7px;
+  border-radius: 6px;
   box-shadow:
     inset 0 1px 0 var(--f-in-top),
     inset 1px 0 0 var(--f-in-top),
@@ -838,7 +838,7 @@ body.theme-day .hv-facet-field,
   gap: 6px;
   height: 30px;
   padding: 0 10px;
-  border-radius: 7px;
+  border-radius: 6px;
   font-family: inherit;
   font-size: 12px;
   font-weight: 600;
@@ -927,7 +927,7 @@ body.theme-day .hv-facet-field,
   width: 100%;
   height: 30px;
   padding: 0 8px;
-  border-radius: 7px;
+  border-radius: 6px;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -967,7 +967,7 @@ body.theme-day .hv-facet-field,
   top: 6px;
   bottom: 6px;
   width: 3px;
-  border-radius: 99px;
+  border-radius: 3px;
   background: var(--accent);
   box-shadow: 0 0 8px rgba(var(--accent-rgb), 0.85);
 }
@@ -1222,7 +1222,7 @@ textarea:not(.hv-raw) {
   border-left-color: var(--f-right);
   border-right-color: var(--f-left);
   border-bottom-color: var(--f-top);
-  border-radius: 7px;
+  border-radius: 6px;
   box-shadow:
     inset 2.5px 2.5px 6px var(--s-shadow-soft),
     inset -1.5px -1.5px 4px var(--s-hi),
@@ -1316,7 +1316,7 @@ select:not(.hv-raw) {
   border-left-color: var(--f-left);
   border-right-color: var(--f-right);
   border-bottom-color: var(--f-bot);
-  border-radius: 7px;
+  border-radius: 6px;
   box-shadow:
     inset 0 1px 0 var(--f-in-top),
     inset 0 -1px 0 var(--f-in-bot),
@@ -1685,7 +1685,7 @@ body.theme-day .hv-meter,
 .hv-table-wrap {
   width: 100%;
   overflow: auto;
-  border-radius: 7px;
+  border-radius: 6px;
   background: linear-gradient(160deg, var(--surface), var(--bg-2));
   border-style: solid;
   border-width: var(--f-width);
@@ -1957,7 +1957,7 @@ body.sidebar-collapsed .sidebar button,
 
 .hv-card-note {
   padding: 8px 10px;
-  border-radius: 7px;
+  border-radius: 6px;
   border: 1px solid var(--s-border);
   border-left: 3px solid var(--accent);
   background: rgba(var(--accent-rgb), 0.08);
@@ -2001,6 +2001,6 @@ body.sidebar-collapsed .sidebar button,
 [data-accent="#e2e8f0"] { --accent: #e2e8f0; --s-btn-top: #475569; --s-btn-bot: #334155; --accent-fg: #ffffff; }
 
 /* Ecosystem Layout Landmarks (Synced with ecosystem_profile.json) */
-#btnToggleSidebar { min-width: 30px; height: 30px; border-radius: 7px; }
-#appearancePreview { background: var(--surface-solid); border: var(--f-width) solid var(--f-top); border-radius: 9px; padding: 10px 12px; }
-.guide-shell { background: var(--bg); color: var(--text); border-radius: 9px; }
+#btnToggleSidebar { min-width: 30px; height: 30px; border-radius: 6px; }
+#appearancePreview { background: var(--surface-solid); border: var(--f-width) solid var(--f-top); border-radius: 8px; padding: 10px 12px; }
+.guide-shell { background: var(--bg); color: var(--text); border-radius: 8px; }

@@ -9,7 +9,7 @@
 
 class QPushButton;
 
-/// Translucent STORM HYPER VELVET floating in-game quick radial/drawer overlay
+/// Translucent STORM MONOLITH floating in-game quick radial/drawer overlay
 /// toggled without minimizing the running game.
 class QuickRadialOverlay final : public QWidget {
     Q_OBJECT

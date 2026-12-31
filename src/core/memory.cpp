@@ -86,7 +86,7 @@ struct Memory::Impl {
         const u64 encoded_perm = static_cast<u64>(perms) | 0x80000000ULL;
         for (u64 i = 0; i < num_pages; ++i) {
             page_table.entries[base_page + i].host_perm.store(encoded_perm,
-                                                              std::memory_order_relaxed);
+                                                              std::memory_order_release);
         }
 
         if (current_page_table->fastmem_arena) {
@@ -103,7 +103,7 @@ struct Memory::Impl {
         const u64 base_page = GetInteger(base) >> YUZU_PAGEBITS;
         const u64 num_pages = size >> YUZU_PAGEBITS;
         for (u64 i = 0; i < num_pages; ++i) {
-            page_table.entries[base_page + i].host_perm.store(0ULL, std::memory_order_relaxed);
+            page_table.entries[base_page + i].host_perm.store(0ULL, std::memory_order_release);
         }
 
         if (current_page_table->fastmem_arena) {
@@ -121,7 +121,7 @@ struct Memory::Impl {
         const u64 encoded_perm = static_cast<u64>(perms) | 0x80000000ULL;
         for (u64 i = 0; i < num_pages; ++i) {
             page_table.entries[base_page + i].host_perm.store(encoded_perm,
-                                                              std::memory_order_relaxed);
+                                                              std::memory_order_release);
         }
 
         if (!current_page_table->fastmem_arena) {
@@ -156,7 +156,7 @@ struct Memory::Impl {
             return false;
         }
         const u64 perm_raw = current_page_table->entries[vaddr >> YUZU_PAGEBITS].host_perm.load(
-            std::memory_order_relaxed);
+            std::memory_order_acquire);
         if ((perm_raw & 0x80000000ULL) == 0) {
             return false;
         }
@@ -1039,14 +1039,15 @@ void Memory::MarkRegionDebug(Common::ProcessAddress vaddr, u64 size, bool debug)
 
 NCEAccessFaultAction Memory::InvalidateNCE(Common::ProcessAddress vaddr, size_t size,
                                            bool is_write) {
-    if (GetInteger(vaddr) == 0 || size == 0) {
+    const u64 clean_vaddr = GetInteger(vaddr) & 0x00FFFFFFFFFFFFFFULL;
+    if (clean_vaddr == 0 || size == 0) {
         return NCEAccessFaultAction::Unmapped;
     }
     [[maybe_unused]] bool mapped = true;
     [[maybe_unused]] bool rasterizer = false;
 
     u8* const ptr = impl->GetPointerImpl(
-        GetInteger(vaddr),
+        clean_vaddr,
         [&] {
             mapped = false;
         },
@@ -1055,7 +1056,7 @@ NCEAccessFaultAction Memory::InvalidateNCE(Common::ProcessAddress vaddr, size_t 
     bool deferred_mapped = false;
 #ifdef __ANDROID__
     if (!rasterizer && mapped) {
-        deferred_mapped = impl->host_buffer->DeferredMapSeparateHeap(GetInteger(vaddr));
+        deferred_mapped = impl->host_buffer->DeferredMapSeparateHeap(clean_vaddr);
     }
 #endif
 
@@ -1064,8 +1065,14 @@ NCEAccessFaultAction Memory::InvalidateNCE(Common::ProcessAddress vaddr, size_t 
             return NCEAccessFaultAction::Instruction;
         }
     } else if (mapped && !deferred_mapped && is_write) {
-        if (!impl->IsPageWritable(GetInteger(vaddr))) {
+        if (!impl->IsPageWritable(clean_vaddr)) {
             return NCEAccessFaultAction::Unmapped;
+        }
+        // Recover from a concurrent GPU unmark race where host_perm is already writable
+        // but the host mprotect transition lagged behind the faulting guest thread.
+        if (impl->current_page_table && impl->current_page_table->fastmem_arena) {
+            const u64 aligned = clean_vaddr & ~YUZU_PAGEMASK;
+            impl->host_buffer->Protect(aligned, YUZU_PAGESIZE, Common::MemoryPermission::ReadWrite);
         }
     }
     return mapped && ptr != nullptr ? NCEAccessFaultAction::Retry : NCEAccessFaultAction::Unmapped;

@@ -90,7 +90,7 @@ class PostProcessingDialogFragment : DialogFragment() {
             val targetW = if (isExpandedWidth) {
                 440.dp(ctx).coerceAtMost((dm.widthPixels * 0.56f).toInt())
             } else {
-                310.dp(ctx).coerceAtMost((dm.widthPixels * 0.42f).toInt())
+                340.dp(ctx).coerceAtMost((dm.widthPixels * 0.46f).toInt())
             }
             val targetH = (dm.heightPixels * 0.94f).toInt()
             win.setLayout(targetW, targetH)
@@ -171,12 +171,14 @@ class PostProcessingDialogFragment : DialogFragment() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
+        val isLandscapeNow = ctx.resources.configuration.orientation ==
+            android.content.res.Configuration.ORIENTATION_LANDSCAPE
         val titleView = TextView(ctx).apply {
-            text = getString(R.string.post_proc_dialog_title)
+            text = getString(if (isLandscapeNow) R.string.post_proc_short_title else R.string.post_proc_dialog_title)
             setTextColor(onSurface)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f)
             paint.isFakeBoldText = true
-            maxLines = 1
+            maxLines = 2
             ellipsize = android.text.TextUtils.TruncateAt.END
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         }
@@ -186,8 +188,6 @@ class PostProcessingDialogFragment : DialogFragment() {
             paint.isFakeBoldText = true
             setPadding(8.dp(ctx), 3.dp(ctx), 8.dp(ctx), 3.dp(ctx))
         }
-        val isLandscapeNow = ctx.resources.configuration.orientation ==
-            android.content.res.Configuration.ORIENTATION_LANDSCAPE
         val widthToggleBtn = MaterialButton(
             ctx,
             null,
@@ -225,15 +225,16 @@ class PostProcessingDialogFragment : DialogFragment() {
         val subtitleView = TextView(ctx).apply {
             text = getString(R.string.post_proc_dialog_subtitle)
             setTextColor(onSurfaceVariant)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
-            setPadding(0, 4.dp(ctx), 0, 8.dp(ctx))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+            setPadding(0, 2.dp(ctx), 0, 4.dp(ctx))
+            visibility = if (isLandscapeNow) View.GONE else View.VISIBLE
         }
         headerCard.addView(subtitleView)
 
         masterSwitch = MaterialSwitch(ctx).apply {
             text = getString(R.string.post_proc_enabled_title)
             setTextColor(onSurface)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, if (isLandscapeNow) 12.5f else 13.5f)
             paint.isFakeBoldText = true
             isFocusable = true
             setOnCheckedChangeListener { _, checked ->
@@ -248,61 +249,79 @@ class PostProcessingDialogFragment : DialogFragment() {
         root.addView(
             headerCard,
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                bottomMargin = 10.dp(ctx)
+                bottomMargin = if (isLandscapeNow) 6.dp(ctx) else 8.dp(ctx)
             }
         )
 
-        // Presets strip
+        // Presets 2-column responsive grid (zero right-edge clipping on any screen size)
         val presetsLabel = TextView(ctx).apply {
             text = getString(R.string.post_proc_presets_label)
             setTextColor(onSurface)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
             paint.isFakeBoldText = true
-            setPadding(2.dp(ctx), 0, 0, 6.dp(ctx))
+            setPadding(2.dp(ctx), 0, 0, 4.dp(ctx))
         }
         root.addView(presetsLabel)
 
-        val presetsScroll = HorizontalScrollView(ctx).apply {
-            isHorizontalScrollBarEnabled = false
-        }
-        val presetsRow = LinearLayout(ctx).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
+        val presetsContainer = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
         }
         presetButtons.clear()
-        for (preset in PRESETS) {
-            val btn = MaterialButton(
-                ctx,
-                null,
-                com.google.android.material.R.attr.materialButtonOutlinedStyle
-            ).apply {
-                text = getString(preset.titleRes)
-                isAllCaps = false
-                isFocusable = true
-                minHeight = 40.dp(ctx)
-                cornerRadius = 10.dp(ctx)
-                strokeColor = ColorStateList.valueOf(outline)
-                strokeWidth = 1.dp(ctx)
-                setTextColor(onSurface)
-                setOnClickListener { applyPreset(preset) }
-                setOnFocusChangeListener { v, hasFocus ->
-                    (v as MaterialButton).strokeWidth = if (hasFocus) 2.dp(ctx) else 1.dp(ctx)
-                    v.strokeColor = ColorStateList.valueOf(if (hasFocus) primary else outline)
-                }
+        val presetPairs = PRESETS.chunked(2)
+        for (pair in presetPairs) {
+            val rowLine = LinearLayout(ctx).apply {
+                orientation = LinearLayout.HORIZONTAL
             }
-            presetsRow.addView(
-                btn,
-                LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                    marginEnd = 6.dp(ctx)
+            for ((colIdx, preset) in pair.withIndex()) {
+                val btn = MaterialButton(
+                    ctx,
+                    null,
+                    com.google.android.material.R.attr.materialButtonOutlinedStyle
+                ).apply {
+                    text = getString(preset.titleRes)
+                    isAllCaps = false
+                    isFocusable = true
+                    minWidth = 0
+                    minimumWidth = 0
+                    minHeight = 32.dp(ctx)
+                    insetTop = 0
+                    insetBottom = 0
+                    maxLines = 1
+                    ellipsize = android.text.TextUtils.TruncateAt.END
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+                    setPadding(6.dp(ctx), 2.dp(ctx), 6.dp(ctx), 2.dp(ctx))
+                    cornerRadius = 6.dp(ctx)
+                    strokeColor = ColorStateList.valueOf(outline)
+                    strokeWidth = 1.dp(ctx)
+                    setTextColor(onSurface)
+                    setOnClickListener { applyPreset(preset) }
+                    setOnFocusChangeListener { v, hasFocus ->
+                        (v as MaterialButton).strokeWidth = if (hasFocus) 2.dp(ctx) else 1.dp(ctx)
+                        v.strokeColor = ColorStateList.valueOf(if (hasFocus) primary else outline)
+                    }
+                }
+                rowLine.addView(
+                    btn,
+                    LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                        if (colIdx == 0 && pair.size > 1) marginEnd = 6.dp(ctx)
+                    }
+                )
+                presetButtons.add(preset to btn)
+            }
+            if (pair.size == 1) {
+                rowLine.addView(View(ctx), LinearLayout.LayoutParams(0, 1, 1f))
+            }
+            presetsContainer.addView(
+                rowLine,
+                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                    bottomMargin = 5.dp(ctx)
                 }
             )
-            presetButtons.add(preset to btn)
         }
-        presetsScroll.addView(presetsRow)
         root.addView(
-            presetsScroll,
+            presetsContainer,
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                bottomMargin = 10.dp(ctx)
+                bottomMargin = if (isLandscapeNow) 6.dp(ctx) else 8.dp(ctx)
             }
         )
 
@@ -319,7 +338,7 @@ class PostProcessingDialogFragment : DialogFragment() {
         for (spec in EFFECTS) {
             val card = LinearLayout(ctx).apply {
                 orientation = LinearLayout.VERTICAL
-                setPadding(10.dp(ctx), 8.dp(ctx), 10.dp(ctx), 6.dp(ctx))
+                setPadding(8.dp(ctx), 6.dp(ctx), 8.dp(ctx), 4.dp(ctx))
                 background = makeCardDrawable(ctx, surfaceCard, outline, primary)
                 isFocusable = false
             }
@@ -375,10 +394,10 @@ class PostProcessingDialogFragment : DialogFragment() {
                 valueTo = spec.maxVal.toFloat()
                 stepSize = 1f
                 isFocusable = true
-                minimumHeight = 44.dp(ctx)
-                trackHeight = 6.dp(ctx)
-                thumbRadius = 11.dp(ctx)
-                haloRadius = 18.dp(ctx)
+                minimumHeight = 32.dp(ctx)
+                trackHeight = 5.dp(ctx)
+                thumbRadius = 9.dp(ctx)
+                haloRadius = 14.dp(ctx)
                 trackActiveTintList = ColorStateList.valueOf(primary)
                 trackInactiveTintList = ColorStateList.valueOf(outline)
                 thumbTintList = ColorStateList.valueOf(primary)

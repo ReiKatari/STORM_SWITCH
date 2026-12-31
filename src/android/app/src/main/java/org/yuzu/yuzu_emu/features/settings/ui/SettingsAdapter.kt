@@ -117,6 +117,7 @@ class SettingsAdapter(
 
     override fun onBindViewHolder(holder: SettingViewHolder, position: Int) {
         holder.bind(currentList[position])
+        org.yuzu.yuzu_emu.utils.StormDesignEngine.applyToViewTree(holder.itemView, context)
     }
 
     override fun getItemCount(): Int = currentList.size

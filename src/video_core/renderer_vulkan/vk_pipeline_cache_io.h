@@ -51,6 +51,7 @@ public:
 
     void EnqueueWrite(std::filesystem::path filename, std::vector<u8> header_bytes,
                       std::vector<char> cache_data);
+    void DrainPath(const std::filesystem::path& filename);
     void WaitAllPending();
 
 private:
@@ -68,6 +69,7 @@ private:
     std::mutex mutex;
     std::condition_variable_any cv;
     std::deque<Job> jobs;
+    std::filesystem::path active_path;
     std::atomic<bool> stopping{false};
     std::jthread worker;
 };

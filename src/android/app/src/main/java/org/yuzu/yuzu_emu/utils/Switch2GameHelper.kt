@@ -16,7 +16,12 @@ import org.yuzu.yuzu_emu.model.MinimalDocumentFile
  */
 object Switch2GameHelper {
     fun buildPlatformDedupPrefix(game: Game, basePid: String): String {
-        val platform = if (game.isSwitch2) "SW2" else "SW1"
+        val hint = SwitchPlatformDetector.detectFolderHint(game.path)
+        val platform = when (hint) {
+            SwitchPlatformDetector.FolderHint.SWITCH_2 -> "SW2"
+            SwitchPlatformDetector.FolderHint.SWITCH_1 -> "SW1"
+            SwitchPlatformDetector.FolderHint.AMBIGUOUS -> if (game.isSwitch2) "SW2" else "SW1"
+        }
         val family = when {
             basePid.startsWith("0400", ignoreCase = true) -> "0400"
             basePid.startsWith("0100", ignoreCase = true) -> "0100"

@@ -2799,4 +2799,23 @@ Atmosphere DMNT VM 치트 엔진: 활성화됨 (60Hz / I-Cache 동기화)</strin
     <string name="bg_color_navy">딥 네이비</string>
     <string name="bg_color_slate">슬레이트</string>
     <string name="bg_color_white">흰색</string>
+    <string name="icon_pack_title">아이콘 팩</string>
+    <string name="icon_pack_hyperion">프리즘 크리스탈 3D</string>
+    <string name="icon_pack_minimal">아이소메트릭 디오라마 3D</string>
+    <string name="icon_pack_neon_cyber">캔디 래커 스튜디오</string>
+    <string name="icon_pack_crystal_glass">스테인드글라스 면</string>
+    <string name="icon_pack_imperial_gold">사이버 홀로그램 튜브</string>
+    <string name="switch_picker_heading">Nintendo Switch 에디션 선택</string>
+    <string name="switch_picker_description_fmt">%1$s 파일이 명시적인 Nintendo Switch 또는 Nintendo Switch 2 폴더 밖에 있습니다. 실행할 콘솔 버전을 선택하세요.</string>
+    <string name="switch_picker_remember">이 파일의 선택 기억</string>
+    <string name="switch_picker_recommended">권장</string>
+    <string name="post_proc_short_title">후처리</string>
+    <string name="log_viewer_wrap_toggle">줄 바꿈</string>
+    <string name="log_viewer_live_toggle">실시간</string>
+    <string name="log_viewer_comp_all">모든 모듈</string>
+    <string name="log_viewer_jump_top">맨 위</string>
+    <string name="log_viewer_jump_end">맨 아래</string>
+    <string name="icon_pack_tactile_clay">택틸 클레이 3D</string>
+    <string name="icon_pack_horology_microgear">시계 마이크로기어</string>
+    <string name="icon_pack_obsidian_plasma">옵시디언 플라즈마 코어</string>
 </resources>

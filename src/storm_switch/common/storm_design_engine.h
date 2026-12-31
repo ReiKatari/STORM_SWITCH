@@ -34,8 +34,8 @@ enum class Preset {
 };
 
 inline constexpr std::array<std::pair<const char*, const char*>, 6> kDesigns{{
-    {"hyper_velvet", "STORM HYPER VELVET 2.0"},
-    {"hyperion_glass", "STORM HYPERION GLASS 3D"},
+    {"storm_prism", "STORM PRISM"},
+    {"hyperion_glass", "STORM HYPERION GLASS"},
     {"cyber_deck", "STORM CYBER-DECK TACTILE"},
     {"aurora_quantum", "STORM AURORA QUANTUM"},
     {"orbital_spatial", "STORM ORBITAL SPATIAL UI"},

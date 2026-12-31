@@ -282,6 +282,8 @@ add_executable(yuzu
     storm_save_sync_dialog.h
     log_viewer_dialog.cpp
     log_viewer_dialog.h
+    switch_version_picker_dialog.cpp
+    switch_version_picker_dialog.h
     post_processing_dialog.cpp
     post_processing_dialog.h
     util/clickable_label.cpp

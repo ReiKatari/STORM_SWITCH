@@ -92,7 +92,7 @@ public:
             badge->setStyleSheet(QStringLiteral(
                 "background-color: rgba(%1, %2, %3, 0.16); "
                 "border: 1px solid %4; "
-                "border-radius: 10px; "
+                "border-radius: 8px; "
                 "color: %4; "
                 ""
                 "font-size: 11px; "
@@ -109,7 +109,7 @@ public:
             "color: %3; "
             "font-size: 11px; "
             "font-weight: bold; "
-            "border-radius: 10px; "
+            "border-radius: 8px; "
             "padding: 4px 10px;").arg(otd_pal.accent, QColor(otd_pal.accent).darker(120).name(), sel_fg));
         m_selected_badge->setVisible(false);
         card_layout->addWidget(m_selected_badge);
@@ -200,7 +200,7 @@ void OnlineToolsDialog::SetupUI() {
         "QListWidget::item { background: transparent; border: none; margin: 2px 0px; }"
         "QProgressBar { background-color: %1; border: 1px solid %2; border-radius: 6px; height: 22px; text-align: center; color: %3; font-weight: bold; font-size: 11px; }"
         "QProgressBar::chunk { background-color: %4; border-radius: 5px; }"
-        "QPushButton#HeroButton { background-color: %4; border: 1px solid %4; border-radius: 7px; color: %5; font-weight: bold; font-size: 13px; padding: 6px 18px; min-height: 24px; }"
+        "QPushButton#HeroButton { background-color: %4; border: 1px solid %4; border-radius: 6px; color: %5; font-weight: bold; font-size: 13px; padding: 6px 18px; min-height: 24px; }"
         "QPushButton#HeroButton:hover { background-color: %6; border: 1px solid %6; color: %8; }"
         "QPushButton#HeroButton:pressed { background-color: %4; border: 1px solid %4; padding: 7px 18px 5px 18px; color: %5; }"
         "QPushButton#HeroButton:focus { border: 1.5px solid %5; outline: none; }"
@@ -218,7 +218,7 @@ void OnlineToolsDialog::SetupUI() {
 
     // Header Card
     auto* header_frame = new QFrame(this);
-    header_frame->setStyleSheet(QStringLiteral("background: %1; border: 1px solid %2; border-radius: 10px; padding: 10px;").arg(pal.card, pal.border));
+    header_frame->setStyleSheet(QStringLiteral("background: %1; border: 1px solid %2; border-radius: 8px; padding: 10px;").arg(pal.card, pal.border));
     auto* header_layout = new QHBoxLayout(header_frame);
     header_layout->setContentsMargins(12, 8, 12, 8);
     header_layout->setSpacing(14);

@@ -17,6 +17,7 @@
 #include "common/alignment.h"
 #include "common/fs/path_util.h"
 #include "common/logging.h"
+#include "common/memory_detect.h"
 #include "common/thread.h"
 #include "common/zstd_compression.h"
 #include "core/arm/arm_interface.h"
@@ -163,6 +164,7 @@ struct SaveStateFlushQueue {
 SaveStateFlushQueue g_flush_queue;
 
 void PutInRamCache(const std::string& key, std::shared_ptr<CachedSaveState> state) {
+    if (const u64 ram = Common::GetMemInfo().TotalPhysicalMemory; ram > 0 && ram <= (4608ULL << 20)) { return; }
     std::scoped_lock lk{g_cache_mutex};
     g_ram_cache[key] = std::move(state);
     std::erase(g_ram_cache_lru, key);

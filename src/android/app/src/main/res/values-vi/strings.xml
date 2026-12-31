@@ -2671,4 +2671,23 @@
     <string name="bg_color_navy">Xanh hải quân</string>
     <string name="bg_color_slate">Xám đá</string>
     <string name="bg_color_white">Trắng</string>
+    <string name="icon_pack_title">Gói biểu tượng</string>
+    <string name="icon_pack_hyperion">Pha lê Lăng kính 3D</string>
+    <string name="icon_pack_minimal">Mô hình đẳng cự 3D</string>
+    <string name="icon_pack_neon_cyber">Sơn bóng kẹo studio</string>
+    <string name="icon_pack_crystal_glass">Mặt kính màu</string>
+    <string name="icon_pack_imperial_gold">Ống toàn ảnh mạng</string>
+    <string name="switch_picker_heading">Chọn phiên bản Nintendo Switch</string>
+    <string name="switch_picker_description_fmt">%1$s nằm ngoài thư mục Nintendo Switch hoặc Nintendo Switch 2 rõ ràng. Chọn phiên bản máy để khởi chạy.</string>
+    <string name="switch_picker_remember">Ghi nhớ lựa chọn cho tệp này</string>
+    <string name="switch_picker_recommended">Khuyến nghị</string>
+    <string name="post_proc_short_title">Hậu kỳ</string>
+    <string name="log_viewer_wrap_toggle">Xuống dòng</string>
+    <string name="log_viewer_live_toggle">Trực tiếp</string>
+    <string name="log_viewer_comp_all">Tất cả mô-đun</string>
+    <string name="log_viewer_jump_top">Đầu trang</string>
+    <string name="log_viewer_jump_end">Cuối trang</string>
+    <string name="icon_pack_tactile_clay">Đất sét xúc giác 3D</string>
+    <string name="icon_pack_horology_microgear">Vi bánh răng đồng hồ</string>
+    <string name="icon_pack_obsidian_plasma">Lõi plasma hắc diện</string>
 </resources>

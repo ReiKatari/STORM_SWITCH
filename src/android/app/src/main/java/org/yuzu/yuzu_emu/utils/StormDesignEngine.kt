@@ -58,6 +58,7 @@ object StormDesignEngine {
     const val DESIGN_CHRONO_NEXUS_COMMANDER = 4
 
     private var isInstalled = false
+    private val hookedRecyclerViews = Collections.newSetFromMap(WeakHashMap<View, Boolean>())
 
     @JvmStatic
     fun install(application: Application) {
@@ -142,10 +143,22 @@ object StormDesignEngine {
 
     @JvmStatic
     fun reapply(activity: Activity) {
+        applyLiveTheme(activity)
+    }
+
+    @JvmStatic
+    fun applyLiveTheme(activity: Activity) {
         runCatching {
-            val decor = activity.window?.decorView ?: return
+            val themeIndex = runCatching { ThemeHelper.getThemeModeSafe() }.getOrDefault(ThemeHelper.DEFAULT_THEME_MODE)
+            val design = getDesignStyle()
+            val window = activity.window ?: return
+            if (!activity.javaClass.name.contains("EmulationActivity", ignoreCase = true)) {
+                applyWindowDecorBackground(activity, window, design)
+            }
+            val decor = window.decorView
             clearStyleTags(decor)
-            applyToActivity(activity)
+            styleViewHierarchy(decor, design, themeIndex)
+            decor.invalidate()
         }
     }
 
@@ -171,10 +184,27 @@ object StormDesignEngine {
     private fun styleViewHierarchy(root: View, design: Int, themeIndex: Int) {
         val accentIdx = ThemeHelper.getSelectedAccentIndex()
         val fontIdx = ThemeHelper.getSelectedUiFontIndex()
-        val signature = (design shl 16) or ((themeIndex and 0xFF) shl 8) or ((accentIdx and 0x0F) shl 4) or (fontIdx and 0x0F)
-        if (root.getTag(R.id.tag_storm_design_applied) != signature) {
+        val packIdx = ThemeHelper.getSelectedIconPackIndex()
+        val signature = (design shl 20) or ((themeIndex and 0xFF) shl 12) or ((accentIdx and 0x0F) shl 8) or ((fontIdx and 0x0F) shl 4) or (packIdx and 0x0F)
+        val isNewlyChanged = root.getTag(R.id.tag_storm_design_applied) != signature
+        if (isNewlyChanged) {
             root.setTag(R.id.tag_storm_design_applied, signature)
             styleSingleView(root, design)
+        }
+
+        if (root is androidx.recyclerview.widget.RecyclerView) {
+            if (hookedRecyclerViews.add(root)) {
+                root.addOnChildAttachStateChangeListener(object : androidx.recyclerview.widget.RecyclerView.OnChildAttachStateChangeListener {
+                    override fun onChildViewAttachedToWindow(view: View) {
+                        val curTheme = runCatching { ThemeHelper.getThemeModeSafe() }.getOrDefault(ThemeHelper.DEFAULT_THEME_MODE)
+                        styleViewHierarchy(view, getDesignStyle(), curTheme)
+                    }
+                    override fun onChildViewDetachedFromWindow(view: View) {}
+                })
+            }
+            if (isNewlyChanged) {
+                root.recycledViewPool.clear()
+            }
         }
 
         if (root is ViewGroup) {
@@ -202,21 +232,36 @@ object StormDesignEngine {
             is MaterialSwitch -> styleSwitch(view)
             is SwitchCompat -> styleSwitchCompat(view)
             is CheckBox -> styleCheckBox(view)
-            is RadioButton -> styleCompoundTint(view)
+            is RadioButton -> styleRadioButton(view)
             is Slider -> styleSlider(view)
-            is MaterialButton -> styleButton(view, design)
+            is MaterialButton -> styleButton(view, design, idName)
+            is android.widget.ImageView -> styleImageView(view, idName)
             is TextInputLayout -> styleTextInputLayout(view, design)
             is Chip -> styleChip(view, design)
             is EditText -> styleEditText(view, design)
-            is android.widget.TextView -> styleTextViewFont(view)
+            is android.widget.TextView -> styleTextViewFontAndColor(view, idName)
         }
     }
 
-    private fun styleTextViewFont(tv: android.widget.TextView) {
+    private fun styleTextViewFontAndColor(tv: android.widget.TextView, idName: String) {
         val baseTf = ThemeHelper.getUiTypeface(tv.context)
         if (baseTf != null) {
             val style = tv.typeface?.style ?: android.graphics.Typeface.NORMAL
             tv.setTypeface(baseTf, style)
+        }
+        val palette = ThemeHelper.getLivePalette()
+        val readableAccent = activeAccentColor(tv.context)
+        when {
+            idName == "text_setting_value" || idName == "text_header" ||
+                idName == "text_dialog_title" || idName == "text_log_subtitle" -> {
+                tv.setTextColor(readableAccent)
+            }
+            idName == "text_setting_name" || idName == "title" || idName == "text_game_title" -> {
+                tv.setTextColor(palette.onSurface)
+            }
+            idName == "text_setting_description" -> {
+                tv.setTextColor(palette.onSurfaceVariant)
+            }
         }
         val txt = tv.text?.toString()?.trim() ?: ""
         if (txt.endsWith(":") && txt.length in 2..42) {
@@ -225,10 +270,32 @@ object StormDesignEngine {
         }
     }
 
+    private fun styleImageView(iv: android.widget.ImageView, idName: String) {
+        if (idName.contains("game_screen", ignoreCase = true) ||
+            idName.contains("avatar", ignoreCase = true) ||
+            idName.contains("cover", ignoreCase = true) ||
+            idName.contains("banner", ignoreCase = true) ||
+            idName.contains("logo", ignoreCase = true)
+        ) {
+            return
+        }
+        if (idName == "icon" || idName.contains("button_") || idName.contains("btn_") ||
+            idName.contains("ic_") || idName.contains("search_icon")
+        ) {
+            StormIconPackEngine.applyToImageView(
+                iv,
+                idName,
+                ThemeHelper.getSelectedIconPackIndex(),
+                ThemeHelper.isLightTheme(),
+                ThemeHelper.getAccentColor()
+            )
+        }
+    }
+
     private fun activeAccentColor(context: Context): Int {
-        val idx = ThemeHelper.getSelectedAccentIndex()
-        return if (idx > 0) ThemeHelper.getAccentColor(idx)
-        else resolveColor(context, com.google.android.material.R.attr.colorPrimary, ThemeHelper.getAccentColor(0))
+        // Always apply user-selected accent (including index 0 Violet #8B5CF6) with WCAG readability.
+        val raw = ThemeHelper.getAccentColor(ThemeHelper.getSelectedAccentIndex())
+        return ThemeHelper.getReadableAccentForSurface(raw, ThemeHelper.isLightTheme())
     }
 
     private fun activeJewelTopColor(context: Context): Int {
@@ -238,32 +305,38 @@ object StormDesignEngine {
 
     private fun buildAccentStateList(context: Context): android.content.res.ColorStateList {
         val primary = activeAccentColor(context)
-        val outline = resolveColor(context, com.google.android.material.R.attr.colorOutline, 0xFF64748B.toInt())
+        val palette = ThemeHelper.getLivePalette()
+        val unchecked = setAlpha(palette.onSurfaceVariant, 0xCC)
         return android.content.res.ColorStateList(
             arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf(-android.R.attr.state_checked)),
-            intArrayOf(primary, outline)
+            intArrayOf(primary, unchecked)
         )
+    }
+
+    private fun styleRadioButton(rb: RadioButton) {
+        val csl = buildAccentStateList(rb.context)
+        androidx.core.widget.CompoundButtonCompat.setButtonTintList(rb, csl)
+        rb.buttonTintList = csl
+        rb.setTextColor(ThemeHelper.getLivePalette().onSurface)
     }
 
     private fun styleSwitch(sw: MaterialSwitch) {
         val ctx = sw.context
         val primary = activeAccentColor(ctx)
-        val surfaceVar = resolveColor(ctx, com.google.android.material.R.attr.colorSurfaceVariant, 0xFF1E293B.toInt())
-        val onPrimary = resolveColor(ctx, com.google.android.material.R.attr.colorOnPrimary, Color.WHITE)
-        val outline = resolveColor(ctx, com.google.android.material.R.attr.colorOutline, 0xFF64748B.toInt())
+        val palette = ThemeHelper.getLivePalette()
         val states = arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf(-android.R.attr.state_checked))
-        sw.trackTintList = android.content.res.ColorStateList(states, intArrayOf(setAlpha(primary, 0xCC), surfaceVar))
-        sw.thumbTintList = android.content.res.ColorStateList(states, intArrayOf(onPrimary, outline))
+        sw.trackTintList = android.content.res.ColorStateList(states, intArrayOf(setAlpha(primary, 0xE6), setAlpha(palette.surface, 0xFF)))
+        sw.trackDecorationTintList = android.content.res.ColorStateList(states, intArrayOf(primary, palette.outline))
+        sw.thumbTintList = android.content.res.ColorStateList(states, intArrayOf(Color.WHITE, palette.onSurfaceVariant))
     }
 
     private fun styleSwitchCompat(sw: SwitchCompat) {
         val ctx = sw.context
         val primary = activeAccentColor(ctx)
-        val surfaceVar = resolveColor(ctx, com.google.android.material.R.attr.colorSurfaceVariant, 0xFF1E293B.toInt())
-        val outline = resolveColor(ctx, com.google.android.material.R.attr.colorOutline, 0xFF64748B.toInt())
+        val palette = ThemeHelper.getLivePalette()
         val states = arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf(-android.R.attr.state_checked))
-        sw.trackTintList = android.content.res.ColorStateList(states, intArrayOf(setAlpha(primary, 0xBB), surfaceVar))
-        sw.thumbTintList = android.content.res.ColorStateList(states, intArrayOf(primary, outline))
+        sw.trackTintList = android.content.res.ColorStateList(states, intArrayOf(setAlpha(primary, 0xD8), palette.surface))
+        sw.thumbTintList = android.content.res.ColorStateList(states, intArrayOf(Color.WHITE, palette.onSurfaceVariant))
     }
 
     private fun styleCheckBox(checkBox: CheckBox) {
@@ -298,24 +371,17 @@ object StormDesignEngine {
         val context = card.context
         val density = context.resources.displayMetrics.density
 
-        val isCarouselOrCompactCover =
-            idName == "card_game_carousel" || idName == "card_game_grid_compact"
-        if (isCarouselOrCompactCover) {
+        val isCarouselOnly = idName == "card_game_carousel"
+        if (isCarouselOnly) {
             card.strokeWidth = 0
             return
         }
 
-        val surfaceContainer = resolveColor(
-            context,
-            com.google.android.material.R.attr.colorSurfaceVariant,
-            resolveColor(context, com.google.android.material.R.attr.colorSurface, 0xFF161E2E.toInt())
-        )
-
-        // STORM HYPERION 2026 (3.0.0) / DEF-010: Thin 1dp crisp bevel + card radius strictly <= 8dp
-        val outlineCol = resolveColor(context, com.google.android.material.R.attr.colorOutline, 0xFF392F63.toInt())
-        val isDay = ThemeHelper.isLightTheme()
+        val palette = ThemeHelper.getLivePalette()
+        val surfaceContainer = palette.card
+        val isDay = palette.isLight
         card.strokeWidth = (1f * density).roundToInt().coerceAtLeast(1)
-        card.strokeColor = if (isDay) setAlpha(outlineCol, 0x70) else setAlpha(Color.WHITE, 0x38)
+        card.strokeColor = if (isDay) setAlpha(palette.outline, 0x99) else setAlpha(palette.outline, 0xCC)
 
         when (design) {
             DESIGN_HYPERION_GLASS_3D -> {
@@ -354,7 +420,7 @@ object StormDesignEngine {
         }
     }
 
-    private fun styleButton(button: MaterialButton, design: Int) {
+    private fun styleButton(button: MaterialButton, design: Int, idName: String) {
         if (button is MaterialSwitch || button is Switch) return
         var parentView = button.parent
         while (parentView != null) {
@@ -367,7 +433,7 @@ object StormDesignEngine {
         val context = button.context
         val density = context.resources.displayMetrics.density
 
-        // STORM HYPERION 2026 (3.0.0) / DEF-010: Button radius strictly <= 6dp, thin 1dp subtle bevel
+        // STORM MONOLITH (4.0.0) / DEF-010: Button radius strictly <= 6dp, thin 1dp subtle bevel
         val outlineCol = resolveColor(context, com.google.android.material.R.attr.colorOutline, 0xFF392F63.toInt())
         val isDay = ThemeHelper.isLightTheme()
         button.strokeWidth = (1f * density).roundToInt().coerceAtLeast(1)
@@ -413,6 +479,13 @@ object StormDesignEngine {
         }
 
         applyTouchFeedback(button, design, density)
+        StormIconPackEngine.applyToButton(
+            button,
+            idName,
+            ThemeHelper.getSelectedIconPackIndex(),
+            isDay,
+            ThemeHelper.getAccentColor()
+        )
     }
 
     private fun styleTextInputLayout(layout: TextInputLayout, design: Int) {
@@ -550,8 +623,9 @@ object StormDesignEngine {
     }
 
     private fun applyWindowDecorBackground(context: Context, window: Window, design: Int) {
-        val surfaceColor = resolveColor(context, com.google.android.material.R.attr.colorSurface, 0xFF121826.toInt())
-        val primaryColor = resolveColor(context, com.google.android.material.R.attr.colorPrimary, 0xFF8B5CF6.toInt())
+        val palette = ThemeHelper.getLivePalette()
+        val surfaceColor = palette.bg
+        val primaryColor = ThemeHelper.getAccentColor()
 
         val gradient = when (design) {
             DESIGN_HYPERION_GLASS_3D -> GradientDrawable(
@@ -597,10 +671,39 @@ object StormDesignEngine {
             else -> null
         }
 
-        gradient?.let {
-            window.setBackgroundDrawable(it)
+        val gridKey = (surfaceColor shl 1) xor (primaryColor * 31) xor (if (palette.isLight) 1 else 0)
+        val dotGrid = cachedDotGridDrawables[gridKey] ?: run {
+            val stepPx = (22f * context.resources.displayMetrics.density).roundToInt().coerceAtLeast(16)
+            val cells = 8
+            val sz = stepPx * cells
+            val bmp = android.graphics.Bitmap.createBitmap(sz, sz, android.graphics.Bitmap.Config.ARGB_8888)
+            val c = android.graphics.Canvas(bmp)
+            val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+            val dotCol = if (palette.isLight) Color.argb(26, 15, 23, 42) else Color.argb(24, 226, 232, 240)
+            val accCol = setAlpha(primaryColor, if (palette.isLight) 64 else 84)
+            val rPx = (1.0f * context.resources.displayMetrics.density).coerceAtLeast(1.0f)
+            for (r in 0 until cells) {
+                for (col in 0 until cells) {
+                    p.color = if (((r + col) and 7) == 0) accCol else dotCol
+                    c.drawCircle(col * stepPx + stepPx * 0.5f, r * stepPx + stepPx * 0.5f, rPx, p)
+                }
+            }
+            android.graphics.drawable.BitmapDrawable(context.resources, bmp).apply {
+                setTileModeXY(android.graphics.Shader.TileMode.REPEAT, android.graphics.Shader.TileMode.REPEAT)
+            }.also {
+                if (cachedDotGridDrawables.size > 16) cachedDotGridDrawables.clear()
+                cachedDotGridDrawables[gridKey] = it
+            }
         }
+        val bgLayer = if (gradient != null) {
+            android.graphics.drawable.LayerDrawable(arrayOf(gradient, dotGrid))
+        } else {
+            android.graphics.drawable.LayerDrawable(arrayOf(android.graphics.drawable.ColorDrawable(surfaceColor), dotGrid))
+        }
+        window.setBackgroundDrawable(bgLayer)
     }
+
+    private val cachedDotGridDrawables = HashMap<Int, android.graphics.drawable.BitmapDrawable>()
 
     private fun applyTouchFeedback(view: View, design: Int, density: Float) {
         if (!view.isClickable && !view.isFocusable) return

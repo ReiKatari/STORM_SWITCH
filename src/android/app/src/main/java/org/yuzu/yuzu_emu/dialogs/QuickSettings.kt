@@ -158,7 +158,16 @@ class QuickSettings(val emulationFragment: EmulationFragment) {
         applySafeWindowInsets(container)
         val inflater = LayoutInflater.from(emulationFragment.requireContext())
         val view = inflater.inflate(R.layout.item_quick_settings_section, container, false)
-        view.findViewById<ImageView>(R.id.section_icon).setImageResource(iconRes)
+        val isLand = emulationFragment.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+        if (isLand) {
+            view.setPadding(dp(12f), dp(6f), dp(12f), dp(2f))
+        }
+        val iv = view.findViewById<ImageView>(R.id.section_icon)
+        iv.setImageResource(iconRes)
+        val isLight = org.yuzu.yuzu_emu.utils.ThemeHelper.isLightTheme()
+        val accent = org.yuzu.yuzu_emu.utils.ThemeHelper.getAccentColor()
+        val pack = org.yuzu.yuzu_emu.utils.ThemeHelper.getSelectedIconPackIndex()
+        org.yuzu.yuzu_emu.utils.StormIconPackEngine.applyToImageView(iv, "section_icon", pack, isLight, accent)
         view.findViewById<TextView>(R.id.section_title).setText(titleRes)
         container.addView(view)
         return view
@@ -779,6 +788,17 @@ class QuickSettings(val emulationFragment: EmulationFragment) {
         btn.setText(title)
         btn.setIconResource(icon)
         btn.isFocusable = true
+        btn.maxLines = 1
+        btn.ellipsize = TextUtils.TruncateAt.END
+        val isLand = emulationFragment.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+        if (isLand) {
+            btn.minHeight = dp(36f)
+            itemView.setPadding(dp(8f), dp(2f), dp(8f), dp(2f))
+        }
+        val isLight = org.yuzu.yuzu_emu.utils.ThemeHelper.isLightTheme()
+        val accent = org.yuzu.yuzu_emu.utils.ThemeHelper.getAccentColor()
+        val pack = org.yuzu.yuzu_emu.utils.ThemeHelper.getSelectedIconPackIndex()
+        org.yuzu.yuzu_emu.utils.StormIconPackEngine.applyToButton(btn, "qs_btn", pack, isLight, accent)
         btn.setOnClickListener { onClick() }
         container.addView(itemView)
         return itemView

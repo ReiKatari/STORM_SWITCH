@@ -22,8 +22,13 @@ namespace Core {
 std::string BugBundleExporter::SanitizeText(std::string_view raw) {
     std::string s(raw);
     static const std::regex kGhToken(R"((?:ghp|gho|github_pat)_[A-Za-z0-9_]{16,})");
+    static const std::regex kBearer(R"((?:Bearer|Authorization:\s*Bearer)\s+[A-Za-z0-9._\-+/=]{8,})",
+                                    std::regex::ECMAScript | std::regex::icase);
+    static const std::regex kPinQuery(R"(([?&](?:pin|token|code)=)[^&\s"']+)",
+                                      std::regex::ECMAScript | std::regex::icase);
     static const std::regex kWinUsers(R"([A-Za-z]:[\\/]+Users[\\/]+[^\\/\s"']+)");
-    static const std::regex kWinDrivePath(R"([A-Za-z]:\\(?:[^\\/\s"']+\\)+)");
+    static const std::regex kWinDrivePath(R"([A-Za-z]:[\\/]+(?:[^\\/\s"']+[\\/]+)+)");
+    static const std::regex kUncPath(R"(\\\\[A-Za-z0-9._-]+\\[^\\/\s"']+(?:\\[^\\/\s"']+)*)");
     static const std::regex kUnixHome(R"(/home/[^/\s"']+)");
     static const std::regex kAndroidStorage(R"(/storage/emulated/\d+)");
     static const std::regex kKeyFiles(R"((?:prod|title)\.keys[^\r\n]*)",
@@ -32,8 +37,11 @@ std::string BugBundleExporter::SanitizeText(std::string_view raw) {
     static const std::regex kIpv4(R"(\b(?:\d{1,3}\.){3}\d{1,3}\b)");
 
     s = std::regex_replace(s, kGhToken, "[REDACTED_TOKEN]");
+    s = std::regex_replace(s, kBearer, "[REDACTED_AUTH]");
+    s = std::regex_replace(s, kPinQuery, "$1[REDACTED]");
     s = std::regex_replace(s, kWinUsers, "<USER_DIR>");
-    s = std::regex_replace(s, kWinDrivePath, "<LOCAL_PATH>\\");
+    s = std::regex_replace(s, kWinDrivePath, "<LOCAL_PATH>/");
+    s = std::regex_replace(s, kUncPath, "<UNC_PATH>");
     s = std::regex_replace(s, kUnixHome, "<HOME_DIR>");
     s = std::regex_replace(s, kAndroidStorage, "<ANDROID_STORAGE>");
     s = std::regex_replace(s, kKeyFiles, "[REDACTED_KEY_FILE]");
@@ -91,8 +99,12 @@ bool BugBundleExporter::ExportBugBundle(const BugBundleInput& input,
 
     // Read sanitized tail (last 200 lines) of the active emulator log.
     nlohmann::json log_tail = nlohmann::json::array();
-    const auto log_path = Common::FS::GetEdenPath(Common::FS::EdenPath::LogDir) /
-                          "storm_switch_log.txt";
+    const auto log_dir = Common::FS::GetEdenPath(Common::FS::EdenPath::LogDir);
+    auto log_path = log_dir / "storm_switch.txt";
+    std::error_code log_ec;
+    if (!std::filesystem::exists(log_path, log_ec)) {
+        log_path = log_dir / "storm_switch_log.txt";
+    }
     std::ifstream log_ifs(log_path);
     if (log_ifs.is_open()) {
         std::deque<std::string> lines;

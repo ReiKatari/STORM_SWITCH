@@ -4,6 +4,7 @@
 #include "storm_switch/configuration/configure_ui.h"
 #include "storm_switch/common/storm_design_engine.h"
 #include "storm_switch/common/storm_ecosystem_profile.h"
+#include "storm_switch/common/storm_icons.h"
 #include "storm_switch/common/storm_lang.h"
 #include "storm_switch/common/storm_theme.h"
 #include <QFrame>
@@ -114,6 +115,8 @@ ConfigureUi::ConfigureUi(Core::System& system_, QWidget* parent)
     }
     connect(ui->theme_combobox, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
             &ConfigureUi::OnThemeChanged);
+    connect(ui->theme_combobox, QOverload<int>::of(&QComboBox::highlighted), this,
+            &ConfigureUi::OnThemeChanged);
     auto get_translated_accent = [](std::string_view name) -> QString {
         if (name == "Violet") return StormLangStorm11(QStringLiteral("Фиолетовый"), QStringLiteral("Violet"), QStringLiteral("Violett"), QStringLiteral("Violet"), QStringLiteral("紫罗兰"), QStringLiteral("바이올렛"), QStringLiteral("バイオレット"), QStringLiteral("Violeta"), QStringLiteral("Viola"), QStringLiteral("Violeta"), QStringLiteral("बैंगनी"));
         if (name == "Cyan") return StormLangStorm11(QStringLiteral("Голубой (Циан)"), QStringLiteral("Cyan"), QStringLiteral("Cyan"), QStringLiteral("Cyan"), QStringLiteral("青色 (青蓝)"), QStringLiteral("시안"), QStringLiteral("シアン"), QStringLiteral("Cian"), QStringLiteral("Ciano"), QStringLiteral("Ciano"), QStringLiteral("स्यान"));
@@ -139,6 +142,8 @@ ConfigureUi::ConfigureUi(Core::System& system_, QWidget* parent)
         ui->accent_combobox->addItem(get_translated_accent(acc.name), QString::fromUtf8(acc.hex));
     }
     connect(ui->accent_combobox, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
+            &ConfigureUi::OnAccentChanged);
+    connect(ui->accent_combobox, QOverload<int>::of(&QComboBox::highlighted), this,
             &ConfigureUi::OnAccentChanged);
     ui->font_combobox->setProperty("_stormFontCombo", true);
     {
@@ -175,6 +180,36 @@ ConfigureUi::ConfigureUi(Core::System& system_, QWidget* parent)
     ui->font_combobox->installEventFilter(this);
     connect(ui->font_combobox, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
             &ConfigureUi::OnFontChanged);
+    connect(ui->font_combobox, QOverload<int>::of(&QComboBox::highlighted), this,
+            &ConfigureUi::OnFontChanged);
+
+    if (ui->verticalLayout_2) {
+        auto* pack_row = new QHBoxLayout();
+        m_icon_pack_label = new QLabel(this);
+        m_icon_pack_combobox = new QComboBox(this);
+        m_icon_pack_combobox->addItem(QStringLiteral("Prism Crystal 3D"), 0);
+        m_icon_pack_combobox->addItem(QStringLiteral("Isometric Diorama 3D"), 1);
+        m_icon_pack_combobox->addItem(QStringLiteral("Candy Lacquer Studio"), 2);
+        m_icon_pack_combobox->addItem(QStringLiteral("Stained Glass Facets"), 3);
+        m_icon_pack_combobox->addItem(QStringLiteral("Cyber Hologram Tube"), 4);
+        m_icon_pack_combobox->addItem(QStringLiteral("Tactile Clay Soft 3D"), 5);
+        m_icon_pack_combobox->addItem(QStringLiteral("Horology Microgear"), 6);
+        m_icon_pack_combobox->addItem(QStringLiteral("Obsidian Plasma Core"), 7);
+        auto* prism_badge = new QLabel(QStringLiteral("STORM PRISM"), this);
+        prism_badge->setObjectName(QStringLiteral("StormPrismBadge"));
+        prism_badge->setProperty("stormBadge", QStringLiteral("accent"));
+        prism_badge->setAlignment(Qt::AlignCenter);
+        prism_badge->setMinimumHeight(24);
+        prism_badge->setContentsMargins(8, 0, 8, 0);
+        pack_row->addWidget(m_icon_pack_label);
+        pack_row->addWidget(m_icon_pack_combobox, 1);
+        pack_row->addWidget(prism_badge);
+        ui->verticalLayout_2->addLayout(pack_row);
+        connect(m_icon_pack_combobox, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
+                &ConfigureUi::OnIconPackChanged);
+        connect(m_icon_pack_combobox, QOverload<int>::of(&QComboBox::highlighted), this,
+                &ConfigureUi::OnIconPackChanged);
+    }
 
     InitializeIconSizeComboBox();
     InitializeRowComboBoxes();
@@ -235,6 +270,11 @@ void ConfigureUi::ApplyConfiguration() {
         UISettings::values.ui_font =
             ui->font_combobox->itemData(ui->font_combobox->currentIndex()).toString().toStdString();
     }
+    if (m_icon_pack_combobox && m_icon_pack_combobox->currentIndex() >= 0) {
+        UISettings::values.icon_pack.SetValue(
+            m_icon_pack_combobox->itemData(m_icon_pack_combobox->currentIndex()).toInt());
+        StormIcons::ClearCache();
+    }
     UISettings::values.show_add_ons = ui->show_add_ons->isChecked();
     UISettings::values.show_size = ui->show_size->isChecked();
     UISettings::values.show_types = ui->show_types->isChecked();
@@ -281,6 +321,12 @@ void ConfigureUi::SetConfiguration() {
             idx = ui->font_combobox->findText(resolved_fnt, Qt::MatchFixedString);
         }
         ui->font_combobox->setCurrentIndex(idx >= 0 ? idx : 0);
+    }
+    if (m_icon_pack_combobox) {
+        const QSignalBlocker blocker(m_icon_pack_combobox);
+        const int cur_pack = std::clamp(UISettings::values.icon_pack.GetValue(), 0, 7);
+        const int pidx = m_icon_pack_combobox->findData(cur_pack);
+        m_icon_pack_combobox->setCurrentIndex(pidx >= 0 ? pidx : 0);
     }
     {
         const QSignalBlocker blocker(ui->language_combobox);
@@ -461,6 +507,21 @@ void ConfigureUi::RetranslateUI() {
             QStringLiteral("Carattere dell'interfaccia:"),
             QStringLiteral("Fonte da interface:"),
             QStringLiteral("इंटरफ़ेस फ़ॉन्ट:")));
+    }
+    if (m_icon_pack_label) {
+        m_icon_pack_label->setText(StormLang(
+            QStringLiteral("Набор иконок:"),
+            QStringLiteral("Icon pack:")));
+    }
+    if (m_icon_pack_combobox && m_icon_pack_combobox->count() >= 8) {
+        m_icon_pack_combobox->setItemText(0, StormLang(QStringLiteral("Кристалл Призмы 3D"), QStringLiteral("Prism Crystal 3D")));
+        m_icon_pack_combobox->setItemText(1, StormLang(QStringLiteral("Изометрическая диорама 3D"), QStringLiteral("Isometric Diorama 3D")));
+        m_icon_pack_combobox->setItemText(2, StormLang(QStringLiteral("Глянцевый лак"), QStringLiteral("Candy Lacquer Studio")));
+        m_icon_pack_combobox->setItemText(3, StormLang(QStringLiteral("Витражные грани"), QStringLiteral("Stained Glass Facets")));
+        m_icon_pack_combobox->setItemText(4, StormLang(QStringLiteral("Кибер-голограмма"), QStringLiteral("Cyber Hologram Tube")));
+        m_icon_pack_combobox->setItemText(5, StormLang(QStringLiteral("Тактильная глина 3D"), QStringLiteral("Tactile Clay Soft 3D")));
+        m_icon_pack_combobox->setItemText(6, StormLang(QStringLiteral("Часовой микромеханизм"), QStringLiteral("Horology Microgear")));
+        m_icon_pack_combobox->setItemText(7, StormLang(QStringLiteral("Обсидиановая плазма"), QStringLiteral("Obsidian Plasma Core")));
     }
 
     auto get_translated_accent = [](std::string_view name) -> QString {
@@ -677,6 +738,20 @@ void ConfigureUi::OnFontChanged(int index) {
     }
 }
 
+void ConfigureUi::OnIconPackChanged(int index) {
+    if (!m_icon_pack_combobox || index < 0 || index >= m_icon_pack_combobox->count()) {
+        return;
+    }
+    const int pack = std::clamp(m_icon_pack_combobox->itemData(index).toInt(), 0, 7);
+    if (UISettings::values.icon_pack.GetValue() != pack) {
+        UISettings::values.icon_pack.SetValue(pack);
+        StormIcons::ClearCache();
+        StormEcosystemProfile::SaveCurrent();
+        emit ThemeChanged(ui->theme_combobox->currentData().toString());
+        UpdateAppearancePreview();
+    }
+}
+
 void ConfigureUi::BuildAppearancePreview() {
     if (!ui || !ui->verticalLayout_2 || m_appearance_preview) {
         return;
@@ -728,8 +803,8 @@ void ConfigureUi::UpdateAppearancePreview() {
 
     if (m_preview_title) {
         m_preview_title->setText(StormLang(
-            QStringLiteral("Предпросмотр оформления - STORM HYPERION 2026 (3.0.0)"),
-            QStringLiteral("Appearance Preview - STORM HYPERION 2026 (3.0.0)")));
+            QStringLiteral("Предпросмотр оформления - STORM PRISM"),
+            QStringLiteral("Appearance preview - STORM PRISM")));
         m_preview_title->setStyleSheet(QStringLiteral(
             "color: %1; font-family: '%2', sans-serif; font-weight: 700; font-size: 9.5pt; border: none; background: transparent;")
             .arg(pal.textPrimary, font_fam));

@@ -148,26 +148,33 @@ object InstallableActions {
             }
             val userDir = DirectoryInitialization.userDirectory
             val targetDir = File(userDir, "keys").apply { mkdirs() }
-            var keysCopied = 0
-            srcDir.listFiles()?.forEach { file ->
-                val name = file.name.lowercase()
-                if (file.isFile && (name == "prod.keys" || name == "title.keys" || name.endsWith(".keys"))) {
-                    runCatching {
-                        val dest = File(targetDir, file.name)
-                        if (file.canonicalPath != dest.canonicalPath) {
-                            file.copyTo(dest, overwrite = true)
+            Thread {
+                var keysCopied = 0
+                srcDir.listFiles()?.forEach { file ->
+                    val name = file.name.lowercase()
+                    if (file.isFile && (name == "prod.keys" || name == "title.keys" || name.endsWith(".keys"))) {
+                        try {
+                            val dest = File(targetDir, file.name)
+                            if (file.canonicalPath != dest.canonicalPath) {
+                                file.copyTo(dest, overwrite = true)
+                            }
+                            keysCopied++
+                        } catch (e: Exception) {
+                            Log.warning("[InstallableActions] Failed copying key ${file.name}: ${e.message}")
                         }
-                        keysCopied++
                     }
                 }
-            }
-            NativeLibrary.reloadKeys()
-            if (keysCopied > 0 && NativeLibrary.areKeysPresent()) {
-                Toast.makeText(activity, R.string.keys_install_success, Toast.LENGTH_SHORT).show()
-                gamesViewModel.reloadGames(true)
-            } else {
-                Toast.makeText(activity, R.string.keys_failed, Toast.LENGTH_SHORT).show()
-            }
+                NativeLibrary.reloadKeys()
+                val ok = keysCopied > 0 && NativeLibrary.areKeysPresent()
+                activity.runOnUiThread {
+                    if (ok) {
+                        Toast.makeText(activity, R.string.keys_install_success, Toast.LENGTH_SHORT).show()
+                        gamesViewModel.reloadGames(true)
+                    } else {
+                        Toast.makeText(activity, R.string.keys_failed, Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }.start()
             return
         }
         val rootDoc = DocumentFile.fromTreeUri(activity, treeUri)
@@ -176,30 +183,49 @@ object InstallableActions {
             return
         }
         val userDir = DirectoryInitialization.userDirectory
-        val targetDir = File(userDir, "keys")
-        targetDir.mkdirs()
-        var keysCopied = 0
-        rootDoc.listFiles().forEach { file ->
-            val name = file.name?.lowercase() ?: ""
-            if (name == "prod.keys" || name == "title.keys" || name.endsWith(".keys")) {
-                val targetFile = File(targetDir, file.name!!)
-                try {
-                    activity.contentResolver.openInputStream(file.uri)?.use { input ->
-                        targetFile.outputStream().use { output ->
-                            input.copyTo(output)
+        val targetDir = File(userDir, "keys").apply { mkdirs() }
+        val targetCanon = targetDir.canonicalFile
+        val targetPrefix = targetCanon.path.trimEnd(File.separatorChar) + File.separatorChar
+        Thread {
+            var keysCopied = 0
+            rootDoc.listFiles().forEach { file ->
+                val rawName = file.name ?: return@forEach
+                val lower = rawName.lowercase()
+                if (rawName.contains('/') || rawName.contains('\\') || rawName.contains("..") ||
+                    rawName.contains('\u0000')
+                ) {
+                    Log.warning("[InstallableActions] Blocked unsafe key name: $rawName")
+                    return@forEach
+                }
+                if (lower == "prod.keys" || lower == "title.keys" || lower.endsWith(".keys")) {
+                    try {
+                        val targetFile = File(targetCanon, rawName).canonicalFile
+                        if (!targetFile.path.startsWith(targetPrefix)) {
+                            Log.warning("[InstallableActions] Blocked key traversal: $rawName")
+                            return@forEach
                         }
+                        activity.contentResolver.openInputStream(file.uri)?.use { input ->
+                            targetFile.outputStream().use { output ->
+                                input.copyTo(output)
+                            }
+                        }
+                        keysCopied++
+                    } catch (err: Exception) {
+                        Log.warning("[InstallableActions] ${err.message ?: "error"}")
                     }
-                    keysCopied++
-                } catch (err: Exception) { org.yuzu.yuzu_emu.utils.Log.warning("[InstallableActions] ${err.message ?: "error"}") }
+                }
             }
-        }
-        NativeLibrary.reloadKeys()
-        if (keysCopied > 0 && NativeLibrary.areKeysPresent()) {
-            Toast.makeText(activity, R.string.keys_install_success, Toast.LENGTH_SHORT).show()
-            gamesViewModel.reloadGames(true)
-        } else {
-            Toast.makeText(activity, R.string.keys_failed, Toast.LENGTH_SHORT).show()
-        }
+            NativeLibrary.reloadKeys()
+            val ok = keysCopied > 0 && NativeLibrary.areKeysPresent()
+            activity.runOnUiThread {
+                if (ok) {
+                    Toast.makeText(activity, R.string.keys_install_success, Toast.LENGTH_SHORT).show()
+                    gamesViewModel.reloadGames(true)
+                } else {
+                    Toast.makeText(activity, R.string.keys_failed, Toast.LENGTH_SHORT).show()
+                }
+            }
+        }.start()
     }
 
     fun processFirmwareFolder(

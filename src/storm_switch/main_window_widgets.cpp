@@ -246,17 +246,18 @@ void MainWindow::InitializeStatusBarGroups() {
         container->setObjectName(QStringLiteral("StatusBarGroup"));
         container->setAttribute(Qt::WA_StyledBackground, true);
         container->setProperty("stormStatusCapsule", true);
+        container->setMinimumHeight(38);
         container->setProperty("stormGroupIdx", group_index);
         container->setProperty("stormGroup", group_key);
 
         auto* layout = new QHBoxLayout(container);
-        layout->setContentsMargins(5, 3, 5, 3);
-        layout->setSpacing(4);
+        layout->setContentsMargins(6, 4, 6, 4);
+        layout->setSpacing(6);
         layout->setAlignment(Qt::AlignVCenter);
 
         auto* headerBtn = new QToolButton();
-        headerBtn->setFixedSize(26, 26);
-        headerBtn->setIconSize(QSize(15, 15));
+        headerBtn->setFixedSize(28, 28);
+        headerBtn->setIconSize(QSize(16, 16));
         if (group_index >= 0 && group_index < static_cast<int>(kSectionIcons.size())) {
             headerBtn->setIcon(
                 StormIcons::Get(kSectionIcons[static_cast<size_t>(group_index)], 15));
@@ -284,11 +285,11 @@ void MainWindow::InitializeStatusBarGroups() {
         auto* btnRow = new QWidget();
         btnRow->setObjectName(QStringLiteral("StatusBarBtnRow"));
         auto* btnLayout = new QHBoxLayout(btnRow);
-        btnLayout->setContentsMargins(0, 0, 0, 0);
-        btnLayout->setSpacing(4);
+        btnLayout->setContentsMargins(0, 1, 0, 1);
+        btnLayout->setSpacing(6);
         btnLayout->setAlignment(Qt::AlignVCenter);
         for (auto* w : widgets) {
-            w->setMinimumHeight(24);
+            w->setMinimumHeight(26);
             if (auto* btn = qobject_cast<QPushButton*>(w)) {
                 btn->setProperty("stormStatusPill", true);
                 btn->setProperty("stormGroup", group_key);
@@ -405,7 +406,7 @@ void MainWindow::InitializeStatusBarGroups() {
     LoadFooterSettings();
     UpdateStatusButtons();
 
-    statusBar()->setContentsMargins(6, 3, 6, 3);
-    statusBar()->setMinimumHeight(42);
+    statusBar()->setContentsMargins(6, 4, 6, 4);
+    statusBar()->setMinimumHeight(50);
     statusBar()->setVisible(true);
 }

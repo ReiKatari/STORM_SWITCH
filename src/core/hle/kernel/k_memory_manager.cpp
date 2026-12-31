@@ -390,8 +390,8 @@ Result KMemoryManager::AllocateForProcess(KPageGroup* out, size_t num_pages, u32
                     // Process part or all of the block.
                     const size_t cur_pages =
                         (std::min)(remaining_pages, manager.GetPageOffsetToEnd(cur_address));
-                    any_new = manager.ProcessOptimizedAllocation(m_system.Kernel(), cur_address,
-                                                                 cur_pages, fill_pattern);
+                    any_new |= manager.ProcessOptimizedAllocation(m_system.Kernel(), cur_address,
+                                                                  cur_pages, fill_pattern);
 
                     // Advance.
                     cur_address += cur_pages * PageSize;
@@ -460,21 +460,47 @@ size_t KMemoryManager::Impl::Initialize(KPhysicalAddress address, size_t size,
 }
 
 void KMemoryManager::Close(KPhysicalAddress address, size_t num_pages) {
-    static const size_t reclaim_threshold_pages = [] {
+    static const bool enable_backing_reclaim = [] {
         const u64 host_ram = Common::GetMemInfo().TotalPhysicalMemory;
-        return (host_ram > 0 && host_ram <= (4608ULL * 1024ULL * 1024ULL)) ? size_t{4}
-                                                                          : size_t{16};
+        return host_ram > 0 && host_ram <= (6656ULL * 1024ULL * 1024ULL);
     }();
+    static constexpr size_t reclaim_threshold_pages = 32; // >= 128 KiB contiguous run
     auto& device_memory = m_system.DeviceMemory();
 
     // Repeatedly close references until we've done so for all pages.
     while (num_pages) {
         auto& manager = this->GetManager(address);
         const size_t cur_pages = (std::min)(num_pages, manager.GetPageOffsetToEnd(address));
+        const size_t pool_idx = static_cast<size_t>(manager.GetPool());
 
+        std::vector<std::pair<KPhysicalAddress, size_t>> deferred_reclaim;
         {
-            KScopedLightLock lk(m_pool_locks[static_cast<size_t>(manager.GetPool())]);
-            manager.Close(address, cur_pages, &device_memory, reclaim_threshold_pages);
+            KScopedLightLock lk(m_pool_locks[pool_idx]);
+            manager.Close(address, cur_pages,
+                          enable_backing_reclaim ? &deferred_reclaim : nullptr,
+                          reclaim_threshold_pages);
+        }
+
+        // Reclaim zero-refcount backing pages outside m_pool_locks to prevent lock-order inversion
+        // with HostMemory::Impl::mapping_mutex while keeping those pages unallocated until cleared.
+        if (!deferred_reclaim.empty()) {
+            const size_t backing_size = device_memory.buffer.BackingSize();
+            for (const auto& [free_addr, count] : deferred_reclaim) {
+                const u64 phys = GetInteger(free_addr);
+                if (phys >= Core::DramMemoryMap::Base) {
+                    const size_t backing_offset =
+                        static_cast<size_t>(phys - Core::DramMemoryMap::Base);
+                    const size_t reclaim_bytes = count * PageSize;
+                    if (backing_offset < backing_size &&
+                        reclaim_bytes <= backing_size - backing_offset) {
+                        device_memory.buffer.ClearBackingRegion(backing_offset, reclaim_bytes, 0);
+                    }
+                }
+            }
+            KScopedLightLock lk(m_pool_locks[pool_idx]);
+            for (const auto& [free_addr, count] : deferred_reclaim) {
+                manager.FreeReclaimedRange(free_addr, count);
+            }
         }
 
         num_pages -= cur_pages;
@@ -483,27 +509,17 @@ void KMemoryManager::Close(KPhysicalAddress address, size_t num_pages) {
 }
 
 void KMemoryManager::Impl::Close(KPhysicalAddress address, size_t num_pages,
-                                 Core::DeviceMemory* device_memory,
+                                 std::vector<std::pair<KPhysicalAddress, size_t>>* out_reclaim_ranges,
                                  size_t reclaim_threshold_pages) {
     size_t index = this->GetPageOffset(address);
     const size_t end = index + num_pages;
 
-    const auto reclaim_and_free = [this, device_memory, reclaim_threshold_pages](size_t start_idx,
-                                                                                 size_t count) {
+    const auto reclaim_or_free = [this, out_reclaim_ranges, reclaim_threshold_pages](size_t start_idx,
+                                                                                     size_t count) {
         const KPhysicalAddress free_addr = m_heap.GetAddress() + start_idx * PageSize;
-        if (device_memory != nullptr && count >= reclaim_threshold_pages) {
-            const u64 phys = GetInteger(free_addr);
-            if (phys >= Core::DramMemoryMap::Base) {
-                const size_t backing_offset = static_cast<size_t>(phys - Core::DramMemoryMap::Base);
-                const size_t reclaim_bytes = count * PageSize;
-                const size_t backing_size = device_memory->buffer.BackingSize();
-                if (backing_offset < backing_size &&
-                    reclaim_bytes <= backing_size - backing_offset) {
-                    // Punch/decommit zero-refcount guest DRAM pages before returning them to
-                    // the page heap so no concurrent allocator can race with the zero-clear.
-                    device_memory->buffer.ClearBackingRegion(backing_offset, reclaim_bytes, 0);
-                }
-            }
+        if (out_reclaim_ranges != nullptr && count >= reclaim_threshold_pages) {
+            out_reclaim_ranges->emplace_back(free_addr, count);
+            return;
         }
         this->Free(free_addr, count);
     };
@@ -524,7 +540,7 @@ void KMemoryManager::Impl::Close(KPhysicalAddress address, size_t num_pages,
             }
         } else {
             if (free_count > 0) {
-                reclaim_and_free(free_start, free_count);
+                reclaim_or_free(free_start, free_count);
                 free_count = 0;
             }
         }
@@ -533,7 +549,7 @@ void KMemoryManager::Impl::Close(KPhysicalAddress address, size_t num_pages,
     }
 
     if (free_count > 0) {
-        reclaim_and_free(free_start, free_count);
+        reclaim_or_free(free_start, free_count);
     }
 }
 
