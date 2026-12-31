@@ -451,8 +451,293 @@ void ApplyStyleAndPaint(QPainter& p, const QXmlStreamAttributes& attrs, const QP
     }
 }
 
+struct IconTriad {
+    QColor c1;
+    QColor c2;
+    QColor c3;
+};
+
+QColor WithAlpha(const QColor& c, qreal a) {
+    QColor out = c;
+    out.setAlphaF(static_cast<float>(std::clamp(a, 0.0, 1.0)));
+    return out;
+}
+
+bool IsFramelessChromeKey(const QString& key) {
+    return key == QStringLiteral("arrow_up") || key == QStringLiteral("arrow_down") ||
+           key == QStringLiteral("clear_close");
+}
+
+IconTriad ResolveIconPalette(const QString& key, const QColor& accent) {
+    const QColor acc = accent.isValid() ? accent : QColor(QStringLiteral("#38BDF8"));
+    if (key == QStringLiteral("folder") || key == QStringLiteral("plus_folder") ||
+        key == QStringLiteral("cat_filesystem") || key == QStringLiteral("package_box")) {
+        return {QColor(0xFB, 0xBF, 0x24), QColor(0xB4, 0x53, 0x09), QColor(0x38, 0xBD, 0xF8)};
+    }
+    if (key == QStringLiteral("cat_graphics") || key == QStringLiteral("tab_shaders") ||
+        key == QStringLiteral("mods") || key == QStringLiteral("sec_addons") ||
+        key == QStringLiteral("sec_graphics")) {
+        return {QColor(0xA8, 0x55, 0xF7), QColor(0x4F, 0x46, 0xE5), QColor(0x34, 0xD3, 0x99)};
+    }
+    if (key == QStringLiteral("fps_meter") || key == QStringLiteral("frametime") ||
+        key == QStringLiteral("speed_limit") || key == QStringLiteral("resolution_scale") ||
+        key == QStringLiteral("sec_render")) {
+        return {QColor(0x06, 0xB6, 0xD4), QColor(0x1D, 0x4E, 0xD8), QColor(0xFB, 0xBF, 0x24)};
+    }
+    if (key == QStringLiteral("shield_check") || key == QStringLiteral("checked") ||
+        key == QStringLiteral("network_online") || key == QStringLiteral("cloud_sync")) {
+        return {QColor(0x10, 0xB9, 0x81), QColor(0x04, 0x78, 0x57), QColor(0xFD, 0xE0, 0x47)};
+    }
+    if (key == QStringLiteral("cat_general") || key == QStringLiteral("customize_gear") ||
+        key == QStringLiteral("sliders") || key == QStringLiteral("tab_ui")) {
+        return {QColor(0x63, 0x66, 0xF1), QColor(0x47, 0x55, 0x69), QColor(0xFB, 0x71, 0x85)};
+    }
+    if (key == QStringLiteral("cat_cpu") || key == QStringLiteral("chip") ||
+        key == QStringLiteral("ram_chip") || key == QStringLiteral("firmware") ||
+        key == QStringLiteral("sec_system")) {
+        return {QColor(0x84, 0xCC, 0x16), QColor(0x15, 0x80, 0x3D), QColor(0x38, 0xBD, 0xF8)};
+    }
+    if (key == QStringLiteral("lock") || key == QStringLiteral("key_lock") ||
+        key == QStringLiteral("cat_debug") || key == QStringLiteral("warning_triangle")) {
+        return {QColor(0xF5, 0x9E, 0x0B), QColor(0x1E, 0x3A, 0x8A), QColor(0xFD, 0xE0, 0x47)};
+    }
+    if (key == QStringLiteral("play") || key == QStringLiteral("cat_audio") ||
+        key == QStringLiteral("volume_high") || key == QStringLiteral("volume_low")) {
+        return {QColor(0xEC, 0x48, 0x99), QColor(0x7E, 0x22, 0xCE), QColor(0xFD, 0xE0, 0x47)};
+    }
+    if (key == QStringLiteral("failed") || key == QStringLiteral("trash_delete") ||
+        key == QStringLiteral("stop") || key == QStringLiteral("volume_mute") ||
+        key == QStringLiteral("vulkan")) {
+        return {QColor(0xFB, 0x71, 0x85), QColor(0x47, 0x55, 0x69), QColor(0xDC, 0x26, 0x26)};
+    }
+    if (key == QStringLiteral("gamepad") || key == QStringLiteral("cat_controls") ||
+        key == QStringLiteral("sec_controls") || key == QStringLiteral("sec_mode") ||
+        key == QStringLiteral("docked") || key == QStringLiteral("handheld")) {
+        return {QColor(0xA8, 0x55, 0xF7), QColor(0x33, 0x41, 0x55), QColor(0x38, 0xBD, 0xF8)};
+    }
+    if (key == QStringLiteral("terminal_log") || key == QStringLiteral("refresh") ||
+        key == QStringLiteral("update_arrow") || key == QStringLiteral("download_arrow")) {
+        return {QColor(0x22, 0xD3, 0xEE), QColor(0x05, 0x96, 0x69), QColor(0x38, 0xBD, 0xF8)};
+    }
+    if (key == QStringLiteral("cheats") || key == QStringLiteral("star_favorite") ||
+        key == QStringLiteral("tab_amiibo") || key == QStringLiteral("upscale_filter")) {
+        return {QColor(0xF4, 0x3F, 0x5E), QColor(0x7C, 0x3A, 0xED), QColor(0xFD, 0xE0, 0x47)};
+    }
+    if (key == QStringLiteral("cat_web") || key == QStringLiteral("translate_globe") ||
+        key == QStringLiteral("search") || key == QStringLiteral("info_circle") ||
+        key == QStringLiteral("sec_network")) {
+        return {QColor(0x38, 0xBD, 0xF8), QColor(0x03, 0x69, 0xA1), QColor(0x34, 0xD3, 0x99)};
+    }
+    return {acc, QColor(0x1D, 0x4E, 0xD8), QColor(0xFB, 0xBF, 0x24)};
+}
+
+void DrawPrismPackShell(QPainter& p, int pack, const IconTriad& pal,
+                        double& glyph_scale, double& glyph_offset_y) {
+    glyph_scale = 0.66;
+    glyph_offset_y = 0.0;
+    const QColor& c1 = pal.c1;
+    const QColor& c2 = pal.c2;
+    const QColor& c3 = pal.c3;
+    p.save();
+    p.setPen(Qt::NoPen);
+
+    if (pack == 1) { // isometric_diorama_3d
+        glyph_scale = 0.56;
+        glyph_offset_y = -2.2;
+        p.setBrush(QColor(2, 6, 23, 140));
+        p.drawPolygon(QPolygonF{{12, 17.2}, {22.4, 20.2}, {12, 23.2}, {1.6, 20.2}});
+        QLinearGradient gt(1.6, 10.8, 22.4, 20.4);
+        gt.setColorAt(0.0, QColor(0x33, 0x41, 0x55));
+        gt.setColorAt(1.0, QColor(0x17, 0x20, 0x33));
+        p.setBrush(gt);
+        p.setPen(QPen(c1, 0.6));
+        p.drawPolygon(QPolygonF{{12, 10.8}, {22.4, 15.6}, {12, 20.4}, {1.6, 15.6}});
+        p.setPen(Qt::NoPen);
+        QLinearGradient gl(1.6, 15.6, 1.6, 22.8);
+        gl.setColorAt(0.0, c1);
+        gl.setColorAt(1.0, c2);
+        p.setBrush(gl);
+        p.drawPolygon(QPolygonF{{1.6, 15.6}, {12, 20.4}, {12, 22.8}, {1.6, 18}});
+        QLinearGradient gr(12, 15.6, 22.4, 22.8);
+        gr.setColorAt(0.0, c2);
+        gr.setColorAt(1.0, QColor(0x09, 0x0D, 0x16));
+        p.setBrush(gr);
+        p.drawPolygon(QPolygonF{{22.4, 15.6}, {12, 20.4}, {12, 22.8}, {22.4, 18}});
+        p.setBrush(QColor(2, 6, 23, 118));
+        p.drawEllipse(QPointF(12, 15.8), 6.2, 2.4);
+        p.setBrush(QColor(9, 13, 28, 178));
+        p.setPen(QPen(WithAlpha(c1, 0.55), 0.45));
+        p.drawEllipse(QPointF(12, 9.8), 6.8, 6.8);
+    } else if (pack == 2) { // candy_lacquer_studio
+        glyph_scale = 0.64;
+        glyph_offset_y = -1.1;
+        p.setBrush(QColor(2, 6, 23, 148));
+        p.drawRoundedRect(QRectF(1.5, 4.2, 21.0, 18.8), 4.8, 4.8);
+        p.setBrush(c2);
+        p.drawRoundedRect(QRectF(1.5, 3.0, 21.0, 19.2), 4.8, 4.8);
+        QPainterPath clip;
+        clip.addRoundedRect(QRectF(1.5, 1.0, 21.0, 19.6), 4.8, 4.8);
+        p.save();
+        p.setClipPath(clip);
+        QLinearGradient bg(1.5, 1.0, 7.8, 20.6);
+        bg.setColorAt(0.0, c1);
+        bg.setColorAt(1.0, c2);
+        p.setBrush(bg);
+        p.drawRect(QRectF(1.5, 1.0, 21.0, 19.6));
+        p.setBrush(QColor(2, 6, 23, 76));
+        p.drawRect(QRectF(1.5, 1.0, 21.0, 19.6));
+        p.setBrush(WithAlpha(c3, 0.30));
+        p.drawEllipse(QPointF(12, 19.8), 10.5, 5.2);
+        p.setBrush(QColor(255, 255, 255, 82));
+        p.drawEllipse(QPointF(12, 2.6), 11.5, 5.4);
+        p.setBrush(QColor(2, 6, 23, 110));
+        p.drawEllipse(QPointF(12, 10.9), 7.4, 7.4);
+        p.restore();
+        p.setBrush(Qt::NoBrush);
+        p.setPen(QPen(QColor(255, 255, 255, 168), 0.72));
+        p.drawRoundedRect(QRectF(1.8, 1.3, 20.4, 19.0), 4.5, 4.5);
+    } else if (pack == 3) { // stained_glass_facets
+        glyph_scale = 0.62;
+        p.setBrush(QColor(0x0B, 0x10, 0x1E));
+        p.setPen(QPen(QColor(0x64, 0x74, 0x8B), 0.8));
+        p.drawRoundedRect(QRectF(1.1, 1.1, 21.8, 21.8), 4.2, 4.2);
+        QPainterPath clip;
+        clip.addRoundedRect(QRectF(2.2, 2.2, 19.6, 19.6), 3.4, 3.4);
+        p.save();
+        p.setClipPath(clip);
+        p.setPen(Qt::NoPen);
+        p.setBrush(c1); p.drawPolygon(QPolygonF{{2,2},{12,2},{7,8},{2,9}});
+        p.setBrush(c2); p.drawPolygon(QPolygonF{{12,2},{22,2},{22,8.5},{16.5,7}});
+        p.setBrush(WithAlpha(c3, 0.90)); p.drawPolygon(QPolygonF{{12,2},{16.5,7},{12,10.5},{7,8}});
+        p.setBrush(WithAlpha(c2, 0.85)); p.drawPolygon(QPolygonF{{2,9},{7,8},{8.5,16},{2,17.5}});
+        p.setBrush(QColor(0x0F,0x17,0x2A)); p.drawPolygon(QPolygonF{{22,8.5},{22,18},{15.5,15.5},{16.5,7}});
+        p.setBrush(WithAlpha(c3, 0.84)); p.drawPolygon(QPolygonF{{7,8},{12,10.5},{8.5,16}});
+        p.setBrush(WithAlpha(c1, 0.90)); p.drawPolygon(QPolygonF{{16.5,7},{15.5,15.5},{12,10.5}});
+        p.setBrush(QColor(0x1E,0x29,0x3B)); p.drawPolygon(QPolygonF{{2,17.5},{8.5,16},{12,22},{2,22}});
+        p.setBrush(c2); p.drawPolygon(QPolygonF{{8.5,16},{12,10.5},{15.5,15.5},{12,22}});
+        p.setBrush(WithAlpha(c3, 0.72)); p.drawPolygon(QPolygonF{{15.5,15.5},{22,18},{22,22},{12,22}});
+        p.setBrush(QColor(5, 8, 20, 134));
+        p.drawEllipse(QPointF(12, 12), 7.4, 7.4);
+        p.restore();
+        p.setBrush(Qt::NoBrush);
+        p.setPen(QPen(QColor(255, 255, 255, 124), 0.55));
+        p.drawRoundedRect(QRectF(2.2, 2.2, 19.6, 19.6), 3.4, 3.4);
+    } else if (pack == 4) { // cyber_hologram_tube
+        glyph_scale = 0.64;
+        QLinearGradient bg(1.3, 1.3, 22.7, 22.7);
+        bg.setColorAt(0.0, QColor(0x0B, 0x11, 0x22));
+        bg.setColorAt(1.0, QColor(0x03, 0x05, 0x0C));
+        p.setBrush(bg);
+        p.setPen(QPen(WithAlpha(c1, 0.74), 0.8));
+        p.drawRoundedRect(QRectF(1.3, 1.3, 21.4, 21.4), 3.4, 3.4);
+        QRadialGradient gl(12, 12, 8.2);
+        gl.setColorAt(0.0, WithAlpha(c1, 0.34));
+        gl.setColorAt(1.0, Qt::transparent);
+        p.setPen(Qt::NoPen);
+        p.setBrush(gl);
+        p.drawEllipse(QPointF(12, 12), 8.2, 8.2);
+        p.setPen(QPen(c3, 1.05, Qt::SolidLine, Qt::SquareCap));
+        p.drawLine(QPointF(3.1, 6.0), QPointF(3.1, 3.1)); p.drawLine(QPointF(3.1, 3.1), QPointF(6.0, 3.1));
+        p.drawLine(QPointF(18.0, 3.1), QPointF(20.9, 3.1)); p.drawLine(QPointF(20.9, 3.1), QPointF(20.9, 6.0));
+        p.drawLine(QPointF(20.9, 18.0), QPointF(20.9, 20.9)); p.drawLine(QPointF(20.9, 20.9), QPointF(18.0, 20.9));
+        p.drawLine(QPointF(6.0, 20.9), QPointF(3.1, 20.9)); p.drawLine(QPointF(3.1, 20.9), QPointF(3.1, 18.0));
+    } else if (pack == 5) { // tactile_clay_soft3d
+        glyph_scale = 0.62;
+        p.setBrush(QColor(2, 6, 23, 108));
+        p.drawRoundedRect(QRectF(1.8, 3.0, 20.4, 20.0), 6.0, 6.0);
+        QRadialGradient cl(7.2, 6.0, 18.0);
+        cl.setColorAt(0.0, QColor(0xEF, 0xF6, 0xFF));
+        cl.setColorAt(0.28, c1);
+        cl.setColorAt(1.0, c2);
+        p.setBrush(cl);
+        p.drawRoundedRect(QRectF(1.3, 1.3, 21.4, 21.0), 6.0, 6.0);
+        p.setBrush(QColor(2, 6, 23, 106));
+        p.drawEllipse(QPointF(12, 12.1), 7.5, 7.5);
+        p.setBrush(Qt::NoBrush);
+        p.setPen(QPen(QColor(255, 255, 255, 92), 0.85));
+        p.drawRoundedRect(QRectF(2.2, 2.2, 19.6, 19.2), 5.2, 5.2);
+    } else if (pack == 6) { // horology_microgear
+        glyph_scale = 0.56;
+        p.setBrush(QColor(2, 6, 23, 152));
+        p.drawEllipse(QPointF(12, 12.7), 10.6, 10.6);
+        QLinearGradient rg(1.4, 1.4, 22.6, 22.6);
+        rg.setColorAt(0.0, QColor(0xFD, 0xE6, 0xC4));
+        rg.setColorAt(1.0, QColor(0x7C, 0x3F, 0x21));
+        p.setBrush(rg);
+        p.drawEllipse(QPointF(12, 12), 10.6, 10.6);
+        QRadialGradient dl(12, 9.6, 11.0);
+        dl.setColorAt(0.0, c2);
+        dl.setColorAt(0.68, QColor(0x0D, 0x14, 0x26));
+        dl.setColorAt(1.0, QColor(0x04, 0x07, 0x0F));
+        p.setBrush(dl);
+        p.setPen(QPen(QColor(0xFE, 0xF0, 0x8A), 0.38));
+        p.drawEllipse(QPointF(12, 12), 9.2, 9.2);
+        for (int i = 0; i < 12; ++i) {
+            const double rad = i * 30.0 * kPi / 180.0;
+            const double sx = 12.0 + std::sin(rad) * 9.0;
+            const double sy = 12.0 - std::cos(rad) * 9.0;
+            const double ln = (i % 3 == 0) ? 1.7 : 0.95;
+            p.setPen(QPen(i % 3 == 0 ? QColor(0xFD, 0xE6, 0x8A) : QColor(0x94, 0xA3, 0xB8),
+                          i % 3 == 0 ? 0.85 : 0.45));
+            p.drawLine(QPointF(sx, sy), QPointF(12.0 + std::sin(rad) * (9.0 - ln), 12.0 - std::cos(rad) * (9.0 - ln)));
+        }
+        p.setPen(Qt::NoPen);
+        p.setBrush(QColor(0xFB, 0x71, 0x85));
+        p.drawEllipse(QPointF(12, 5.4), 0.62, 0.62);
+        p.drawEllipse(QPointF(12, 18.6), 0.62, 0.62);
+    } else if (pack == 7) { // obsidian_plasma_core
+        glyph_scale = 0.62;
+        const QPolygonF oct{{5.6,1.4},{18.4,1.4},{22.6,5.6},{22.6,18.4},{18.4,22.6},{5.6,22.6},{1.4,18.4},{1.4,5.6}};
+        const QPolygonF oct_in{{6.8,3.4},{17.2,3.4},{20.6,6.8},{20.6,17.2},{17.2,20.6},{6.8,20.6},{3.4,17.2},{3.4,6.8}};
+        QLinearGradient ob(1.4, 1.4, 22.6, 22.6);
+        ob.setColorAt(0.0, QColor(0x27, 0x2E, 0x40));
+        ob.setColorAt(1.0, QColor(0x05, 0x07, 0x0C));
+        p.setBrush(ob);
+        p.setPen(QPen(c1, 0.85));
+        p.drawPolygon(oct);
+        p.setPen(Qt::NoPen);
+        p.setBrush(QColor(0x07, 0x0A, 0x12));
+        p.drawPolygon(oct_in);
+        QRadialGradient pl(12, 12, 8.2);
+        pl.setColorAt(0.0, QColor(255, 255, 255, 115));
+        pl.setColorAt(0.30, WithAlpha(c1, 0.72));
+        pl.setColorAt(0.64, WithAlpha(c3, 0.50));
+        pl.setColorAt(1.0, Qt::transparent);
+        p.setBrush(pl);
+        p.drawEllipse(QPointF(12, 12), 8.2, 8.2);
+        p.setBrush(QColor(5, 8, 20, 118));
+        p.drawEllipse(QPointF(12, 12), 6.9, 6.9);
+    } else { // pack 0: prism_crystal_3d (default)
+        glyph_scale = 0.66;
+        QPainterPath clip;
+        clip.addRoundedRect(QRectF(1.2, 1.2, 21.6, 21.6), 4.6, 4.6);
+        p.save();
+        p.setClipPath(clip);
+        QLinearGradient pb(1.2, 1.2, 22.8, 22.8);
+        pb.setColorAt(0.0, c1);
+        pb.setColorAt(1.0, QColor(0x09, 0x0F, 0x20));
+        p.setBrush(pb);
+        p.drawRect(QRectF(1.2, 1.2, 21.6, 21.6));
+        p.setBrush(WithAlpha(c1, 0.30)); p.drawPolygon(QPolygonF{{1,1},{14.5,1},{1,14.5}});
+        p.setBrush(WithAlpha(c3, 0.24)); p.drawPolygon(QPolygonF{{23,8},{23,23},{7,23}});
+        p.setBrush(QColor(255, 255, 255, 36)); p.drawPolygon(QPolygonF{{6,1},{16,1},{3,23},{1,23}});
+        p.setBrush(QColor(255, 255, 255, 36)); p.drawPolygon(QPolygonF{{2,2},{22,2},{13,9.5},{2,7}});
+        p.setBrush(QColor(5, 8, 20, 92)); p.drawEllipse(QPointF(12, 12), 7.8, 7.8);
+        p.restore();
+        QLinearGradient pr(1.3, 1.3, 22.7, 22.7);
+        pr.setColorAt(0.0, Qt::white);
+        pr.setColorAt(1.0, c3);
+        p.setBrush(Qt::NoBrush);
+        p.setPen(QPen(pr, 0.95));
+        p.drawRoundedRect(QRectF(1.3, 1.3, 21.4, 21.4), 4.5, 4.5);
+        p.setPen(QPen(QColor(255, 255, 255, 220), 0.65, Qt::SolidLine, Qt::RoundCap));
+        p.drawLine(QPointF(4.2, 2.1), QPointF(12.2, 2.1));
+    }
+    p.restore();
+}
+
 void RenderSvgToPainter(QPainter& p, const QByteArray& raw_svg, const QRectF& target_rect,
-                        const QColor& accent) {
+                        const QColor& accent, const QString& key = QString()) {
     if (raw_svg.isEmpty()) {
         return;
     }
@@ -463,6 +748,7 @@ void RenderSvgToPainter(QPainter& p, const QByteArray& raw_svg, const QRectF& ta
     }
     const int icon_pack = std::clamp(UISettings::values.icon_pack.GetValue(), 0, 7);
     const bool is_light = !UISettings::IsDarkTheme();
+    const bool draw_shell = !key.isEmpty() && !IsFramelessChromeKey(key);
     auto remap_pairs = [&](std::initializer_list<std::pair<const char*, const char*>> map) {
         for (const auto& [src, dst] : map) {
             if (svg_data.contains(src)) { svg_data.replace(src, dst); }
@@ -529,7 +815,7 @@ void RenderSvgToPainter(QPainter& p, const QByteArray& raw_svg, const QRectF& ta
         });
     }
     // Law 61 DAY theme WCAG AA >= 4.5:1 multi-color icon contrast remapping (--ico-*)
-    if (is_light) {
+    if (is_light && !draw_shell) {
         static constexpr std::pair<const char*, const char*> kDayIconMap[] = {
             {"#c084fc", "#6d28d9"}, {"#C084FC", "#6d28d9"},
             {"#818cf8", "#4338ca"}, {"#818CF8", "#4338ca"},
@@ -541,6 +827,7 @@ void RenderSvgToPainter(QPainter& p, const QByteArray& raw_svg, const QRectF& ta
             {"#fbbf24", "#b45309"}, {"#FBBF24", "#b45309"},
             {"#fb923c", "#c2410c"}, {"#FB923C", "#c2410c"},
             {"#fb7185", "#be123c"}, {"#FB7185", "#be123c"},
+            {"#fda4af", "#be123c"}, {"#FDA4AF", "#be123c"},
             {"#f472b6", "#be185d"}, {"#F472B6", "#be185d"},
             {"#00f0ff", "#0e7490"}, {"#39ff14", "#15803d"},
             {"#fcee0a", "#a16207"}, {"#ff2a85", "#be123c"},
@@ -564,6 +851,8 @@ void RenderSvgToPainter(QPainter& p, const QByteArray& raw_svg, const QRectF& ta
     QXmlStreamReader xml(svg_data);
     double vb_x = 0.0, vb_y = 0.0, vb_w = 24.0, vb_h = 24.0;
     bool transform_set = false;
+    double glyph_scale = 1.0;
+    double glyph_offset_y = 0.0;
 
     p.save();
     p.setRenderHint(QPainter::Antialiasing, true);
@@ -593,6 +882,13 @@ void RenderSvgToPainter(QPainter& p, const QByteArray& raw_svg, const QRectF& ta
             const double oy = target_rect.y() + (target_rect.height() - vb_h * scale) * 0.5;
             p.translate(ox - vb_x * scale, oy - vb_y * scale);
             p.scale(scale, scale);
+            if (draw_shell) {
+                DrawPrismPackShell(p, icon_pack, ResolveIconPalette(key, accent),
+                                   glyph_scale, glyph_offset_y);
+                p.translate(12.0, 12.0 + glyph_offset_y);
+                p.scale(glyph_scale, glyph_scale);
+                p.translate(-12.0, -12.0);
+            }
             transform_set = true;
             continue;
         }
@@ -675,9 +971,11 @@ QPixmap RenderCachedPixmap(const QString& key, const QSize& logical_size, qreal 
     const qreal eff_dpr = ResolveDpr(dpr);
     const int dpr_i = static_cast<int>(std::lround(eff_dpr * 100.0));
     const int pack = std::clamp(UISettings::values.icon_pack.GetValue(), 0, 7);
-    const QString cache_key = QStringLiteral("storm_svg_%1_p%2_%3x%4_%5_%6_%7")
+    const int is_light = UISettings::IsDarkTheme() ? 0 : 1;
+    const QString cache_key = QStringLiteral("storm_svg_%1_p%2_l%3_%4x%5_%6_%7_%8")
                                   .arg(key)
                                   .arg(pack)
+                                  .arg(is_light)
                                   .arg(lw)
                                   .arg(lh)
                                   .arg(dpr_i)
@@ -701,7 +999,7 @@ QPixmap RenderCachedPixmap(const QString& key, const QSize& logical_size, qreal 
         if (mode == QIcon::Disabled) {
             painter.setOpacity(0.42);
         }
-        RenderSvgToPainter(painter, svg_bytes, QRectF(0.0, 0.0, lw, lh), accent);
+        RenderSvgToPainter(painter, svg_bytes, QRectF(0.0, 0.0, lw, lh), accent, key);
     }
 
     QPixmapCache::insert(cache_key, pm);
