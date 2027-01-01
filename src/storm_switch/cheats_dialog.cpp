@@ -35,33 +35,13 @@ enum class VectorIcon {
     Check,
 };
 
-QIcon MakeVectorIcon(VectorIcon type, const QColor& color, int size = 16) {
-    const qreal dpr = QApplication::primaryScreen() ? QApplication::primaryScreen()->devicePixelRatio() : 1.0;
-    const int px = static_cast<int>(std::ceil(size * dpr));
-    QPixmap pix(px, px);
-    pix.setDevicePixelRatio(dpr);
-    pix.fill(Qt::transparent);
-    QPainter p(&pix);
-    p.setRenderHint(QPainter::Antialiasing, true);
-    p.setRenderHint(QPainter::SmoothPixmapTransform, true);
-    p.scale(static_cast<qreal>(size) / 16.0, static_cast<qreal>(size) / 16.0);
-    QPen pen(color, 1.8, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin);
-    p.setPen(pen);
-    p.setBrush(Qt::NoBrush);
-
+QIcon MakeVectorIcon(VectorIcon type, const QColor& /*color*/, int size = 16) {
+    using StormIcons::IconId;
     switch (type) {
-    case VectorIcon::Copy:
-        p.drawRoundedRect(QRectF(2.5, 5.5, 8.0, 8.0), 1.5, 1.5);
-        p.drawLine(QPointF(5.5, 2.5), QPointF(13.5, 2.5));
-        p.drawLine(QPointF(13.5, 2.5), QPointF(13.5, 10.5));
-        p.drawLine(QPointF(10.5, 10.5), QPointF(13.5, 10.5));
-        break;
-    case VectorIcon::Check:
-        p.drawLine(QPointF(3.0, 8.0), QPointF(6.5, 11.5));
-        p.drawLine(QPointF(6.5, 11.5), QPointF(13.0, 4.5));
-        break;
+    case VectorIcon::Copy:  return StormIcons::Get(IconId::SaveDisk, size);
+    case VectorIcon::Check: return StormIcons::Get(IconId::Checked, size);
     }
-    return QIcon(pix);
+    return StormIcons::Get(IconId::InfoCircle, size);
 }
 
 } // namespace

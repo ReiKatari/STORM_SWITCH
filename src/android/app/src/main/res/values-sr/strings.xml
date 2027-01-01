@@ -2438,4 +2438,18 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="enable_panvk_magenta_fix_description">Resetuje korak reda pri kopiranju tekstura da bi se sprečili magenta artefakti na PanVK i Mali.</string>
     <string name="enable_panvk_foliage_fix">Poravnanje verteksa lišća PanVK</string>
     <string name="enable_panvk_foliage_fix_description">Štiti i prepakuje atribute verteksa lišća za Arm Mali i PanVK drajvere.</string>
+    <string name="storm_diag_title">STORM SWITCH - Дијагностика и снимање</string>
+    <string name="storm_diag_export_bundle">Извези чист дијагностички пакет</string>
+    <string name="storm_diag_toggle_recording">Укључи или искључи снимање</string>
+    <string name="storm_diag_toggle_replay">Укључи тренутни снимак (30 с)</string>
+    <string name="storm_diag_save_replay">Сачувај клип тренутног снимка</string>
+    <string name="storm_diag_saved_fmt">Сачувано: %1$s</string>
+    <string name="storm_diag_export_failed">Извоз није успео</string>
+    <string name="storm_diag_recording_saved">Снимак је сачуван</string>
+    <string name="storm_diag_recording_started">Снимање је започето</string>
+    <string name="storm_diag_recording_unavailable">Снимање није доступно</string>
+    <string name="storm_diag_replay_enabled">Бафер снимка укључен (30 с)</string>
+    <string name="storm_diag_replay_disabled">Бафер снимка искључен</string>
+    <string name="storm_diag_replay_empty">Бафер празан - играјте пар секунди</string>
+    <string name="storm_diag_waiting_telemetry">Чекање телеметрије кадрова...</string>
 </resources>

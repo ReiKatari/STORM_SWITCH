@@ -19,6 +19,7 @@ add_library(yuzu-android SHARED
     native_input.cpp
     native_switch2.cpp
     native_thermal_memory.cpp
+    native_diagnostics.cpp
 )
 
 set_property(TARGET yuzu-android PROPERTY IMPORTED_LOCATION ${FFmpeg_LIBRARY_DIR})

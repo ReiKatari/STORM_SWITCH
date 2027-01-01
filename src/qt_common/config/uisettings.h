@@ -191,10 +191,10 @@ struct Values {
     Setting<std::string> language{linkage, {}, "language", Category::Paths};
 
     std::string theme;
-    Setting<std::string> ui_design{linkage, "storm_monolith", "ui_design", Category::Ui};
+    Setting<std::string> ui_design{linkage, "storm_prism", "ui_design", Category::Ui};
     Setting<std::string> accent_color{linkage, "#8B5CF6", "accent_color", Category::Ui};
     Setting<std::string> ui_font{linkage, "Century Gothic", "ui_font", Category::Ui};
-    Setting<int> icon_pack{linkage, 0, "icon_pack", Category::Ui};
+    Setting<int> icon_pack{linkage, 1, "icon_pack", Category::Ui};
 
     // Shortcut name <Shortcut, context>
     std::vector<Shortcut> shortcuts;

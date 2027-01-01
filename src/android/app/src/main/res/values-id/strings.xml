@@ -2781,4 +2781,18 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="enable_panvk_magenta_fix_description">Mereset langkah baris salinan tekstur per batch untuk mencegah artefak magenta di PanVK dan Mali.</string>
     <string name="enable_panvk_foliage_fix">Penyelarasan verteks dedaunan PanVK</string>
     <string name="enable_panvk_foliage_fix_description">Melindungi dan mengemas ulang atribut verteks dedaunan untuk driver Arm Mali dan PanVK.</string>
+    <string name="storm_diag_title">STORM SWITCH - Diagnostik dan rekam</string>
+    <string name="storm_diag_export_bundle">Ekspor paket diagnostik bersih</string>
+    <string name="storm_diag_toggle_recording">Alihkan perekaman permainan</string>
+    <string name="storm_diag_toggle_replay">Alihkan putar ulang instan (30 dtk)</string>
+    <string name="storm_diag_save_replay">Simpan klip putar ulang instan</string>
+    <string name="storm_diag_saved_fmt">Tersimpan: %1$s</string>
+    <string name="storm_diag_export_failed">Ekspor gagal</string>
+    <string name="storm_diag_recording_saved">Rekaman tersimpan</string>
+    <string name="storm_diag_recording_started">Rekaman dimulai</string>
+    <string name="storm_diag_recording_unavailable">Rekaman tidak tersedia</string>
+    <string name="storm_diag_replay_enabled">Buffer putar ulang aktif (30 dtk)</string>
+    <string name="storm_diag_replay_disabled">Buffer putar ulang nonaktif</string>
+    <string name="storm_diag_replay_empty">Buffer kosong - mainkan beberapa detik</string>
+    <string name="storm_diag_waiting_telemetry">Menunggu telemetri frame langsung...</string>
 </resources>

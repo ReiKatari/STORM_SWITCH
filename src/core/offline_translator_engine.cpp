@@ -22,9 +22,16 @@ std::filesystem::path ModelsRoot() {
     return Common::FS::GetEdenPath(Common::FS::EdenPath::StormDir) / "ai_models";
 }
 
+std::filesystem::path GlossaryDir() {
+    return Common::FS::GetEdenPath(Common::FS::EdenPath::StormDir) / "translator_glossaries";
+}
+
 std::filesystem::path GlossaryPath(u64 title_id) {
-    return Common::FS::GetEdenPath(Common::FS::EdenPath::StormDir) / "translator_glossaries" /
-           fmt::format("{:016x}.json", title_id);
+    return GlossaryDir() / fmt::format("{:016x}.json", title_id);
+}
+
+std::filesystem::path ConfigPath() {
+    return GlossaryDir() / "offline_ai_config.json";
 }
 
 bool TryLoadOnnxRuntime() {
@@ -51,10 +58,107 @@ u32 PackRgb(int r, int g, int b) noexcept {
            static_cast<u32>(std::clamp(b, 0, 255));
 }
 
+bool WriteJsonAtomic(const std::filesystem::path& dst_path, const nlohmann::json& j) {
+    void(Common::FS::CreateParentDirs(dst_path));
+    auto tmp = dst_path;
+    tmp += ".tmp";
+    std::ofstream ofs(tmp, std::ios::trunc);
+    if (!ofs.is_open()) {
+        return false;
+    }
+    ofs << j.dump(2);
+    ofs.flush();
+    ofs.close();
+    std::error_code ec;
+    std::filesystem::rename(tmp, dst_path, ec);
+    if (ec) {
+        std::filesystem::remove(dst_path, ec);
+        ec.clear();
+        std::filesystem::rename(tmp, dst_path, ec);
+    }
+    return !ec;
+}
+
+std::string LookupPhrase(std::string_view text, std::string_view target_lang) {
+    struct Entry {
+        const char* en;
+        const char* ja;
+        const char* ru;
+        const char* de;
+        const char* fr;
+        const char* zh;
+    };
+    static constexpr Entry kDict[] = {
+        {"New Game", "ニューゲーム", "Новая игра", "Neues Spiel", "Nouvelle partie", "新游戏"},
+        {"Continue", "コンティニュー", "Продолжить", "Fortsetzen", "Continuer", "继续"},
+        {"Load Game", "ロード", "Загрузить игру", "Spiel laden", "Charger", "读取存档"},
+        {"Save Game", "セーブ", "Сохранить игру", "Spiel speichern", "Sauvegarder", "保存进度"},
+        {"Settings", "設定", "Настройки", "Einstellungen", "Paramètres", "设置"},
+        {"Options", "オプション", "Параметры", "Optionen", "Options", "选项"},
+        {"Quit", "終了", "Выход", "Beenden", "Quitter", "退出"},
+        {"Exit", "終了", "Выход", "Beenden", "Quitter", "退出"},
+        {"Yes", "はい", "Да", "Ja", "Oui", "是"},
+        {"No", "いいえ", "Нет", "Nein", "Non", "否"},
+        {"Back", "戻る", "Назад", "Zurück", "Retour", "返回"},
+        {"Next", "次へ", "Далее", "Weiter", "Suivant", "下一步"},
+        {"Cancel", "キャンセル", "Отмена", "Abbrechen", "Annuler", "取消"},
+        {"Confirm", "決定", "Подтвердить", "Bestätigen", "Confirmer", "确认"},
+        {"Press A", "Aボタンを押す", "Нажмите A", "A drücken", "Appuyez sur A", "按 A 键"},
+        {"Press any button", "いずれかのボタンを押す", "Нажмите любую кнопку", "Beliebige Taste drücken", "Appuyez sur un bouton", "按任意键"},
+        {"Inventory", "持ち物", "Инвентарь", "Inventar", "Inventaire", "物品栏"},
+        {"Map", "マップ", "Карта", "Karte", "Carte", "地图"},
+        {"Quest", "クエスト", "Задание", "Aufgabe", "Quête", "任务"},
+        {"Quests", "クエスト", "Задания", "Aufgaben", "Quêtes", "任务"},
+        {"Equipment", "装備", "Снаряжение", "Ausrüstung", "Équipement", "装备"},
+        {"Items", "アイテム", "Предметы", "Gegenstände", "Objets", "道具"},
+        {"Skills", "スキル", "Навыки", "Fähigkeiten", "Compétences", "技能"},
+        {"Status", "ステータス", "Статус", "Status", "Statut", "状态"},
+        {"Party", "パーティ", "Отряд", "Gruppe", "Équipe", "队伍"},
+        {"Shop", "ショップ", "Магазин", "Laden", "Boutique", "商店"},
+        {"Pause", "ポーズ", "Пауза", "Pause", "Pause", "暂停"},
+        {"Resume", "再開", "Продолжить", "Fortfahren", "Reprendre", "恢复"},
+        {"Game Over", "ゲームオーバー", "Игра окончена", "Spiel vorbei", "Fin de partie", "游戏结束"},
+        {"Victory", "勝利", "Победа", "Sieg", "Victoire", "胜利"},
+        {"Loading...", "ロード中...", "Загрузка...", "Laden...", "Chargement...", "加载中..."},
+        {"Audio", "サウンド", "Звук", "Audio", "Audio", "音频"},
+        {"Controls", "操作", "Управление", "Steuerung", "Commandes", "控制"},
+        {"Language", "言語", "Язык", "Sprache", "Langue", "语言"},
+    };
+    for (const auto& e : kDict) {
+        if (text == e.en || text == e.ja) {
+            if (target_lang.rfind("ru", 0) == 0) return e.ru;
+            if (target_lang.rfind("de", 0) == 0) return e.de;
+            if (target_lang.rfind("fr", 0) == 0) return e.fr;
+            if (target_lang.rfind("zh", 0) == 0) return e.zh;
+            return e.en;
+        }
+    }
+    return {};
+}
+
 } // namespace
 
 std::string OfflineTranslatorEngine::ModelsDirectoryUtf8() {
     return Common::FS::PathToUTF8String(ModelsRoot());
+}
+
+bool OfflineTranslatorEngine::IsOfflineModeEnabled() {
+    std::ifstream ifs(ConfigPath());
+    if (!ifs.is_open()) {
+        return false;
+    }
+    try {
+        const auto j = nlohmann::json::parse(ifs);
+        return j.value("offline_mode_enabled", false);
+    } catch (const std::exception&) {
+        return false;
+    }
+}
+
+bool OfflineTranslatorEngine::SetOfflineModeEnabled(bool enabled) {
+    nlohmann::json j = nlohmann::json::object();
+    j["offline_mode_enabled"] = enabled;
+    return WriteJsonAtomic(ConfigPath(), j);
 }
 
 OfflineAiStatus OfflineTranslatorEngine::ProbeLocalModels() {
@@ -74,11 +178,11 @@ OfflineAiStatus OfflineTranslatorEngine::ProbeLocalModels() {
 
     if (st.onnx_runtime_available && st.paddle_ocr_det_present && st.paddle_ocr_rec_present &&
         st.local_nllb_or_llm_present) {
-        st.active_backend_label = "ONNX PaddleOCR v4 + Local NLLB/LLM (100% Offline)";
+        st.active_backend_label = "ONNX PaddleOCR v4 + Local NLLB/LLM";
     } else if (st.onnx_runtime_available && st.paddle_ocr_det_present && st.paddle_ocr_rec_present) {
-        st.active_backend_label = "ONNX PaddleOCR v4 + Offline Glossary";
+        st.active_backend_label = "ONNX PaddleOCR v4 + Glossary";
     } else {
-        st.active_backend_label = "Built-in Local OCR + Contextual Glossary (Install ONNX models in ai_models/)";
+        st.active_backend_label = "Local Dictionary + Contextual Glossary";
     }
     return st;
 }
@@ -115,25 +219,7 @@ bool OfflineTranslatorEngine::SaveGlossaryTerm(u64 title_id, std::string_view sr
     for (const auto& [k, v] : map) {
         j[k] = v;
     }
-    const auto dst_path = GlossaryPath(title_id);
-    void(Common::FS::CreateParentDirs(dst_path));
-    auto tmp = dst_path;
-    tmp += ".tmp";
-    std::ofstream ofs(tmp, std::ios::trunc);
-    if (!ofs.is_open()) {
-        return false;
-    }
-    ofs << j.dump(2);
-    ofs.flush();
-    ofs.close();
-    std::error_code ec;
-    std::filesystem::rename(tmp, dst_path, ec);
-    if (ec) {
-        std::filesystem::remove(dst_path, ec);
-        ec.clear();
-        std::filesystem::rename(tmp, dst_path, ec);
-    }
-    return !ec;
+    return WriteJsonAtomic(GlossaryPath(title_id), j);
 }
 
 bool OfflineTranslatorEngine::DeleteGlossaryTerm(u64 title_id, std::string_view src) {
@@ -145,56 +231,43 @@ bool OfflineTranslatorEngine::DeleteGlossaryTerm(u64 title_id, std::string_view 
     for (const auto& [k, v] : map) {
         j[k] = v;
     }
-    const auto dst_path = GlossaryPath(title_id);
-    std::ofstream ofs(dst_path, std::ios::trunc);
-    if (!ofs.is_open()) {
-        return false;
-    }
-    ofs << j.dump(2);
-    return true;
+    return WriteJsonAtomic(GlossaryPath(title_id), j);
 }
 
 std::string OfflineTranslatorEngine::ApplyGlossary(u64 title_id, std::string_view text) {
     std::string out(text);
-    const auto map = LoadGlossary(title_id);
-    for (const auto& [src, dst] : map) {
-        if (src.empty()) continue;
-        size_t pos = 0;
-        while ((pos = out.find(src, pos)) != std::string::npos) {
-            out.replace(pos, src.size(), dst);
-            pos += dst.size();
+    // Apply per-game glossary first, then global glossary (title_id == 0)
+    auto apply_map = [&out](const std::unordered_map<std::string, std::string>& map) {
+        std::vector<std::pair<std::string, std::string>> sorted(map.begin(), map.end());
+        std::sort(sorted.begin(), sorted.end(), [](const auto& a, const auto& b) {
+            return a.first.size() > b.first.size();
+        });
+        for (const auto& [src, dst] : sorted) {
+            if (src.empty()) continue;
+            size_t pos = 0;
+            while ((pos = out.find(src, pos)) != std::string::npos) {
+                out.replace(pos, src.size(), dst);
+                pos += dst.size();
+            }
         }
+    };
+    if (title_id != 0) {
+        apply_map(LoadGlossary(title_id));
     }
+    apply_map(LoadGlossary(0));
     return out;
 }
 
 std::string OfflineTranslatorEngine::TranslateOfflineFallback(u64 title_id,
                                                               std::string_view source_text,
                                                               std::string_view target_lang) {
-    std::string res = ApplyGlossary(title_id, source_text);
-    if (target_lang == "ru" || target_lang == "ru_RU") {
-        // Common built-in UI/menu fallback glossary when offline NLLB model is not installed.
-        static constexpr std::pair<const char*, const char*> kDict[] = {
-            {"New Game", "Новая игра"},
-            {"Continue", "Продолжить"},
-            {"Load Game", "Загрузить игру"},
-            {"Save Game", "Сохранить игру"},
-            {"Settings", "Настройки"},
-            {"Options", "Параметры"},
-            {"Quit", "Выход"},
-            {"Press A", "Нажмите A"},
-            {"Press any button", "Нажмите любую кнопку"},
-            {"Inventory", "Инвентарь"},
-            {"Map", "Карта"},
-            {"Quest", "Задание"},
-        };
-        for (const auto& [en, ru] : kDict) {
-            if (res == en) {
-                return ru;
-            }
-        }
+    // 1. Check exact dictionary match first (before glossary alters structure)
+    const std::string direct = LookupPhrase(source_text, target_lang);
+    if (!direct.empty()) {
+        return ApplyGlossary(title_id, direct);
     }
-    return res;
+    // 2. Apply user per-game + global glossary replacements
+    return ApplyGlossary(title_id, source_text);
 }
 
 FontStyleMetrics OfflineTranslatorEngine::EstimateFontStyle(const u8* rgba_data, int width,
@@ -203,7 +276,6 @@ FontStyleMetrics OfflineTranslatorEngine::EstimateFontStyle(const u8* rgba_data,
     if (!rgba_data || width <= 4 || height <= 4 || stride_bytes < width * 4) {
         return m;
     }
-    // Sample edge border pixels for background color and bright/dark outliers for text foreground.
     u64 bg_r = 0, bg_g = 0, bg_b = 0, bg_n = 0;
     u64 fg_r = 0, fg_g = 0, fg_b = 0, fg_n = 0;
     int step_x = (std::max)(1, width / 24);

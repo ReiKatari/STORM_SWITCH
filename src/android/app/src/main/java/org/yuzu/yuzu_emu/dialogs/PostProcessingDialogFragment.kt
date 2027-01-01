@@ -67,6 +67,8 @@ class PostProcessingDialogFragment : DialogFragment() {
         val spec: EffectSpec,
         val toggle: MaterialSwitch,
         val slider: Slider,
+        val minusBtn: MaterialButton,
+        val plusBtn: MaterialButton,
         val valueBadge: TextView,
         val descView: TextView,
         var lastActiveValue: Int
@@ -88,9 +90,9 @@ class PostProcessingDialogFragment : DialogFragment() {
             win.setGravity(Gravity.START or Gravity.CENTER_VERTICAL)
             win.setDimAmount(0.08f)
             val targetW = if (isExpandedWidth) {
-                440.dp(ctx).coerceAtMost((dm.widthPixels * 0.56f).toInt())
+                500.dp(ctx).coerceAtMost((dm.widthPixels * 0.66f).toInt())
             } else {
-                340.dp(ctx).coerceAtMost((dm.widthPixels * 0.46f).toInt())
+                380.dp(ctx).coerceAtMost((dm.widthPixels * 0.52f).toInt())
             }
             val targetH = (dm.heightPixels * 0.94f).toInt()
             win.setLayout(targetW, targetH)
@@ -155,7 +157,7 @@ class PostProcessingDialogFragment : DialogFragment() {
             setPadding(10.dp(ctx), 10.dp(ctx), 10.dp(ctx), 8.dp(ctx))
             background = GradientDrawable().apply {
                 shape = GradientDrawable.RECTANGLE
-                cornerRadius = 14.dp(ctx).toFloat()
+                cornerRadius = 8.dp(ctx).toFloat()
                 setColor(surface)
                 setStroke(1.dp(ctx), outline)
             }
@@ -325,13 +327,24 @@ class PostProcessingDialogFragment : DialogFragment() {
             }
         )
 
-        // Scrollable 12 effects list
+        // Scrollable 12 effects list (presets inside scroll in landscape for >65% viewport height)
         val effectsScroll = ScrollView(ctx).apply {
             isVerticalScrollBarEnabled = true
             isFillViewport = false
         }
         val effectsList = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
+        }
+        if (isLandscapeNow) {
+            root.removeView(presetsLabel)
+            root.removeView(presetsContainer)
+            effectsList.addView(presetsLabel)
+            effectsList.addView(
+                presetsContainer,
+                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                    bottomMargin = 6.dp(ctx)
+                }
+            )
         }
         effectRows.clear()
 
@@ -394,22 +407,77 @@ class PostProcessingDialogFragment : DialogFragment() {
                 valueTo = spec.maxVal.toFloat()
                 stepSize = 1f
                 isFocusable = true
-                minimumHeight = 32.dp(ctx)
-                trackHeight = 5.dp(ctx)
-                thumbRadius = 9.dp(ctx)
-                haloRadius = 14.dp(ctx)
+                minimumHeight = 40.dp(ctx)
+                trackHeight = 6.dp(ctx)
+                thumbRadius = 11.dp(ctx)
+                haloRadius = 16.dp(ctx)
                 trackActiveTintList = ColorStateList.valueOf(primary)
                 trackInactiveTintList = ColorStateList.valueOf(outline)
                 thumbTintList = ColorStateList.valueOf(primary)
                 haloTintList = ColorStateList.valueOf(primary)
                 setLabelFormatter { v -> formatValue(spec, v.toInt()) }
             }
-            card.addView(slider)
+            val sliderRow = LinearLayout(ctx).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            fun makeStepBtn(label: String): MaterialButton = MaterialButton(
+                ctx,
+                null,
+                com.google.android.material.R.attr.materialButtonOutlinedStyle
+            ).apply {
+                text = label
+                isAllCaps = false
+                minWidth = 0
+                minimumWidth = 0
+                minHeight = 34.dp(ctx)
+                insetTop = 0
+                insetBottom = 0
+                setPadding(0, 0, 0, 0)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+                paint.isFakeBoldText = true
+                cornerRadius = 6.dp(ctx)
+                strokeColor = ColorStateList.valueOf(outline)
+                strokeWidth = 1.dp(ctx)
+                setTextColor(onSurface)
+                layoutParams = LinearLayout.LayoutParams(34.dp(ctx), 34.dp(ctx))
+            }
+            val minusBtn = makeStepBtn("-")
+            val plusBtn = makeStepBtn("+")
+            sliderRow.addView(minusBtn)
+            sliderRow.addView(
+                slider,
+                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    marginStart = 4.dp(ctx)
+                    marginEnd = 4.dp(ctx)
+                }
+            )
+            sliderRow.addView(plusBtn)
+            card.addView(sliderRow)
+
+            fun applyStep(delta: Int) {
+                val cur = slider.value.toInt()
+                val next = (cur + delta).coerceIn(spec.minVal, spec.maxVal)
+                if (next == cur) return
+                slider.value = next.toFloat()
+                updatingUi = true
+                toggle.isChecked = next != spec.neutralVal
+                valueBadge.text = formatValue(spec, next)
+                updatingUi = false
+                writeEffectValue(spec, next)
+                persistAndApplyLive()
+                updatePresetButtons(primary, onPrimary, onSurface, outline)
+                updateSummary()
+            }
+            minusBtn.setOnClickListener { applyStep(-1) }
+            plusBtn.setOnClickListener { applyStep(1) }
 
             val row = EffectRow(
                 spec = spec,
                 toggle = toggle,
                 slider = slider,
+                minusBtn = minusBtn,
+                plusBtn = plusBtn,
                 valueBadge = valueBadge,
                 descView = descView,
                 lastActiveValue = spec.defaultEnableVal
@@ -477,7 +545,7 @@ class PostProcessingDialogFragment : DialogFragment() {
             minHeight = 36.dp(ctx)
             maxLines = 1
             ellipsize = android.text.TextUtils.TruncateAt.END
-            cornerRadius = 10.dp(ctx)
+            cornerRadius = 6.dp(ctx)
             backgroundTintList = ColorStateList.valueOf(error)
             setTextColor(onError)
             setOnClickListener { resetAll(primary, onPrimary, onSurface, outline) }
@@ -494,7 +562,7 @@ class PostProcessingDialogFragment : DialogFragment() {
             minHeight = 36.dp(ctx)
             maxLines = 1
             ellipsize = android.text.TextUtils.TruncateAt.END
-            cornerRadius = 10.dp(ctx)
+            cornerRadius = 6.dp(ctx)
             backgroundTintList = ColorStateList.valueOf(primary)
             setTextColor(onPrimary)
             setOnClickListener { dismissAllowingStateLoss() }
@@ -581,6 +649,8 @@ class PostProcessingDialogFragment : DialogFragment() {
         for (row in effectRows) {
             row.toggle.isEnabled = enabled
             row.slider.isEnabled = enabled
+            row.minusBtn.isEnabled = enabled
+            row.plusBtn.isEnabled = enabled
             row.valueBadge.alpha = alphaVal
             row.descView.alpha = alphaVal
         }

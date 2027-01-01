@@ -373,7 +373,11 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
                             NativeConfig.reloadGlobalConfig()
                         }
                         null -> {
-                            if (GameFixDatabase.isUserCustomConfig(gameToUse)) {
+                            if (GameFixDatabase.isUserCustomConfig(gameToUse) && GameFixDatabase.hasFix(gameToUse)) {
+                                NativeLibrary.setGameFixesEnabled(true)
+                                GameFixDatabase.applyFixWithCustomOverrides(gameToUse)
+                                SettingsFile.loadCustomConfig(gameToUse)
+                            } else if (GameFixDatabase.isUserCustomConfig(gameToUse)) {
                                 NativeLibrary.setGameFixesEnabled(false)
                                 GameFixDatabase.prepareCustomLaunch(gameToUse)
                                 SettingsFile.loadCustomConfig(gameToUse)

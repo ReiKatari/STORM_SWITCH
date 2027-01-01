@@ -4825,7 +4825,7 @@
       "tag": "TODO",
       "subsystem": "storm_switch",
       "file": "src/storm_switch/main_window_dialogs.cpp",
-      "line": 1287,
+      "line": 1295,
       "owner": "crueter",
       "summary": "does this need to be ported to QML?",
       "status": "open"
@@ -4836,7 +4836,7 @@
       "tag": "TODO",
       "subsystem": "storm_switch",
       "file": "src/storm_switch/main_window_dialogs.cpp",
-      "line": 1396,
+      "line": 1404,
       "owner": "crueter",
       "summary": "QtCommon this: game list populate can be a signal?",
       "status": "open"

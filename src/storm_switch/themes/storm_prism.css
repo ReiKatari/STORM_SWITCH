@@ -4782,15 +4782,12 @@ button.st-meta-badge:hover { border-color: var(--st-line-hi); background: rgba(v
   transition: none !important;
 }
 
-/* STORM PRISM (5.0.0) - 8 approved volumetric icon packs GPU rules */
-.storm-ico.si-pack-prism_crystal_3d,
-.storm-ico.si-pack-isometric_diorama_3d,
-.storm-ico.si-pack-candy_lacquer_studio,
-.storm-ico.si-pack-stained_glass_facets,
-.storm-ico.si-pack-cyber_hologram_tube,
-.storm-ico.si-pack-tactile_clay_soft3d,
-.storm-ico.si-pack-horology_microgear,
-.storm-ico.si-pack-obsidian_plasma_core {
+/* STORM MONOLITH - 5 restored icon packs GPU rules */
+.storm-ico.si-pack-minimal,
+.storm-ico.si-pack-studio_3d,
+.storm-ico.si-pack-neo_enamel,
+.storm-ico.si-pack-vector_ink,
+.storm-ico.si-pack-duotone_pro {
   transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease;
 }
 button:hover > .storm-ico, .sv-ico-card:hover .storm-ico, .ico-tile:hover .storm-ico {

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "storm_switch/configuration/configure_per_game_cheats.h"
+#include "storm_switch/common/storm_icons.h"
 #include "storm_switch/common/storm_network_manager.h"
 #include "storm_switch/common/storm_theme.h"
 
@@ -73,65 +74,18 @@ enum class CheatIconType {
     Lightning,
 };
 
-QIcon MakeCheatIcon(CheatIconType type, const QColor& color, int size = 16) {
-    QPixmap pix(size, size);
-    pix.fill(Qt::transparent);
-    QPainter p(&pix);
-    p.setRenderHint(QPainter::Antialiasing, true);
-    QPen pen(color, 1.8, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin);
-    p.setPen(pen);
-    p.setBrush(Qt::NoBrush);
-
+QIcon MakeCheatIcon(CheatIconType type, const QColor& /*color*/, int size = 16) {
+    using StormIcons::IconId;
     switch (type) {
-    case CheatIconType::Search:
-        p.drawEllipse(QPointF(6.5, 6.5), 4.0, 4.0);
-        p.drawLine(QPointF(9.5, 9.5), QPointF(13.5, 13.5));
-        break;
-    case CheatIconType::Download:
-        p.drawLine(QPointF(8.0, 2.5), QPointF(8.0, 10.5));
-        p.drawLine(QPointF(4.5, 7.5), QPointF(8.0, 10.5));
-        p.drawLine(QPointF(11.5, 7.5), QPointF(8.0, 10.5));
-        p.drawLine(QPointF(3.0, 13.5), QPointF(13.0, 13.5));
-        break;
-    case CheatIconType::Plus:
-        p.drawLine(QPointF(8.0, 3.0), QPointF(8.0, 13.0));
-        p.drawLine(QPointF(3.0, 8.0), QPointF(13.0, 8.0));
-        break;
-    case CheatIconType::Folder: {
-        QPainterPath path;
-        path.moveTo(2.5, 5.0);
-        path.lineTo(6.0, 5.0);
-        path.lineTo(7.5, 6.5);
-        path.lineTo(13.5, 6.5);
-        path.lineTo(13.5, 12.5);
-        path.lineTo(2.5, 12.5);
-        path.closeSubpath();
-        p.drawPath(path);
-        break;
+    case CheatIconType::Search:    return StormIcons::Get(IconId::Search, size);
+    case CheatIconType::Download:  return StormIcons::Get(IconId::DownloadArrow, size);
+    case CheatIconType::Plus:      return StormIcons::Get(IconId::PlusFolder, size);
+    case CheatIconType::Folder:    return StormIcons::Get(IconId::Folder, size);
+    case CheatIconType::Check:     return StormIcons::Get(IconId::Checked, size);
+    case CheatIconType::Cross:     return StormIcons::Get(IconId::ClearClose, size);
+    case CheatIconType::Lightning: return StormIcons::Get(IconId::BoltLightning, size);
     }
-    case CheatIconType::Check:
-        p.drawLine(QPointF(3.0, 8.0), QPointF(6.5, 11.5));
-        p.drawLine(QPointF(6.5, 11.5), QPointF(13.0, 4.5));
-        break;
-    case CheatIconType::Cross:
-        p.drawLine(QPointF(4.0, 4.0), QPointF(12.0, 12.0));
-        p.drawLine(QPointF(12.0, 4.0), QPointF(4.0, 12.0));
-        break;
-    case CheatIconType::Lightning: {
-        QPainterPath path;
-        path.moveTo(8.5, 2.0);
-        path.lineTo(4.5, 8.5);
-        path.lineTo(8.0, 8.5);
-        path.lineTo(7.0, 14.0);
-        path.lineTo(12.0, 7.5);
-        path.lineTo(8.5, 7.5);
-        path.closeSubpath();
-        p.setBrush(color);
-        p.drawPath(path);
-        break;
-    }
-    }
-    return QIcon(pix);
+    return StormIcons::Get(IconId::InfoCircle, size);
 }
 
 bool IsBogusCheatText(const QString& content) {

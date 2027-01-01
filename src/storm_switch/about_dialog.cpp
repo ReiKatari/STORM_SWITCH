@@ -199,8 +199,8 @@ AboutDialog::AboutDialog(QWidget* parent)
             QStringLiteral("STORM CORE %1").arg(engine_ver));
     add_kpi(0, 2, StormLang(QStringLiteral("Платформы"), QStringLiteral("Target Platforms")),
             QStringLiteral("Switch / Switch 2"));
-    add_kpi(1, 0, StormLang(QStringLiteral("Дизайн"), QStringLiteral("Design System")),
-            QStringLiteral("STORM PRISM"));
+    add_kpi(1, 0, StormLang(QStringLiteral("Наборы иконок"), QStringLiteral("Icon Packs")),
+            StormLang(QStringLiteral("5 наборов (3D объем)"), QStringLiteral("5 packs (Studio 3D)")));
     add_kpi(1, 1, StormLang(QStringLiteral("Темы и акценты"), QStringLiteral("Themes and Accents")),
             StormLang(QStringLiteral("13 тем / 13 акцентов"), QStringLiteral("13 themes / 13 accents")));
     add_kpi(1, 2, StormLang(QStringLiteral("Локализация"), QStringLiteral("Localization")),

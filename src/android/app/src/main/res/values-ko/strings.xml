@@ -2800,11 +2800,11 @@ Atmosphere DMNT VM 치트 엔진: 활성화됨 (60Hz / I-Cache 동기화)</strin
     <string name="bg_color_slate">슬레이트</string>
     <string name="bg_color_white">흰색</string>
     <string name="icon_pack_title">아이콘 팩</string>
-    <string name="icon_pack_hyperion">프리즘 크리스탈 3D</string>
-    <string name="icon_pack_minimal">아이소메트릭 디오라마 3D</string>
-    <string name="icon_pack_neon_cyber">캔디 래커 스튜디오</string>
-    <string name="icon_pack_crystal_glass">스테인드글라스 면</string>
-    <string name="icon_pack_imperial_gold">사이버 홀로그램 튜브</string>
+    <string name="icon_pack_hyperion">2. 컬러 3D 볼륨 (Studio 3D)</string>
+    <string name="icon_pack_minimal">1. 심플 미니멀</string>
+    <string name="icon_pack_neon_cyber">4. 컬러 벡터 아웃라인</string>
+    <string name="icon_pack_crystal_glass">3. 컬러 에나멜 배지</string>
+    <string name="icon_pack_imperial_gold">5. 아키텍처 듀오톤</string>
     <string name="switch_picker_heading">Nintendo Switch 에디션 선택</string>
     <string name="switch_picker_description_fmt">%1$s 파일이 명시적인 Nintendo Switch 또는 Nintendo Switch 2 폴더 밖에 있습니다. 실행할 콘솔 버전을 선택하세요.</string>
     <string name="switch_picker_remember">이 파일의 선택 기억</string>
@@ -2818,4 +2818,18 @@ Atmosphere DMNT VM 치트 엔진: 활성화됨 (60Hz / I-Cache 동기화)</strin
     <string name="icon_pack_tactile_clay">택틸 클레이 3D</string>
     <string name="icon_pack_horology_microgear">시계 마이크로기어</string>
     <string name="icon_pack_obsidian_plasma">옵시디언 플라즈마 코어</string>
+    <string name="storm_diag_title">STORM SWITCH - 진단 및 녹화</string>
+    <string name="storm_diag_export_bundle">클린 진단 번들 내보내기</string>
+    <string name="storm_diag_toggle_recording">게임플레이 녹화 전환</string>
+    <string name="storm_diag_toggle_replay">인스턴트 리플레이 전환 (30초)</string>
+    <string name="storm_diag_save_replay">리플레이 클립 저장</string>
+    <string name="storm_diag_saved_fmt">저장됨: %1$s</string>
+    <string name="storm_diag_export_failed">내보내기 실패</string>
+    <string name="storm_diag_recording_saved">녹화가 저장되었습니다</string>
+    <string name="storm_diag_recording_started">녹화를 시작했습니다</string>
+    <string name="storm_diag_recording_unavailable">녹화를 사용할 수 없습니다</string>
+    <string name="storm_diag_replay_enabled">리플레이 버퍼 사용 (30초)</string>
+    <string name="storm_diag_replay_disabled">리플레이 버퍼 해제</string>
+    <string name="storm_diag_replay_empty">버퍼가 비어 있습니다 - 몇 초간 플레이하세요</string>
+    <string name="storm_diag_waiting_telemetry">실시간 프레임 텔레메트리 대기 중...</string>
 </resources>

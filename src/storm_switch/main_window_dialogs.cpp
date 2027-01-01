@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Copyright 2026 STORM SOFT
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#include "storm_switch/common/storm_icons.h"
 #include "storm_switch/main_window_internal.h"
 
 // We're going to return the screen that the given window has the most pixels on
@@ -209,6 +210,7 @@ void MainWindow::OnConfigure() {
     const auto old_ui_design = UISettings::values.ui_design.GetValue();
     const auto old_accent = UISettings::values.accent_color.GetValue();
     const auto old_ui_font = UISettings::values.ui_font.GetValue();
+    const int old_icon_pack = UISettings::values.icon_pack.GetValue();
     const bool old_discord_presence = UISettings::values.enable_discord_presence.GetValue();
     const auto old_language_index = Settings::values.language_index.GetValue();
     const bool old_gamemode = UISettings::values.enable_gamemode.GetValue();
@@ -300,9 +302,15 @@ void MainWindow::OnConfigure() {
             UISettings::values.ui_font = old_ui_font;
             theme_changed = true;
         }
+        if (UISettings::values.icon_pack.GetValue() != old_icon_pack) {
+            UISettings::values.icon_pack.SetValue(old_icon_pack);
+            StormIcons::ClearCache();
+            theme_changed = true;
+        }
         configure_dialog.reset();
         if (theme_changed) {
             UpdateUITheme();
+            SetupMenuIcons();
         }
         reapply_running_session_overrides();
         return;

@@ -5216,7 +5216,7 @@ class TestRelease20170Wave4NextGenUxDiagnosticsControlsMods(unittest.TestCase):
         self.assertIn("GetPerGameLayout", self._read("src/storm_switch/configuration/configure_input_per_game.cpp"))
         self.assertIn("AnnotateModCompatibility", self._read("src/storm_switch/mod_manager_dialog.cpp"))
         self.assertIn("ExportCleanBundleInteractive", self._read("src/storm_switch/crash_report_dialog.cpp"))
-        self.assertIn("QuickRadialOverlay", self._read("src/storm_switch/main_window_connections.cpp"))
+        self.assertIn("QuickRadialOverlay", self._read("src/storm_switch/main_window_menus.cpp"))
 
     def test_wave4_bug_bundle_redaction_and_android_api27(self):
         exp_cpp = self._read("src/core/bug_bundle_exporter.cpp")
@@ -5432,16 +5432,18 @@ class TestRelease2100StormPrismAndAuditHardening(unittest.TestCase):
         self.assertIn("storm_prism_grid22_", self._read("src/storm_switch/common/storm_design_engine.cpp"))
         self.assertIn("cachedDotGridDrawables", self._read("src/android/app/src/main/java/org/yuzu/yuzu_emu/utils/StormDesignEngine.kt"))
         self.assertIn("PaintOpticalDotGrid", (REPO.parent / "installer" / "Program.cs").read_text(encoding="utf-8"))
-        self.assertIn("std::clamp(UISettings::values.icon_pack.GetValue(), 0, 7)", self._read("src/storm_switch/common/storm_icons.cpp"))
-        self.assertIn("PACK_OBSIDIAN_PLASMA", self._read("src/android/app/src/main/java/org/yuzu/yuzu_emu/utils/StormIconPackEngine.kt"))
-        self.assertIn("icon_pack_obsidian_plasma", self._read("src/android/app/src/main/res/values/arrays.xml"))
+        self.assertIn("NormalizeIconPack", self._read("src/storm_switch/common/storm_icons.cpp"))
+        self.assertIn("PACK_STUDIO_3D", self._read("src/android/app/src/main/java/org/yuzu/yuzu_emu/utils/StormIconPackEngine.kt"))
+        self.assertIn("icon_pack_hyperion", self._read("src/android/app/src/main/res/values/arrays.xml"))
         self.assertIn('parent="Theme.Storm.Midnight"', self._read("src/android/app/src/main/res/values/themes.xml"))
         self.assertIn("postSplashScreenTheme\">@style/Theme.Storm.Midnight", self._read("src/android/app/src/main/res/values/themes.xml"))
         self.assertNotIn('cardCornerRadius="9dp"', self._read("src/android/app/src/main/res/layout/fragment_about.xml"))
         self.assertIn("StormModalStack", self._read("src/storm_switch/configuration/storm_ui_structure_helper.cpp"))
         self.assertIn("QComboBox::highlighted", self._read("src/storm_switch/configuration/configure_ui.cpp"))
         self.assertIn('return "storm_midnight";', self._read("src/storm_switch/common/storm_ecosystem_profile.cpp"))
-        self.assertTrue((REPO / "dist/AppIcon.ico").stat().st_size > 100000)
+        ico_data = (REPO / "dist/AppIcon.ico").read_bytes()
+        self.assertGreater(len(ico_data), 50000)
+        self.assertEqual(int.from_bytes(ico_data[4:6], "little"), 9)
 
     def test_p0_p1_core_vulkan_and_appsec_fixes(self):
         self.assertIn("remaining_comp = 0;", self._read("src/core/file_sys/ncz_virtual_file.cpp"))

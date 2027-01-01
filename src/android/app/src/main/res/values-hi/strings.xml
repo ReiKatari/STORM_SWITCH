@@ -2915,11 +2915,11 @@ Atmosphere DMNT VM चीट इंजन: सक्रिय (60Hz / I-Cache Sy
     <string name="bg_color_slate">स्लेट</string>
     <string name="bg_color_white">सफ़ेद</string>
     <string name="icon_pack_title">आइकन पैक</string>
-    <string name="icon_pack_hyperion">प्रिज़्म क्रिस्टल 3D</string>
-    <string name="icon_pack_minimal">आइसोमेट्रिक डियोरामा 3D</string>
-    <string name="icon_pack_neon_cyber">कैंडी लैकर स्टूडियो</string>
-    <string name="icon_pack_crystal_glass">रंगीन कांच पहलू</string>
-    <string name="icon_pack_imperial_gold">साइबर होलोग्राम ट्यूब</string>
+    <string name="icon_pack_hyperion">2. रंगीन वॉल्यूम (3D विवरण)</string>
+    <string name="icon_pack_minimal">1. सरल मिनिमल</string>
+    <string name="icon_pack_neon_cyber">4. रंगीन वेक्टर (रूपरेखा)</string>
+    <string name="icon_pack_crystal_glass">3. रंगीन बैज (ग्लास)</string>
+    <string name="icon_pack_imperial_gold">5. आर्किटेक्चरल डुओटोन</string>
     <string name="switch_picker_heading">Nintendo Switch संस्करण चुनें</string>
     <string name="switch_picker_description_fmt">%1$s स्पष्ट Nintendo Switch या Nintendo Switch 2 फ़ोल्डर के बाहर है। लॉन्च के लिए कंसोल संस्करण चुनें।</string>
     <string name="switch_picker_remember">इस फ़ाइल के लिए विकल्प याद रखें</string>
@@ -2933,4 +2933,18 @@ Atmosphere DMNT VM चीट इंजन: सक्रिय (60Hz / I-Cache Sy
     <string name="icon_pack_tactile_clay">टैक्टाइल क्ले 3D</string>
     <string name="icon_pack_horology_microgear">घड़ी माइक्रोगियर</string>
     <string name="icon_pack_obsidian_plasma">ऑब्सीडियन प्लाज़्मा कोर</string>
+    <string name="storm_diag_title">STORM SWITCH - निदान और रिकॉर्डिंग</string>
+    <string name="storm_diag_export_bundle">स्वच्छ निदान बंडल निर्यात करें</string>
+    <string name="storm_diag_toggle_recording">गेमप्ले रिकॉर्डिंग बदलें</string>
+    <string name="storm_diag_toggle_replay">इंस्टेंट रिप्ले बदलें (30 से)</string>
+    <string name="storm_diag_save_replay">इंस्टेंट रिप्ले क्लिप सहेजें</string>
+    <string name="storm_diag_saved_fmt">सहेजा गया: %1$s</string>
+    <string name="storm_diag_export_failed">निर्यात विफल</string>
+    <string name="storm_diag_recording_saved">रिकॉर्डिंग सहेजी गई</string>
+    <string name="storm_diag_recording_started">रिकॉर्डिंग शुरू हुई</string>
+    <string name="storm_diag_recording_unavailable">रिकॉर्डिंग उपलब्ध नहीं</string>
+    <string name="storm_diag_replay_enabled">रिप्ले बफर चालू (30 से)</string>
+    <string name="storm_diag_replay_disabled">रिप्ले बफर बंद</string>
+    <string name="storm_diag_replay_empty">बफर खाली है - पहले कुछ सेकंड खेलें</string>
+    <string name="storm_diag_waiting_telemetry">लाइव फ्रेम टेलीमेट्री की प्रतीक्षा...</string>
 </resources>

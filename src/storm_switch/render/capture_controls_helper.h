@@ -7,8 +7,16 @@ class QWidget;
 
 namespace CaptureControlsHelper {
 
-void ToggleRecording(QWidget* parent);
-void SaveInstantReplayClip(QWidget* parent, unsigned int window_seconds = 30U);
-void ToggleInstantReplay(QWidget* parent, unsigned int window_seconds = 30U);
+/// Toggles gameplay recording; returns true if recording is now active.
+bool ToggleRecording(QWidget* parent, bool game_running = true);
+
+/// Toggles the circular Instant Replay ring buffer; returns true if buffer is now enabled.
+bool ToggleInstantReplay(QWidget* parent, unsigned int window_seconds = 30U,
+                         bool game_running = true);
+
+/// Saves the last `window_seconds` from the Instant Replay buffer.
+/// If the buffer was off, enables it and prompts the user to press again after gameplay.
+bool SaveInstantReplayClip(QWidget* parent, unsigned int window_seconds = 30U,
+                           bool game_running = true);
 
 } // namespace CaptureControlsHelper

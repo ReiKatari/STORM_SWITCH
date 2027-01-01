@@ -4,6 +4,7 @@
 #include "storm_save_sync_dialog.h"
 #include "storm_switch/sync_v2_helper.h"
 
+#include "storm_switch/common/storm_icons.h"
 #include <chrono>
 #include <fstream>
 #include <QApplication>
@@ -86,154 +87,30 @@ enum class DialogIcon {
     Warning,
 };
 
-static QIcon MakeDialogVectorIcon(DialogIcon kind, const QColor& color, int size = 16) {
-    const int px_size = size * 2;
-    QPixmap pix(px_size, px_size);
-    pix.fill(Qt::transparent);
-
-    QPainter p(&pix);
-    p.setRenderHint(QPainter::Antialiasing, true);
-    p.setRenderHint(QPainter::SmoothPixmapTransform, true);
-
-    QPen pen(color);
-    pen.setWidthF(qMax(1.6, 1.8 * (px_size / 16.0)));
-    pen.setCapStyle(Qt::RoundCap);
-    pen.setJoinStyle(Qt::RoundJoin);
-    p.setPen(pen);
-    p.setBrush(Qt::NoBrush);
-
-    const qreal s = px_size;
-
+static QIcon MakeDialogVectorIcon(DialogIcon kind, const QColor& /*color*/, int size = 16) {
+    using StormIcons::IconId;
     switch (kind) {
     case DialogIcon::Refresh:
-    case DialogIcon::Sync: {
-        QRectF arc_rect(s * 0.16, s * 0.16, s * 0.68, s * 0.68);
-        p.drawArc(arc_rect, 40 * 16, 270 * 16);
-        QPointF head_pt(s * 0.76, s * 0.32);
-        p.drawLine(head_pt, QPointF(s * 0.88, s * 0.18));
-        p.drawLine(head_pt, QPointF(s * 0.62, s * 0.18));
-        break;
-    }
-    case DialogIcon::Search: {
-        p.drawEllipse(QRectF(s * 0.16, s * 0.16, s * 0.44, s * 0.44));
-        p.drawLine(QPointF(s * 0.50, s * 0.50), QPointF(s * 0.84, s * 0.84));
-        break;
-    }
+    case DialogIcon::Sync:
+    case DialogIcon::Restore:     return StormIcons::Get(IconId::Refresh, size);
+    case DialogIcon::Search:      return StormIcons::Get(IconId::Search, size);
     case DialogIcon::Folder:
-    case DialogIcon::FolderOpen: {
-        QPainterPath path;
-        path.moveTo(s * 0.14, s * 0.28);
-        path.lineTo(s * 0.40, s * 0.28);
-        path.lineTo(s * 0.48, s * 0.38);
-        path.lineTo(s * 0.86, s * 0.38);
-        path.lineTo(s * 0.86, s * 0.76);
-        path.lineTo(s * 0.14, s * 0.76);
-        path.closeSubpath();
-        p.drawPath(path);
-        break;
+    case DialogIcon::FolderOpen:  return StormIcons::Get(IconId::Folder, size);
+    case DialogIcon::Download:    return StormIcons::Get(IconId::DownloadArrow, size);
+    case DialogIcon::Upload:
+    case DialogIcon::Link:
+    case DialogIcon::Cloud:       return StormIcons::Get(IconId::CloudSync, size);
+    case DialogIcon::Pause:       return StormIcons::Get(IconId::Pause, size);
+    case DialogIcon::Play:        return StormIcons::Get(IconId::Play, size);
+    case DialogIcon::Cancel:      return StormIcons::Get(IconId::ClearClose, size);
+    case DialogIcon::Check:       return StormIcons::Get(IconId::Checked, size);
+    case DialogIcon::Copy:        return StormIcons::Get(IconId::SaveDisk, size);
+    case DialogIcon::Network:     return StormIcons::Get(IconId::NetworkOnline, size);
+    case DialogIcon::TimeMachine: return StormIcons::Get(IconId::Frametime, size);
+    case DialogIcon::Plus:        return StormIcons::Get(IconId::PlusFolder, size);
+    case DialogIcon::Warning:     return StormIcons::Get(IconId::WarningTriangle, size);
     }
-    case DialogIcon::Download: {
-        p.drawLine(QPointF(s * 0.50, s * 0.16), QPointF(s * 0.50, s * 0.62));
-        p.drawLine(QPointF(s * 0.30, s * 0.44), QPointF(s * 0.50, s * 0.62));
-        p.drawLine(QPointF(s * 0.70, s * 0.44), QPointF(s * 0.50, s * 0.62));
-        p.drawLine(QPointF(s * 0.20, s * 0.68), QPointF(s * 0.20, s * 0.82));
-        p.drawLine(QPointF(s * 0.20, s * 0.82), QPointF(s * 0.80, s * 0.82));
-        p.drawLine(QPointF(s * 0.80, s * 0.82), QPointF(s * 0.80, s * 0.68));
-        break;
-    }
-    case DialogIcon::Upload: {
-        p.drawLine(QPointF(s * 0.50, s * 0.62), QPointF(s * 0.50, s * 0.18));
-        p.drawLine(QPointF(s * 0.30, s * 0.36), QPointF(s * 0.50, s * 0.18));
-        p.drawLine(QPointF(s * 0.70, s * 0.36), QPointF(s * 0.50, s * 0.18));
-        p.drawLine(QPointF(s * 0.20, s * 0.68), QPointF(s * 0.20, s * 0.82));
-        p.drawLine(QPointF(s * 0.20, s * 0.82), QPointF(s * 0.80, s * 0.82));
-        p.drawLine(QPointF(s * 0.80, s * 0.82), QPointF(s * 0.80, s * 0.68));
-        break;
-    }
-    case DialogIcon::Pause: {
-        p.drawLine(QPointF(s * 0.34, s * 0.20), QPointF(s * 0.34, s * 0.80));
-        p.drawLine(QPointF(s * 0.66, s * 0.20), QPointF(s * 0.66, s * 0.80));
-        break;
-    }
-    case DialogIcon::Play: {
-        QPainterPath path;
-        path.moveTo(s * 0.28, s * 0.20);
-        path.lineTo(s * 0.80, s * 0.50);
-        path.lineTo(s * 0.28, s * 0.80);
-        path.closeSubpath();
-        p.fillPath(path, color);
-        break;
-    }
-    case DialogIcon::Cancel: {
-        p.drawLine(QPointF(s * 0.24, s * 0.24), QPointF(s * 0.76, s * 0.76));
-        p.drawLine(QPointF(s * 0.76, s * 0.24), QPointF(s * 0.24, s * 0.76));
-        break;
-    }
-    case DialogIcon::Check: {
-        p.drawLine(QPointF(s * 0.18, s * 0.50), QPointF(s * 0.40, s * 0.76));
-        p.drawLine(QPointF(s * 0.40, s * 0.76), QPointF(s * 0.82, s * 0.24));
-        break;
-    }
-    case DialogIcon::Copy: {
-        p.drawRoundedRect(QRectF(s * 0.32, s * 0.16, s * 0.52, s * 0.52), s * 0.08, s * 0.08);
-        p.drawRoundedRect(QRectF(s * 0.16, s * 0.32, s * 0.52, s * 0.52), s * 0.08, s * 0.08);
-        break;
-    }
-    case DialogIcon::Network: {
-        p.drawEllipse(QRectF(s * 0.16, s * 0.16, s * 0.68, s * 0.68));
-        p.drawLine(QPointF(s * 0.16, s * 0.50), QPointF(s * 0.84, s * 0.50));
-        p.drawEllipse(QRectF(s * 0.32, s * 0.16, s * 0.36, s * 0.68));
-        break;
-    }
-    case DialogIcon::Link: {
-        p.drawRoundedRect(QRectF(s * 0.16, s * 0.30, s * 0.38, s * 0.40), s * 0.14, s * 0.14);
-        p.drawRoundedRect(QRectF(s * 0.46, s * 0.30, s * 0.38, s * 0.40), s * 0.14, s * 0.14);
-        break;
-    }
-    case DialogIcon::Cloud: {
-        QPainterPath path;
-        path.moveTo(s * 0.24, s * 0.68);
-        path.lineTo(s * 0.76, s * 0.68);
-        path.arcTo(QRectF(s * 0.62, s * 0.42, s * 0.26, s * 0.26), -90, 180);
-        path.arcTo(QRectF(s * 0.36, s * 0.24, s * 0.36, s * 0.36), 0, 180);
-        path.arcTo(QRectF(s * 0.14, s * 0.44, s * 0.24, s * 0.24), 90, 180);
-        path.closeSubpath();
-        p.drawPath(path);
-        break;
-    }
-    case DialogIcon::TimeMachine: {
-        p.drawEllipse(QRectF(s * 0.16, s * 0.16, s * 0.68, s * 0.68));
-        p.drawLine(QPointF(s * 0.50, s * 0.30), QPointF(s * 0.50, s * 0.50));
-        p.drawLine(QPointF(s * 0.50, s * 0.50), QPointF(s * 0.68, s * 0.50));
-        break;
-    }
-    case DialogIcon::Plus: {
-        p.drawLine(QPointF(s * 0.20, s * 0.50), QPointF(s * 0.80, s * 0.50));
-        p.drawLine(QPointF(s * 0.50, s * 0.20), QPointF(s * 0.50, s * 0.80));
-        break;
-    }
-    case DialogIcon::Restore: {
-        p.drawLine(QPointF(s * 0.50, s * 0.24), QPointF(s * 0.24, s * 0.50));
-        p.drawLine(QPointF(s * 0.24, s * 0.50), QPointF(s * 0.50, s * 0.76));
-        p.drawLine(QPointF(s * 0.76, s * 0.24), QPointF(s * 0.50, s * 0.50));
-        p.drawLine(QPointF(s * 0.50, s * 0.50), QPointF(s * 0.76, s * 0.76));
-        break;
-    }
-    case DialogIcon::Warning: {
-        QPainterPath path;
-        path.moveTo(s * 0.50, s * 0.16);
-        path.lineTo(s * 0.86, s * 0.80);
-        path.lineTo(s * 0.14, s * 0.80);
-        path.closeSubpath();
-        p.drawPath(path);
-        p.drawLine(QPointF(s * 0.50, s * 0.38), QPointF(s * 0.50, s * 0.58));
-        p.drawPoint(QPointF(s * 0.50, s * 0.70));
-        break;
-    }
-    }
-
-    p.end();
-    return QIcon(pix);
+    return StormIcons::Get(IconId::InfoCircle, size);
 }
 
 bool IsValidTitleId(const QString& title_id) {

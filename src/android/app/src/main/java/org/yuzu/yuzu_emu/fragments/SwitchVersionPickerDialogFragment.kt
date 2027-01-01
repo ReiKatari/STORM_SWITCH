@@ -59,7 +59,7 @@ class SwitchVersionPickerDialogFragment : DialogFragment() {
         }
 
         root.addView(TextView(ctx).apply {
-            text = "STORM MONOLITH"
+            text = "STORM SWITCH"
             setTextColor(accent)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f)
             paint.isFakeBoldText = true

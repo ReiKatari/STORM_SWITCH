@@ -1,5 +1,6 @@
 #include "common/logging.h"
 #include "storm_switch/common/storm_design_engine.h"
+#include "storm_switch/common/storm_icons.h"
 #include "storm_switch/common/storm_lang.h"
 #include <QPainter>
 #include <QPainterPath>
@@ -94,80 +95,19 @@ enum class ModIconType {
     Cross,
 };
 
-QIcon MakeModIcon(ModIconType type, const QColor& color, int size = 16) {
-    QPixmap pix(size, size);
-    pix.fill(Qt::transparent);
-    QPainter p(&pix);
-    p.setRenderHint(QPainter::Antialiasing, true);
-    QPen pen(color, 1.8, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin);
-    p.setPen(pen);
-    p.setBrush(Qt::NoBrush);
-
+QIcon MakeModIcon(ModIconType type, const QColor& /*color*/, int size = 16) {
+    using StormIcons::IconId;
     switch (type) {
-    case ModIconType::Up:
-        p.drawLine(QPointF(8.0, 3.5), QPointF(8.0, 12.5));
-        p.drawLine(QPointF(4.5, 7.0), QPointF(8.0, 3.5));
-        p.drawLine(QPointF(11.5, 7.0), QPointF(8.0, 3.5));
-        break;
-    case ModIconType::Down:
-        p.drawLine(QPointF(8.0, 3.5), QPointF(8.0, 12.5));
-        p.drawLine(QPointF(4.5, 9.0), QPointF(8.0, 12.5));
-        p.drawLine(QPointF(11.5, 9.0), QPointF(8.0, 12.5));
-        break;
-    case ModIconType::Folder: {
-        QPainterPath path;
-        path.moveTo(2.5, 5.0);
-        path.lineTo(6.0, 5.0);
-        path.lineTo(7.5, 6.5);
-        path.lineTo(13.5, 6.5);
-        path.lineTo(13.5, 12.5);
-        path.lineTo(2.5, 12.5);
-        path.closeSubpath();
-        p.drawPath(path);
-        break;
+    case ModIconType::Up:        return StormIcons::Get(IconId::ArrowUp, size);
+    case ModIconType::Down:      return StormIcons::Get(IconId::ArrowDown, size);
+    case ModIconType::Folder:    return StormIcons::Get(IconId::Folder, size);
+    case ModIconType::Zip:       return StormIcons::Get(IconId::PackageBox, size);
+    case ModIconType::Lightning: return StormIcons::Get(IconId::BoltLightning, size);
+    case ModIconType::Trash:     return StormIcons::Get(IconId::TrashDelete, size);
+    case ModIconType::Check:     return StormIcons::Get(IconId::Checked, size);
+    case ModIconType::Cross:     return StormIcons::Get(IconId::ClearClose, size);
     }
-    case ModIconType::Zip:
-        p.drawRoundedRect(QRectF(3.0, 3.0, 10.0, 10.0), 2.0, 2.0);
-        p.drawLine(QPointF(8.0, 3.0), QPointF(8.0, 7.0));
-        p.drawLine(QPointF(7.0, 5.0), QPointF(9.0, 5.0));
-        p.drawRect(QRectF(6.5, 8.0, 3.0, 4.0));
-        break;
-    case ModIconType::Lightning: {
-        QPainterPath path;
-        path.moveTo(8.5, 2.0);
-        path.lineTo(4.5, 8.5);
-        path.lineTo(8.0, 8.5);
-        path.lineTo(7.0, 14.0);
-        path.lineTo(12.0, 7.5);
-        path.lineTo(8.5, 7.5);
-        path.closeSubpath();
-        p.setBrush(color);
-        p.drawPath(path);
-        break;
-    }
-    case ModIconType::Trash: {
-        p.drawLine(QPointF(3.5, 4.5), QPointF(12.5, 4.5));
-        p.drawLine(QPointF(6.0, 2.5), QPointF(10.0, 2.5));
-        QPainterPath body;
-        body.moveTo(4.5, 4.5);
-        body.lineTo(5.5, 13.5);
-        body.lineTo(10.5, 13.5);
-        body.lineTo(11.5, 4.5);
-        p.drawPath(body);
-        p.drawLine(QPointF(7.0, 6.5), QPointF(7.0, 11.5));
-        p.drawLine(QPointF(9.0, 6.5), QPointF(9.0, 11.5));
-        break;
-    }
-    case ModIconType::Check:
-        p.drawLine(QPointF(3.0, 8.0), QPointF(6.5, 11.5));
-        p.drawLine(QPointF(6.5, 11.5), QPointF(13.0, 4.5));
-        break;
-    case ModIconType::Cross:
-        p.drawLine(QPointF(4.0, 4.0), QPointF(12.0, 12.0));
-        p.drawLine(QPointF(12.0, 4.0), QPointF(4.0, 12.0));
-        break;
-    }
-    return QIcon(pix);
+    return StormIcons::Get(IconId::InfoCircle, size);
 }
 
 } // namespace

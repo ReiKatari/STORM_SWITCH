@@ -376,9 +376,12 @@ ConfigureInputPlayer::ConfigureInputPlayer(QWidget* parent, std::size_t player_i
             return en;
         };
 
-        auto* const top_toolbar = new QHBoxLayout();
-        top_toolbar->setContentsMargins(6, 4, 6, 2);
-        top_toolbar->setSpacing(4);
+        auto* const top_toolbar_col = new QVBoxLayout();
+        top_toolbar_col->setContentsMargins(6, 4, 6, 4); top_toolbar_col->setSpacing(6);
+        auto* const skin_row = new QHBoxLayout();
+        skin_row->setContentsMargins(0, 0, 0, 0); skin_row->setSpacing(6);
+        auto* const view_row = new QHBoxLayout();
+        view_row->setContentsMargins(0, 0, 0, 0); view_row->setSpacing(6);
 
         auto* const skin_label = new QLabel(ctrl_lang(
             QStringLiteral("Оформление:"), QStringLiteral("Skin:"), QStringLiteral("手柄外观:"),
@@ -387,9 +390,10 @@ ConfigureInputPlayer::ConfigureInputPlayer(QWidget* parent, std::size_t player_i
         skin_label->setStyleSheet(QStringLiteral("background: transparent; font-weight: bold; font-size: 11px;"));
 
         auto* const combo_skin = new QComboBox(this);
-        combo_skin->setMinimumWidth(220);
+        combo_skin->setMinimumWidth(260);
+        combo_skin->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
         combo_skin->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
-        combo_skin->setMinimumContentsLength(24);
+        combo_skin->setMinimumContentsLength(32);
         auto add_skin = [&](const QString& label, PlayerControlPreview::ControllerSkin sk) {
             combo_skin->addItem(label, static_cast<int>(sk));
         };
@@ -534,19 +538,14 @@ ConfigureInputPlayer::ConfigureInputPlayer(QWidget* parent, std::size_t player_i
             ui->controllerFrame->ResetView();
         });
 
-        top_toolbar->addWidget(skin_label);
-        top_toolbar->addWidget(combo_skin, 1);
-        top_toolbar->addWidget(btn_iso_view);
-        top_toolbar->addWidget(btn_top_view);
-        top_toolbar->addWidget(btn_flip_view);
-        top_toolbar->addWidget(btn_reset_view);
-
-        ui->bottomMiddleLayout->insertLayout(1, top_toolbar);
+        skin_row->addWidget(skin_label); skin_row->addWidget(combo_skin, 1);
+        view_row->addStretch(1); view_row->addWidget(btn_iso_view); view_row->addWidget(btn_top_view);
+        view_row->addWidget(btn_flip_view); view_row->addWidget(btn_reset_view); view_row->addStretch(1);
+        top_toolbar_col->addLayout(skin_row); top_toolbar_col->addLayout(view_row);
+        ui->bottomMiddleLayout->insertLayout(1, top_toolbar_col);
         ui->bottomMiddleLayout->addWidget(hint_3d);
-        ui->bottomMiddleLayout->setStretch(0, 0);
-        ui->bottomMiddleLayout->setStretch(1, 0);
-        ui->bottomMiddleLayout->setStretch(2, 1);
-        ui->bottomMiddleLayout->setStretch(3, 0);
+        ui->bottomMiddleLayout->setStretch(0, 0); ui->bottomMiddleLayout->setStretch(1, 0);
+        ui->bottomMiddleLayout->setStretch(2, 1); ui->bottomMiddleLayout->setStretch(3, 0);
         ui->bottomMiddleLayout->setStretch(4, 0);
     }
 

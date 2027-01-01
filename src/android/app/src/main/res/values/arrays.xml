@@ -823,14 +823,11 @@
     </integer-array>
 
     <string-array name="iconPackNames">
-        <item>@string/icon_pack_hyperion</item>
         <item>@string/icon_pack_minimal</item>
-        <item>@string/icon_pack_neon_cyber</item>
+        <item>@string/icon_pack_hyperion</item>
         <item>@string/icon_pack_crystal_glass</item>
+        <item>@string/icon_pack_neon_cyber</item>
         <item>@string/icon_pack_imperial_gold</item>
-        <item>@string/icon_pack_tactile_clay</item>
-        <item>@string/icon_pack_horology_microgear</item>
-        <item>@string/icon_pack_obsidian_plasma</item>
     </string-array>
     <integer-array name="iconPackValues">
         <item>0</item>
@@ -838,9 +835,6 @@
         <item>2</item>
         <item>3</item>
         <item>4</item>
-        <item>5</item>
-        <item>6</item>
-        <item>7</item>
     </integer-array>
 
 

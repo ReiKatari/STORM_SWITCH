@@ -29,7 +29,7 @@ SwitchVersionPickerDialog::SwitchVersionPickerDialog(const QString& game_title,
     root->setContentsMargins(18, 18, 18, 16);
     root->setSpacing(12);
 
-    auto* badge = new QLabel(QStringLiteral("STORM MONOLITH"), this);
+    auto* badge = new QLabel(QStringLiteral("STORM SWITCH"), this);
     badge->setStyleSheet(
         QStringLiteral("color: %1; font-size: 10px; font-weight: 700; letter-spacing: 1px;")
             .arg(pal.accent));

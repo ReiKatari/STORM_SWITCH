@@ -1,4 +1,5 @@
 #include "storm_switch/common/storm_design_engine.h"
+#include "storm_switch/common/storm_icons.h"
 #include "storm_switch/common/storm_lang.h"
 #include "storm_switch/common/storm_theme.h"
 // SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
@@ -68,84 +69,21 @@ enum class AmiiboIconType {
     Cross,
 };
 
-QIcon MakeAmiiboIcon(AmiiboIconType type, const QColor& color, int size = 16) {
-    QPixmap pix(size, size);
-    pix.fill(Qt::transparent);
-    QPainter p(&pix);
-    p.setRenderHint(QPainter::Antialiasing, true);
-    QPen pen(color, 1.8, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin);
-    p.setPen(pen);
-    p.setBrush(Qt::NoBrush);
-
+QIcon MakeAmiiboIcon(AmiiboIconType type, const QColor& /*color*/, int size = 16) {
+    using StormIcons::IconId;
     switch (type) {
-    case AmiiboIconType::Search:
-        p.drawEllipse(QPointF(6.5, 6.5), 4.0, 4.0);
-        p.drawLine(QPointF(9.5, 9.5), QPointF(13.5, 13.5));
-        break;
-    case AmiiboIconType::Star: {
-        QPainterPath star;
-        const qreal scx = 8.0, scy = 8.0, r_out = 6.2, r_in = 2.8;
-        for (int i = 0; i < 5; ++i) {
-            qreal a_out = -M_PI_2 + i * 2.0 * M_PI / 5.0;
-            qreal a_in = a_out + M_PI / 5.0;
-            if (i == 0) star.moveTo(scx + r_out * std::cos(a_out), scy + r_out * std::sin(a_out));
-            else star.lineTo(scx + r_out * std::cos(a_out), scy + r_out * std::sin(a_out));
-            star.lineTo(scx + r_in * std::cos(a_in), scy + r_in * std::sin(a_in));
-        }
-        star.closeSubpath();
-        p.setBrush(color);
-        p.drawPath(star);
-        break;
+    case AmiiboIconType::Search:     return StormIcons::Get(IconId::Search, size);
+    case AmiiboIconType::Star:       return StormIcons::Get(IconId::StarFavorite, size);
+    case AmiiboIconType::Clock:      return StormIcons::Get(IconId::Frametime, size);
+    case AmiiboIconType::Refresh:    return StormIcons::Get(IconId::Refresh, size);
+    case AmiiboIconType::Controller: return StormIcons::Get(IconId::Gamepad, size);
+    case AmiiboIconType::Disconnect: return StormIcons::Get(IconId::ClearClose, size);
+    case AmiiboIconType::Download:   return StormIcons::Get(IconId::DownloadArrow, size);
+    case AmiiboIconType::Folder:     return StormIcons::Get(IconId::Folder, size);
+    case AmiiboIconType::Check:      return StormIcons::Get(IconId::Checked, size);
+    case AmiiboIconType::Cross:      return StormIcons::Get(IconId::ClearClose, size);
     }
-    case AmiiboIconType::Clock:
-        p.drawEllipse(QPointF(8.0, 8.0), 5.5, 5.5);
-        p.drawLine(QPointF(8.0, 4.5), QPointF(8.0, 8.0));
-        p.drawLine(QPointF(8.0, 8.0), QPointF(11.0, 8.0));
-        break;
-    case AmiiboIconType::Refresh: {
-        p.drawArc(QRectF(3.0, 3.0, 10.0, 10.0), 30 * 16, 270 * 16);
-        p.drawLine(QPointF(11.0, 4.5), QPointF(13.0, 6.5));
-        p.drawLine(QPointF(13.0, 6.5), QPointF(10.5, 9.0));
-        break;
-    }
-    case AmiiboIconType::Controller:
-        p.drawRoundedRect(QRectF(2.5, 4.5, 11.0, 7.0), 2.5, 2.5);
-        p.drawPoint(QPointF(5.5, 8.0));
-        p.drawPoint(QPointF(10.5, 7.0));
-        p.drawPoint(QPointF(10.5, 9.0));
-        break;
-    case AmiiboIconType::Disconnect:
-        p.drawLine(QPointF(4.0, 4.0), QPointF(12.0, 12.0));
-        p.drawLine(QPointF(12.0, 4.0), QPointF(4.0, 12.0));
-        break;
-    case AmiiboIconType::Download:
-        p.drawLine(QPointF(8.0, 2.5), QPointF(8.0, 10.5));
-        p.drawLine(QPointF(4.5, 7.5), QPointF(8.0, 10.5));
-        p.drawLine(QPointF(11.5, 7.5), QPointF(8.0, 10.5));
-        p.drawLine(QPointF(3.0, 13.5), QPointF(13.0, 13.5));
-        break;
-    case AmiiboIconType::Folder: {
-        QPainterPath path;
-        path.moveTo(2.5, 5.0);
-        path.lineTo(6.0, 5.0);
-        path.lineTo(7.5, 6.5);
-        path.lineTo(13.5, 6.5);
-        path.lineTo(13.5, 12.5);
-        path.lineTo(2.5, 12.5);
-        path.closeSubpath();
-        p.drawPath(path);
-        break;
-    }
-    case AmiiboIconType::Check:
-        p.drawLine(QPointF(3.0, 8.0), QPointF(6.5, 11.5));
-        p.drawLine(QPointF(6.5, 11.5), QPointF(13.0, 4.5));
-        break;
-    case AmiiboIconType::Cross:
-        p.drawLine(QPointF(4.0, 4.0), QPointF(12.0, 12.0));
-        p.drawLine(QPointF(12.0, 4.0), QPointF(4.0, 12.0));
-        break;
-    }
-    return QIcon(pix);
+    return StormIcons::Get(IconId::InfoCircle, size);
 }
 [[maybe_unused]] inline QPixmap MakeAmiiboPedestalPlaceholder(int w, int h, const StormTheme::Palette& pal) {
     QPixmap pix(w, h);

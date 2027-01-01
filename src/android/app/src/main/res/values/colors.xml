@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#080C17</color>
+    <color name="ic_launcher_background">#0B0D17</color>
 
     <!-- Synthwave / Legacy Base (aligned to STORM MONOLITH 4.0.0) -->
     <color name="synthwave_background">#0D0B18</color>

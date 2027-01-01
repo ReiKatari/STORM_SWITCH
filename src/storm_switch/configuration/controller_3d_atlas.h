@@ -98,7 +98,7 @@ public:
 private:
     Controller3DAtlasCache() = default;
 
-    static constexpr std::size_t kMaxCacheEntries = 8;
+    static constexpr std::size_t kMaxCacheEntries = 4;
 
     struct CacheEntry {
         std::shared_ptr<const ControllerAtlas> atlas;

@@ -2858,11 +2858,11 @@ Moteur de triche Atmosphere DMNT VM : Actif (60Hz / I-Cache Sync)</string>
     <string name="bg_color_slate">Ardoise</string>
     <string name="bg_color_white">Blanc</string>
     <string name="icon_pack_title">Pack d\'icônes</string>
-    <string name="icon_pack_hyperion">Cristal Prisme 3D</string>
-    <string name="icon_pack_minimal">Diorama isométrique 3D</string>
-    <string name="icon_pack_neon_cyber">Laque studio brillante</string>
-    <string name="icon_pack_crystal_glass">Facettes de vitrail</string>
-    <string name="icon_pack_imperial_gold">Tube hologramme cyber</string>
+    <string name="icon_pack_hyperion">2. Volume 3D couleur (Studio 3D)</string>
+    <string name="icon_pack_minimal">1. Minimaliste</string>
+    <string name="icon_pack_neon_cyber">4. Vecteur couleur (Contour)</string>
+    <string name="icon_pack_crystal_glass">3. Badge émail couleur</string>
+    <string name="icon_pack_imperial_gold">5. Bichromie architecturale</string>
     <string name="switch_picker_heading">Choisir l\'édition Nintendo Switch</string>
     <string name="switch_picker_description_fmt">%1$s se trouve hors d\'un dossier Nintendo Switch ou Nintendo Switch 2 explicite. Choisissez l\'édition de la console.</string>
     <string name="switch_picker_remember">Mémoriser le choix pour ce fichier</string>
@@ -2876,4 +2876,18 @@ Moteur de triche Atmosphere DMNT VM : Actif (60Hz / I-Cache Sync)</string>
     <string name="icon_pack_tactile_clay">Argile tactile 3D</string>
     <string name="icon_pack_horology_microgear">Micro-engrenage horloger</string>
     <string name="icon_pack_obsidian_plasma">Noyau plasma obsidienne</string>
+    <string name="storm_diag_title">STORM SWITCH - Diagnostic et capture</string>
+    <string name="storm_diag_export_bundle">Exporter un pack de diagnostic propre</string>
+    <string name="storm_diag_toggle_recording">Activer ou arreter la capture video</string>
+    <string name="storm_diag_toggle_replay">Activer ou arreter la relecture (30 s)</string>
+    <string name="storm_diag_save_replay">Enregistrer le clip de relecture</string>
+    <string name="storm_diag_saved_fmt">Enregistre: %1$s</string>
+    <string name="storm_diag_export_failed">Echec de l export</string>
+    <string name="storm_diag_recording_saved">Enregistrement sauvegarde</string>
+    <string name="storm_diag_recording_started">Enregistrement demarre</string>
+    <string name="storm_diag_recording_unavailable">Enregistrement indisponible</string>
+    <string name="storm_diag_replay_enabled">Tampon de relecture active (30 s)</string>
+    <string name="storm_diag_replay_disabled">Tampon de relecture desactive</string>
+    <string name="storm_diag_replay_empty">Tampon vide - jouez quelques secondes</string>
+    <string name="storm_diag_waiting_telemetry">En attente de la telemetrie des images...</string>
 </resources>

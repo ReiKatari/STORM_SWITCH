@@ -294,7 +294,6 @@ class DriverViewModel : ViewModel() {
             NativeConfig.saveGlobalConfig()
         } else {
             NativeConfig.savePerGameConfig()
-            GameFixDatabase.markConfigAsUserCustom(activeGame!!)
             GpuDriverHelper.savePerGameDriver(activeGame!!, newDriverPath)
         }
         previousDriverPath = newDriverPath
@@ -401,7 +400,6 @@ class DriverViewModel : ViewModel() {
                 }
                 StringSetting.DRIVER_PATH.global = true
                 NativeConfig.savePerGameConfig()
-                GameFixDatabase.markConfigAsUserCustom(targetGame)
                 GpuDriverHelper.resetPerGameDriverToGlobal(targetGame)
                 wipeGameShaders(targetGame)
             } else {
@@ -520,7 +518,6 @@ class DriverViewModel : ViewModel() {
                 }
             } else {
                 NativeConfig.savePerGameConfig()
-                GameFixDatabase.markConfigAsUserCustom(game)
                 NativeConfig.unloadPerGameConfig()
                 NativeConfig.reloadGlobalConfig()
             }

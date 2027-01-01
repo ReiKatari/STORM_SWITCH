@@ -2473,4 +2473,18 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="enable_panvk_magenta_fix_description">Resetuje krok wiersza kopiowania tekstur dla każdej partii, zapobiegając błędom magenty na PanVK i Mali.</string>
     <string name="enable_panvk_foliage_fix">Wyrównanie wierzchołków roślinności PanVK</string>
     <string name="enable_panvk_foliage_fix_description">Chroni i przepakowuje atrybuty wierzchołków roślinności dla sterowników Arm Mali i PanVK.</string>
+    <string name="storm_diag_title">STORM SWITCH - Diagnostyka i nagrywanie</string>
+    <string name="storm_diag_export_bundle">Eksportuj czysty pakiet diagnostyczny</string>
+    <string name="storm_diag_toggle_recording">Przelacz nagrywanie rozgrywki</string>
+    <string name="storm_diag_toggle_replay">Przelacz natychmiastowa powtorke (30 s)</string>
+    <string name="storm_diag_save_replay">Zapisz klip powtorki</string>
+    <string name="storm_diag_saved_fmt">Zapisano: %1$s</string>
+    <string name="storm_diag_export_failed">Eksport nie powiodl sie</string>
+    <string name="storm_diag_recording_saved">Nagranie zapisane</string>
+    <string name="storm_diag_recording_started">Nagrywanie rozpoczete</string>
+    <string name="storm_diag_recording_unavailable">Nagrywanie niedostepne</string>
+    <string name="storm_diag_replay_enabled">Bufor powtorki wlaczony (30 s)</string>
+    <string name="storm_diag_replay_disabled">Bufor powtorki wylaczony</string>
+    <string name="storm_diag_replay_empty">Bufor pusty - zagraj kilka sekund</string>
+    <string name="storm_diag_waiting_telemetry">Oczekiwanie na telemetrie klatek...</string>
 </resources>

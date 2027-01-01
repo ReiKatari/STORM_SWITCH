@@ -1,23 +1,25 @@
-# STORM SWITCH 21.0.2
-
-> 💡 **Релиз 21.0.2** - *Математическое 2D-центрирование всех 83 внутренних иконок (погрешность <= 0.50 px), строго симметричные 8 объёмных 3D-оболочек STORM PRISM 5.0.0, чётные размеры иконок и выравнивание кнопок на ПК и Android.*
+# STORM SWITCH 21.1.0
+> 💡 **Релиз 21.1.0** - *Новая иконка Studio Sculpture 3D (9-слойный AppIcon.ico), возврат 5 согласованных наборов иконок STORM MONOLITH, переработанное окно отчётов о сбоях с разбором Minidump, исправление меню «Вид» и полная реализация 5 новых функций, улучшенные 3D-скины контроллеров, интеграция PR #151 и обновление боковой панели постобработки на Android.*
 
 ---
 
 ### 🚀 Ключевые изменения и улучшения
-- 🌟 **Двухпроходное автоцентрирование всех 83 SVG на ПК**: `storm_icons.cpp` вычисляет точную объединённую рамку каждого значка (с учётом половины толщины обводки) и строго центрирует её по `(12.0, glyph_center_y)` - устранено смещение у `play`, `docked`, `ram_chip`, `refresh`, `search`, `download_arrow`, `customize_gear`, `key_lock`, `volume_low`, `cat_debug`, `frametime`, `folder`, `plus_folder` и `cat_filesystem` (проверено 83/83, макс. ошибка `0.50 px` на `48x48`).
-- 🌟 **Строго симметричные 8 объёмных 3D-наборов `STORM PRISM 5.0.0` (ПК и Android)**: убраны перекошенные диагональные полигоны и смещённый блик в `prism_crystal_3d`, выровнены общие центры рамок/медальонов/значков в `isometric_diorama_3d` (`9.8`), `candy_lacquer_studio` (`11.2`), `tactile_clay_soft3d` (`12.0`) и зеркально отсимметрированы грани в `stained_glass_facets`.
-- 🌟 **Чётные размеры иконок и симметричные отступы кнопок на ПК**: кнопки разделов в футере переведены в `ToolButtonIconOnly` (`18x18` в `28x28`, убран скрытый индикатор меню `::menu-indicator`), пилюли статуса и сетевая кнопка - на `16x16` (вместо нечётных `15x15`), кнопка настройки футера - `18x18` в `30x30`, иконки списков и вкладок настроек - `20x20`, выровнены горизонтальные отступы кнопок при нажатии (`5px 12px 3px 12px`).
-- 🌟 **Сохранение пропорций иконок на Android**: `StormPrismIconDrawable` рассчитывает масштаб значка по `max(intrinsicWidth, intrinsicHeight)` и центрирует его внутри квадратной 3D-оболочки без растягивания; расширен список служебных элементов `isChromeOnlyKey` (`indicator`, `check`, `radio`, `switch`, `thumb`, `divider`, `handle`).
+
+- 🌟 **Новая иконка приложения Studio Sculpture 3D (Вариант 5)**: созданы и утверждены независимым арт-директором (`16/16 PASS`) мастер-иконка `1024x1024` и безопасная адаптивная Android-версия; обновлены все 6 настоящих 9-слойных файлов `.ico` (`16, 20, 24, 32, 40, 48, 64, 128, 256`), миниатюры для ПК, установщика, репозитория и все ресурсы Android (`mipmap`, `adaptive`, `round`, `notification`).
+- 🌟 **5 согласованных наборов иконок `STORM MONOLITH`**: возвращены наборы `1. Простой минимал`, `2. Цветной объем (Деталь 3D)` (по умолчанию), `3. Цветной бейдж (Стекло)`, `4. Цветной вектор (Контур)` и `5. Архитектурный дуотон` на ПК и Android с сохранением 2D-центрирования и контраста в `STORM DAY`; значок кнопки «Сброс» теперь отображается как чистая круговая стрелка вместо зелёного прямоугольника.
+- 🌟 **Диалог критического сбоя и безопасный разбор Minidump**: встроен прямой parser заголовков, каталога и потоков `.dmp` с проверкой границ и `std::memcpy` (ОС, ЦП, код и адрес исключения, сбойный модуль + смещение, регистры x64); устранены смешанные англоязычные термины, добавлены иконки кнопок и чёткое оформление `STORM PRISM`.
+- 🌟 **Меню «Вид» и 5 полноценных функций**: устранено трёхкратное дублирование пунктов меню и горячих клавиш при закрытии настроек; добавлены отдельные иконки, выровненные справа системные `QAction::setShortcut`, флажки состояния для записи и буфера мгновенного повтора, локализация на 6 языков и доработка самих функций (Быстрое меню оверлея, Профилировщик кадров и диагностический пакет, Запись геймплея с приоритетом H.264, Буфер мгновенного повтора 30 с, Автономный ИИ-переводчик с таблицей глоссария и проверкой перевода, включая JNI и диалог на Android).
+- 🌟 **Аутентичные 3D-скины геймпадов и вёрстка вкладки «Управление»**: разделён и полностью переработан дизайн `Monster Hunter Rise` (гребень Magnamalo) и `Monster Hunter Sunbreak` (крылатый герб Malzeno), добавлена детализация для `OLED White`, `Mario Red`, `Fortnite Wildcat`, `Pikachu/Eevee` и `GameCube`; устранена обрезка выпадающего списка «Оформление:» и кнопки «Применить», объединена карточка «ГИРОСКОП», кэш текстур снижен с 8 до 4 слотов (-50% ОЗУ).
+- 🌟 **Интеграция PR #151 и исправления Issues #150, #152 и #100**: внедрены исправления от `@pisces312` (слияние `GameFix` с пользовательскими переопределениями в `EmulationFragment`, удаление ложного `markConfigAsUserCustom` при смене драйвера, `AtomicBoolean` в `SetupFragment`, защита от `use-after-free` в `ContentProviderUnion` и null-проверки XCI/`GetLoader`), а также переработана боковая панель постобработки на Android (шире в ландшафтном режиме, прокручиваемые пресеты, крупные ползунки и кнопки `-` / `+` для точной настройки).
 
 <details>
 
 <summary><b>📋 Полный список изменений (нажмите, чтобы развернуть)</b></summary>
 
-- 🔹 **ПК (`storm_icons.cpp`)**: добавлены `ParsedShape` и `BuildStyle`, оптический сдвиг `+0.45` по X для треугольника `play`, симметричная верхняя дуга блика и центрированный блик `6.5..17.5` в `prism_crystal_3d`, сохранён `kDayIconMap`.
-- 🔹 **Интерфейс ПК**: обновлены `main_window_widgets.cpp`, `main_window_widgets_statusbar.cpp`, `multiplayer/state.cpp`, `configure_dialog.cpp`, `configure_per_game.cpp`, `storm_design_engine.cpp`.
-- 🔹 **Android (`StormIconPackEngine.kt`)**: симметризация оболочек `prism_crystal_3d`, `candy_lacquer_studio`, `stained_glass_facets`, `tactile_clay_soft3d`, пропорциональное вписывание неквадратных векторных иконок.
-- 🔹 **Проверка STORM TEAM 13**: математический контроль центрирования `83/83` и независимая верификация UI/UX.
+- 🔹 **STORM PRISM 5.0.0 (`DEF-045`, `DEF-047`, `STORM DAY`)**: версия в установщике перенесена справа от заголовка без дублирования в подзаголовке, убраны метки дизайн-системы вне настроек, восстановление `icon_pack` при отмене/Esc в настройках, повышен контраст неактивных элементов в светлой теме.
+- 🔹 **OpenGL профилировщик и запись**: хуки `PerfBottleneck` и `HwRecorder` подключены и к `RendererOpenGL::Composite()`.
+- 🔹 **Глоссарий на ПК и Android**: `OfflineTranslatorEngine` подключён в `GameTranslator` (автономный режим и резервный словарь при недоступности сети) и в `GameTranslatorManager.kt` на Android.
+- 🔹 **Автоматическая синхронизация**: обновлены `storm_prism.css` и `storm_prism.js` из стандарта `STORM TEAM 13`.
 
 </details>
 
@@ -25,10 +27,12 @@
 
 <summary><b>🌐 English Changelog (click to expand)</b></summary>
 
-- 🔸 **Two-Pass Mathematical 2D Centering for All 83 Desktop SVGs**: `storm_icons.cpp` computes the exact union bounding box (including half stroke width) of every icon and centers it on `(12.0, glyph_center_y)`, eliminating off-center drift across `play`, `docked`, `ram_chip`, `refresh`, `search`, `download_arrow`, `customize_gear`, `key_lock`, `volume_low`, `cat_debug`, `frametime`, `folder`, `plus_folder`, and `cat_filesystem` (`83/83` verified, max error `0.50 px` at `48x48`).
-- 🔸 **Strictly Symmetric 8 Volumetric 3D `STORM PRISM 5.0.0` Pack Shells (Desktop and Android)**: removed diagonal slashes and off-center highlight in `prism_crystal_3d`, unified outer-shell/medallion/glyph centers in `isometric_diorama_3d` (`9.8`), `candy_lacquer_studio` (`11.2`), and `tactile_clay_soft3d` (`12.0`), and mirrored crystal facets in `stained_glass_facets`.
-- 🔸 **Even Icon Sizes and Symmetric Button Chrome (Desktop)**: footer section buttons use `ToolButtonIconOnly` (`18x18` in `28x28` with hidden `::menu-indicator`), status pills and network button use `16x16` (replacing odd `15x15`), footer customize button uses `18x18` in `30x30`, settings lists/tabs use `20x20`, and pressed buttons keep symmetric horizontal padding (`5px 12px 3px 12px`).
-- 🔸 **Aspect-Preserving Android Drawables**: `StormPrismIconDrawable` scales inner glyphs by `max(intrinsicWidth, intrinsicHeight)` so non-square vectors never stretch, and `isChromeOnlyKey` bypasses tiny inline indicators/checks/switches/handles.
+- 🔸 **New Studio Sculpture 3D App Icon (Variant 5)**: Generated and approved by an independent art director critic (`16/16 PASS`), packaged into true 9-layer `.ico` files (`16..256`) across Desktop, Installer, Repo, and Android adaptive/round/notification assets.
+- 🔸 **Restored 5 `STORM MONOLITH` Icon Packs**: `minimal`, `studio_3d` (default), `neo_enamel`, `vector_ink`, and `duotone_pro` across Desktop and Android with clean frameless `refresh` reset icon and `STORM DAY` contrast.
+- 🔸 **Crash Dialog & Safe Minidump Parser**: Direct bounds-checked `.dmp` stream parsing (OS, CPU, exception code/address, faulting module + offset, x64 registers), full Russian localization, and `STORM PRISM` button icons.
+- 🔸 **View Menu Deduplication & 5 Full Features**: Fixed 3x action duplication after closing Settings; added proper icons, right-aligned Qt shortcuts, checkable Recording/Instant Replay actions, 6-language localization, OpenGL profiler/capture hooks, H.264-first encoder probe, full Glossary table dialog, and Android JNI/diagnostics dialog.
+- 🔸 **3D Controller Skins & Controls UI**: Authentic Magnamalo (`Monster Hunter Rise`) and Malzeno (`Sunbreak`) artwork, detailing for `OLED White`, `Mario Red`, `Fortnite Wildcat`, `Pikachu/Eevee`, and `GameCube`, 2-row skin toolbar, unclipped preset bar, unified gyro card, and halved atlas cache RAM (`8 -> 4`).
+- 🔸 **Community PR #151 & Issues #150 / #152 / #100**: Integrated Android GameFix merge, driver config fix, `AtomicBoolean` firmware init guard, `ContentProviderUnion` reload UAF fix, XCI/`GetLoader` null guards (thanks to `@pisces312`), and wider touch-friendly Android post-processing sidebar with `-`/`+` fine-step buttons.
 
 </details>
 
@@ -36,8 +40,8 @@
 
 <summary><b>📦 Файлы и вложения к релизу (нажмите, чтобы развернуть)</b></summary>
 
-- 📁 **Прикреплённые файлы**: Исполняемые файлы, инсталлятор, архивы Windows и три APK (Mainline, Legacy, SDK27) доступны в секции **Assets** ниже.
-- 🛡️ **Контроль целостности**: Все бинарные файлы собраны из официального исходного кода, подписаны и проверены перед публикацией (`SHA256SUMS.txt`).
-- 💻 **Установка**: Скачайте соответствующий архив, инсталлятор или APK из списка Assets и следуйте стандартным инструкциям.
+- 📁 **Прикреплённые файлы**: Исполняемые файлы, инсталляторы и APK-сборки доступны в секции **Assets** ниже.
+- 🛡️ **Контроль целостности**: Все бинарные файлы собраны из официального исходного кода, подписаны и проверены перед публикацией.
+- 💻 **Установка**: Скачайте соответствующий архив, установщик или APK из списка Assets и следуйте стандартным инструкциям.
 
 </details>

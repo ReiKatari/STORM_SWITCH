@@ -26,6 +26,7 @@
 #include <QSlider>
 #include <QTextStream>
 #include "storm_switch/common/storm_lang.h"
+#include "storm_switch/common/storm_icons.h"
 #include "storm_switch/common/storm_theme.h"
 #include "storm_switch/common/storm_design_engine.h"
 #include <QVBoxLayout>
@@ -60,18 +61,8 @@
 #endif
 
 namespace {
-QIcon MakeVectorCloseIcon(int size = 16, const QColor& color = QColor(148, 163, 184)) {
-    QPixmap px(size, size);
-    px.fill(Qt::transparent);
-    QPainter p(&px);
-    p.setRenderHint(QPainter::Antialiasing);
-    QPen pen(color, 1.8, Qt::SolidLine, Qt::RoundCap);
-    p.setPen(pen);
-    const qreal m = size * 0.25;
-    const qreal s = size - m;
-    p.drawLine(QPointF(m, m), QPointF(s, s));
-    p.drawLine(QPointF(s, m), QPointF(m, s));
-    return QIcon(px);
+QIcon MakeVectorCloseIcon(int size = 16, const QColor& /*color*/ = QColor(148, 163, 184)) {
+    return StormIcons::Get(StormIcons::IconId::ClearClose, size);
 }
 } // namespace
 

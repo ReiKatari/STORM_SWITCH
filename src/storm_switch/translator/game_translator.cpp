@@ -1,4 +1,5 @@
 #include "common/logging.h"
+#include "storm_switch/translator/offline_translator_helper.h"
 #include "storm_switch/common/storm_theme.h"
 #include "storm_switch/common/storm_network_manager.h"
 // SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
@@ -1426,13 +1427,12 @@ QString GameTranslator::SanitizeOcrText(const QString& text) const {
 }
 
 void GameTranslator::ExecuteTranslationRequest(int endpoint_index, const QString& text, const QString& src_lang, const QString& tgt_lang, const QString& cache_key) {
-    if (endpoint_index > 2) {
-        m_status_label->setText(tr("Ошибка перевода: серверы недоступны"));
-        return;
-    }
-
-    const QString sl = src_lang.isEmpty() ? QStringLiteral("auto") : src_lang;
     const QString tl = tgt_lang.isEmpty() ? QStringLiteral("ru") : tgt_lang;
+    if (OfflineTranslatorHelper::TryOfflineTranslate(0, text, tl, m_translated_edit, m_status_label, false)) return;
+    if (endpoint_index > 2) {
+        if (!OfflineTranslatorHelper::TryOfflineTranslate(0, text, tl, m_translated_edit, m_status_label, true)) m_status_label->setText(tr("Ошибка перевода: серверы недоступны"));
+        return; }
+    const QString sl = src_lang.isEmpty() ? QStringLiteral("auto") : src_lang;
     const QString provider = m_provider_combo ? m_provider_combo->currentData().toString() : QStringLiteral("google");
     const QString api_key = m_api_key_edit ? m_api_key_edit->text().trimmed() : QString();
 

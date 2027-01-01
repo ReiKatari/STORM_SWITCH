@@ -2853,11 +2853,11 @@ Atmosphere DMNT VM Cheat-Engine: Aktiv (60Hz / I-Cache-Sync)</string>
     <string name="bg_color_slate">Schiefergrau</string>
     <string name="bg_color_white">Weiß</string>
     <string name="icon_pack_title">Symbolpaket</string>
-    <string name="icon_pack_hyperion">Prismakristall 3D</string>
-    <string name="icon_pack_minimal">Isometrisches Diorama 3D</string>
-    <string name="icon_pack_neon_cyber">Glanzlack-Studio</string>
-    <string name="icon_pack_crystal_glass">Buntglas-Facetten</string>
-    <string name="icon_pack_imperial_gold">Cyber-Hologrammröhre</string>
+    <string name="icon_pack_hyperion">2. Farb-3D-Volumen (Studio 3D)</string>
+    <string name="icon_pack_minimal">1. Minimalistisch</string>
+    <string name="icon_pack_neon_cyber">4. Farbiger Vektor (Kontur)</string>
+    <string name="icon_pack_crystal_glass">3. Farbiges Glasabzeichen</string>
+    <string name="icon_pack_imperial_gold">5. Architektonischer Duoton</string>
     <string name="switch_picker_heading">Nintendo Switch Edition wählen</string>
     <string name="switch_picker_description_fmt">%1$s liegt außerhalb eines eindeutigen Nintendo Switch oder Nintendo Switch 2 Ordners. Wählen Sie die Konsolenversion zum Starten.</string>
     <string name="switch_picker_remember">Auswahl für diese Datei merken</string>
@@ -2871,4 +2871,18 @@ Atmosphere DMNT VM Cheat-Engine: Aktiv (60Hz / I-Cache-Sync)</string>
     <string name="icon_pack_tactile_clay">Taktiler Ton 3D</string>
     <string name="icon_pack_horology_microgear">Uhren-Mikrogetriebe</string>
     <string name="icon_pack_obsidian_plasma">Obsidian-Plasmakern</string>
+    <string name="storm_diag_title">STORM SWITCH - Diagnose und Aufnahme</string>
+    <string name="storm_diag_export_bundle">Bereinigtes Diagnosepaket exportieren</string>
+    <string name="storm_diag_toggle_recording">Spielaufnahme umschalten</string>
+    <string name="storm_diag_toggle_replay">Sofortwiederholung umschalten (30 s)</string>
+    <string name="storm_diag_save_replay">Sofortwiederholungs-Clip speichern</string>
+    <string name="storm_diag_saved_fmt">Gespeichert: %1$s</string>
+    <string name="storm_diag_export_failed">Export fehlgeschlagen</string>
+    <string name="storm_diag_recording_saved">Aufnahme gespeichert</string>
+    <string name="storm_diag_recording_started">Aufnahme gestartet</string>
+    <string name="storm_diag_recording_unavailable">Aufnahme nicht verfuegbar</string>
+    <string name="storm_diag_replay_enabled">Wiederholungspuffer aktiviert (30 s)</string>
+    <string name="storm_diag_replay_disabled">Wiederholungspuffer deaktiviert</string>
+    <string name="storm_diag_replay_empty">Puffer leer - erst kurz spielen</string>
+    <string name="storm_diag_waiting_telemetry">Warte auf Live-Frametelemetrie...</string>
 </resources>

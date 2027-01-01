@@ -33,6 +33,9 @@ public:
     [[nodiscard]] static OfflineAiStatus ProbeLocalModels();
     [[nodiscard]] static std::string ModelsDirectoryUtf8();
 
+    [[nodiscard]] static bool IsOfflineModeEnabled();
+    static bool SetOfflineModeEnabled(bool enabled);
+
     [[nodiscard]] static std::unordered_map<std::string, std::string> LoadGlossary(u64 title_id);
     static bool SaveGlossaryTerm(u64 title_id, std::string_view src, std::string_view dst);
     static bool DeleteGlossaryTerm(u64 title_id, std::string_view src);

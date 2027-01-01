@@ -518,6 +518,7 @@ void MainWindow::OnLanguageChanged(const QString& locale) {
             QStringLiteral("ゲームタイトルを表示")
         ));
     }
+    RetranslateViewFeatureActions();
     if (ui->menu_Game_List_Mode) {
         ui->menu_Game_List_Mode->setTitle(StormLang(
             QStringLiteral("Режим списка игр"),

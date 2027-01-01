@@ -550,6 +550,8 @@ private:
     static bool ImportSaveStateSlot(QWidget* parent, u64 tid, int slot);
     static bool DeleteSaveStateSlot(QWidget* parent, u64 tid, int slot, bool clear_all);
     void SetupMenuIcons();
+    void CreateViewFeatureActions();
+    void RetranslateViewFeatureActions();
     void RemovePlayTimeData(u64 program_id);
     bool SelectRomFSDumpTarget(const FileSys::ContentProvider&, u64 program_id,
                                u64* selected_title_id, u8* selected_content_record_type);
@@ -643,6 +645,15 @@ private:
     OverlayDialog* shutdown_dialog{};
     PerformanceOverlay* perf_overlay = nullptr;
     QuickRadialOverlay* quick_radial_overlay = nullptr;
+    QAction* action_quick_radial_overlay = nullptr;
+    QAction* action_bottleneck_inspector = nullptr;
+    QAction* action_toggle_gameplay_recording = nullptr;
+    QAction* action_toggle_instant_replay_buffer = nullptr;
+    QAction* action_save_instant_replay = nullptr;
+    QAction* action_offline_ai_translator = nullptr;
+    QShortcut* shortcut_tesla_ctrl_f1 = nullptr;
+    QShortcut* shortcut_sidebar_f3 = nullptr;
+    bool hotkeys_view_shortcuts_bound = false;
 
     GameListPlaceholder* game_list_placeholder = nullptr;
 

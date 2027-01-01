@@ -185,16 +185,14 @@ ConfigureUi::ConfigureUi(Core::System& system_, QWidget* parent)
 
     if (ui->verticalLayout_2) {
         auto* pack_row = new QHBoxLayout();
-        m_icon_pack_label = new QLabel(this);
+        m_icon_pack_label = new QLabel(
+            StormLang(QStringLiteral("Набор иконок:"), QStringLiteral("Icon pack:")), this);
         m_icon_pack_combobox = new QComboBox(this);
-        m_icon_pack_combobox->addItem(QStringLiteral("Prism Crystal 3D"), 0);
-        m_icon_pack_combobox->addItem(QStringLiteral("Isometric Diorama 3D"), 1);
-        m_icon_pack_combobox->addItem(QStringLiteral("Candy Lacquer Studio"), 2);
-        m_icon_pack_combobox->addItem(QStringLiteral("Stained Glass Facets"), 3);
-        m_icon_pack_combobox->addItem(QStringLiteral("Cyber Hologram Tube"), 4);
-        m_icon_pack_combobox->addItem(QStringLiteral("Tactile Clay Soft 3D"), 5);
-        m_icon_pack_combobox->addItem(QStringLiteral("Horology Microgear"), 6);
-        m_icon_pack_combobox->addItem(QStringLiteral("Obsidian Plasma Core"), 7);
+        m_icon_pack_combobox->addItem(QStringLiteral("1. Простой минимал"), 0);
+        m_icon_pack_combobox->addItem(QStringLiteral("2. Цветной объем (Деталь 3D)"), 1);
+        m_icon_pack_combobox->addItem(QStringLiteral("3. Цветной бейдж (Стекло)"), 2);
+        m_icon_pack_combobox->addItem(QStringLiteral("4. Цветной вектор (Контур)"), 3);
+        m_icon_pack_combobox->addItem(QStringLiteral("5. Архитектурный дуотон"), 4);
         auto* prism_badge = new QLabel(QStringLiteral("STORM PRISM"), this);
         prism_badge->setObjectName(QStringLiteral("StormPrismBadge"));
         prism_badge->setProperty("stormBadge", QStringLiteral("accent"));
@@ -208,7 +206,13 @@ ConfigureUi::ConfigureUi(Core::System& system_, QWidget* parent)
         connect(m_icon_pack_combobox, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
                 &ConfigureUi::OnIconPackChanged);
         connect(m_icon_pack_combobox, QOverload<int>::of(&QComboBox::highlighted), this,
-                &ConfigureUi::OnIconPackChanged);
+                [this](int idx) {
+                    if (!m_icon_pack_combobox || idx < 0 || idx >= m_icon_pack_combobox->count()) return;
+                    const int pack = std::clamp(m_icon_pack_combobox->itemData(idx).toInt(), 0, 4);
+                    UISettings::values.icon_pack.SetValue(pack);
+                    StormIcons::ClearCache();
+                    UpdateAppearancePreview();
+                });
     }
 
     InitializeIconSizeComboBox();
@@ -324,9 +328,10 @@ void ConfigureUi::SetConfiguration() {
     }
     if (m_icon_pack_combobox) {
         const QSignalBlocker blocker(m_icon_pack_combobox);
-        const int cur_pack = std::clamp(UISettings::values.icon_pack.GetValue(), 0, 7);
+        const int raw_pack = UISettings::values.icon_pack.GetValue();
+        const int cur_pack = (raw_pack >= 0 && raw_pack <= 4) ? raw_pack : 1;
         const int pidx = m_icon_pack_combobox->findData(cur_pack);
-        m_icon_pack_combobox->setCurrentIndex(pidx >= 0 ? pidx : 0);
+        m_icon_pack_combobox->setCurrentIndex(pidx >= 0 ? pidx : 1);
     }
     {
         const QSignalBlocker blocker(ui->language_combobox);
@@ -513,15 +518,22 @@ void ConfigureUi::RetranslateUI() {
             QStringLiteral("Набор иконок:"),
             QStringLiteral("Icon pack:")));
     }
-    if (m_icon_pack_combobox && m_icon_pack_combobox->count() >= 8) {
-        m_icon_pack_combobox->setItemText(0, StormLang(QStringLiteral("Кристалл Призмы 3D"), QStringLiteral("Prism Crystal 3D")));
-        m_icon_pack_combobox->setItemText(1, StormLang(QStringLiteral("Изометрическая диорама 3D"), QStringLiteral("Isometric Diorama 3D")));
-        m_icon_pack_combobox->setItemText(2, StormLang(QStringLiteral("Глянцевый лак"), QStringLiteral("Candy Lacquer Studio")));
-        m_icon_pack_combobox->setItemText(3, StormLang(QStringLiteral("Витражные грани"), QStringLiteral("Stained Glass Facets")));
-        m_icon_pack_combobox->setItemText(4, StormLang(QStringLiteral("Кибер-голограмма"), QStringLiteral("Cyber Hologram Tube")));
-        m_icon_pack_combobox->setItemText(5, StormLang(QStringLiteral("Тактильная глина 3D"), QStringLiteral("Tactile Clay Soft 3D")));
-        m_icon_pack_combobox->setItemText(6, StormLang(QStringLiteral("Часовой микромеханизм"), QStringLiteral("Horology Microgear")));
-        m_icon_pack_combobox->setItemText(7, StormLang(QStringLiteral("Обсидиановая плазма"), QStringLiteral("Obsidian Plasma Core")));
+    if (m_icon_pack_combobox && m_icon_pack_combobox->count() >= 5) {
+        m_icon_pack_combobox->setItemText(0, StormLang(QStringLiteral("1. Простой минимал"), QStringLiteral("1. Simple Minimal"),
+                                                       QStringLiteral("1. Minimalistisch"), QStringLiteral("1. Minimaliste"),
+                                                       QStringLiteral("1. 简约线条"), QStringLiteral("1. シンプルミニマル")));
+        m_icon_pack_combobox->setItemText(1, StormLang(QStringLiteral("2. Цветной объем (Деталь 3D)"), QStringLiteral("2. Color 3D Volume (Studio 3D)"),
+                                                       QStringLiteral("2. Farb-3D-Volumen (Studio 3D)"), QStringLiteral("2. Volume 3D couleur (Studio 3D)"),
+                                                       QStringLiteral("2. 彩色 3D 立体 (Studio 3D)"), QStringLiteral("2. カラー3D立体 (Studio 3D)")));
+        m_icon_pack_combobox->setItemText(2, StormLang(QStringLiteral("3. Цветной бейдж (Стекло)"), QStringLiteral("3. Color Enamel Badge (Glass)"),
+                                                       QStringLiteral("3. Farbiges Glasabzeichen"), QStringLiteral("3. Badge émail couleur"),
+                                                       QStringLiteral("3. 彩色玻璃徽章"), QStringLiteral("3. カラーエナメルバッジ")));
+        m_icon_pack_combobox->setItemText(3, StormLang(QStringLiteral("4. Цветной вектор (Контур)"), QStringLiteral("4. Color Vector Ink (Outline)"),
+                                                       QStringLiteral("4. Farbiger Vektor (Kontur)"), QStringLiteral("4. Vecteur couleur (Contour)"),
+                                                       QStringLiteral("4. 彩色矢量描边"), QStringLiteral("4. カラーベクター輪郭")));
+        m_icon_pack_combobox->setItemText(4, StormLang(QStringLiteral("5. Архитектурный дуотон"), QStringLiteral("5. Architectural Duotone"),
+                                                       QStringLiteral("5. Architektonischer Duoton"), QStringLiteral("5. Bichromie architecturale"),
+                                                       QStringLiteral("5. 建筑双色调"), QStringLiteral("5. アーキテクチャデュオトーン")));
     }
 
     auto get_translated_accent = [](std::string_view name) -> QString {
@@ -742,7 +754,8 @@ void ConfigureUi::OnIconPackChanged(int index) {
     if (!m_icon_pack_combobox || index < 0 || index >= m_icon_pack_combobox->count()) {
         return;
     }
-    const int pack = std::clamp(m_icon_pack_combobox->itemData(index).toInt(), 0, 7);
+    const int raw_pack = m_icon_pack_combobox->itemData(index).toInt();
+    const int pack = (raw_pack >= 0 && raw_pack <= 4) ? raw_pack : 1;
     if (UISettings::values.icon_pack.GetValue() != pack) {
         UISettings::values.icon_pack.SetValue(pack);
         StormIcons::ClearCache();

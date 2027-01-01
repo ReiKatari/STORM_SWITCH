@@ -138,7 +138,7 @@ internal object SettingsAppearanceHelper {
 
             override val key: String = Settings.PREF_ICON_PACK
             override val isRuntimeModifiable: Boolean = true
-            override val defaultValue: Int = 0
+            override val defaultValue: Int = 1
             override fun getValueAsString(needsGlobal: Boolean): String = getInt(needsGlobal).toString()
             override fun reset() = setInt(defaultValue)
         }

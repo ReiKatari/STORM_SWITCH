@@ -2808,11 +2808,11 @@ Atmosphere DMNT VM チートエンジン: 有効 (60Hz / I-Cache 同期)</string
     <string name="bg_color_slate">スレート</string>
     <string name="bg_color_white">ホワイト</string>
     <string name="icon_pack_title">アイコンパック</string>
-    <string name="icon_pack_hyperion">プリズムクリスタル 3D</string>
-    <string name="icon_pack_minimal">アイソメトリックジオラマ 3D</string>
-    <string name="icon_pack_neon_cyber">キャンディラッカー</string>
-    <string name="icon_pack_crystal_glass">ステンドグラス面</string>
-    <string name="icon_pack_imperial_gold">サイバーホログラム管</string>
+    <string name="icon_pack_hyperion">2. カラー3D立体 (Studio 3D)</string>
+    <string name="icon_pack_minimal">1. シンプルミニマル</string>
+    <string name="icon_pack_neon_cyber">4. カラーベクター輪郭</string>
+    <string name="icon_pack_crystal_glass">3. カラーエナメルバッジ</string>
+    <string name="icon_pack_imperial_gold">5. アーキテクチャデュオトーン</string>
     <string name="switch_picker_heading">Nintendo Switch の版を選択</string>
     <string name="switch_picker_description_fmt">%1$s は明示的な Nintendo Switch または Nintendo Switch 2 フォルダ外にあります。起動する本体バージョンを選択してください。</string>
     <string name="switch_picker_remember">このファイルの選択を記憶する</string>
@@ -2826,4 +2826,18 @@ Atmosphere DMNT VM チートエンジン: 有効 (60Hz / I-Cache 同期)</string
     <string name="icon_pack_tactile_clay">タクタイル粘土 3D</string>
     <string name="icon_pack_horology_microgear">時計マイクロギア</string>
     <string name="icon_pack_obsidian_plasma">オブシディアンプラズマ核</string>
+    <string name="storm_diag_title">STORM SWITCH - 診断と録画</string>
+    <string name="storm_diag_export_bundle">クリーン診断バンドルを出力</string>
+    <string name="storm_diag_toggle_recording">ゲーム録画の切り替え</string>
+    <string name="storm_diag_toggle_replay">インスタントリプレイ切替 (30秒)</string>
+    <string name="storm_diag_save_replay">リプレイクリップを保存</string>
+    <string name="storm_diag_saved_fmt">保存しました: %1$s</string>
+    <string name="storm_diag_export_failed">出力に失敗しました</string>
+    <string name="storm_diag_recording_saved">録画を保存しました</string>
+    <string name="storm_diag_recording_started">録画を開始しました</string>
+    <string name="storm_diag_recording_unavailable">録画を利用できません</string>
+    <string name="storm_diag_replay_enabled">リプレイバッファ有効 (30秒)</string>
+    <string name="storm_diag_replay_disabled">リプレイバッファ無効</string>
+    <string name="storm_diag_replay_empty">バッファが空です - 数秒プレイしてください</string>
+    <string name="storm_diag_waiting_telemetry">フレームテレメトリ待機中...</string>
 </resources>

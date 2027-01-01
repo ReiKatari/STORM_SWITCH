@@ -179,10 +179,6 @@ void LogViewerDialog::SetupUI() {
     title_box->addWidget(stats_label);
     header_layout->addLayout(title_box, 1);
 
-    auto* monolith_badge = new QLabel(QStringLiteral("STORM MONOLITH"), this);
-    monolith_badge->setProperty("stormBadge", QStringLiteral("accent"));
-    header_layout->addWidget(monolith_badge);
-
     auto_tail_check = new QCheckBox(
         StormLang(QStringLiteral("Автообновление"), QStringLiteral("Live tail")), this);
     auto_tail_check->setChecked(false);

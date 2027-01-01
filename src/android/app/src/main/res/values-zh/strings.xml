@@ -2860,11 +2860,11 @@ Atmosphere DMNT VM 金手指引擎: 已激活 (60Hz / I-Cache Sync)</string>
     <string name="bg_color_slate">石板灰</string>
     <string name="bg_color_white">纯白</string>
     <string name="icon_pack_title">图标包</string>
-    <string name="icon_pack_hyperion">棱镜水晶 3D</string>
-    <string name="icon_pack_minimal">等距微缩景观 3D</string>
-    <string name="icon_pack_neon_cyber">糖果亮漆工作室</string>
-    <string name="icon_pack_crystal_glass">彩绘玻璃切面</string>
-    <string name="icon_pack_imperial_gold">赛博全息灯管</string>
+    <string name="icon_pack_hyperion">2. 彩色立体 (3D 细节)</string>
+    <string name="icon_pack_minimal">1. 简约扁平</string>
+    <string name="icon_pack_neon_cyber">4. 彩色矢量 (轮廓)</string>
+    <string name="icon_pack_crystal_glass">3. 彩色徽章 (玻璃)</string>
+    <string name="icon_pack_imperial_gold">5. 建筑双色调</string>
     <string name="switch_picker_heading">选择 Nintendo Switch 版本</string>
     <string name="switch_picker_description_fmt">%1$s 不在明确的 Nintendo Switch 或 Nintendo Switch 2 文件夹内。请选择要启动的主机版本。</string>
     <string name="switch_picker_remember">记住此文件的选择</string>
@@ -2878,4 +2878,18 @@ Atmosphere DMNT VM 金手指引擎: 已激活 (60Hz / I-Cache Sync)</string>
     <string name="icon_pack_tactile_clay">触感软陶 3D</string>
     <string name="icon_pack_horology_microgear">钟表微齿轮</string>
     <string name="icon_pack_obsidian_plasma">黑曜石等离子核</string>
+    <string name="storm_diag_title">STORM SWITCH - 诊断与录制</string>
+    <string name="storm_diag_export_bundle">导出纯净诊断包</string>
+    <string name="storm_diag_toggle_recording">切换游戏录制</string>
+    <string name="storm_diag_toggle_replay">切换即时回放 (30 秒)</string>
+    <string name="storm_diag_save_replay">保存即时回放片段</string>
+    <string name="storm_diag_saved_fmt">已保存: %1$s</string>
+    <string name="storm_diag_export_failed">导出失败</string>
+    <string name="storm_diag_recording_saved">录制已保存</string>
+    <string name="storm_diag_recording_started">录制已开始</string>
+    <string name="storm_diag_recording_unavailable">录制不可用</string>
+    <string name="storm_diag_replay_enabled">回放缓冲已启用 (30 秒)</string>
+    <string name="storm_diag_replay_disabled">回放缓冲已禁用</string>
+    <string name="storm_diag_replay_empty">缓冲为空 - 请先游玩几秒钟</string>
+    <string name="storm_diag_waiting_telemetry">正在等待实时帧遥测...</string>
 </resources>

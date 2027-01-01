@@ -2816,11 +2816,11 @@ Motore trucchi Atmosphere DMNT VM: Attivo (60Hz / I-Cache Sync)</string>
     <string name="bg_color_slate">Ardesia</string>
     <string name="bg_color_white">Bianco</string>
     <string name="icon_pack_title">Pacchetto icone</string>
-    <string name="icon_pack_hyperion">Cristallo Prisma 3D</string>
-    <string name="icon_pack_minimal">Diorama isometrico 3D</string>
-    <string name="icon_pack_neon_cyber">Lacca lucida studio</string>
-    <string name="icon_pack_crystal_glass">Sfaccettature vetrata</string>
-    <string name="icon_pack_imperial_gold">Tubo ologramma cyber</string>
+    <string name="icon_pack_hyperion">2. Volume 3D colore (Studio 3D)</string>
+    <string name="icon_pack_minimal">1. Minimale semplice</string>
+    <string name="icon_pack_neon_cyber">4. Vettore colore (Contorno)</string>
+    <string name="icon_pack_crystal_glass">3. Badge smalto colore</string>
+    <string name="icon_pack_imperial_gold">5. Duotono architettonico</string>
     <string name="switch_picker_heading">Scegli edizione Nintendo Switch</string>
     <string name="switch_picker_description_fmt">%1$s si trova fuori da una cartella esplicita Nintendo Switch o Nintendo Switch 2. Seleziona l\'edizione da avviare.</string>
     <string name="switch_picker_remember">Ricorda scelta per questo file</string>
@@ -2834,4 +2834,18 @@ Motore trucchi Atmosphere DMNT VM: Attivo (60Hz / I-Cache Sync)</string>
     <string name="icon_pack_tactile_clay">Argilla tattile 3D</string>
     <string name="icon_pack_horology_microgear">Microingranaggio orologeria</string>
     <string name="icon_pack_obsidian_plasma">Nucleo plasma ossidiana</string>
+    <string name="storm_diag_title">STORM SWITCH - Diagnostica e acquisizione</string>
+    <string name="storm_diag_export_bundle">Esporta pacchetto diagnostico pulito</string>
+    <string name="storm_diag_toggle_recording">Attiva o ferma registrazione</string>
+    <string name="storm_diag_toggle_replay">Attiva o ferma replay istantaneo (30 s)</string>
+    <string name="storm_diag_save_replay">Salva clip replay istantaneo</string>
+    <string name="storm_diag_saved_fmt">Salvato: %1$s</string>
+    <string name="storm_diag_export_failed">Esportazione non riuscita</string>
+    <string name="storm_diag_recording_saved">Registrazione salvata</string>
+    <string name="storm_diag_recording_started">Registrazione avviata</string>
+    <string name="storm_diag_recording_unavailable">Registrazione non disponibile</string>
+    <string name="storm_diag_replay_enabled">Buffer replay attivato (30 s)</string>
+    <string name="storm_diag_replay_disabled">Buffer replay disattivato</string>
+    <string name="storm_diag_replay_empty">Buffer vuoto - gioca qualche secondo</string>
+    <string name="storm_diag_waiting_telemetry">In attesa della telemetria frame...</string>
 </resources>

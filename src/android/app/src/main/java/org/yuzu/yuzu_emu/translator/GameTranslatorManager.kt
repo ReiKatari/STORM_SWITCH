@@ -309,7 +309,8 @@ class GameTranslatorManager(
                         }
                         result
                     }
-                    block.translatedText = translated
+                    val glossaryApplied = OfflineAiTranslatorEngine.applyGlossary(context, 0L, translated)
+                    block.translatedText = glossaryApplied
                     block
                 }
             }.awaitAll()

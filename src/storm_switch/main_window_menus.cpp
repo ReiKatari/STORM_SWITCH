@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "storm_switch/main_window_internal.h"
+#include "video_core/capture/hw_recorder.h"
 #include <cmath>
 #include <QApplication>
 #include <QScreen>
@@ -349,6 +350,12 @@ void MainWindow::SetupMenuIcons() {
 
     apply_action(ui->action_Nand_Manager, QStringLiteral("nand_manager"), col_cyan);
     apply_action(ui->action_Show_Game_Name, QStringLiteral("title_label"), col_teal);
+    apply_action(action_quick_radial_overlay, QStringLiteral("overlay_layers"), col_purple);
+    apply_action(action_bottleneck_inspector, QStringLiteral("perf_gauge"), col_cyan);
+    apply_action(action_toggle_gameplay_recording, QStringLiteral("play"), col_red);
+    apply_action(action_toggle_instant_replay_buffer, QStringLiteral("restart"), col_teal);
+    apply_action(action_save_instant_replay, QStringLiteral("quick_save"), col_green);
+    apply_action(action_offline_ai_translator, QStringLiteral("translate"), col_indigo);
 
     // Tools Menu
     apply_menu(ui->menuInstall_Keys, QStringLiteral("key"), col_cyan);
@@ -642,4 +649,142 @@ void MainWindow::SetupMenuIcons() {
     apply_action(ui->action_Open_Mods_Page, QStringLiteral("mods_web"), col_purple);
     apply_action(ui->action_Eden_Dependencies, QStringLiteral("dependencies_cubes"), col_teal);
     apply_action(ui->action_About, QStringLiteral("about_info"), col_cyan);
+}
+
+void MainWindow::CreateViewFeatureActions() {
+    if (action_quick_radial_overlay || !ui->menu_View) {
+        return;
+    }
+    ui->menu_View->addSeparator();
+
+    auto toggle_radial = [this]() {
+        if (!quick_radial_overlay) {
+            QuickRadialOverlay::Callbacks cb{};
+            cb.on_quick_save = [this] { OnQuickSave(); };
+            cb.on_quick_load = [this] { OnQuickLoad(); };
+            cb.on_open_cheats = [this] { OnCheatsDialog(); };
+            cb.on_open_bottleneck = [this] {
+                auto* dlg = new BottleneckInspectorDialog(
+                    this,
+                    QtCommon::system ? QtCommon::system->GetApplicationProcessProgramID() : 0);
+                dlg->setAttribute(Qt::WA_DeleteOnClose);
+                dlg->show();
+            };
+            cb.on_dismiss = [this] {
+                if (render_window) render_window->setFocus();
+            };
+            quick_radial_overlay = new QuickRadialOverlay(this, std::move(cb));
+        }
+        quick_radial_overlay->ToggleOverlay();
+    };
+
+    action_quick_radial_overlay = ui->menu_View->addAction(QString());
+    action_quick_radial_overlay->setShortcut(QKeySequence(QStringLiteral("Ctrl+Alt+O")));
+    action_quick_radial_overlay->setShortcutContext(Qt::ApplicationShortcut);
+    connect(action_quick_radial_overlay, &QAction::triggered, this, toggle_radial);
+
+    action_bottleneck_inspector = ui->menu_View->addAction(QString());
+    connect(action_bottleneck_inspector, &QAction::triggered, this, [this] {
+        auto* dlg = new BottleneckInspectorDialog(
+            this, QtCommon::system ? QtCommon::system->GetApplicationProcessProgramID() : 0);
+        dlg->setAttribute(Qt::WA_DeleteOnClose);
+        dlg->show();
+    });
+
+    action_toggle_gameplay_recording = ui->menu_View->addAction(QString());
+    action_toggle_gameplay_recording->setCheckable(true);
+    action_toggle_gameplay_recording->setShortcut(QKeySequence(QStringLiteral("Ctrl+Alt+R")));
+    action_toggle_gameplay_recording->setShortcutContext(Qt::ApplicationShortcut);
+    connect(action_toggle_gameplay_recording, &QAction::triggered, this, [this] {
+        const bool active = CaptureControlsHelper::ToggleRecording(this, emulation_running);
+        if (action_toggle_gameplay_recording) {
+            action_toggle_gameplay_recording->setChecked(active);
+        }
+    });
+
+    action_toggle_instant_replay_buffer = ui->menu_View->addAction(QString());
+    action_toggle_instant_replay_buffer->setCheckable(true);
+    connect(action_toggle_instant_replay_buffer, &QAction::triggered, this, [this] {
+        const bool enabled =
+            CaptureControlsHelper::ToggleInstantReplay(this, 30U, emulation_running);
+        if (action_toggle_instant_replay_buffer) {
+            action_toggle_instant_replay_buffer->setChecked(enabled);
+        }
+    });
+
+    action_save_instant_replay = ui->menu_View->addAction(QString());
+    action_save_instant_replay->setShortcut(QKeySequence(QStringLiteral("Ctrl+Alt+S")));
+    action_save_instant_replay->setShortcutContext(Qt::ApplicationShortcut);
+    connect(action_save_instant_replay, &QAction::triggered, this, [this] {
+        (void)CaptureControlsHelper::SaveInstantReplayClip(this, 30U, emulation_running);
+        if (action_toggle_instant_replay_buffer) {
+            action_toggle_instant_replay_buffer->setChecked(
+                VideoCore::HwRecorder::Instance().IsReplayEnabled());
+        }
+    });
+
+    action_offline_ai_translator = ui->menu_View->addAction(QString());
+    connect(action_offline_ai_translator, &QAction::triggered, this, [this] {
+        OfflineTranslatorHelper::ShowOfflineAiGlossaryDialog(
+            this, QtCommon::system ? QtCommon::system->GetApplicationProcessProgramID() : 0);
+    });
+
+    RetranslateViewFeatureActions();
+}
+
+void MainWindow::RetranslateViewFeatureActions() {
+    if (action_quick_radial_overlay) {
+        action_quick_radial_overlay->setText(StormLang(
+            QStringLiteral("Быстрое меню оверлея"),
+            QStringLiteral("Quick Overlay Menu"),
+            QStringLiteral("Schnell-Overlay-Menü"),
+            QStringLiteral("Menu rapide"),
+            QStringLiteral("快捷悬浮菜单"),
+            QStringLiteral("クイックオーバーレイ")));
+    }
+    if (action_bottleneck_inspector) {
+        action_bottleneck_inspector->setText(StormLang(
+            QStringLiteral("Профилировщик кадров и диагностика..."),
+            QStringLiteral("Frame Profiler and Diagnostics..."),
+            QStringLiteral("Frame-Profiler und Diagnose..."),
+            QStringLiteral("Profileur d'images et diagnostic..."),
+            QStringLiteral("帧率分析与诊断..."),
+            QStringLiteral("フレームプロファイラと診断...")));
+    }
+    if (action_toggle_gameplay_recording) {
+        action_toggle_gameplay_recording->setText(StormLang(
+            QStringLiteral("Запись геймплея"),
+            QStringLiteral("Record Gameplay"),
+            QStringLiteral("Gameplay aufnehmen"),
+            QStringLiteral("Enregistrer le jeu"),
+            QStringLiteral("录制游戏画面"),
+            QStringLiteral("ゲームプレイ録画")));
+    }
+    if (action_toggle_instant_replay_buffer) {
+        action_toggle_instant_replay_buffer->setText(StormLang(
+            QStringLiteral("Буфер мгновенного повтора (30 с)"),
+            QStringLiteral("Instant Replay Buffer (30s)"),
+            QStringLiteral("Sofortwiederholungspuffer (30 s)"),
+            QStringLiteral("Tampon de relecture (30 s)"),
+            QStringLiteral("即时回放缓存（30 秒）"),
+            QStringLiteral("インスタントリプレイバッファ（30秒）")));
+    }
+    if (action_save_instant_replay) {
+        action_save_instant_replay->setText(StormLang(
+            QStringLiteral("Сохранить мгновенный повтор (30 с)"),
+            QStringLiteral("Save Instant Replay (30s)"),
+            QStringLiteral("Sofortwiederholung speichern (30 s)"),
+            QStringLiteral("Enregistrer la relecture (30 s)"),
+            QStringLiteral("保存即时回放（30 秒）"),
+            QStringLiteral("インスタントリプレイを保存（30秒）")));
+    }
+    if (action_offline_ai_translator) {
+        action_offline_ai_translator->setText(StormLang(
+            QStringLiteral("Автономный ИИ-переводчик и глоссарий..."),
+            QStringLiteral("Offline AI Translator and Glossary..."),
+            QStringLiteral("Offline-KI-Übersetzer und Glossar..."),
+            QStringLiteral("Traducteur IA hors ligne et glossaire..."),
+            QStringLiteral("离线 AI 翻译与术语表..."),
+            QStringLiteral("オフライン AI 翻訳と用語集...")));
+    }
 }

@@ -2672,11 +2672,11 @@
     <string name="bg_color_slate">Xám đá</string>
     <string name="bg_color_white">Trắng</string>
     <string name="icon_pack_title">Gói biểu tượng</string>
-    <string name="icon_pack_hyperion">Pha lê Lăng kính 3D</string>
-    <string name="icon_pack_minimal">Mô hình đẳng cự 3D</string>
-    <string name="icon_pack_neon_cyber">Sơn bóng kẹo studio</string>
-    <string name="icon_pack_crystal_glass">Mặt kính màu</string>
-    <string name="icon_pack_imperial_gold">Ống toàn ảnh mạng</string>
+    <string name="icon_pack_hyperion">2. Khối màu 3D (Chi tiết)</string>
+    <string name="icon_pack_minimal">1. Tối giản đơn sắc</string>
+    <string name="icon_pack_neon_cyber">4. Vector màu (Viền nét)</string>
+    <string name="icon_pack_crystal_glass">3. Huy hiệu màu (Kính)</string>
+    <string name="icon_pack_imperial_gold">5. Hai tông kiến trúc</string>
     <string name="switch_picker_heading">Chọn phiên bản Nintendo Switch</string>
     <string name="switch_picker_description_fmt">%1$s nằm ngoài thư mục Nintendo Switch hoặc Nintendo Switch 2 rõ ràng. Chọn phiên bản máy để khởi chạy.</string>
     <string name="switch_picker_remember">Ghi nhớ lựa chọn cho tệp này</string>
@@ -2690,4 +2690,18 @@
     <string name="icon_pack_tactile_clay">Đất sét xúc giác 3D</string>
     <string name="icon_pack_horology_microgear">Vi bánh răng đồng hồ</string>
     <string name="icon_pack_obsidian_plasma">Lõi plasma hắc diện</string>
+    <string name="storm_diag_title">STORM SWITCH - Chan doan va ghi hinh</string>
+    <string name="storm_diag_export_bundle">Xuat goi chan doan sach</string>
+    <string name="storm_diag_toggle_recording">Bat tat ghi hinh tro choi</string>
+    <string name="storm_diag_toggle_replay">Bat tat phat lai tuc thi (30s)</string>
+    <string name="storm_diag_save_replay">Luu clip phat lai tuc thi</string>
+    <string name="storm_diag_saved_fmt">Da luu: %1$s</string>
+    <string name="storm_diag_export_failed">Xuat that bai</string>
+    <string name="storm_diag_recording_saved">Da luu ban ghi</string>
+    <string name="storm_diag_recording_started">Da bat dau ghi</string>
+    <string name="storm_diag_recording_unavailable">Khong the ghi hinh</string>
+    <string name="storm_diag_replay_enabled">Da bat bo dem phat lai (30s)</string>
+    <string name="storm_diag_replay_disabled">Da tat bo dem phat lai</string>
+    <string name="storm_diag_replay_empty">Bo dem trong - hay choi vai giay</string>
+    <string name="storm_diag_waiting_telemetry">Dang cho du lieu khung hinh...</string>
 </resources>

@@ -2449,4 +2449,18 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="enable_panvk_magenta_fix_description">گام سطر کپی بافت را برای جلوگیری از خطای ارغوانی در PanVK و Mali بازنشانی می‌کند.</string>
     <string name="enable_panvk_foliage_fix">هم‌ترازی رئوس پوشش گیاهی PanVK</string>
     <string name="enable_panvk_foliage_fix_description">ویژگی‌های رئوس پوشش گیاهی را برای Arm Mali و PanVK ایمن می‌کند.</string>
+    <string name="storm_diag_title">STORM SWITCH - عیب یابی و ضبط</string>
+    <string name="storm_diag_export_bundle">خروجی بسته عیب یابی پاک</string>
+    <string name="storm_diag_toggle_recording">تغییر وضعیت ضبط بازی</string>
+    <string name="storm_diag_toggle_replay">تغییر وضعیت بازپخش فوری (30 ث)</string>
+    <string name="storm_diag_save_replay">ذخیره کلیپ بازپخش فوری</string>
+    <string name="storm_diag_saved_fmt">ذخیره شد: %1$s</string>
+    <string name="storm_diag_export_failed">خروجی ناموفق بود</string>
+    <string name="storm_diag_recording_saved">ضبط ذخیره شد</string>
+    <string name="storm_diag_recording_started">ضبط آغاز شد</string>
+    <string name="storm_diag_recording_unavailable">ضبط در دسترس نیست</string>
+    <string name="storm_diag_replay_enabled">بافر بازپخش فعال شد (30 ث)</string>
+    <string name="storm_diag_replay_disabled">بافر بازپخش غیرفعال شد</string>
+    <string name="storm_diag_replay_empty">بافر خالی است - چند ثانیه بازی کنید</string>
+    <string name="storm_diag_waiting_telemetry">در انتظار تله متری فریم...</string>
 </resources>

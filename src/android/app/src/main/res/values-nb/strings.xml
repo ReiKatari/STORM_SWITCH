@@ -2429,4 +2429,18 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="enable_panvk_magenta_fix_description">Tilbakestiller radavstand ved tekstkopiering per batch for å unngå magentafeil på PanVK og Mali.</string>
     <string name="enable_panvk_foliage_fix">PanVK løvverk-verteksjustering</string>
     <string name="enable_panvk_foliage_fix_description">Beskytter og pakker om løvverk-verteksattributter for Arm Mali og PanVK.</string>
+    <string name="storm_diag_title">STORM SWITCH - Diagnostikk og opptak</string>
+    <string name="storm_diag_export_bundle">Eksporter ren diagnostikkpakke</string>
+    <string name="storm_diag_toggle_recording">Veksle spillopptak</string>
+    <string name="storm_diag_toggle_replay">Veksle oyeblikkelig reprisering (30 s)</string>
+    <string name="storm_diag_save_replay">Lagre repriseringsklipp</string>
+    <string name="storm_diag_saved_fmt">Lagret: %1$s</string>
+    <string name="storm_diag_export_failed">Eksport mislyktes</string>
+    <string name="storm_diag_recording_saved">Opptak lagret</string>
+    <string name="storm_diag_recording_started">Opptak startet</string>
+    <string name="storm_diag_recording_unavailable">Opptak utilgjengelig</string>
+    <string name="storm_diag_replay_enabled">Repriseringsbuffer aktivert (30 s)</string>
+    <string name="storm_diag_replay_disabled">Repriseringsbuffer deaktivert</string>
+    <string name="storm_diag_replay_empty">Buffer tom - spill noen sekunder forst</string>
+    <string name="storm_diag_waiting_telemetry">Venter pa direktetelemetri...</string>
 </resources>

@@ -2610,4 +2610,18 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="bg_color_navy">Azul-marinho</string>
     <string name="bg_color_slate">Ardósia</string>
     <string name="bg_color_white">Branco</string>
+    <string name="storm_diag_title">STORM SWITCH - Diagnostico e captura</string>
+    <string name="storm_diag_export_bundle">Exportar pacote de diagnostico limpo</string>
+    <string name="storm_diag_toggle_recording">Alternar gravacao de jogo</string>
+    <string name="storm_diag_toggle_replay">Alternar repeticao instantanea (30 s)</string>
+    <string name="storm_diag_save_replay">Guardar clipe de repeticao</string>
+    <string name="storm_diag_saved_fmt">Guardado: %1$s</string>
+    <string name="storm_diag_export_failed">Falha na exportacao</string>
+    <string name="storm_diag_recording_saved">Gravacao guardada</string>
+    <string name="storm_diag_recording_started">Gravacao iniciada</string>
+    <string name="storm_diag_recording_unavailable">Gravacao indisponivel</string>
+    <string name="storm_diag_replay_enabled">Buffer de repeticao ativado (30 s)</string>
+    <string name="storm_diag_replay_disabled">Buffer de repeticao desativado</string>
+    <string name="storm_diag_replay_empty">Buffer vazio - jogue alguns segundos</string>
+    <string name="storm_diag_waiting_telemetry">A aguardar telemetria de fotogramas...</string>
 </resources>

@@ -2674,11 +2674,11 @@
     <string name="bg_color_slate">স্লেট</string>
     <string name="bg_color_white">সাদা</string>
     <string name="icon_pack_title">আইকন প্যাক</string>
-    <string name="icon_pack_hyperion">প্রিজম ক্রিস্টাল 3D</string>
-    <string name="icon_pack_minimal">আইসোমেট্রিক ডায়োরামা 3D</string>
-    <string name="icon_pack_neon_cyber">ক্যান্ডি ল্যাকার স্টুডিও</string>
-    <string name="icon_pack_crystal_glass">রঙিন কাচ ফলক</string>
-    <string name="icon_pack_imperial_gold">সাইবার হলোগ্রাম টিউব</string>
+    <string name="icon_pack_hyperion">2. রঙিন 3D ভলিউম (বিস্তারিত)</string>
+    <string name="icon_pack_minimal">1. সরল মিনিমাল</string>
+    <string name="icon_pack_neon_cyber">4. রঙিন ভেক্টর (রূপরেখা)</string>
+    <string name="icon_pack_crystal_glass">3. রঙিন ব্যাজ (কাচ)</string>
+    <string name="icon_pack_imperial_gold">5. স্থাপত্য ডুওটোন</string>
     <string name="switch_picker_heading">Nintendo Switch সংস্করণ নির্বাচন করুন</string>
     <string name="switch_picker_description_fmt">%1$s স্পষ্ট Nintendo Switch বা Nintendo Switch 2 ফোল্ডারের বাইরে। চালানোর জন্য কনসোল সংস্করণ বেছে নিন।</string>
     <string name="switch_picker_remember">এই ফাইলের জন্য পছন্দ মনে রাখুন</string>
@@ -2692,4 +2692,18 @@
     <string name="icon_pack_tactile_clay">ট্যাকটাইল ক্লে 3D</string>
     <string name="icon_pack_horology_microgear">ঘড়ি মাইক্রোগিয়ার</string>
     <string name="icon_pack_obsidian_plasma">অবসিডিয়ান প্লাজমা কোর</string>
+    <string name="storm_diag_title">STORM SWITCH - ডায়াগনস্টিকস ও রেকর্ডিং</string>
+    <string name="storm_diag_export_bundle">ক্লিন ডায়াগনস্টিক বান্ডেল রপ্তানি</string>
+    <string name="storm_diag_toggle_recording">গেমপ্লে রেকর্ডিং টগল করুন</string>
+    <string name="storm_diag_toggle_replay">ইনস্ট্যান্ট রিপ্লে টগল (30 সে)</string>
+    <string name="storm_diag_save_replay">রিপ্লে ক্লিপ সংরক্ষণ করুন</string>
+    <string name="storm_diag_saved_fmt">সংরক্ষিত: %1$s</string>
+    <string name="storm_diag_export_failed">রপ্তানি ব্যর্থ হয়েছে</string>
+    <string name="storm_diag_recording_saved">রেকর্ডিং সংরক্ষিত হয়েছে</string>
+    <string name="storm_diag_recording_started">রেকর্ডিং শুরু হয়েছে</string>
+    <string name="storm_diag_recording_unavailable">রেকর্ডিং উপলব্ধ নয়</string>
+    <string name="storm_diag_replay_enabled">রিপ্লে বাফার চালু (30 সে)</string>
+    <string name="storm_diag_replay_disabled">রিপ্লে বাফার বন্ধ</string>
+    <string name="storm_diag_replay_empty">বাফার খালি - আগে কয়েক সেকেন্ড খেলুন</string>
+    <string name="storm_diag_waiting_telemetry">লাইভ ফ্রেম টেলিমেট্রির অপেক্ষায়...</string>
 </resources>

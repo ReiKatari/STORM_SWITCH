@@ -2678,11 +2678,11 @@
     <string name="bg_color_slate">Сланцевий</string>
     <string name="bg_color_white">Білий</string>
     <string name="icon_pack_title">Набір іконок</string>
-    <string name="icon_pack_hyperion">Кристал Призми 3D</string>
-    <string name="icon_pack_minimal">Ізометрична діорама 3D</string>
-    <string name="icon_pack_neon_cyber">Глянцевий лак</string>
-    <string name="icon_pack_crystal_glass">Вітражні грані</string>
-    <string name="icon_pack_imperial_gold">Кібер-голограма</string>
+    <string name="icon_pack_hyperion">2. Кольоровий об\'єм (Деталь 3D)</string>
+    <string name="icon_pack_minimal">1. Простий мінімал</string>
+    <string name="icon_pack_neon_cyber">4. Кольоровий вектор (Контур)</string>
+    <string name="icon_pack_crystal_glass">3. Кольоровий бейдж (Скло)</string>
+    <string name="icon_pack_imperial_gold">5. Архітектурний дуотон</string>
     <string name="switch_picker_heading">Вибір версії Nintendo Switch</string>
     <string name="switch_picker_description_fmt">%1$s знаходиться поза явною папкою Nintendo Switch або Nintendo Switch 2. Оберіть версію консолі для запуску.</string>
     <string name="switch_picker_remember">Запам\'ятати вибір для цього файлу</string>
@@ -2696,4 +2696,18 @@
     <string name="icon_pack_tactile_clay">Тактильна глина 3D</string>
     <string name="icon_pack_horology_microgear">Годинниковий мікромеханізм</string>
     <string name="icon_pack_obsidian_plasma">Обсидіанова плазма</string>
+    <string name="storm_diag_title">STORM SWITCH - Діагностика та запис</string>
+    <string name="storm_diag_export_bundle">Експорт чистого діагностичного пакета</string>
+    <string name="storm_diag_toggle_recording">Запис геймплею (увімк./вимк.)</string>
+    <string name="storm_diag_toggle_replay">Буфер миттєвого повтору (30 с)</string>
+    <string name="storm_diag_save_replay">Зберегти кліп миттєвого повтору</string>
+    <string name="storm_diag_saved_fmt">Збережено: %1$s</string>
+    <string name="storm_diag_export_failed">Помилка експорту</string>
+    <string name="storm_diag_recording_saved">Запис збережено</string>
+    <string name="storm_diag_recording_started">Запис розпочато</string>
+    <string name="storm_diag_recording_unavailable">Запис недоступний</string>
+    <string name="storm_diag_replay_enabled">Буфер повтору увімкнено (30 с)</string>
+    <string name="storm_diag_replay_disabled">Буфер повтору вимкнено</string>
+    <string name="storm_diag_replay_empty">Буфер порожній - пограйте кілька секунд</string>
+    <string name="storm_diag_waiting_telemetry">Очікування телеметрії кадрів...</string>
 </resources>

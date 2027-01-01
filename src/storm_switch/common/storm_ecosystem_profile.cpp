@@ -184,6 +184,15 @@ bool LoadAndApplyIfDefault() {
             UISettings::values.ui_font = fnt.toStdString();
         }
     }
+    if (obj.contains(QStringLiteral("icon_pack"))) {
+        const std::string ip = ToLowerAscii(obj.value(QStringLiteral("icon_pack")).toString().toStdString());
+        if (ip == "minimal") UISettings::values.icon_pack.SetValue(0);
+        else if (ip == "studio_3d") UISettings::values.icon_pack.SetValue(1);
+        else if (ip == "neo_enamel") UISettings::values.icon_pack.SetValue(2);
+        else if (ip == "vector_ink") UISettings::values.icon_pack.SetValue(3);
+        else if (ip == "duotone_pro") UISettings::values.icon_pack.SetValue(4);
+        else UISettings::values.icon_pack.SetValue(1); // migrate legacy forbidden packs to studio_3d
+    }
     if (obj.contains(QStringLiteral("language")) && UISettings::values.language.GetValue().empty()) {
         const std::string lang = obj.value(QStringLiteral("language")).toString().toStdString();
         const std::string qt_lang = EcosystemLangToQt(lang);
@@ -219,6 +228,10 @@ bool SaveCurrent() {
                QString::fromStdString(UISettings::values.ui_font.GetValue()));
     obj.insert(QStringLiteral("language"),
                QString::fromStdString(QtLangToEcosystem(UISettings::values.language.GetValue())));
+    static constexpr const char* kPackIds[] = {"minimal", "studio_3d", "neo_enamel", "vector_ink", "duotone_pro"};
+    const int raw_pack = UISettings::values.icon_pack.GetValue();
+    const int safe_pack = (raw_pack >= 0 && raw_pack <= 4) ? raw_pack : 1;
+    obj.insert(QStringLiteral("icon_pack"), QString::fromLatin1(kPackIds[safe_pack]));
     obj.insert(QStringLiteral("last_app"), QStringLiteral("STORM SWITCH"));
 
     QSaveFile out(path);

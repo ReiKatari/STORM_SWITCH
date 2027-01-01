@@ -5,9 +5,11 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
+#include <chrono>
 #include <cstddef>
 #include <cstdlib>
 #include <memory>
+#include <vector>
 
 #include <glad/glad.h>
 
@@ -16,7 +18,9 @@
 #include "common/settings.h"
 #include "core/core_timing.h"
 #include "core/frontend/emu_window.h"
+#include "core/perf_bottleneck.h"
 #include "video_core/capture.h"
+#include "video_core/capture/hw_recorder.h"
 #include "video_core/present.h"
 #include "video_core/renderer_opengl/gl_blit_screen.h"
 #include "video_core/renderer_opengl/gl_rasterizer.h"
@@ -138,9 +142,19 @@ void RendererOpenGL::Composite(std::span<const Tegra::FramebufferConfig> framebu
     if (framebuffers.empty()) {
         return;
     }
+    const auto composite_start = std::chrono::steady_clock::now();
 
     RenderAppletCaptureLayer(framebuffers);
     RenderScreenshot(framebuffers);
+    if (VideoCore::HwRecorder::Instance().IsActive()) {
+        const auto& cap_layout = emu_window.GetFramebufferLayout();
+        if (cap_layout.width >= 16 && cap_layout.height >= 16) {
+            std::vector<u8> cap_buf(static_cast<size_t>(cap_layout.width) * cap_layout.height * 4U);
+            RenderToBuffer(framebuffers, cap_layout, cap_buf.data());
+            VideoCore::HwRecorder::Instance().SubmitFrame(
+                cap_buf.data(), cap_layout.width, cap_layout.height, cap_layout.width * 4U);
+        }
+    }
 
     gpu.UpdateDepth3DTiltFromHID();
 
@@ -153,6 +167,14 @@ void RendererOpenGL::Composite(std::span<const Tegra::FramebufferConfig> framebu
     rasterizer.TickFrame();
 
     context->SwapBuffers();
+    const auto elapsed_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(
+                                std::chrono::steady_clock::now() - composite_start)
+                                .count();
+    const auto elapsed_us = static_cast<u64>(elapsed_ns > 0 ? (elapsed_ns / 1000LL) : 0LL);
+    Core::PerfBottleneck::Instance().RecordFpsX10(
+        elapsed_us > 100ULL ? static_cast<u32>((std::min<u64>)(10000000ULL / elapsed_us, 9999ULL))
+                            : 0U);
+    Core::PerfBottleneck::Instance().OnFrameComplete(elapsed_us);
     render_window.OnFrameDisplayed();
 }
 

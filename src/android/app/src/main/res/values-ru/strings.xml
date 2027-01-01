@@ -2226,11 +2226,11 @@
     <string name="storm_check_updates_now">Проверить обновления</string>
     <string name="storm_check_updates_now_desc">Проверить наличие новой версии на GitHub и STORM GAMES WORLD и установить поверх текущей</string>
     <string name="icon_pack_title">Набор иконок</string>
-    <string name="icon_pack_hyperion">Кристалл Призмы 3D</string>
-    <string name="icon_pack_minimal">Изометрическая диорама 3D</string>
-    <string name="icon_pack_neon_cyber">Глянцевый лак</string>
-    <string name="icon_pack_crystal_glass">Витражные грани</string>
-    <string name="icon_pack_imperial_gold">Кибер-голограмма</string>
+    <string name="icon_pack_hyperion">2. Цветной объем (Деталь 3D)</string>
+    <string name="icon_pack_minimal">1. Простой минимал</string>
+    <string name="icon_pack_neon_cyber">4. Цветной вектор (Контур)</string>
+    <string name="icon_pack_crystal_glass">3. Цветной бейдж (Стекло)</string>
+    <string name="icon_pack_imperial_gold">5. Архитектурный дуотон</string>
     <string name="switch_picker_heading">Выберите версию Nintendo Switch</string>
     <string name="switch_picker_description_fmt">Файл «%1$s» находится вне явной папки Nintendo Switch или Nintendo Switch 2. Выберите версию консоли для запуска.</string>
     <string name="switch_picker_remember">Запомнить выбор для этого файла</string>
@@ -2915,4 +2915,18 @@
     <string name="icon_pack_tactile_clay">Тактильная глина 3D</string>
     <string name="icon_pack_horology_microgear">Часовой микромеханизм</string>
     <string name="icon_pack_obsidian_plasma">Обсидиановая плазма</string>
+    <string name="storm_diag_title">STORM SWITCH - Диагностика и запись</string>
+    <string name="storm_diag_export_bundle">Экспорт чистого диагностического пакета</string>
+    <string name="storm_diag_toggle_recording">Запись геймплея (вкл./выкл.)</string>
+    <string name="storm_diag_toggle_replay">Буфер мгновенного повтора (30 с)</string>
+    <string name="storm_diag_save_replay">Сохранить клип мгновенного повтора</string>
+    <string name="storm_diag_saved_fmt">Сохранено: %1$s</string>
+    <string name="storm_diag_export_failed">Ошибка экспорта</string>
+    <string name="storm_diag_recording_saved">Запись сохранена</string>
+    <string name="storm_diag_recording_started">Запись начата</string>
+    <string name="storm_diag_recording_unavailable">Запись недоступна</string>
+    <string name="storm_diag_replay_enabled">Буфер повтора включён (30 с)</string>
+    <string name="storm_diag_replay_disabled">Буфер повтора отключён</string>
+    <string name="storm_diag_replay_empty">Буфер пуст - поиграйте несколько секунд</string>
+    <string name="storm_diag_waiting_telemetry">Ожидание телеметрии кадров...</string>
 </resources>

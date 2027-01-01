@@ -989,4 +989,12 @@ object NativeLibrary {
     external fun flushMemoryCachesWithLevel(level: Int)
 
     external fun getBottleneckTelemetry(): LongArray
+
+    external fun exportCleanBugBundle(titleId: Long, gameVersion: String, outputPath: String): Boolean
+    external fun startGameplayRecording(outputPath: String): Boolean
+    external fun stopGameplayRecording()
+    external fun isGameplayRecording(): Boolean
+    external fun setInstantReplayEnabled(enabled: Boolean, windowSec: Int)
+    external fun isInstantReplayEnabled(): Boolean
+    external fun saveInstantReplayClip(outputPath: String): Boolean
 }

@@ -25,7 +25,7 @@ namespace {
 
 const AVCodec* ProbeBestHardwareEncoder(std::string& out_name) {
     static constexpr const char* kCandidates[] = {
-        "h264_nvenc", "hevc_nvenc", "h264_amf", "h264_qsv", "h264_mf", "mpeg4",
+        "h264_nvenc", "h264_amf", "h264_qsv", "h264_mf", "libx264", "mpeg4",
     };
     for (const char* name : kCandidates) {
         if (const AVCodec* codec = avcodec_find_encoder_by_name(name)) {

@@ -2682,11 +2682,11 @@
     <string name="bg_color_slate">رمادي داكن</string>
     <string name="bg_color_white">أبيض</string>
     <string name="icon_pack_title">حزمة الأيقونات</string>
-    <string name="icon_pack_hyperion">كريستال المنشور 3D</string>
-    <string name="icon_pack_minimal">ديو라마 متساوي 3D</string>
-    <string name="icon_pack_neon_cyber">طلاء لامع استوديو</string>
-    <string name="icon_pack_crystal_glass">زجاج معشق</string>
-    <string name="icon_pack_imperial_gold">أنبوب هولوغرام سيبراني</string>
+    <string name="icon_pack_hyperion">2. مجسم ملون (تفاصيل 3D)</string>
+    <string name="icon_pack_minimal">1. بسيط ومحدود</string>
+    <string name="icon_pack_neon_cyber">4. متجه ملون (مخطط)</string>
+    <string name="icon_pack_crystal_glass">3. شارة ملونة (زجاج)</string>
+    <string name="icon_pack_imperial_gold">5. ثنائي اللون معماري</string>
     <string name="switch_picker_heading">اختر إصدار Nintendo Switch</string>
     <string name="switch_picker_description_fmt">%1$s خارج مجلد Nintendo Switch أو Nintendo Switch 2 الصريح. اختر إصدار الجهاز للتشغيل.</string>
     <string name="switch_picker_remember">تذكر الاختيار لهذا الملف</string>
@@ -2700,4 +2700,18 @@
     <string name="icon_pack_tactile_clay">صلصال لمسي 3D</string>
     <string name="icon_pack_horology_microgear">ترس ساعات دقيق</string>
     <string name="icon_pack_obsidian_plasma">نواة بلازما أوبسيديان</string>
+    <string name="storm_diag_title">STORM SWITCH - التشخيص والتسجيل</string>
+    <string name="storm_diag_export_bundle">تصدير حزمة تشخيص نظيفة</string>
+    <string name="storm_diag_toggle_recording">تبديل تسجيل اللعب</string>
+    <string name="storm_diag_toggle_replay">تبديل الإعادة الفورية (30 ث)</string>
+    <string name="storm_diag_save_replay">حفظ مقطع الإعادة الفورية</string>
+    <string name="storm_diag_saved_fmt">تم الحفظ: %1$s</string>
+    <string name="storm_diag_export_failed">فشل التصدير</string>
+    <string name="storm_diag_recording_saved">تم حفظ التسجيل</string>
+    <string name="storm_diag_recording_started">بدأ التسجيل</string>
+    <string name="storm_diag_recording_unavailable">التسجيل غير متاح</string>
+    <string name="storm_diag_replay_enabled">تم تفعيل ذاكرة الإعادة (30 ث)</string>
+    <string name="storm_diag_replay_disabled">تم تعطيل ذاكرة الإعادة</string>
+    <string name="storm_diag_replay_empty">الذاكرة فارغة - العب لبضع ثوان أولا</string>
+    <string name="storm_diag_waiting_telemetry">بانتظار قياسات الإطارات الحية...</string>
 </resources>

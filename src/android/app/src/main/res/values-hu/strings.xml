@@ -2436,4 +2436,18 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="enable_panvk_magenta_fix_description">Visszaállítja a textúramásolási sorlépést kötegenként a magenta hibák elkerülésére.</string>
     <string name="enable_panvk_foliage_fix">PanVK lombozat vertex igazítás</string>
     <string name="enable_panvk_foliage_fix_description">Védi és újracsomagolja a lombozat vertex attribútumait Arm Mali és PanVK alatt.</string>
+    <string name="storm_diag_title">STORM SWITCH - Diagnosztika es rogzites</string>
+    <string name="storm_diag_export_bundle">Tiszta diagnosztikai csomag exportalasa</string>
+    <string name="storm_diag_toggle_recording">Jatekmenet rogzites valtas</string>
+    <string name="storm_diag_toggle_replay">Azonnali visszajatszas valtas (30 mp)</string>
+    <string name="storm_diag_save_replay">Azonnali visszajatszas mentese</string>
+    <string name="storm_diag_saved_fmt">Mentve: %1$s</string>
+    <string name="storm_diag_export_failed">Sikertelen exportalas</string>
+    <string name="storm_diag_recording_saved">Felvetel elmentve</string>
+    <string name="storm_diag_recording_started">Felvetel elinditva</string>
+    <string name="storm_diag_recording_unavailable">Felvetel nem elerheto</string>
+    <string name="storm_diag_replay_enabled">Visszajatszasi puffer be (30 mp)</string>
+    <string name="storm_diag_replay_disabled">Visszajatszasi puffer ki</string>
+    <string name="storm_diag_replay_empty">A puffer ures - jatsz par masodpercet</string>
+    <string name="storm_diag_waiting_telemetry">Varakozas kepkocka telemetriara...</string>
 </resources>

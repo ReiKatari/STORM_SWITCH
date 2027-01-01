@@ -666,6 +666,7 @@ MainWindow::MainWindow(bool has_broken_vulkan)
     InitializeWidgets();
     InitializeDebugWidgets();
     InitializeRecentFileMenuActions();
+    CreateViewFeatureActions();
     SetupMenuIcons();
     InitializeHotkeys();
 

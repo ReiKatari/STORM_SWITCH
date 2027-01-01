@@ -2917,11 +2917,11 @@ Atmosphere DMNT VM cheat engine: active (60Hz / I-cache sync)</string>
     <string name="storm_check_updates_now">Check for updates now</string>
     <string name="storm_check_updates_now_desc">Check GitHub and STORM GAMES WORLD for a newer release and install it in place</string>
     <string name="icon_pack_title">Icon pack</string>
-    <string name="icon_pack_hyperion">Prism Crystal 3D</string>
-    <string name="icon_pack_minimal">Isometric Diorama 3D</string>
-    <string name="icon_pack_neon_cyber">Candy Lacquer Studio</string>
-    <string name="icon_pack_crystal_glass">Stained Glass Facets</string>
-    <string name="icon_pack_imperial_gold">Cyber Hologram Tube</string>
+    <string name="icon_pack_hyperion">2. Color 3D Volume (Studio 3D)</string>
+    <string name="icon_pack_minimal">1. Simple Minimal</string>
+    <string name="icon_pack_neon_cyber">4. Color Vector Ink (Outline)</string>
+    <string name="icon_pack_crystal_glass">3. Color Enamel Badge (Glass)</string>
+    <string name="icon_pack_imperial_gold">5. Architectural Duotone</string>
     <string name="switch_picker_heading">Choose Nintendo Switch edition</string>
     <string name="switch_picker_description_fmt">%1$s is outside an explicit Nintendo Switch or Nintendo Switch 2 folder. Pick the console edition to launch.</string>
     <string name="switch_picker_remember">Remember choice for this file</string>
@@ -3656,4 +3656,18 @@ Atmosphere DMNT VM cheat engine: active (60Hz / I-cache sync)</string>
     <string name="icon_pack_tactile_clay">Tactile Clay Soft 3D</string>
     <string name="icon_pack_horology_microgear">Horology Microgear</string>
     <string name="icon_pack_obsidian_plasma">Obsidian Plasma Core</string>
+    <string name="storm_diag_title">STORM SWITCH - Diagnostics and Capture</string>
+    <string name="storm_diag_export_bundle">Export Clean Diagnostic Bundle</string>
+    <string name="storm_diag_toggle_recording">Toggle Gameplay Recording</string>
+    <string name="storm_diag_toggle_replay">Toggle Instant Replay (30s)</string>
+    <string name="storm_diag_save_replay">Save Instant Replay Clip</string>
+    <string name="storm_diag_saved_fmt">Saved: %1$s</string>
+    <string name="storm_diag_export_failed">Export failed</string>
+    <string name="storm_diag_recording_saved">Recording saved</string>
+    <string name="storm_diag_recording_started">Recording started</string>
+    <string name="storm_diag_recording_unavailable">Recording unavailable</string>
+    <string name="storm_diag_replay_enabled">Replay buffer enabled (30s)</string>
+    <string name="storm_diag_replay_disabled">Replay buffer disabled</string>
+    <string name="storm_diag_replay_empty">Buffer empty - play a few seconds first</string>
+    <string name="storm_diag_waiting_telemetry">Waiting for live frame telemetry...</string>
 </resources>

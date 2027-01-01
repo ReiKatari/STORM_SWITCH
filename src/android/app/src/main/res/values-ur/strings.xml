@@ -2674,11 +2674,11 @@
     <string name="bg_color_slate">سلیٹی</string>
     <string name="bg_color_white">سفید</string>
     <string name="icon_pack_title">آئیکن پیک</string>
-    <string name="icon_pack_hyperion">پرزم کرسٹل 3D</string>
-    <string name="icon_pack_minimal">آئیسومیٹرک ڈائراما 3D</string>
-    <string name="icon_pack_neon_cyber">کینڈی لیکر اسٹوڈیو</string>
-    <string name="icon_pack_crystal_glass">رنگین شیشہ پہلو</string>
-    <string name="icon_pack_imperial_gold">سائبر ہولوگرام ٹیوب</string>
+    <string name="icon_pack_hyperion">2. رنگین 3D حجم (تفصیل)</string>
+    <string name="icon_pack_minimal">1. سادہ منیمل</string>
+    <string name="icon_pack_neon_cyber">4. رنگین ویکٹر (خاکہ)</string>
+    <string name="icon_pack_crystal_glass">3. رنگین بیج (شیشہ)</string>
+    <string name="icon_pack_imperial_gold">5. تعمیراتی دو رنگ</string>
     <string name="switch_picker_heading">Nintendo Switch ایڈیشن منتخب کریں</string>
     <string name="switch_picker_description_fmt">%1$s واضح Nintendo Switch یا Nintendo Switch 2 فولڈر سے باہر ہے۔ چلانے کے لیے کنسول ایڈیشن منتخب کریں۔</string>
     <string name="switch_picker_remember">اس فائل کے لیے انتخاب یاد رکھیں</string>
@@ -2692,4 +2692,18 @@
     <string name="icon_pack_tactile_clay">ٹیکٹائل کلے 3D</string>
     <string name="icon_pack_horology_microgear">گھڑی مائیکروگیئر</string>
     <string name="icon_pack_obsidian_plasma">اوبسیڈین پلازما کور</string>
+    <string name="storm_diag_title">STORM SWITCH - تشخیص اور ریکارڈنگ</string>
+    <string name="storm_diag_export_bundle">صاف تشخیصی بنڈل برآمد کریں</string>
+    <string name="storm_diag_toggle_recording">گیم پلے ریکارڈنگ تبدیل کریں</string>
+    <string name="storm_diag_toggle_replay">فوری ری پلے تبدیل کریں (30 س)</string>
+    <string name="storm_diag_save_replay">فوری ری پلے کلپ محفوظ کریں</string>
+    <string name="storm_diag_saved_fmt">محفوظ شدہ: %1$s</string>
+    <string name="storm_diag_export_failed">برآمد ناکام</string>
+    <string name="storm_diag_recording_saved">ریکارڈنگ محفوظ ہو گئی</string>
+    <string name="storm_diag_recording_started">ریکارڈنگ شروع ہو گئی</string>
+    <string name="storm_diag_recording_unavailable">ریکارڈنگ دستیاب نہیں</string>
+    <string name="storm_diag_replay_enabled">ری پلے بفر فعال (30 س)</string>
+    <string name="storm_diag_replay_disabled">ری پلے بفر غیر فعال</string>
+    <string name="storm_diag_replay_empty">بفر خالی ہے - پہلے چند سیکنڈ کھیلیں</string>
+    <string name="storm_diag_waiting_telemetry">لائیو فریم ٹیلی میٹری کا انتظار...</string>
 </resources>

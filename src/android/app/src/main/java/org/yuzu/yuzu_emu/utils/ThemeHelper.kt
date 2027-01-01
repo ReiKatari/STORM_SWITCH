@@ -124,12 +124,13 @@ object ThemeHelper {
 
     fun getSelectedIconPackIndex(): Int {
         return runCatching {
-            preferences.getInt(Settings.PREF_ICON_PACK, 0).coerceIn(0, 7)
-        }.getOrDefault(0)
+            val raw = preferences.getInt(Settings.PREF_ICON_PACK, StormIconPackEngine.DEFAULT_PACK)
+            StormIconPackEngine.normalizePack(raw)
+        }.getOrDefault(StormIconPackEngine.DEFAULT_PACK)
     }
 
     fun setSelectedIconPackIndex(index: Int) {
-        val clamped = index.coerceIn(0, 7)
+        val clamped = StormIconPackEngine.normalizePack(index)
         runCatching { preferences.edit().putInt(Settings.PREF_ICON_PACK, clamped).apply() }
     }
 

@@ -452,15 +452,13 @@ struct IconTriad {
     QColor c3;
 };
 
-QColor WithAlpha(const QColor& c, qreal a) {
-    QColor out = c;
-    out.setAlphaF(static_cast<float>(std::clamp(a, 0.0, 1.0)));
-    return out;
+int NormalizeIconPack(int raw) {
+    return (raw >= 0 && raw <= 4) ? raw : 1; // default: studio_3d
 }
 
 bool IsFramelessChromeKey(const QString& key) {
     return key == QStringLiteral("arrow_up") || key == QStringLiteral("arrow_down") ||
-           key == QStringLiteral("clear_close");
+           key == QStringLiteral("clear_close") || key == QStringLiteral("refresh");
 }
 
 IconTriad ResolveIconPalette(const QString& key, const QColor& accent) {
@@ -526,221 +524,36 @@ IconTriad ResolveIconPalette(const QString& key, const QColor& accent) {
     return {acc, QColor(0x1D, 0x4E, 0xD8), QColor(0xFB, 0xBF, 0x24)};
 }
 
-void DrawPrismPackShell(QPainter& p, int pack, const IconTriad& pal,
-                        double& glyph_target_span, double& glyph_center_y) {
-    glyph_target_span = 13.6;
+void DrawMonolithPackShell(QPainter& p, int pack, const IconTriad& pal,
+                           double& glyph_target_span, double& glyph_center_y) {
     glyph_center_y = 12.0;
     const QColor& c1 = pal.c1;
     const QColor& c2 = pal.c2;
-    const QColor& c3 = pal.c3;
-    p.save();
-    p.setPen(Qt::NoPen);
-
-    if (pack == 1) { // isometric_diorama_3d
-        glyph_target_span = 11.4;
-        glyph_center_y = 9.8;
-        p.setBrush(QColor(2, 6, 23, 140));
-        p.drawPolygon(QPolygonF{{12, 17.2}, {22.4, 20.2}, {12, 23.2}, {1.6, 20.2}});
-        QLinearGradient gt(1.6, 10.8, 22.4, 20.4);
-        gt.setColorAt(0.0, QColor(0x33, 0x41, 0x55));
-        gt.setColorAt(1.0, QColor(0x17, 0x20, 0x33));
-        p.setBrush(gt);
-        p.setPen(QPen(c1, 0.6));
-        p.drawPolygon(QPolygonF{{12, 10.8}, {22.4, 15.6}, {12, 20.4}, {1.6, 15.6}});
-        p.setPen(Qt::NoPen);
-        QLinearGradient gl(1.6, 15.6, 1.6, 22.8);
-        gl.setColorAt(0.0, c1);
-        gl.setColorAt(1.0, c2);
-        p.setBrush(gl);
-        p.drawPolygon(QPolygonF{{1.6, 15.6}, {12, 20.4}, {12, 22.8}, {1.6, 18}});
-        QLinearGradient gr(12, 15.6, 22.4, 22.8);
-        gr.setColorAt(0.0, c2);
-        gr.setColorAt(1.0, QColor(0x09, 0x0D, 0x16));
-        p.setBrush(gr);
-        p.drawPolygon(QPolygonF{{22.4, 15.6}, {12, 20.4}, {12, 22.8}, {22.4, 18}});
-        p.setBrush(QColor(2, 6, 23, 118));
-        p.drawEllipse(QPointF(12, 15.8), 6.2, 2.4);
-        p.setBrush(QColor(9, 13, 28, 178));
-        p.setPen(QPen(WithAlpha(c1, 0.55), 0.45));
-        p.drawEllipse(QPointF(12, 9.8), 6.8, 6.8);
-    } else if (pack == 2) { // candy_lacquer_studio
-        glyph_target_span = 13.2;
-        glyph_center_y = 11.2;
-        p.setBrush(QColor(2, 6, 23, 148));
-        p.drawRoundedRect(QRectF(1.5, 2.8, 21.0, 20.0), 4.8, 4.8);
-        p.setBrush(c2);
-        p.drawRoundedRect(QRectF(1.5, 2.2, 21.0, 20.0), 4.8, 4.8);
-        QPainterPath clip;
-        clip.addRoundedRect(QRectF(1.5, 1.2, 21.0, 20.0), 4.8, 4.8);
+    if (pack == 2) {
+        // Pack 2: neo_enamel - Rich colored enamel-glass medallion with top specular lens
+        glyph_target_span = 13.6;
         p.save();
-        p.setClipPath(clip);
-        QLinearGradient bg(12.0, 1.2, 12.0, 21.2);
+        p.setPen(Qt::NoPen);
+        p.setBrush(QColor(2, 6, 23, 128));
+        p.drawRoundedRect(QRectF(1.6, 2.5, 20.8, 20.2), 5.2, 5.2);
+        QLinearGradient bg(12.0, 1.4, 12.0, 22.0);
         bg.setColorAt(0.0, c1);
         bg.setColorAt(1.0, c2);
         p.setBrush(bg);
-        p.drawRect(QRectF(1.5, 1.2, 21.0, 20.0));
-        p.setBrush(QColor(2, 6, 23, 72));
-        p.drawRect(QRectF(1.5, 1.2, 21.0, 20.0));
-        p.setBrush(WithAlpha(c3, 0.28));
-        p.drawEllipse(QPointF(12.0, 20.2), 10.5, 5.0);
-        p.setBrush(QColor(255, 255, 255, 76));
-        p.drawEllipse(QPointF(12.0, 2.8), 10.5, 4.8);
-        p.setBrush(QColor(2, 6, 23, 112));
-        p.drawEllipse(QPointF(12.0, 11.2), 7.4, 7.4);
+        p.drawRoundedRect(QRectF(1.6, 1.5, 20.8, 20.2), 5.2, 5.2);
+        p.setBrush(QColor(5, 8, 20, 118));
+        p.drawEllipse(QPointF(12.0, 11.6), 7.4, 7.4);
+        // Subtle top curved glass lens highlight
+        p.setBrush(QColor(255, 255, 255, 62));
+        p.drawEllipse(QPointF(12.0, 4.2), 8.2, 2.6);
+        p.setBrush(Qt::NoBrush);
+        p.setPen(QPen(QColor(255, 255, 255, 165), 0.72));
+        p.drawRoundedRect(QRectF(1.9, 1.8, 20.2, 19.6), 4.9, 4.9);
         p.restore();
-        p.setBrush(Qt::NoBrush);
-        p.setPen(QPen(QColor(255, 255, 255, 168), 0.72));
-        p.drawRoundedRect(QRectF(1.7, 1.4, 20.6, 19.6), 4.6, 4.6);
-    } else if (pack == 3) { // stained_glass_facets
-        glyph_target_span = 13.0;
-        glyph_center_y = 12.0;
-        p.setBrush(QColor(0x0B, 0x10, 0x1E));
-        p.setPen(QPen(QColor(0x64, 0x74, 0x8B), 0.8));
-        p.drawRoundedRect(QRectF(1.25, 1.25, 21.5, 21.5), 4.2, 4.2);
-        QPainterPath clip;
-        clip.addRoundedRect(QRectF(2.2, 2.2, 19.6, 19.6), 3.4, 3.4);
-        p.save();
-        p.setClipPath(clip);
-        p.setPen(Qt::NoPen);
-        // Strictly mirrored left/right and top/bottom crystal facets around (12, 12)
-        p.setBrush(c1); p.drawPolygon(QPolygonF{{2,2},{12,2},{12,12},{2,12}});
-        p.setBrush(c2); p.drawPolygon(QPolygonF{{12,2},{22,2},{22,12},{12,12}});
-        p.setBrush(c2); p.drawPolygon(QPolygonF{{2,12},{12,12},{12,22},{2,22}});
-        p.setBrush(c1); p.drawPolygon(QPolygonF{{12,12},{22,12},{22,22},{12,22}});
-        p.setBrush(WithAlpha(c3, 0.88)); p.drawPolygon(QPolygonF{{12,2},{22,12},{12,22},{2,12}});
-        p.setBrush(QColor(255, 255, 255, 28)); p.drawPolygon(QPolygonF{{12,2},{22,12},{12,12},{2,12}});
-        p.setPen(QPen(QColor(9, 13, 22, 150), 0.65));
-        p.drawLine(QPointF(12, 2), QPointF(12, 22));
-        p.drawLine(QPointF(2, 12), QPointF(22, 12));
-        p.setPen(Qt::NoPen);
-        p.setBrush(QColor(5, 8, 20, 138));
-        p.drawEllipse(QPointF(12.0, 12.0), 7.5, 7.5);
-        p.restore();
-        p.setBrush(Qt::NoBrush);
-        p.setPen(QPen(QColor(255, 255, 255, 130), 0.6));
-        p.drawRoundedRect(QRectF(2.2, 2.2, 19.6, 19.6), 3.4, 3.4);
-    } else if (pack == 4) { // cyber_hologram_tube
-        glyph_target_span = 13.2;
-        glyph_center_y = 12.0;
-        QLinearGradient bg(12.0, 1.25, 12.0, 22.75);
-        bg.setColorAt(0.0, QColor(0x0B, 0x11, 0x22));
-        bg.setColorAt(1.0, QColor(0x03, 0x05, 0x0C));
-        p.setBrush(bg);
-        p.setPen(QPen(WithAlpha(c1, 0.74), 0.8));
-        p.drawRoundedRect(QRectF(1.25, 1.25, 21.5, 21.5), 3.4, 3.4);
-        QRadialGradient gl(12.0, 12.0, 8.2);
-        gl.setColorAt(0.0, WithAlpha(c1, 0.34));
-        gl.setColorAt(1.0, Qt::transparent);
-        p.setPen(Qt::NoPen);
-        p.setBrush(gl);
-        p.drawEllipse(QPointF(12.0, 12.0), 8.2, 8.2);
-        p.setPen(QPen(c3, 1.05, Qt::SolidLine, Qt::SquareCap));
-        p.drawLine(QPointF(3.1, 6.0), QPointF(3.1, 3.1)); p.drawLine(QPointF(3.1, 3.1), QPointF(6.0, 3.1));
-        p.drawLine(QPointF(18.0, 3.1), QPointF(20.9, 3.1)); p.drawLine(QPointF(20.9, 3.1), QPointF(20.9, 6.0));
-        p.drawLine(QPointF(20.9, 18.0), QPointF(20.9, 20.9)); p.drawLine(QPointF(20.9, 20.9), QPointF(18.0, 20.9));
-        p.drawLine(QPointF(6.0, 20.9), QPointF(3.1, 20.9)); p.drawLine(QPointF(3.1, 20.9), QPointF(3.1, 18.0));
-    } else if (pack == 5) { // tactile_clay_soft3d
-        glyph_target_span = 13.0;
-        glyph_center_y = 12.0;
-        p.setBrush(QColor(2, 6, 23, 108));
-        p.drawRoundedRect(QRectF(1.5, 2.5, 21.0, 20.6), 6.0, 6.0);
-        QRadialGradient cl(12.0, 8.0, 16.0);
-        cl.setColorAt(0.0, QColor(0xEF, 0xF6, 0xFF));
-        cl.setColorAt(0.32, c1);
-        cl.setColorAt(1.0, c2);
-        p.setBrush(cl);
-        p.drawRoundedRect(QRectF(1.5, 1.5, 21.0, 21.0), 6.0, 6.0);
-        p.setBrush(QColor(2, 6, 23, 108));
-        p.drawEllipse(QPointF(12.0, 12.0), 7.5, 7.5);
-        p.setBrush(Qt::NoBrush);
-        p.setPen(QPen(QColor(255, 255, 255, 96), 0.85));
-        p.drawRoundedRect(QRectF(2.1, 2.1, 19.8, 19.8), 5.3, 5.3);
-    } else if (pack == 6) { // horology_microgear
-        glyph_target_span = 11.6;
-        glyph_center_y = 12.0;
-        p.setBrush(QColor(2, 6, 23, 152));
-        p.drawEllipse(QPointF(12.0, 12.6), 10.6, 10.6);
-        QLinearGradient rg(1.4, 1.4, 22.6, 22.6);
-        rg.setColorAt(0.0, QColor(0xFD, 0xE6, 0xC4));
-        rg.setColorAt(1.0, QColor(0x7C, 0x3F, 0x21));
-        p.setBrush(rg);
-        p.drawEllipse(QPointF(12.0, 12.0), 10.6, 10.6);
-        QRadialGradient dl(12.0, 10.0, 11.0);
-        dl.setColorAt(0.0, c2);
-        dl.setColorAt(0.68, QColor(0x0D, 0x14, 0x26));
-        dl.setColorAt(1.0, QColor(0x04, 0x07, 0x0F));
-        p.setBrush(dl);
-        p.setPen(QPen(QColor(0xFE, 0xF0, 0x8A), 0.38));
-        p.drawEllipse(QPointF(12.0, 12.0), 9.2, 9.2);
-        for (int i = 0; i < 12; ++i) {
-            const double rad = i * 30.0 * kPi / 180.0;
-            const double sx = 12.0 + std::sin(rad) * 9.0;
-            const double sy = 12.0 - std::cos(rad) * 9.0;
-            const double ln = (i % 3 == 0) ? 1.7 : 0.95;
-            p.setPen(QPen(i % 3 == 0 ? QColor(0xFD, 0xE6, 0x8A) : QColor(0x94, 0xA3, 0xB8),
-                          i % 3 == 0 ? 0.85 : 0.45));
-            p.drawLine(QPointF(sx, sy), QPointF(12.0 + std::sin(rad) * (9.0 - ln), 12.0 - std::cos(rad) * (9.0 - ln)));
-        }
-        p.setPen(Qt::NoPen);
-        p.setBrush(QColor(0xFB, 0x71, 0x85));
-        p.drawEllipse(QPointF(12.0, 5.2), 0.62, 0.62);
-        p.drawEllipse(QPointF(12.0, 18.8), 0.62, 0.62);
-    } else if (pack == 7) { // obsidian_plasma_core
-        glyph_target_span = 13.0;
-        glyph_center_y = 12.0;
-        const QPolygonF oct{{5.6,1.4},{18.4,1.4},{22.6,5.6},{22.6,18.4},{18.4,22.6},{5.6,22.6},{1.4,18.4},{1.4,5.6}};
-        const QPolygonF oct_in{{6.8,3.4},{17.2,3.4},{20.6,6.8},{20.6,17.2},{17.2,20.6},{6.8,20.6},{3.4,17.2},{3.4,6.8}};
-        QLinearGradient ob(12.0, 1.4, 12.0, 22.6);
-        ob.setColorAt(0.0, QColor(0x27, 0x2E, 0x40));
-        ob.setColorAt(1.0, QColor(0x05, 0x07, 0x0C));
-        p.setBrush(ob);
-        p.setPen(QPen(c1, 0.85));
-        p.drawPolygon(oct);
-        p.setPen(Qt::NoPen);
-        p.setBrush(QColor(0x07, 0x0A, 0x12));
-        p.drawPolygon(oct_in);
-        QRadialGradient pl(12.0, 12.0, 8.2);
-        pl.setColorAt(0.0, QColor(255, 255, 255, 115));
-        pl.setColorAt(0.30, WithAlpha(c1, 0.72));
-        pl.setColorAt(0.64, WithAlpha(c3, 0.50));
-        pl.setColorAt(1.0, Qt::transparent);
-        p.setBrush(pl);
-        p.drawEllipse(QPointF(12.0, 12.0), 8.2, 8.2);
-        p.setBrush(QColor(5, 8, 20, 122));
-        p.drawEllipse(QPointF(12.0, 12.0), 6.9, 6.9);
-    } else { // pack 0: prism_crystal_3d (default, strictly symmetric)
-        glyph_target_span = 13.6;
-        glyph_center_y = 12.0;
-        QPainterPath clip;
-        clip.addRoundedRect(QRectF(1.0, 1.0, 22.0, 22.0), 4.5, 4.5);
-        p.save();
-        p.setClipPath(clip);
-        QLinearGradient pb(12.0, 1.0, 12.0, 23.0);
-        pb.setColorAt(0.0, QColor((c1.red() + 0x1E) / 2, (c1.green() + 0x29) / 2, (c1.blue() + 0x3B) / 2));
-        pb.setColorAt(1.0, QColor(0x09, 0x0F, 0x20));
-        p.setBrush(pb);
-        p.drawRect(QRectF(1.0, 1.0, 22.0, 22.0));
-        QRadialGradient halo(12.0, 12.0, 9.6);
-        halo.setColorAt(0.0, WithAlpha(c1, 0.34));
-        halo.setColorAt(0.65, WithAlpha(c3, 0.14));
-        halo.setColorAt(1.0, Qt::transparent);
-        p.setBrush(halo);
-        p.drawEllipse(QPointF(12.0, 12.0), 9.6, 9.6);
-        p.setBrush(QColor(255, 255, 255, 24));
-        p.drawRect(QRectF(1.0, 1.0, 22.0, 11.0));
-        p.setBrush(QColor(5, 8, 20, 105));
-        p.drawEllipse(QPointF(12.0, 12.0), 7.8, 7.8);
-        p.restore();
-        QLinearGradient pr(12.0, 1.25, 12.0, 22.75);
-        pr.setColorAt(0.0, QColor(255, 255, 255, 225));
-        pr.setColorAt(1.0, c3);
-        p.setBrush(Qt::NoBrush);
-        p.setPen(QPen(pr, 0.95));
-        p.drawRoundedRect(QRectF(1.25, 1.25, 21.5, 21.5), 4.3, 4.3);
-        p.setPen(QPen(QColor(255, 255, 255, 210), 0.65, Qt::SolidLine, Qt::RoundCap));
-        p.drawLine(QPointF(6.5, 2.0), QPointF(17.5, 2.0));
+        return;
     }
-    p.restore();
+    // Packs 0 (minimal), 1 (studio_3d default), 3 (vector_ink), 4 (duotone_pro): clean frameless glyphs
+    glyph_target_span = (pack == 1) ? 18.4 : (pack == 4) ? 17.8 : 18.0;
 }
 
 void RenderSvgToPainter(QPainter& p, const QByteArray& raw_svg, const QRectF& target_rect,
@@ -753,76 +566,45 @@ void RenderSvgToPainter(QPainter& p, const QByteArray& raw_svg, const QRectF& ta
         const QString hex = accent.isValid() ? accent.name(QColor::HexRgb) : QStringLiteral("#38BDF8");
         svg_data.replace("{{ACCENT}}", hex.toUtf8());
     }
-    const int icon_pack = std::clamp(UISettings::values.icon_pack.GetValue(), 0, 7);
+    const int icon_pack = NormalizeIconPack(UISettings::values.icon_pack.GetValue());
     const bool is_light = !UISettings::IsDarkTheme();
-    const bool draw_shell = !key.isEmpty() && !IsFramelessChromeKey(key);
+    const bool is_enamel_shell = (icon_pack == 2) && !key.isEmpty() && !IsFramelessChromeKey(key);
     auto remap_pairs = [&](std::initializer_list<std::pair<const char*, const char*>> map) {
         for (const auto& [src, dst] : map) {
             if (svg_data.contains(src)) { svg_data.replace(src, dst); }
         }
     };
-    if (icon_pack == 1) {
-        // Pack 1: Isometric Diorama 3D (architectural cobalt/emerald/amber/slate)
+    if (icon_pack == 0) {
+        // Pack 0: minimal - crisp clean single-focus saturated colors
         remap_pairs({
-            {"#c084fc", "#4f46e5"}, {"#C084FC", "#4f46e5"}, {"#8b5cf6", "#3b82f6"}, {"#8B5CF6", "#3b82f6"},
-            {"#38bdf8", "#0ea5e9"}, {"#38BDF8", "#0ea5e9"}, {"#22d3ee", "#14b8a6"}, {"#22D3EE", "#14b8a6"},
-            {"#34d399", "#10b981"}, {"#34D399", "#10b981"}, {"#fbbf24", "#f59e0b"}, {"#FBBF24", "#f59e0b"},
-            {"#f472b6", "#f97316"}, {"#F472B6", "#f97316"}, {"#fb7185", "#ef4444"}, {"#FB7185", "#ef4444"},
-        });
-    } else if (icon_pack == 2) {
-        // Pack 2: Candy Lacquer Studio (glossy cherry/sky/mint/butterscotch)
-        remap_pairs({
-            {"#c084fc", "#e879f9"}, {"#C084FC", "#e879f9"}, {"#8b5cf6", "#d946ef"}, {"#8B5CF6", "#d946ef"},
-            {"#818cf8", "#38bdf8"}, {"#818CF8", "#38bdf8"}, {"#22d3ee", "#2dd4bf"}, {"#22D3EE", "#2dd4bf"},
-            {"#34d399", "#4ade80"}, {"#34D399", "#4ade80"}, {"#fbbf24", "#facc15"}, {"#FBBF24", "#facc15"},
-            {"#f472b6", "#fb7185"}, {"#F472B6", "#fb7185"}, {"#60a5fa", "#38bdf8"}, {"#60A5FA", "#38bdf8"},
+            {"#c084fc", "#8b5cf6"}, {"#C084FC", "#8b5cf6"},
+            {"#22d3ee", "#06b6d4"}, {"#22D3EE", "#06b6d4"},
+            {"#34d399", "#10b981"}, {"#34D399", "#10b981"},
+            {"#fbbf24", "#f59e0b"}, {"#FBBF24", "#f59e0b"},
+            {"#fb7185", "#ef4444"}, {"#FB7185", "#ef4444"},
         });
     } else if (icon_pack == 3) {
-        // Pack 3: Stained Glass Facets (cathedral ruby/sapphire/amethyst/emerald)
+        // Pack 3: vector_ink - bold high-contrast illustrated colors
         remap_pairs({
-            {"#fbbf24", "#818cf8"}, {"#FBBF24", "#818cf8"}, {"#f59e0b", "#6366f1"}, {"#F59E0B", "#6366f1"},
-            {"#fb923c", "#60a5fa"}, {"#FB923C", "#60a5fa"}, {"#f472b6", "#c084fc"}, {"#F472B6", "#c084fc"},
-            {"#fb7185", "#ec4899"}, {"#FB7185", "#ec4899"}, {"#34d399", "#2dd4bf"}, {"#34D399", "#2dd4bf"},
-            {"#10b981", "#0d9488"}, {"#10B981", "#0d9488"}, {"#a3e635", "#38bdf8"}, {"#A3E635", "#38bdf8"},
+            {"#c084fc", "#a855f7"}, {"#C084FC", "#a855f7"},
+            {"#818cf8", "#4f46e5"}, {"#818CF8", "#4f46e5"},
+            {"#38bdf8", "#0284c7"}, {"#38BDF8", "#0284c7"},
+            {"#fbbf24", "#d97706"}, {"#FBBF24", "#d97706"},
+            {"#f472b6", "#db2777"}, {"#F472B6", "#db2777"},
         });
     } else if (icon_pack == 4) {
-        // Pack 4: Cyber Hologram Tube (electric cyan/magenta/lime/yellow)
+        // Pack 4: duotone_pro - calm architectural two-tone palette
         remap_pairs({
-            {"#c084fc", "#a855f7"}, {"#C084FC", "#a855f7"}, {"#8b5cf6", "#a855f7"}, {"#8B5CF6", "#a855f7"},
-            {"#818cf8", "#00f0ff"}, {"#818CF8", "#00f0ff"}, {"#38bdf8", "#00f0ff"}, {"#38BDF8", "#00f0ff"},
-            {"#22d3ee", "#00f0ff"}, {"#22D3EE", "#00f0ff"}, {"#06b6d4", "#00f0ff"}, {"#06B6D4", "#00f0ff"},
-            {"#34d399", "#39ff14"}, {"#34D399", "#39ff14"}, {"#10b981", "#39ff14"}, {"#10B981", "#39ff14"},
-            {"#fbbf24", "#fcee0a"}, {"#FBBF24", "#fcee0a"}, {"#f59e0b", "#fcee0a"}, {"#F59E0B", "#fcee0a"},
-            {"#f472b6", "#ff2a85"}, {"#F472B6", "#ff2a85"}, {"#fb7185", "#ff2a85"}, {"#FB7185", "#ff2a85"},
-        });
-    } else if (icon_pack == 5) {
-        // Pack 5: Tactile Clay Soft 3D (pastel coral/lavender/sage/peach)
-        remap_pairs({
-            {"#c084fc", "#d8b4fe"}, {"#C084FC", "#d8b4fe"}, {"#8b5cf6", "#c4b5fd"}, {"#8B5CF6", "#c4b5fd"},
-            {"#38bdf8", "#7dd3fc"}, {"#38BDF8", "#7dd3fc"}, {"#22d3ee", "#67e8f9"}, {"#22D3EE", "#67e8f9"},
-            {"#34d399", "#86efac"}, {"#34D399", "#86efac"}, {"#10b981", "#6ee7b7"}, {"#10B981", "#6ee7b7"},
-            {"#fbbf24", "#fcd34d"}, {"#FBBF24", "#fcd34d"}, {"#f472b6", "#f9a8d4"}, {"#F472B6", "#f9a8d4"},
-        });
-    } else if (icon_pack == 6) {
-        // Pack 6: Horology Microgear (antique brass/champagne gold/copper)
-        remap_pairs({
-            {"#c084fc", "#d4af37"}, {"#C084FC", "#d4af37"}, {"#8b5cf6", "#f59e0b"}, {"#8B5CF6", "#f59e0b"},
-            {"#818cf8", "#d4af37"}, {"#818CF8", "#d4af37"}, {"#38bdf8", "#fbbf24"}, {"#38BDF8", "#fbbf24"},
-            {"#22d3ee", "#eab308"}, {"#22D3EE", "#eab308"}, {"#06b6d4", "#f59e0b"}, {"#06B6D4", "#f59e0b"},
-            {"#34d399", "#d97706"}, {"#34D399", "#d97706"}, {"#10b981", "#b45309"}, {"#10B981", "#b45309"},
-            {"#60a5fa", "#fbbf24"}, {"#60A5FA", "#fbbf24"}, {"#f472b6", "#b45309"}, {"#F472B6", "#b45309"},
-        });
-    } else if (icon_pack == 7) {
-        // Pack 7: Obsidian Plasma Core (plasma cyan/violet/crimson on obsidian)
-        remap_pairs({
-            {"#c084fc", "#9333ea"}, {"#C084FC", "#9333ea"}, {"#8b5cf6", "#7c3aed"}, {"#8B5CF6", "#7c3aed"},
-            {"#38bdf8", "#06b6d4"}, {"#38BDF8", "#06b6d4"}, {"#22d3ee", "#00d4ff"}, {"#22D3EE", "#00d4ff"},
-            {"#34d399", "#10b981"}, {"#34D399", "#10b981"}, {"#fbbf24", "#ec4899"}, {"#FBBF24", "#ec4899"},
-            {"#f472b6", "#e11d48"}, {"#F472B6", "#e11d48"}, {"#60a5fa", "#6366f1"}, {"#60A5FA", "#6366f1"},
+            {"#c084fc", "#94a3b8"}, {"#C084FC", "#94a3b8"},
+            {"#8b5cf6", "#64748b"}, {"#8B5CF6", "#64748b"},
+            {"#818cf8", "#64748b"}, {"#818CF8", "#64748b"},
+            {"#fbbf24", "#94a3b8"}, {"#FBBF24", "#94a3b8"},
+            {"#f472b6", "#94a3b8"}, {"#F472B6", "#94a3b8"},
+            {"#fb7185", "#94a3b8"}, {"#FB7185", "#94a3b8"},
         });
     }
     // Law 61 DAY theme WCAG AA >= 4.5:1 multi-color icon contrast remapping (--ico-*)
-    if (is_light && !draw_shell) {
+    if (is_light && !is_enamel_shell) {
         static constexpr std::pair<const char*, const char*> kDayIconMap[] = {
             {"#c084fc", "#6d28d9"}, {"#C084FC", "#6d28d9"},
             {"#818cf8", "#4338ca"}, {"#818CF8", "#4338ca"},
@@ -949,9 +731,11 @@ void RenderSvgToPainter(QPainter& p, const QByteArray& raw_svg, const QRectF& ta
 
     double glyph_target_span = 18.0;
     double glyph_center_y = 12.0;
-    if (draw_shell) {
-        DrawPrismPackShell(p, icon_pack, ResolveIconPalette(key, accent),
-                           glyph_target_span, glyph_center_y);
+    if (is_enamel_shell) {
+        DrawMonolithPackShell(p, icon_pack, ResolveIconPalette(key, accent),
+                              glyph_target_span, glyph_center_y);
+    } else {
+        glyph_target_span = (icon_pack == 1) ? 18.4 : (icon_pack == 4) ? 17.8 : 18.0;
     }
 
     if (!content_bounds.isEmpty()) {
@@ -963,9 +747,35 @@ void RenderSvgToPainter(QPainter& p, const QByteArray& raw_svg, const QRectF& ta
         p.translate(-content_bounds.center().x(), -content_bounds.center().y());
     }
 
+    if (icon_pack == 1 && !is_light && !IsFramelessChromeKey(key)) {
+        // studio_3d soft volumetric drop shadow beneath glyph
+        p.save();
+        p.translate(0.0, 0.9);
+        for (const auto& s : shapes) {
+            if (s.brush.style() != Qt::NoBrush) {
+                p.setBrush(QColor(2, 6, 23, 88));
+            } else {
+                p.setBrush(Qt::NoBrush);
+            }
+            if (s.pen.style() != Qt::NoPen) {
+                QPen sp = s.pen;
+                sp.setColor(QColor(2, 6, 23, 92));
+                p.setPen(sp);
+            } else {
+                p.setPen(Qt::NoPen);
+            }
+            p.drawPath(s.path);
+        }
+        p.restore();
+    }
+
     for (const auto& s : shapes) {
+        QPen eff_pen = s.pen;
+        if (icon_pack == 3 && eff_pen.style() != Qt::NoPen) {
+            eff_pen.setWidthF(std::max(1.6, eff_pen.widthF() * 1.18));
+        }
         p.setBrush(s.brush);
-        p.setPen(s.pen);
+        p.setPen(eff_pen);
         p.drawPath(s.path);
     }
     p.restore();
@@ -987,7 +797,7 @@ QPixmap RenderCachedPixmap(const QString& key, const QSize& logical_size, qreal 
     const int lh = std::max(1, logical_size.height());
     const qreal eff_dpr = ResolveDpr(dpr);
     const int dpr_i = static_cast<int>(std::lround(eff_dpr * 100.0));
-    const int pack = std::clamp(UISettings::values.icon_pack.GetValue(), 0, 7);
+    const int pack = NormalizeIconPack(UISettings::values.icon_pack.GetValue());
     const int is_light = UISettings::IsDarkTheme() ? 0 : 1;
     const QString cache_key = QStringLiteral("storm_svg_%1_p%2_l%3_%4x%5_%6_%7_%8")
                                   .arg(key)

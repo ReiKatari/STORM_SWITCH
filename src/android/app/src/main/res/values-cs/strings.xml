@@ -2445,4 +2445,18 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="enable_panvk_magenta_fix_description">Obnovuje krok řádku kopírování textur pro prevenci purpurových artefaktů na PanVK a Mali.</string>
     <string name="enable_panvk_foliage_fix">Zarovnání vrcholů listoví PanVK</string>
     <string name="enable_panvk_foliage_fix_description">Chrání a přebaluje atributy vrcholů listoví pro Arm Mali a PanVK.</string>
+    <string name="storm_diag_title">STORM SWITCH - Diagnostika a zaznam</string>
+    <string name="storm_diag_export_bundle">Exportovat cisty diagnosticky balicek</string>
+    <string name="storm_diag_toggle_recording">Prepnout nahravani hry</string>
+    <string name="storm_diag_toggle_replay">Prepnout okamzity zaznam (30 s)</string>
+    <string name="storm_diag_save_replay">Ulozit klip okamziteho zaznamu</string>
+    <string name="storm_diag_saved_fmt">Ulozeno: %1$s</string>
+    <string name="storm_diag_export_failed">Export selhal</string>
+    <string name="storm_diag_recording_saved">Zaznam ulozen</string>
+    <string name="storm_diag_recording_started">Zaznam spusten</string>
+    <string name="storm_diag_recording_unavailable">Zaznam nedostupny</string>
+    <string name="storm_diag_replay_enabled">Vyrovnavaci pamet zapnuta (30 s)</string>
+    <string name="storm_diag_replay_disabled">Vyrovnavaci pamet vypnuta</string>
+    <string name="storm_diag_replay_empty">Prazdna pamet - hrajte par sekund</string>
+    <string name="storm_diag_waiting_telemetry">Cekani na telemetrii snimku...</string>
 </resources>

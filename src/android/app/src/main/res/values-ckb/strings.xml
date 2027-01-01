@@ -2427,4 +2427,18 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="enable_panvk_magenta_fix_description">هەنگاوی ڕیزی لەبەرگرتنەوەی تێکسچەر ڕێکدەخاتەوە لەسەر PanVK و Mali.</string>
     <string name="enable_panvk_foliage_fix">ڕێکخستنی لوتکەی گەڵای PanVK</string>
     <string name="enable_panvk_foliage_fix_description">تایبەتمەندییەکانی لوتکەی گەڵا دەپارێزێت بۆ Arm Mali و PanVK.</string>
+    <string name="storm_diag_title">STORM SWITCH - پشکنین و تۆمارکردن</string>
+    <string name="storm_diag_export_bundle">دەرهێنانی پاکێتی پشکنینی پاک</string>
+    <string name="storm_diag_toggle_recording">گۆڕینی تۆمارکردنی یاری</string>
+    <string name="storm_diag_toggle_replay">گۆڕینی دووبارەکردنەوەی خێرا (30 چ)</string>
+    <string name="storm_diag_save_replay">پاشەکەوتکردنی کلیپی دووبارەکردنەوە</string>
+    <string name="storm_diag_saved_fmt">پاشەکەوتکرا: %1$s</string>
+    <string name="storm_diag_export_failed">دەرهێنان سەرکەوتوو نەبوو</string>
+    <string name="storm_diag_recording_saved">تۆمارکردن پاشەکەوتکرا</string>
+    <string name="storm_diag_recording_started">تۆمارکردن دەستیپێکرد</string>
+    <string name="storm_diag_recording_unavailable">تۆمارکردن بەردەست نییە</string>
+    <string name="storm_diag_replay_enabled">بیری دووبارەکردنەوە چالاککرا (30 چ)</string>
+    <string name="storm_diag_replay_disabled">بیری دووبارەکردنەوە ناچالاککرا</string>
+    <string name="storm_diag_replay_empty">بیر بەتاڵە - چەند چرکەیەک یاری بکە</string>
+    <string name="storm_diag_waiting_telemetry">چاوەڕوانی تەلەمێتری فریم...</string>
 </resources>

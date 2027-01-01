@@ -11,7 +11,7 @@
 
 // K-07: Propagated from GIT-TAG by root CMakeLists.txt; fallback kept in sync by tools/storm_version_sync.py.
 #ifndef STORM_SWITCH_VERSION_LITERAL
-#define STORM_SWITCH_VERSION_LITERAL "21.0.2"
+#define STORM_SWITCH_VERSION_LITERAL "21.1.0"
 #endif
 
 namespace Core::StormEngine {

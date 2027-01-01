@@ -2827,11 +2827,11 @@ Motor de cheats Atmosphere DMNT VM: Ativo (60Hz / I-Cache Sync)</string>
     <string name="bg_color_slate">Ardósia</string>
     <string name="bg_color_white">Branco</string>
     <string name="icon_pack_title">Pacote de ícones</string>
-    <string name="icon_pack_hyperion">Cristal Prisma 3D</string>
-    <string name="icon_pack_minimal">Diorama isométrico 3D</string>
-    <string name="icon_pack_neon_cyber">Laca brilhante estúdio</string>
-    <string name="icon_pack_crystal_glass">Facetas de vitral</string>
-    <string name="icon_pack_imperial_gold">Tubo holograma ciber</string>
+    <string name="icon_pack_hyperion">2. Volume 3D cor (Studio 3D)</string>
+    <string name="icon_pack_minimal">1. Minimalista simples</string>
+    <string name="icon_pack_neon_cyber">4. Vetor cor (Contorno)</string>
+    <string name="icon_pack_crystal_glass">3. Emblema esmalte cor</string>
+    <string name="icon_pack_imperial_gold">5. Duotom arquitetônico</string>
     <string name="switch_picker_heading">Escolher edição Nintendo Switch</string>
     <string name="switch_picker_description_fmt">%1$s está fora de uma pasta explícita Nintendo Switch ou Nintendo Switch 2. Escolha a edição da consola.</string>
     <string name="switch_picker_remember">Memorizar escolha para este ficheiro</string>
@@ -2845,4 +2845,18 @@ Motor de cheats Atmosphere DMNT VM: Ativo (60Hz / I-Cache Sync)</string>
     <string name="icon_pack_tactile_clay">Argila tátil 3D</string>
     <string name="icon_pack_horology_microgear">Microengrenagem relojoeira</string>
     <string name="icon_pack_obsidian_plasma">Núcleo plasma obsidiana</string>
+    <string name="storm_diag_title">STORM SWITCH - Diagnostico e captura</string>
+    <string name="storm_diag_export_bundle">Exportar pacote de diagnostico limpo</string>
+    <string name="storm_diag_toggle_recording">Alternar gravacao de jogo</string>
+    <string name="storm_diag_toggle_replay">Alternar repeticao instantanea (30 s)</string>
+    <string name="storm_diag_save_replay">Guardar clipe de repeticao</string>
+    <string name="storm_diag_saved_fmt">Guardado: %1$s</string>
+    <string name="storm_diag_export_failed">Falha na exportacao</string>
+    <string name="storm_diag_recording_saved">Gravacao guardada</string>
+    <string name="storm_diag_recording_started">Gravacao iniciada</string>
+    <string name="storm_diag_recording_unavailable">Gravacao indisponivel</string>
+    <string name="storm_diag_replay_enabled">Buffer de repeticao ativado (30 s)</string>
+    <string name="storm_diag_replay_disabled">Buffer de repeticao desativado</string>
+    <string name="storm_diag_replay_empty">Buffer vazio - jogue alguns segundos</string>
+    <string name="storm_diag_waiting_telemetry">A aguardar telemetria de fotogramas...</string>
 </resources>

@@ -435,8 +435,8 @@ QRect PlayerControlPreview::ComputeGyroCardRect(const QRect& r) const {
     if (r.width() < 160 || r.height() < 120) {
         return QRect();
     }
-    const int card_w = (r.height() < 230) ? 84 : 88;
-    const int card_h = (r.height() < 230) ? 84 : 88;
+    const int card_w = (r.height() < 230) ? 98 : 108;
+    const int card_h = (r.height() < 230) ? 104 : 114;
     return QRect(r.right() - card_w - 8, r.top() + 8, card_w, card_h);
 }
 
@@ -1107,35 +1107,28 @@ void PlayerControlPreview::PaintHudOverlay(QPainter& p, const QRect& r) const {
         p.setBrush(Qt::NoBrush);
         p.drawEllipse(dial_rc);
 
-        // Bottom numeric Pitch / Roll readout
+        // Unified bottom numeric readouts (Pitch/Roll + Camera Yaw/Pitch inside ONE clean card)
         const QString gp_lbl = StormLang(QStringLiteral("Н"), QStringLiteral("P"),
                                          QStringLiteral("N"), QStringLiteral("T"),
                                          QStringLiteral("俯"), QStringLiteral("P"));
         const QString gr_lbl = StormLang(QStringLiteral("К"), QStringLiteral("R"),
                                          QStringLiteral("R"), QStringLiteral("R"),
                                          QStringLiteral("滚"), QStringLiteral("R"));
-        const QString gr_txt = QStringLiteral("%1:%2° %3:%4°")
-            .arg(gp_lbl).arg(static_cast<int>(std::lround(pitch_deg)))
-            .arg(gr_lbl).arg(static_cast<int>(std::lround(roll_deg)));
-        p.setPen(text_fg);
-        p.drawText(QRect(gyro_card.left() + 2, gyro_card.bottom() - 15, gyro_card.width() - 4, 14),
-                   Qt::AlignCenter, gr_txt);
-
-        // Compact camera angle pill tucked cleanly below the gyro card
         const QString yaw_lbl = StormLang(QStringLiteral("П"), QStringLiteral("Y"),
                                           QStringLiteral("G"), QStringLiteral("L"),
                                           QStringLiteral("偏"), QStringLiteral("Y"));
-        const QString angle_text = QStringLiteral("%1:%2° %3:%4°")
+        const QString gr_txt = QStringLiteral("%1:%2°  %3:%4°")
+            .arg(gp_lbl).arg(static_cast<int>(std::lround(pitch_deg)))
+            .arg(gr_lbl).arg(static_cast<int>(std::lround(roll_deg)));
+        const QString angle_text = QStringLiteral("%1:%2°  %3:%4°")
             .arg(gp_lbl).arg(static_cast<int>(std::lround(rot_x)))
             .arg(yaw_lbl).arg(static_cast<int>(std::lround(rot_y)));
-        const QFontMetrics mfm(micro_font);
-        const int angle_w = std::max(gyro_card.width(), mfm.horizontalAdvance(angle_text) + 12);
-        const QRect angle_rect(gyro_card.right() - angle_w + 1, gyro_card.bottom() + 4, angle_w, 18);
-        p.setPen(QPen(badge_border, 1));
-        p.setBrush(badge_bg);
-        p.drawRoundedRect(angle_rect, 5, 5);
         p.setPen(text_fg);
-        p.drawText(angle_rect, Qt::AlignCenter, angle_text);
+        p.drawText(QRect(gyro_card.left() + 4, gyro_card.bottom() - 32, gyro_card.width() - 8, 14),
+                   Qt::AlignCenter, gr_txt);
+        p.setPen(muted_fg);
+        p.drawText(QRect(gyro_card.left() + 4, gyro_card.bottom() - 17, gyro_card.width() - 8, 14),
+                   Qt::AlignCenter, angle_text);
     }
 
     // 3. Bottom-Left & Bottom-Right: Compact Live Circular L / R Stick Axis Radars

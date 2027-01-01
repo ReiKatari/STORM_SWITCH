@@ -1,8 +1,12 @@
 #include "storm_switch/common/storm_design_engine.h"
+#include "storm_switch/common/storm_icons.h"
 #include "storm_switch/common/storm_lang.h"
 #include "storm_switch/common/storm_theme.h"
+#include <cmath>
+#include <QApplication>
 #include <QPainter>
 #include <QPainterPath>
+#include <QScreen>
 // SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
 // SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -120,27 +124,35 @@ enum class GbIconType {
 };
 
 QIcon MakeGbIcon(GbIconType type, const QColor& color, int size = 16) {
-    QPixmap pix(size, size);
+    using StormIcons::IconId;
+    switch (type) {
+    case GbIconType::Search:   return StormIcons::Get(IconId::Search, size);
+    case GbIconType::Refresh:  return StormIcons::Get(IconId::Refresh, size);
+    case GbIconType::Download: return StormIcons::Get(IconId::DownloadArrow, size);
+    case GbIconType::Folder:   return StormIcons::Get(IconId::Folder, size);
+    case GbIconType::Check:    return StormIcons::Get(IconId::Checked, size);
+    case GbIconType::Cross:    return StormIcons::Get(IconId::ClearClose, size);
+    case GbIconType::Trash:    return StormIcons::Get(IconId::TrashDelete, size);
+    case GbIconType::ChevronLeft:
+    case GbIconType::ChevronRight:
+    case GbIconType::FirstPage: break;
+    }
+    const qreal dpr = QApplication::primaryScreen() ? QApplication::primaryScreen()->devicePixelRatio() : 1.0;
+    const int px = static_cast<int>(std::ceil(size * dpr));
+    QPixmap pix(px, px);
+    pix.setDevicePixelRatio(dpr);
     pix.fill(Qt::transparent);
     QPainter p(&pix);
     p.setRenderHint(QPainter::Antialiasing, true);
+    p.scale(static_cast<qreal>(size) / 16.0, static_cast<qreal>(size) / 16.0);
     p.setPen(QPen(color, 1.8, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
     p.setBrush(Qt::NoBrush);
-    switch (type) {
-    case GbIconType::Search: p.drawEllipse(QPointF(6.5, 6.5), 4.0, 4.0); p.drawLine(QPointF(9.5, 9.5), QPointF(13.5, 13.5)); break;
-    case GbIconType::Refresh: p.drawArc(QRectF(3.0, 3.0, 10.0, 10.0), 30 * 16, 270 * 16); p.drawLine(QPointF(11.0, 4.5), QPointF(13.0, 6.5)); p.drawLine(QPointF(13.0, 6.5), QPointF(10.5, 9.0)); break;
-    case GbIconType::Download: p.drawLine(QPointF(8.0, 2.5), QPointF(8.0, 10.5)); p.drawLine(QPointF(4.5, 7.5), QPointF(8.0, 10.5)); p.drawLine(QPointF(11.5, 7.5), QPointF(8.0, 10.5)); p.drawLine(QPointF(3.0, 13.5), QPointF(13.0, 13.5)); break;
-    case GbIconType::Folder: { QPainterPath path; path.moveTo(2.5, 5.0); path.lineTo(6.0, 5.0); path.lineTo(7.5, 6.5); path.lineTo(13.5, 6.5); path.lineTo(13.5, 12.5); path.lineTo(2.5, 12.5); path.closeSubpath(); p.drawPath(path); break; }
-    case GbIconType::Check: p.drawLine(QPointF(3.0, 8.0), QPointF(6.5, 11.5)); p.drawLine(QPointF(6.5, 11.5), QPointF(13.0, 4.5)); break;
-    case GbIconType::Cross: p.drawLine(QPointF(4.0, 4.0), QPointF(12.0, 12.0)); p.drawLine(QPointF(12.0, 4.0), QPointF(4.0, 12.0)); break;
-    case GbIconType::Trash: {
-        p.drawLine(QPointF(3.5, 4.5), QPointF(12.5, 4.5)); p.drawLine(QPointF(6.0, 2.5), QPointF(10.0, 2.5));
-        QPainterPath body; body.moveTo(4.5, 4.5); body.lineTo(5.5, 13.5); body.lineTo(10.5, 13.5); body.lineTo(11.5, 4.5); p.drawPath(body);
-        p.drawLine(QPointF(7.0, 6.5), QPointF(7.0, 11.5)); p.drawLine(QPointF(9.0, 6.5), QPointF(9.0, 11.5)); break;
-    }
-    case GbIconType::ChevronLeft: p.drawLine(QPointF(10.0, 4.0), QPointF(6.0, 8.0)); p.drawLine(QPointF(6.0, 8.0), QPointF(10.0, 12.0)); break;
-    case GbIconType::ChevronRight: p.drawLine(QPointF(6.0, 4.0), QPointF(10.0, 8.0)); p.drawLine(QPointF(10.0, 8.0), QPointF(6.0, 12.0)); break;
-    case GbIconType::FirstPage: p.drawLine(QPointF(4.5, 4.0), QPointF(4.5, 12.0)); p.drawLine(QPointF(11.5, 4.0), QPointF(7.5, 8.0)); p.drawLine(QPointF(7.5, 8.0), QPointF(11.5, 12.0)); break;
+    if (type == GbIconType::ChevronLeft) {
+        p.drawLine(QPointF(10.0, 4.0), QPointF(6.0, 8.0)); p.drawLine(QPointF(6.0, 8.0), QPointF(10.0, 12.0));
+    } else if (type == GbIconType::ChevronRight) {
+        p.drawLine(QPointF(6.0, 4.0), QPointF(10.0, 8.0)); p.drawLine(QPointF(10.0, 8.0), QPointF(6.0, 12.0));
+    } else if (type == GbIconType::FirstPage) {
+        p.drawLine(QPointF(4.5, 4.0), QPointF(4.5, 12.0)); p.drawLine(QPointF(11.5, 4.0), QPointF(7.5, 8.0)); p.drawLine(QPointF(7.5, 8.0), QPointF(11.5, 12.0));
     }
     return QIcon(pix);
 }

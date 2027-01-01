@@ -583,50 +583,203 @@ void PaintFrontEditionArtwork(QPainter& p, QPainter& mp, const QRect& rc, Contro
         }
         break;
     }
-    case ControllerEdition::MonsterHunterRise:
-    case ControllerEdition::MonsterHunterSunbreak: {
-        // Detailed heraldic Magnamalo (Rise) / Malzeno (Sunbreak) symmetrical tribal filigree
-        const QColor gold_mat(62, 212, 148, 255);
+    case ControllerEdition::MonsterHunterRise: {
+        // Authentic Monster Hunter Rise Magnamalo gold-metallic crest across left/right wings
+        // (framed cleanly around central +/-/Home/Capture cluster so nothing is occluded)
+        const QColor gold_bright(236, 198, 108, 235);
+        const QColor gold_deep(168, 128, 44, 210);
+        const QColor ember(186, 98, 245, 115);
+        const QColor gold_mat(52, 232, 168, 255);
         p.setBrush(Qt::NoBrush);
+
         for (int side : {-1, 1}) {
             const float sx = static_cast<float>(side);
-            for (int tier = -1; tier <= 1; ++tier) {
-                const float dy = static_cast<float>(tier) * h * 0.058f;
-                const float reach = w * (0.29f - std::fabs(static_cast<float>(tier)) * 0.045f);
+            QRadialGradient hg(QPointF(cx + sx * w * 0.24f, cy - h * 0.02f), w * 0.22f);
+            hg.setColorAt(0.0, QColor(gold_bright.red(), gold_bright.green(), gold_bright.blue(), 34));
+            hg.setColorAt(0.55, QColor(ember.red(), ember.green(), ember.blue(), 18));
+            hg.setColorAt(1.0, QColor(0, 0, 0, 0));
+            p.fillRect(rc, hg);
+
+            // Outer layered samurai armor crest arcs (Magnamalo shoulder blades)
+            for (int plate = 0; plate < 4; ++plate) {
+                const float pf = static_cast<float>(plate);
+                const float y0 = cy - h * 0.14f + pf * h * 0.088f;
+                const float span = w * (0.37f - pf * 0.032f);
+                QPainterPath blade;
+                blade.moveTo(cx + sx * w * 0.105f, y0 + h * 0.015f);
+                blade.cubicTo(cx + sx * span * 0.52f, y0 - h * 0.068f,
+                              cx + sx * span * 0.84f, y0 - h * 0.044f,
+                              cx + sx * span, y0 + h * 0.022f);
+                blade.cubicTo(cx + sx * span * 0.80f, y0 + h * 0.008f,
+                              cx + sx * span * 0.56f, y0 - h * 0.012f,
+                              cx + sx * w * 0.135f, y0 + h * 0.042f);
+                blade.closeSubpath();
+                QLinearGradient bg(QPointF(cx + sx * w * 0.11f, y0), QPointF(cx + sx * span, y0));
+                bg.setColorAt(0.0, QColor(gold_deep.red(), gold_deep.green(), gold_deep.blue(), 220));
+                bg.setColorAt(0.5, gold_bright);
+                bg.setColorAt(1.0, QColor(gold_deep.red(), gold_deep.green(), gold_deep.blue(), 165));
+                p.setPen(QPen(gold_bright, 1.3f * kScale));
+                p.setBrush(bg);
+                p.drawPath(blade);
+                mp.setPen(Qt::NoPen);
+                mp.setBrush(gold_mat);
+                mp.drawPath(blade);
+            }
+
+            // Swept horned wyvern jaw/tusk filigree sweeping lower flank
+            QPainterPath tusk;
+            tusk.moveTo(cx + sx * w * 0.15f, cy + h * 0.18f);
+            tusk.cubicTo(cx + sx * w * 0.25f, cy + h * 0.25f,
+                         cx + sx * w * 0.34f, cy + h * 0.19f,
+                         cx + sx * w * 0.38f, cy + h * 0.09f);
+            tusk.cubicTo(cx + sx * w * 0.33f, cy + h * 0.15f,
+                         cx + sx * w * 0.26f, cy + h * 0.19f,
+                         cx + sx * w * 0.17f, cy + h * 0.14f);
+            tusk.closeSubpath();
+            p.setPen(QPen(gold_bright, 1.4f * kScale));
+            p.setBrush(QColor(gold_deep.red(), gold_deep.green(), gold_deep.blue(), 205));
+            p.drawPath(tusk);
+            mp.setBrush(gold_mat);
+            mp.drawPath(tusk);
+
+            // Fine kamura knot / claw hatch strokes
+            p.setPen(QPen(gold_bright, 1.6f * kScale, Qt::SolidLine, Qt::RoundCap));
+            for (int k = 0; k < 5; ++k) {
+                const float kf = static_cast<float>(k);
+                p.drawLine(QPointF(cx + sx * w * (0.14f + kf * 0.036f), cy - h * 0.18f + kf * h * 0.012f),
+                           QPointF(cx + sx * w * (0.17f + kf * 0.042f), cy - h * 0.12f + kf * h * 0.014f));
+            }
+        }
+        // Subtle twin-horn framing crown strictly ABOVE the central button cluster
+        QPainterPath crown;
+        crown.moveTo(cx - w * 0.13f, cy - h * 0.16f);
+        crown.lineTo(cx - w * 0.08f, cy - h * 0.25f);
+        crown.lineTo(cx - w * 0.04f, cy - h * 0.17f);
+        crown.lineTo(cx, cy - h * 0.21f);
+        crown.lineTo(cx + w * 0.04f, cy - h * 0.17f);
+        crown.lineTo(cx + w * 0.08f, cy - h * 0.25f);
+        crown.lineTo(cx + w * 0.13f, cy - h * 0.16f);
+        p.setBrush(Qt::NoBrush);
+        p.setPen(QPen(gold_bright, 2.8f * kScale, Qt::SolidLine, Qt::RoundCap, Qt::MiterJoin));
+        p.drawPath(crown);
+        mp.setBrush(Qt::NoBrush);
+        mp.setPen(QPen(gold_mat, 3.6f * kScale));
+        mp.drawPath(crown);
+        break;
+    }
+    case ControllerEdition::MonsterHunterSunbreak: {
+        // Authentic Monster Hunter Sunbreak Malzeno gothic silver-platinum & deep crimson winged crest
+        const QColor silver(218, 224, 234, 235);
+        const QColor silver_dk(122, 132, 150, 210);
+        const QColor crimson(168, 28, 52, 195);
+        const QColor metal_mat(46, 236, 178, 255);
+        for (int side : {-1, 1}) {
+            const float sx = static_cast<float>(side);
+            QRadialGradient cg(QPointF(cx + sx * w * 0.25f, cy - h * 0.04f), w * 0.23f);
+            cg.setColorAt(0.0, QColor(crimson.red(), crimson.green(), crimson.blue(), 64));
+            cg.setColorAt(1.0, QColor(0, 0, 0, 0));
+            p.fillRect(rc, cg);
+
+            // Swept gothic bat-dragon wing ribs
+            for (int rib = 0; rib < 4; ++rib) {
+                const float rf = static_cast<float>(rib);
                 QPainterPath wing;
-                wing.moveTo(cx + sx * w * 0.035f, cy + dy + h * 0.01f);
-                wing.cubicTo(cx + sx * reach * 0.42f, cy + dy - h * 0.075f,
-                             cx + sx * reach * 0.76f, cy + dy - h * 0.040f,
-                             cx + sx * reach, cy + dy + h * 0.032f);
-                wing.quadTo(cx + sx * reach * 0.65f, cy + dy + h * 0.008f,
-                            cx + sx * w * 0.09f, cy + dy + h * 0.042f);
-                p.setPen(QPen(acc1, (tier == 0 ? 3.8f : 2.6f) * kScale,
-                              Qt::SolidLine, Qt::RoundCap, Qt::MiterJoin));
+                wing.moveTo(cx + sx * w * 0.11f, cy - h * 0.08f + rf * h * 0.055f);
+                wing.cubicTo(cx + sx * w * (0.24f + rf * 0.02f), cy - h * 0.22f + rf * h * 0.085f,
+                             cx + sx * w * (0.34f + rf * 0.01f), cy - h * 0.12f + rf * h * 0.075f,
+                             cx + sx * w * (0.39f - rf * 0.025f), cy + h * 0.02f + rf * h * 0.055f);
+                p.setPen(QPen(silver, (3.2f - rf * 0.45f) * kScale, Qt::SolidLine, Qt::RoundCap));
+                p.setBrush(Qt::NoBrush);
                 p.drawPath(wing);
-                mp.setPen(QPen(gold_mat, 4.2f * kScale));
+                mp.setPen(QPen(metal_mat, 4.0f * kScale));
                 mp.drawPath(wing);
             }
-            // Sharp vertical flame-crest spires framing center medallion
-            QPainterPath spire;
-            spire.moveTo(cx + sx * w * 0.05f, cy - h * 0.07f);
-            spire.lineTo(cx + sx * w * 0.09f, cy - h * 0.17f);
-            spire.lineTo(cx + sx * w * 0.11f, cy - h * 0.06f);
-            p.setPen(QPen(acc2, 2.6f * kScale));
-            p.drawPath(spire);
+            p.setPen(QPen(crimson, 2.4f * kScale));
+            p.drawLine(QPointF(cx + sx * w * 0.16f, cy + h * 0.14f),
+                       QPointF(cx + sx * w * 0.34f, cy + h * 0.02f));
+            p.setPen(QPen(silver_dk, 1.5f * kScale));
+            p.drawLine(QPointF(cx + sx * w * 0.18f, cy + h * 0.17f),
+                       QPointF(cx + sx * w * 0.36f, cy + h * 0.06f));
         }
-        // Centered Guild / Monster heraldic diamond medallion
-        QPainterPath med;
-        med.moveTo(cx, cy - h * 0.085f);
-        med.lineTo(cx + w * 0.065f, cy);
-        med.lineTo(cx, cy + h * 0.085f);
-        med.lineTo(cx - w * 0.065f, cy);
-        med.closeSubpath();
-        p.setPen(QPen(acc1, 3.2f * kScale));
-        p.setBrush(QColor(acc2.red(), acc2.green(), acc2.blue(), 110));
-        p.drawPath(med);
+        QPainterPath arch;
+        arch.moveTo(cx - w * 0.12f, cy - h * 0.16f);
+        arch.quadTo(cx, cy - h * 0.29f, cx + w * 0.12f, cy - h * 0.16f);
+        p.setPen(QPen(silver, 2.6f * kScale));
         p.setBrush(Qt::NoBrush);
-        p.setPen(QPen(acc2, 2.4f * kScale));
-        p.drawEllipse(QPointF(cx, cy), w * 0.036f, w * 0.036f);
+        p.drawPath(arch);
+        break;
+    }
+    case ControllerEdition::OLEDWhite: {
+        QLinearGradient og(rc.topLeft(), rc.bottomRight());
+        og.setColorAt(0.0, QColor(255, 255, 255, 62));
+        og.setColorAt(0.5, QColor(235, 238, 244, 18));
+        og.setColorAt(1.0, QColor(180, 188, 200, 38));
+        p.fillRect(rc, og);
+        p.setPen(QPen(QColor(28, 32, 40, 90), 1.6f * kScale));
+        p.drawLine(QPointF(cx - w * 0.34f, cy - h * 0.22f), QPointF(cx - w * 0.18f, cy - h * 0.22f));
+        p.drawLine(QPointF(cx + w * 0.18f, cy - h * 0.22f), QPointF(cx + w * 0.34f, cy - h * 0.22f));
+        break;
+    }
+    case ControllerEdition::MarioRed: {
+        QRadialGradient mg(QPointF(cx, cy - h * 0.08f), w * 0.44f);
+        mg.setColorAt(0.0, QColor(255, 110, 98, 42));
+        mg.setColorAt(1.0, QColor(110, 8, 18, 48));
+        p.fillRect(rc, mg);
+        QPainterPath m_emblem;
+        m_emblem.moveTo(cx - w * 0.10f, cy - h * 0.16f);
+        m_emblem.lineTo(cx - w * 0.06f, cy - h * 0.26f);
+        m_emblem.lineTo(cx, cy - h * 0.20f);
+        m_emblem.lineTo(cx + w * 0.06f, cy - h * 0.26f);
+        m_emblem.lineTo(cx + w * 0.10f, cy - h * 0.16f);
+        p.setPen(QPen(QColor(246, 206, 72, 165), 3.0f * kScale, Qt::SolidLine, Qt::RoundCap, Qt::MiterJoin));
+        p.setBrush(Qt::NoBrush);
+        p.drawPath(m_emblem);
+        break;
+    }
+    case ControllerEdition::FortniteWildcat: {
+        for (int s = 0; s < 3; ++s) {
+            const float off = static_cast<float>(s) * w * 0.06f;
+            QPainterPath slash;
+            slash.moveTo(rc.left() + off + w * 0.08f, rc.bottom());
+            slash.lineTo(rc.left() + off + w * 0.22f, rc.top());
+            slash.lineTo(rc.left() + off + w * 0.255f, rc.top());
+            slash.lineTo(rc.left() + off + w * 0.115f, rc.bottom());
+            slash.closeSubpath();
+            p.setPen(Qt::NoPen);
+            p.setBrush(s == 1 ? QColor(250, 204, 21, 185) : QColor(56, 189, 248, 120));
+            p.drawPath(slash);
+        }
+        break;
+    }
+    case ControllerEdition::PikachuEevee: {
+        QPainterPath bolt;
+        bolt.moveTo(cx + w * 0.16f, cy - h * 0.22f);
+        bolt.lineTo(cx + w * 0.28f, cy - h * 0.10f);
+        bolt.lineTo(cx + w * 0.21f, cy - h * 0.06f);
+        bolt.lineTo(cx + w * 0.34f, cy + h * 0.08f);
+        bolt.lineTo(cx + w * 0.26f, cy + h * 0.10f);
+        bolt.lineTo(cx + w * 0.16f, cy - h * 0.02f);
+        bolt.lineTo(cx + w * 0.22f, cy - h * 0.06f);
+        bolt.closeSubpath();
+        p.setPen(QPen(QColor(118, 66, 22, 190), 2.0f * kScale));
+        p.setBrush(QColor(250, 204, 21, 205));
+        p.drawPath(bolt);
+        break;
+    }
+    case ControllerEdition::GameCubeIndigo:
+    case ControllerEdition::GameCubeJetBlack:
+    case ControllerEdition::GameCubePlatinum:
+    case ControllerEdition::GameCubeSpiceOrange:
+    case ControllerEdition::GameCubeEmerald: {
+        QLinearGradient gc(rc.topLeft(), rc.bottomRight());
+        gc.setColorAt(0.0, QColor(255, 255, 255, 36));
+        gc.setColorAt(0.45, QColor(255, 255, 255, 8));
+        gc.setColorAt(1.0, QColor(0, 0, 0, 32));
+        p.fillRect(rc, gc);
+        p.setBrush(Qt::NoBrush);
+        p.setPen(QPen(QColor(255, 255, 255, 48), 2.0f * kScale));
+        p.drawRoundedRect(rc.adjusted(26 * kScale, 26 * kScale, -26 * kScale, -26 * kScale),
+                          32 * kScale, 32 * kScale);
         break;
     }
     case ControllerEdition::PokemonScarletViolet: {

@@ -2318,4 +2318,18 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="enable_panvk_magenta_fix_description">รีเซ็ตระยะแถวการคัดลอกเท็กซ์เจอร์เพื่อป้องกันภาพเพี้ยนสีม่วงแดงบน PanVK และ Mali</string>
     <string name="enable_panvk_foliage_fix">จัดแนวจุดยอดใบไม้ PanVK</string>
     <string name="enable_panvk_foliage_fix_description">ปกป้องและจัดเรียงคุณลักษณะจุดยอดใบไม้สำหรับไดรเวอร์ Arm Mali และ PanVK</string>
+    <string name="storm_diag_title">STORM SWITCH - วินิจฉัยและบันทึก</string>
+    <string name="storm_diag_export_bundle">ส่งออกชุดข้อมูลวินิจฉัยแบบสะอาด</string>
+    <string name="storm_diag_toggle_recording">สลับการบันทึกเกม</string>
+    <string name="storm_diag_toggle_replay">สลับรีเพลย์ทันที (30 วินาที)</string>
+    <string name="storm_diag_save_replay">บันทึกคลิปรีเพลย์ทันที</string>
+    <string name="storm_diag_saved_fmt">บันทึกแล้ว: %1$s</string>
+    <string name="storm_diag_export_failed">ส่งออกไม่สำเร็จ</string>
+    <string name="storm_diag_recording_saved">บันทึกวิดีโอแล้ว</string>
+    <string name="storm_diag_recording_started">เริ่มบันทึกแล้ว</string>
+    <string name="storm_diag_recording_unavailable">ไม่สามารถบันทึกได้</string>
+    <string name="storm_diag_replay_enabled">เปิดบัฟเฟอร์รีเพลย์ (30 วินาที)</string>
+    <string name="storm_diag_replay_disabled">ปิดบัฟเฟอร์รีเพลย์</string>
+    <string name="storm_diag_replay_empty">บัฟเฟอร์ว่าง - ลองเล่นสักครู่ก่อน</string>
+    <string name="storm_diag_waiting_telemetry">กำลังรอข้อมูลเฟรมแบบสด...</string>
 </resources>

@@ -2434,4 +2434,18 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="enable_panvk_magenta_fix_description">מאפס מרווח שורות העתקת טקסטורות למניעת עיוותי מג\'נטה ב-PanVK וב-Mali.</string>
     <string name="enable_panvk_foliage_fix">יישור קודקודי צמחייה ב-PanVK</string>
     <string name="enable_panvk_foliage_fix_description">מגן ואורז מחדש תכונות קודקודי צמחייה עבור Arm Mali ו-PanVK.</string>
+    <string name="storm_diag_title">STORM SWITCH - אבחון והקלטה</string>
+    <string name="storm_diag_export_bundle">ייצא חבילת אבחון נקייה</string>
+    <string name="storm_diag_toggle_recording">הפעל או עצור הקלטת משחק</string>
+    <string name="storm_diag_toggle_replay">הפעל או כבה שידור חוזר (30 שנ)</string>
+    <string name="storm_diag_save_replay">שמור קטע שידור חוזר</string>
+    <string name="storm_diag_saved_fmt">נשמר: %1$s</string>
+    <string name="storm_diag_export_failed">הייצוא נכשל</string>
+    <string name="storm_diag_recording_saved">ההקלטה נשמרה</string>
+    <string name="storm_diag_recording_started">ההקלטה התחילה</string>
+    <string name="storm_diag_recording_unavailable">הקלטה אינה זמינה</string>
+    <string name="storm_diag_replay_enabled">מאגר שידור חוזר הופעל (30 שנ)</string>
+    <string name="storm_diag_replay_disabled">מאגר שידור חוזר כובה</string>
+    <string name="storm_diag_replay_empty">המאגר ריק - שחק כמה שניות תחילה</string>
+    <string name="storm_diag_waiting_telemetry">ממתין לטלמטריית פריימים...</string>
 </resources>

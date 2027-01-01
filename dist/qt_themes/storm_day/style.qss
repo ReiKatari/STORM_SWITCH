@@ -12,7 +12,7 @@ QWidget {
 }
 
 QWidget:disabled {
-    color: #475569;
+    color: #1E293B;
 }
 
 QMainWindow, QDialog, QStackedWidget, QWizard, QDockWidget, QWidget#centralwidget {
@@ -34,7 +34,7 @@ QLabel[hvFieldLabel="true"], QHeaderView::section {
 }
 
 QLabel:disabled, QCheckBox:disabled, QRadioButton:disabled {
-    color: #475569;
+    color: #1E293B;
 }
 
 QCheckBox, QRadioButton {
