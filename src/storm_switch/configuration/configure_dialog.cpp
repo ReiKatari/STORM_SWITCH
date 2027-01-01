@@ -66,50 +66,50 @@
 
 static QIcon GetIconForTab(const QString& accessible_name) {
     if (accessible_name == QStringLiteral("General"))
-        return StormIcons::Get(StormIcons::IconId::CatGeneral, 18);
+        return StormIcons::Get(StormIcons::IconId::CatGeneral, 20);
     if (accessible_name == QStringLiteral("Hotkeys"))
-        return StormIcons::Get(StormIcons::IconId::TabHotkeys, 18);
+        return StormIcons::Get(StormIcons::IconId::TabHotkeys, 20);
     if (accessible_name == QStringLiteral("UI") || accessible_name == QStringLiteral("Game List"))
-        return StormIcons::Get(StormIcons::IconId::TabUi, 18);
+        return StormIcons::Get(StormIcons::IconId::TabUi, 20);
     if (accessible_name == QStringLiteral("Web"))
-        return StormIcons::Get(StormIcons::IconId::CatWeb, 18);
+        return StormIcons::Get(StormIcons::IconId::CatWeb, 20);
     if (accessible_name == QStringLiteral("Debug"))
-        return StormIcons::Get(StormIcons::IconId::CatDebug, 18);
+        return StormIcons::Get(StormIcons::IconId::CatDebug, 20);
     if (accessible_name == QStringLiteral("System"))
-        return StormIcons::Get(StormIcons::IconId::CatSystem, 18);
+        return StormIcons::Get(StormIcons::IconId::CatSystem, 20);
     if (accessible_name == QStringLiteral("Profiles"))
-        return StormIcons::Get(StormIcons::IconId::TabProfiles, 18);
+        return StormIcons::Get(StormIcons::IconId::TabProfiles, 20);
     if (accessible_name == QStringLiteral("Filesystem"))
-        return StormIcons::Get(StormIcons::IconId::CatFilesystem, 18);
+        return StormIcons::Get(StormIcons::IconId::CatFilesystem, 20);
     if (accessible_name == QStringLiteral("Applets"))
-        return StormIcons::Get(StormIcons::IconId::PackageBox, 18);
+        return StormIcons::Get(StormIcons::IconId::PackageBox, 20);
     if (accessible_name == QStringLiteral("CPU"))
-        return StormIcons::Get(StormIcons::IconId::CatCpu, 18);
+        return StormIcons::Get(StormIcons::IconId::CatCpu, 20);
     if (accessible_name == QStringLiteral("Graphics"))
-        return StormIcons::Get(StormIcons::IconId::CatGraphics, 18);
+        return StormIcons::Get(StormIcons::IconId::CatGraphics, 20);
     if (accessible_name == QStringLiteral("Advanced") || accessible_name == QStringLiteral("GraphicsAdvanced"))
-        return StormIcons::Get(StormIcons::IconId::TabAdvanced, 18);
+        return StormIcons::Get(StormIcons::IconId::TabAdvanced, 20);
     if (accessible_name == QStringLiteral("Extensions") || accessible_name == QStringLiteral("GraphicsExtra"))
-        return StormIcons::Get(StormIcons::IconId::TabShaders, 18);
+        return StormIcons::Get(StormIcons::IconId::TabShaders, 20);
     if (accessible_name == QStringLiteral("Audio"))
-        return StormIcons::Get(StormIcons::IconId::CatAudio, 18);
+        return StormIcons::Get(StormIcons::IconId::CatAudio, 20);
     if (accessible_name == QStringLiteral("Network"))
-        return StormIcons::Get(StormIcons::IconId::SecNetwork, 18);
+        return StormIcons::Get(StormIcons::IconId::SecNetwork, 20);
     if (accessible_name == QStringLiteral("Controls") || accessible_name == QStringLiteral("Input"))
-        return StormIcons::Get(StormIcons::IconId::CatControls, 18);
+        return StormIcons::Get(StormIcons::IconId::CatControls, 20);
     if (accessible_name == QStringLiteral("Input Profiles"))
-        return StormIcons::Get(StormIcons::IconId::TabProfiles, 18);
+        return StormIcons::Get(StormIcons::IconId::TabProfiles, 20);
     if (accessible_name == QStringLiteral("Add-Ons"))
-        return StormIcons::Get(StormIcons::IconId::SecAddons, 18);
+        return StormIcons::Get(StormIcons::IconId::SecAddons, 20);
     if (accessible_name == QStringLiteral("GameBanana Mods"))
-        return StormIcons::Get(StormIcons::IconId::Mods, 18);
+        return StormIcons::Get(StormIcons::IconId::Mods, 20);
     if (accessible_name == QStringLiteral("Amiibo"))
-        return StormIcons::Get(StormIcons::IconId::TabAmiibo, 18);
+        return StormIcons::Get(StormIcons::IconId::TabAmiibo, 20);
     if (accessible_name == QStringLiteral("Cheats"))
-        return StormIcons::Get(StormIcons::IconId::Cheats, 18);
+        return StormIcons::Get(StormIcons::IconId::Cheats, 20);
     if (accessible_name.startsWith(QStringLiteral("Player ")))
-        return StormIcons::Get(StormIcons::IconId::Gamepad, 18);
-    return StormIcons::Get(StormIcons::IconId::CustomizeGear, 18);
+        return StormIcons::Get(StormIcons::IconId::Gamepad, 20);
+    return StormIcons::Get(StormIcons::IconId::CustomizeGear, 20);
 }
 
 static QString GetLocalizedTabText(const QString& accessible_name) {
@@ -175,8 +175,8 @@ ConfigureDialog::ConfigureDialog(QWidget* parent, HotkeyRegistry& registry_,
     ui->setupUi(this);
     setProperty("_stormCustomConfigDialog", true);
     setProperty("_stormNoControllerNav", true);
-    ui->tabWidget->setIconSize(QSize(18, 18));
-    ui->selectorList->setIconSize(QSize(18, 18));
+    ui->tabWidget->setIconSize(QSize(20, 20));
+    ui->selectorList->setIconSize(QSize(20, 20));
 
     // Construct ONLY Category 0 (General, UI, Debug) eagerly for instant dialog open;
     // Categories 1..5 (System, Graphics, Audio, Controls, Network/Web) hydrate lazily on demand.
@@ -740,18 +740,18 @@ void ConfigureDialog::PopulateSelectionList() {
     QFont tab_font = ui->tabWidget->tabBar()->font();
     tab_font.setBold(true);
     ui->tabWidget->tabBar()->setFont(tab_font);
-    ui->tabWidget->setIconSize(QSize(18, 18));
+    ui->tabWidget->setIconSize(QSize(20, 20));
 
     QFont list_font = ui->selectorList->font();
     list_font.setPointSize(10);
     list_font.setBold(true);
     ui->selectorList->setFont(list_font);
-    ui->selectorList->setIconSize(QSize(18, 18));
+    ui->selectorList->setIconSize(QSize(20, 20));
 
     [[maybe_unused]] const QSignalBlocker blocker(ui->selectorList);
     ui->selectorList->clear();
     for (const auto& entry : items) {
-        auto* const item = new QListWidgetItem(StormIcons::Get(entry.icon_id, 18), entry.label);
+        auto* const item = new QListWidgetItem(StormIcons::Get(entry.icon_id, 20), entry.label);
         item->setFont(list_font);
         item->setData(Qt::UserRole, QVariant::fromValue(GetTabsForCategory(entry.id)));
         item->setData(Qt::UserRole + 10, entry.label);
@@ -772,7 +772,7 @@ void ConfigureDialog::UpdateSelectorWidth() {
     list_font.setPointSize(10);
     list_font.setBold(true);
     ui->selectorList->setFont(list_font);
-    ui->selectorList->setIconSize(QSize(18, 18));
+    ui->selectorList->setIconSize(QSize(20, 20));
 
     const QFontMetrics fm(list_font);
     // icon (18) + icon gap (10) + list & item horizontal padding (48)

@@ -1,22 +1,23 @@
-# STORM SWITCH 21.0.1
+# STORM SWITCH 21.0.2
 
-> 💡 **Релиз 21.0.1** - *Полная переработка и выравнивание внешних и внутренних иконок: симметричная иконка приложения PBR 3D, безопасные адаптивные и круглые иконки Android, 24 перерисованных SVG и 8 полноценных объёмных 3D-наборов STORM PRISM 5.0.0 на ПК и Android.*
+> 💡 **Релиз 21.0.2** - *Математическое 2D-центрирование всех 83 внутренних иконок (погрешность <= 0.50 px), строго симметричные 8 объёмных 3D-оболочек STORM PRISM 5.0.0, чётные размеры иконок и выравнивание кнопок на ПК и Android.*
 
 ---
 
 ### 🚀 Ключевые изменения и улучшения
-- 🌟 **Новая симметричная иконка приложения PBR 3D**: перегенерирован мастер `pbr_miniature_3d` (`860x860` по центру `1024x1024`, нулевое отклонение `|W-H|=0`, `|L-R|=0`, `|T-B|=0`, 4 одинаковых винта, ровная металлическая фаска по всему периметру, чистые тёмные сатиновые кнопки без перекоса) и пересобран 7-слойный `AppIcon.ico` (`16-256 px`).
-- 🌟 **Исправлены адаптивные и круглые иконки Android**: для `ic_launcher_foreground.png` создан отдельный чистый символ консоли без внешней рамки и винтов (выровнен в безопасной зоне `66dp`), а для `ic_launcher_round.png` - круглый металлический диск с ровной фаской без обрезанных винтов.
-- 🌟 **8 полноценных объёмных 3D-наборов `StormPrismIcons` на ПК и Android**: `storm_icons.cpp` и `StormIconPackEngine.kt` (`StormPrismIconDrawable`) переведены с плоской перекраски на настоящий рендер всех 8 объёмных 3D-оболочек `STORM PRISM 5.0.0` (`prism_crystal_3d`, `isometric_diorama_3d`, `candy_lacquer_studio`, `stained_glass_facets`, `cyber_hologram_tube`, `tactile_clay_soft3d`, `horology_microgear`, `obsidian_plasma_core`) со строго квадратным центрированием и без вложенных рамок при живом переключении.
-- 🌟 **Перерисованы 24 иконки SVG на ПК**: выровнены по строгой симметричной сетке `24x24` иконки `mouse_cursor`, `vulkan`, `customize_gear`, `trash_delete`, `cloud_sync`, `fps_meter`, `refresh`, `cat_general`, `cat_graphics`, `cat_controls`, `cat_debug`, `tab_amiibo`, `sec_addons`, `antialiasing`, `gamepad`, `mods`, `cheats`, `network_online`, `network_offline`, `upscale_filter`, `resolution_scale`, `gpu_accuracy`, `docked`, `handheld`.
+- 🌟 **Двухпроходное автоцентрирование всех 83 SVG на ПК**: `storm_icons.cpp` вычисляет точную объединённую рамку каждого значка (с учётом половины толщины обводки) и строго центрирует её по `(12.0, glyph_center_y)` - устранено смещение у `play`, `docked`, `ram_chip`, `refresh`, `search`, `download_arrow`, `customize_gear`, `key_lock`, `volume_low`, `cat_debug`, `frametime`, `folder`, `plus_folder` и `cat_filesystem` (проверено 83/83, макс. ошибка `0.50 px` на `48x48`).
+- 🌟 **Строго симметричные 8 объёмных 3D-наборов `STORM PRISM 5.0.0` (ПК и Android)**: убраны перекошенные диагональные полигоны и смещённый блик в `prism_crystal_3d`, выровнены общие центры рамок/медальонов/значков в `isometric_diorama_3d` (`9.8`), `candy_lacquer_studio` (`11.2`), `tactile_clay_soft3d` (`12.0`) и зеркально отсимметрированы грани в `stained_glass_facets`.
+- 🌟 **Чётные размеры иконок и симметричные отступы кнопок на ПК**: кнопки разделов в футере переведены в `ToolButtonIconOnly` (`18x18` в `28x28`, убран скрытый индикатор меню `::menu-indicator`), пилюли статуса и сетевая кнопка - на `16x16` (вместо нечётных `15x15`), кнопка настройки футера - `18x18` в `30x30`, иконки списков и вкладок настроек - `20x20`, выровнены горизонтальные отступы кнопок при нажатии (`5px 12px 3px 12px`).
+- 🌟 **Сохранение пропорций иконок на Android**: `StormPrismIconDrawable` рассчитывает масштаб значка по `max(intrinsicWidth, intrinsicHeight)` и центрирует его внутри квадратной 3D-оболочки без растягивания; расширен список служебных элементов `isChromeOnlyKey` (`indicator`, `check`, `radio`, `switch`, `thumb`, `divider`, `handle`).
 
 <details>
 
 <summary><b>📋 Полный список изменений (нажмите, чтобы развернуть)</b></summary>
 
-- 🔹 **Оптимизация кэша и контраста**: добавлен флаг `is_light` в ключ `QPixmapCache` в `storm_icons.cpp`, добавлен `#fda4af -> #be123c` в `kDayIconMap` для `clear_close.svg`, добавлен тёмный медальон для `isometric_diorama_3d` на ПК и Android для контраста на светлых темах.
-- 🔹 **Установщик и Windows-пакет**: обновлён `AppIcon.ico` и `app_icon.png` в `StormInstaller` и всех ресурсах `Build/dist/`, все 3 Windows-бинарника (`STORM_SWITCH.exe`, `STORM_SWITCH-cli.exe`, `STORM_SWITCH-room.exe`) пересобраны и подписаны как `21.0.1`.
-- 🔹 **Проверка STORM TEAM 13**: независимая визуальная проверка `storm_icons.cpp`, 24 SVG, `StormIconPackEngine.kt` и макетов Android/ICO.
+- 🔹 **ПК (`storm_icons.cpp`)**: добавлены `ParsedShape` и `BuildStyle`, оптический сдвиг `+0.45` по X для треугольника `play`, симметричная верхняя дуга блика и центрированный блик `6.5..17.5` в `prism_crystal_3d`, сохранён `kDayIconMap`.
+- 🔹 **Интерфейс ПК**: обновлены `main_window_widgets.cpp`, `main_window_widgets_statusbar.cpp`, `multiplayer/state.cpp`, `configure_dialog.cpp`, `configure_per_game.cpp`, `storm_design_engine.cpp`.
+- 🔹 **Android (`StormIconPackEngine.kt`)**: симметризация оболочек `prism_crystal_3d`, `candy_lacquer_studio`, `stained_glass_facets`, `tactile_clay_soft3d`, пропорциональное вписывание неквадратных векторных иконок.
+- 🔹 **Проверка STORM TEAM 13**: математический контроль центрирования `83/83` и независимая верификация UI/UX.
 
 </details>
 
@@ -24,11 +25,10 @@
 
 <summary><b>🌐 English Changelog (click to expand)</b></summary>
 
-- 🔸 **Symmetric PBR 3D App Icon**: regenerated the straight-on `pbr_miniature_3d` master (`860x860` centered on `1024x1024`, exact `|W-H|=0`, `|L-R|=0`, `|T-B|=0`, even 4-sided bevel, 4 uniform screws, clean satin buttons) and rebuilt the 7-layer PNG-compressed `AppIcon.ico` (`16-256 px`).
-- 🔸 **Fixed Android Adaptive and Round Icons**: `ic_launcher_foreground.png` now uses a dedicated screw-free console emblem framed cleanly inside the `66dp` safe zone; `ic_launcher_round.png` uses a circular brushed-metal disc with a subtle bevel ring and zero chopped screws.
-- 🔸 **True 8 Volumetric 3D `StormPrismIcons` Packs (Desktop and Android)**: upgraded `storm_icons.cpp` and `StormIconPackEngine.kt` (`StormPrismIconDrawable`) from flat tinting to native 8-pack 3D shells (`prism_crystal_3d` through `obsidian_plasma_core`) with strictly square centered bounds, live unwrapping, and frameless chrome bypass.
-- 🔸 **24 Redrawn Symmetric Desktop SVGs**: straightened and redrew 24 icons on an exact `24x24` grid (including crisp `mouse_cursor`, `vulkan`, `customize_gear`, `trash_delete`, `cloud_sync`, `fps_meter`, `refresh`, category icons, and status pills).
-- 🔸 **Cache and Light-Theme Contrast Fixes**: added `is_light` to the Desktop `QPixmapCache` key, added `#fda4af` to `kDayIconMap`, and added a contrast medallion behind Pack 1 (`isometric_diorama_3d`) glyphs on both Desktop and Android.
+- 🔸 **Two-Pass Mathematical 2D Centering for All 83 Desktop SVGs**: `storm_icons.cpp` computes the exact union bounding box (including half stroke width) of every icon and centers it on `(12.0, glyph_center_y)`, eliminating off-center drift across `play`, `docked`, `ram_chip`, `refresh`, `search`, `download_arrow`, `customize_gear`, `key_lock`, `volume_low`, `cat_debug`, `frametime`, `folder`, `plus_folder`, and `cat_filesystem` (`83/83` verified, max error `0.50 px` at `48x48`).
+- 🔸 **Strictly Symmetric 8 Volumetric 3D `STORM PRISM 5.0.0` Pack Shells (Desktop and Android)**: removed diagonal slashes and off-center highlight in `prism_crystal_3d`, unified outer-shell/medallion/glyph centers in `isometric_diorama_3d` (`9.8`), `candy_lacquer_studio` (`11.2`), and `tactile_clay_soft3d` (`12.0`), and mirrored crystal facets in `stained_glass_facets`.
+- 🔸 **Even Icon Sizes and Symmetric Button Chrome (Desktop)**: footer section buttons use `ToolButtonIconOnly` (`18x18` in `28x28` with hidden `::menu-indicator`), status pills and network button use `16x16` (replacing odd `15x15`), footer customize button uses `18x18` in `30x30`, settings lists/tabs use `20x20`, and pressed buttons keep symmetric horizontal padding (`5px 12px 3px 12px`).
+- 🔸 **Aspect-Preserving Android Drawables**: `StormPrismIconDrawable` scales inner glyphs by `max(intrinsicWidth, intrinsicHeight)` so non-square vectors never stretch, and `isChromeOnlyKey` bypasses tiny inline indicators/checks/switches/handles.
 
 </details>
 

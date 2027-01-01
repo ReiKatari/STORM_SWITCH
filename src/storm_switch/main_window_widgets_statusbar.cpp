@@ -956,8 +956,8 @@ void MainWindow::InitializeStatusBarModeButtons() {
 
     // Setup Footer Customize button
     footer_customize_button = CreateStatusBarButton(QStringLiteral("FooterCustomizeButton"));
-    footer_customize_button->setIcon(StormIcons::Get(StormIcons::IconId::CustomizeGear, 16));
-    footer_customize_button->setIconSize(QSize(16, 16));
+    footer_customize_button->setIcon(StormIcons::Get(StormIcons::IconId::CustomizeGear, 18));
+    footer_customize_button->setIconSize(QSize(18, 18));
     footer_customize_button->setToolTip(
         StormLang(QStringLiteral("Настройка отображения разделов и кнопок подвала"),
                   QStringLiteral("Customize footer sections and buttons display"),

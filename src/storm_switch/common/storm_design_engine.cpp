@@ -165,7 +165,7 @@ DerivedTokens ComputeTokens(const StormTheme::Palette& pal, Preset preset) {
     t.btnPressed = QStringLiteral(
         "background: %1;"
         "border: 1px solid %2;"
-        "padding: 7px 16px 5px 16px;")
+        "padding: 5px 12px 3px 12px;")
         .arg(btnBotRich.darker(110).name(), t.accent.name());
 
     // STORM MONOLITH (4.0.0): Thin 1px visible faceted field bevel (zero glare overlays)
@@ -1403,6 +1403,7 @@ QString BuildMainWindowDesignOverlay(const StormTheme::Palette& pal, const std::
         "QWidget#StatusBarGroup:hover { background-color: %7; border: 1px solid %8; }"
         "QWidget#StatusBarBtnRow { background: transparent; border: none; }"
         "QToolButton[stormSectionIcon=\"true\"] { min-width: 28px; max-width: 28px; min-height: 28px; max-height: 28px; border-radius: 6px; padding: 0px; margin: 0px; border: 1px solid transparent; background: transparent; color: %2; }"
+        "QToolButton[stormSectionIcon=\"true\"]::menu-indicator { image: none; width: 0px; }"
         "QToolButton[stormSectionIcon=\"true\"]:hover { background-color: %9; border: 1px solid %10; }"
         "QToolButton[stormSectionIcon=\"true\"]:pressed { background-color: %11; border: 1px solid %4; }"
         "QWidget#StatusBarGroup QLabel { color: %2; background: transparent; border: none; font-size: 8.5pt; font-weight: 700; padding: 0px 6px; }"

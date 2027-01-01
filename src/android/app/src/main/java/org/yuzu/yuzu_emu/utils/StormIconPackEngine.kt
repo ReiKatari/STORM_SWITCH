@@ -68,7 +68,14 @@ object StormIconPackEngine {
             lower.contains("dropdown") ||
             lower.contains("back") ||
             lower.contains("close") ||
-            lower.contains("clear")
+            lower.contains("clear") ||
+            lower.contains("indicator") ||
+            lower.contains("check") ||
+            lower.contains("radio") ||
+            lower.contains("switch") ||
+            lower.contains("thumb") ||
+            lower.contains("divider") ||
+            lower.contains("handle")
     }
 
     private fun resolveRole(idName: String): Int {
@@ -225,37 +232,37 @@ object StormIconPackEngine {
                     canvas.drawCircle(12f, 9.8f, 6.8f, strokePaint)
                 }
                 PACK_CANDY_LACQUER -> {
-                    glyphScale = 0.60f
-                    glyphOffsetY = -1.1f
-                    tmpRect.set(1.5f, 4.2f, 22.5f, 23.0f)
+                    glyphScale = 0.58f
+                    glyphOffsetY = -0.8f
+                    tmpRect.set(1.5f, 2.8f, 22.5f, 22.8f)
                     fillPaint.color = withAlpha(0xFF020617.toInt(), 0.56f)
                     canvas.drawRoundRect(tmpRect, 4.8f, 4.8f, fillPaint)
-                    tmpRect.set(1.5f, 3.0f, 22.5f, 22.2f)
+                    tmpRect.set(1.5f, 2.2f, 22.5f, 22.2f)
                     fillPaint.color = c2
                     canvas.drawRoundRect(tmpRect, 4.8f, 4.8f, fillPaint)
-                    tmpRect.set(1.5f, 1.0f, 22.5f, 20.6f)
+                    tmpRect.set(1.5f, 1.2f, 22.5f, 21.2f)
                     tmpPath.reset()
                     tmpPath.addRoundRect(tmpRect, 4.8f, 4.8f, Path.Direction.CW)
                     canvas.save()
                     canvas.clipPath(tmpPath)
-                    fillPaint.shader = LinearGradient(1.5f, 1.0f, 7.8f, 20.6f, c1, c2, Shader.TileMode.CLAMP)
+                    fillPaint.shader = LinearGradient(12f, 1.2f, 12f, 21.2f, c1, c2, Shader.TileMode.CLAMP)
                     canvas.drawRect(tmpRect, fillPaint)
                     fillPaint.shader = null
                     fillPaint.color = withAlpha(0xFF020617.toInt(), 0.28f)
                     canvas.drawRect(tmpRect, fillPaint)
                     fillPaint.color = withAlpha(Color.WHITE, 0.30f)
-                    canvas.drawOval(0.5f, -2.8f, 23.5f, 8.0f, fillPaint)
-                    fillPaint.color = withAlpha(0xFF020617.toInt(), 0.38f)
-                    canvas.drawCircle(12f, 10.9f, 7.4f, fillPaint)
+                    canvas.drawOval(1.5f, -2.0f, 22.5f, 7.6f, fillPaint)
+                    fillPaint.color = withAlpha(0xFF020617.toInt(), 0.42f)
+                    canvas.drawCircle(12f, 11.2f, 7.4f, fillPaint)
                     canvas.restore()
                     strokePaint.color = withAlpha(Color.WHITE, 0.66f)
                     strokePaint.strokeWidth = 0.72f
-                    tmpRect.set(1.8f, 1.3f, 22.2f, 20.3f)
-                    canvas.drawRoundRect(tmpRect, 4.5f, 4.5f, strokePaint)
+                    tmpRect.set(1.7f, 1.4f, 22.3f, 21.0f)
+                    canvas.drawRoundRect(tmpRect, 4.6f, 4.6f, strokePaint)
                 }
                 PACK_STAINED_GLASS -> {
-                    glyphScale = 0.58f
-                    tmpRect.set(1.1f, 1.1f, 22.9f, 22.9f)
+                    glyphScale = 0.56f
+                    tmpRect.set(1.25f, 1.25f, 22.75f, 22.75f)
                     fillPaint.color = 0xFF0B101E.toInt()
                     canvas.drawRoundRect(tmpRect, 4.2f, 4.2f, fillPaint)
                     strokePaint.color = 0xFF64748B.toInt()
@@ -266,21 +273,21 @@ object StormIconPackEngine {
                     tmpPath.addRoundRect(tmpRect, 3.4f, 3.4f, Path.Direction.CW)
                     canvas.save()
                     canvas.clipPath(tmpPath)
-                    drawPoly(canvas, floatArrayOf(2f, 2f, 12f, 2f, 7f, 8f, 2f, 9f), c1)
-                    drawPoly(canvas, floatArrayOf(12f, 2f, 22f, 2f, 22f, 8.5f, 16.5f, 7f), c2)
-                    drawPoly(canvas, floatArrayOf(12f, 2f, 16.5f, 7f, 12f, 10.5f, 7f, 8f), withAlpha(c3, 0.90f))
-                    drawPoly(canvas, floatArrayOf(2f, 9f, 7f, 8f, 8.5f, 16f, 2f, 17.5f), withAlpha(c2, 0.85f))
-                    drawPoly(canvas, floatArrayOf(22f, 8.5f, 22f, 18f, 15.5f, 15.5f, 16.5f, 7f), 0xFF0F172A.toInt())
-                    drawPoly(canvas, floatArrayOf(7f, 8f, 12f, 10.5f, 8.5f, 16f), withAlpha(c3, 0.84f))
-                    drawPoly(canvas, floatArrayOf(16.5f, 7f, 15.5f, 15.5f, 12f, 10.5f), withAlpha(c1, 0.90f))
-                    drawPoly(canvas, floatArrayOf(2f, 17.5f, 8.5f, 16f, 12f, 22f, 2f, 22f), 0xFF1E293B.toInt())
-                    drawPoly(canvas, floatArrayOf(8.5f, 16f, 12f, 10.5f, 15.5f, 15.5f, 12f, 22f), c2)
-                    drawPoly(canvas, floatArrayOf(15.5f, 15.5f, 22f, 18f, 22f, 22f, 12f, 22f), withAlpha(c3, 0.72f))
-                    fillPaint.color = withAlpha(0xFF050814.toInt(), 0.48f)
-                    canvas.drawCircle(12f, 12f, 7.3f, fillPaint)
+                    drawPoly(canvas, floatArrayOf(2f, 2f, 12f, 2f, 12f, 12f, 2f, 12f), c1)
+                    drawPoly(canvas, floatArrayOf(12f, 2f, 22f, 2f, 22f, 12f, 12f, 12f), c2)
+                    drawPoly(canvas, floatArrayOf(2f, 12f, 12f, 12f, 12f, 22f, 2f, 22f), c2)
+                    drawPoly(canvas, floatArrayOf(12f, 12f, 22f, 12f, 22f, 22f, 12f, 22f), c1)
+                    drawPoly(canvas, floatArrayOf(12f, 2f, 22f, 12f, 12f, 22f, 2f, 12f), withAlpha(c3, 0.88f))
+                    drawPoly(canvas, floatArrayOf(12f, 2f, 22f, 12f, 12f, 12f, 2f, 12f), withAlpha(Color.WHITE, 0.11f))
+                    strokePaint.color = withAlpha(0xFF090D16.toInt(), 0.58f)
+                    strokePaint.strokeWidth = 0.65f
+                    canvas.drawLine(12f, 2f, 12f, 22f, strokePaint)
+                    canvas.drawLine(2f, 12f, 22f, 12f, strokePaint)
+                    fillPaint.color = withAlpha(0xFF050814.toInt(), 0.54f)
+                    canvas.drawCircle(12f, 12f, 7.5f, fillPaint)
                     canvas.restore()
-                    strokePaint.color = withAlpha(Color.WHITE, 0.48f)
-                    strokePaint.strokeWidth = 0.55f
+                    strokePaint.color = withAlpha(Color.WHITE, 0.50f)
+                    strokePaint.strokeWidth = 0.6f
                     canvas.drawRoundRect(tmpRect, 3.4f, 3.4f, strokePaint)
                 }
                 PACK_CYBER_HOLOGRAM -> {
@@ -306,20 +313,20 @@ object StormIconPackEngine {
                     canvas.drawLine(3.1f, 20.9f, 3.1f, 18f, strokePaint)
                 }
                 PACK_TACTILE_CLAY -> {
-                    glyphScale = 0.60f
-                    tmpRect.set(1.8f, 3.0f, 22.2f, 23.0f)
+                    glyphScale = 0.58f
+                    tmpRect.set(1.5f, 2.5f, 22.5f, 23.1f)
                     fillPaint.color = withAlpha(0xFF020617.toInt(), 0.42f)
                     canvas.drawRoundRect(tmpRect, 6.0f, 6.0f, fillPaint)
-                    tmpRect.set(1.3f, 1.3f, 22.7f, 22.3f)
-                    fillPaint.shader = RadialGradient(7.2f, 6.0f, 18.0f, intArrayOf(0xFFEFF6FF.toInt(), c1, c2), floatArrayOf(0f, 0.28f, 1f), Shader.TileMode.CLAMP)
+                    tmpRect.set(1.5f, 1.5f, 22.5f, 22.5f)
+                    fillPaint.shader = RadialGradient(12f, 8f, 16f, intArrayOf(0xFFEFF6FF.toInt(), c1, c2), floatArrayOf(0f, 0.32f, 1f), Shader.TileMode.CLAMP)
                     canvas.drawRoundRect(tmpRect, 6.0f, 6.0f, fillPaint)
                     fillPaint.shader = null
-                    fillPaint.color = withAlpha(0xFF020617.toInt(), 0.36f)
-                    canvas.drawCircle(12f, 12.1f, 7.4f, fillPaint)
-                    strokePaint.color = withAlpha(Color.WHITE, 0.36f)
+                    fillPaint.color = withAlpha(0xFF020617.toInt(), 0.42f)
+                    canvas.drawCircle(12f, 12f, 7.5f, fillPaint)
+                    strokePaint.color = withAlpha(Color.WHITE, 0.38f)
                     strokePaint.strokeWidth = 0.85f
-                    tmpRect.set(2.2f, 2.2f, 21.8f, 21.4f)
-                    canvas.drawRoundRect(tmpRect, 5.2f, 5.2f, strokePaint)
+                    tmpRect.set(2.1f, 2.1f, 21.9f, 21.9f)
+                    canvas.drawRoundRect(tmpRect, 5.3f, 5.3f, strokePaint)
                 }
                 PACK_HOROLOGY_MICROGEAR -> {
                     glyphScale = 0.54f
@@ -366,40 +373,53 @@ object StormIconPackEngine {
                     fillPaint.color = withAlpha(0xFF050814.toInt(), 0.40f)
                     canvas.drawCircle(12f, 12f, 6.8f, fillPaint)
                 }
-                else -> { // PACK_PRISM_CRYSTAL (default)
-                    glyphScale = 0.62f
-                    tmpRect.set(1.2f, 1.2f, 22.8f, 22.8f)
+                else -> { // PACK_PRISM_CRYSTAL (default, strictly symmetric)
+                    glyphScale = 0.58f
+                    tmpRect.set(1.0f, 1.0f, 23.0f, 23.0f)
                     tmpPath.reset()
-                    tmpPath.addRoundRect(tmpRect, 4.6f, 4.6f, Path.Direction.CW)
+                    tmpPath.addRoundRect(tmpRect, 4.5f, 4.5f, Path.Direction.CW)
                     canvas.save()
                     canvas.clipPath(tmpPath)
-                    fillPaint.shader = LinearGradient(1.2f, 1.2f, 22.8f, 22.8f, c1, 0xFF090F20.toInt(), Shader.TileMode.CLAMP)
+                    val topCol = Color.rgb((Color.red(c1) + 0x1E) / 2, (Color.green(c1) + 0x29) / 2, (Color.blue(c1) + 0x3B) / 2)
+                    fillPaint.shader = LinearGradient(12f, 1.0f, 12f, 23.0f, topCol, 0xFF090F20.toInt(), Shader.TileMode.CLAMP)
                     canvas.drawRect(tmpRect, fillPaint)
+                    fillPaint.shader = RadialGradient(12f, 12f, 9.6f, intArrayOf(withAlpha(c1, 0.34f), withAlpha(c3, 0.14f), Color.TRANSPARENT), floatArrayOf(0f, 0.65f, 1f), Shader.TileMode.CLAMP)
+                    canvas.drawCircle(12f, 12f, 9.6f, fillPaint)
                     fillPaint.shader = null
-                    drawPoly(canvas, floatArrayOf(1f, 1f, 14.5f, 1f, 1f, 14.5f), withAlpha(c1, 0.30f))
-                    drawPoly(canvas, floatArrayOf(23f, 8f, 23f, 23f, 7f, 23f), withAlpha(c3, 0.24f))
-                    drawPoly(canvas, floatArrayOf(6f, 1f, 16f, 1f, 3f, 23f, 1f, 23f), withAlpha(Color.WHITE, 0.14f))
-                    drawPoly(canvas, floatArrayOf(2f, 2f, 22f, 2f, 13f, 9.5f, 2f, 7f), withAlpha(Color.WHITE, 0.14f))
-                    fillPaint.color = withAlpha(0xFF050814.toInt(), 0.28f)
-                    canvas.drawCircle(12f, 12f, 7.6f, fillPaint)
+                    fillPaint.color = withAlpha(Color.WHITE, 0.095f)
+                    canvas.drawRect(1.0f, 1.0f, 23.0f, 12.0f, fillPaint)
+                    fillPaint.color = withAlpha(0xFF050814.toInt(), 0.41f)
+                    canvas.drawCircle(12f, 12f, 7.8f, fillPaint)
                     canvas.restore()
-                    strokePaint.shader = LinearGradient(1.3f, 1.3f, 22.7f, 22.7f, Color.WHITE, c3, Shader.TileMode.CLAMP)
+                    strokePaint.shader = LinearGradient(12f, 1.25f, 12f, 22.75f, withAlpha(Color.WHITE, 0.88f), c3, Shader.TileMode.CLAMP)
                     strokePaint.strokeWidth = 0.95f
-                    tmpRect.set(1.3f, 1.3f, 22.7f, 22.7f)
-                    canvas.drawRoundRect(tmpRect, 4.5f, 4.5f, strokePaint)
+                    tmpRect.set(1.25f, 1.25f, 22.75f, 22.75f)
+                    canvas.drawRoundRect(tmpRect, 4.3f, 4.3f, strokePaint)
                     strokePaint.shader = null
-                    strokePaint.color = withAlpha(Color.WHITE, 0.86f)
+                    strokePaint.color = withAlpha(Color.WHITE, 0.82f)
                     strokePaint.strokeWidth = 0.65f
-                    canvas.drawLine(4.2f, 2.1f, 12.2f, 2.1f, strokePaint)
+                    canvas.drawLine(6.5f, 2.0f, 17.5f, 2.0f, strokePaint)
                 }
             }
 
-            // Draw inner vector glyph centered strictly inside the 24x24 square shell
+            // Draw inner vector glyph centered strictly inside the 24x24 square shell (aspect-preserving)
             canvas.restore()
-            val gSide = (side * glyphScale).toInt().coerceAtLeast(1)
-            val gx = (left + (side - gSide) * 0.5f).toInt()
-            val gy = (top + (side - gSide) * 0.5f + glyphOffsetY * s).toInt()
-            innerRect.set(gx, gy, gx + gSide, gy + gSide)
+            val gMax = (side * glyphScale).coerceAtLeast(1f)
+            val iw = glyphDrawable.intrinsicWidth
+            val ih = glyphDrawable.intrinsicHeight
+            val gw: Int
+            val gh: Int
+            if (iw > 0 && ih > 0) {
+                val sc = gMax / maxOf(iw, ih).toFloat()
+                gw = kotlin.math.round(iw * sc).toInt().coerceAtLeast(1)
+                gh = kotlin.math.round(ih * sc).toInt().coerceAtLeast(1)
+            } else {
+                gw = kotlin.math.round(gMax).toInt().coerceAtLeast(1)
+                gh = kotlin.math.round(gMax).toInt().coerceAtLeast(1)
+            }
+            val gx = kotlin.math.round(left + (side - gw) * 0.5f).toInt()
+            val gy = kotlin.math.round(top + (side - gh) * 0.5f + glyphOffsetY * s).toInt()
+            innerRect.set(gx, gy, gx + gw, gy + gh)
             glyphDrawable.bounds = innerRect
             glyphDrawable.setTint(Color.WHITE)
             glyphDrawable.alpha = drawAlpha

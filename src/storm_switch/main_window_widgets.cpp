@@ -256,11 +256,12 @@ void MainWindow::InitializeStatusBarGroups() {
         layout->setAlignment(Qt::AlignVCenter);
 
         auto* headerBtn = new QToolButton();
+        headerBtn->setToolButtonStyle(Qt::ToolButtonIconOnly);
         headerBtn->setFixedSize(28, 28);
-        headerBtn->setIconSize(QSize(16, 16));
+        headerBtn->setIconSize(QSize(18, 18));
         if (group_index >= 0 && group_index < static_cast<int>(kSectionIcons.size())) {
             headerBtn->setIcon(
-                StormIcons::Get(kSectionIcons[static_cast<size_t>(group_index)], 15));
+                StormIcons::Get(kSectionIcons[static_cast<size_t>(group_index)], 18));
         }
         headerBtn->setObjectName(QStringLiteral("StatusBarGroupLabel"));
         headerBtn->setProperty("stormSectionIcon", true);
@@ -293,7 +294,7 @@ void MainWindow::InitializeStatusBarGroups() {
             if (auto* btn = qobject_cast<QPushButton*>(w)) {
                 btn->setProperty("stormStatusPill", true);
                 btn->setProperty("stormGroup", group_key);
-                btn->setIconSize(QSize(15, 15));
+                btn->setIconSize(QSize(16, 16));
             }
             btnLayout->addWidget(w);
         }

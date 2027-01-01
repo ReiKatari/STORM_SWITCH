@@ -137,7 +137,7 @@ ConfigurePerGame::ConfigurePerGame(QWidget* parent, u64 title_id_, const std::st
     m_selector_list = new QListWidget(this);
     m_selector_list->setObjectName(QStringLiteral("PerGameSelectorList"));
     m_selector_list->setProperty("stormList", true);
-    m_selector_list->setIconSize(QSize(18, 18));
+    m_selector_list->setIconSize(QSize(20, 20));
     m_selector_list->setMinimumWidth(220);
     ui->horizontalLayout->insertWidget(1, m_selector_list);
 
@@ -156,7 +156,7 @@ ConfigurePerGame::ConfigurePerGame(QWidget* parent, u64 title_id_, const std::st
         tw->setObjectName(QString::fromUtf8(name));
         tw->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
         tw->setMinimumSize(320, 200);
-        tw->setIconSize(QSize(18, 18));
+        tw->setIconSize(QSize(20, 20));
         tw->tabBar()->setUsesScrollButtons(false);
         tw->tabBar()->setExpanding(false);
         QFont bold_font = font();
@@ -1132,7 +1132,7 @@ void ConfigurePerGame::PopulateSelectionList() {
     QFont list_font = m_selector_list->font();
     list_font.setBold(true);
     m_selector_list->setFont(list_font);
-    m_selector_list->setIconSize(QSize(18, 18));
+    m_selector_list->setIconSize(QSize(20, 20));
 
     [[maybe_unused]] const QSignalBlocker blocker(m_selector_list);
     m_selector_list->clear();

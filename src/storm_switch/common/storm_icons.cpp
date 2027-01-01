@@ -395,33 +395,30 @@ QPolygonF ParsePoints(const QString& pts) {
     return poly;
 }
 
-void ApplyStyleAndPaint(QPainter& p, const QXmlStreamAttributes& attrs, const QPainterPath& path,
-                        bool close_shape) {
+void BuildStyle(const QXmlStreamAttributes& attrs, QBrush& brush, QPen& pen) {
     const QString fill_str = attrs.value(QStringLiteral("fill")).toString().trimmed();
     const QString stroke_str = attrs.value(QStringLiteral("stroke")).toString().trimmed();
     const double base_op = attrs.hasAttribute(QStringLiteral("opacity"))
                                ? attrs.value(QStringLiteral("opacity")).toDouble()
                                : 1.0;
-
-    QBrush brush(Qt::NoBrush);
+    brush = QBrush(Qt::NoBrush);
     if (!fill_str.isEmpty() && fill_str.compare(QStringLiteral("none"), Qt::CaseInsensitive) != 0) {
         QColor fc(fill_str);
         if (fc.isValid()) {
-            double fo = attrs.hasAttribute(QStringLiteral("fill-opacity"))
-                            ? attrs.value(QStringLiteral("fill-opacity")).toDouble()
-                            : 1.0;
+            const double fo = attrs.hasAttribute(QStringLiteral("fill-opacity"))
+                                  ? attrs.value(QStringLiteral("fill-opacity")).toDouble()
+                                  : 1.0;
             fc.setAlphaF(static_cast<float>(std::clamp(fc.alphaF() * fo * base_op, 0.0, 1.0)));
             brush = QBrush(fc);
         }
     }
-
-    QPen pen(Qt::NoPen);
+    pen = QPen(Qt::NoPen);
     if (!stroke_str.isEmpty() && stroke_str.compare(QStringLiteral("none"), Qt::CaseInsensitive) != 0) {
         QColor sc(stroke_str);
         if (sc.isValid()) {
-            double so = attrs.hasAttribute(QStringLiteral("stroke-opacity"))
-                            ? attrs.value(QStringLiteral("stroke-opacity")).toDouble()
-                            : 1.0;
+            const double so = attrs.hasAttribute(QStringLiteral("stroke-opacity"))
+                                  ? attrs.value(QStringLiteral("stroke-opacity")).toDouble()
+                                  : 1.0;
             sc.setAlphaF(static_cast<float>(std::clamp(sc.alphaF() * so * base_op, 0.0, 1.0)));
             const double sw = attrs.hasAttribute(QStringLiteral("stroke-width"))
                                   ? attrs.value(QStringLiteral("stroke-width")).toDouble()
@@ -441,15 +438,13 @@ void ApplyStyleAndPaint(QPainter& p, const QXmlStreamAttributes& attrs, const QP
             }
         }
     }
-
-    p.setBrush(brush);
-    p.setPen(pen);
-    if (close_shape) {
-        p.drawPath(path);
-    } else {
-        p.drawPath(path);
-    }
 }
+
+struct ParsedShape {
+    QPainterPath path;
+    QBrush brush;
+    QPen pen;
+};
 
 struct IconTriad {
     QColor c1;
@@ -532,9 +527,9 @@ IconTriad ResolveIconPalette(const QString& key, const QColor& accent) {
 }
 
 void DrawPrismPackShell(QPainter& p, int pack, const IconTriad& pal,
-                        double& glyph_scale, double& glyph_offset_y) {
-    glyph_scale = 0.66;
-    glyph_offset_y = 0.0;
+                        double& glyph_target_span, double& glyph_center_y) {
+    glyph_target_span = 13.6;
+    glyph_center_y = 12.0;
     const QColor& c1 = pal.c1;
     const QColor& c2 = pal.c2;
     const QColor& c3 = pal.c3;
@@ -542,8 +537,8 @@ void DrawPrismPackShell(QPainter& p, int pack, const IconTriad& pal,
     p.setPen(Qt::NoPen);
 
     if (pack == 1) { // isometric_diorama_3d
-        glyph_scale = 0.56;
-        glyph_offset_y = -2.2;
+        glyph_target_span = 11.4;
+        glyph_center_y = 9.8;
         p.setBrush(QColor(2, 6, 23, 140));
         p.drawPolygon(QPolygonF{{12, 17.2}, {22.4, 20.2}, {12, 23.2}, {1.6, 20.2}});
         QLinearGradient gt(1.6, 10.8, 22.4, 20.4);
@@ -569,109 +564,114 @@ void DrawPrismPackShell(QPainter& p, int pack, const IconTriad& pal,
         p.setPen(QPen(WithAlpha(c1, 0.55), 0.45));
         p.drawEllipse(QPointF(12, 9.8), 6.8, 6.8);
     } else if (pack == 2) { // candy_lacquer_studio
-        glyph_scale = 0.64;
-        glyph_offset_y = -1.1;
+        glyph_target_span = 13.2;
+        glyph_center_y = 11.2;
         p.setBrush(QColor(2, 6, 23, 148));
-        p.drawRoundedRect(QRectF(1.5, 4.2, 21.0, 18.8), 4.8, 4.8);
+        p.drawRoundedRect(QRectF(1.5, 2.8, 21.0, 20.0), 4.8, 4.8);
         p.setBrush(c2);
-        p.drawRoundedRect(QRectF(1.5, 3.0, 21.0, 19.2), 4.8, 4.8);
+        p.drawRoundedRect(QRectF(1.5, 2.2, 21.0, 20.0), 4.8, 4.8);
         QPainterPath clip;
-        clip.addRoundedRect(QRectF(1.5, 1.0, 21.0, 19.6), 4.8, 4.8);
+        clip.addRoundedRect(QRectF(1.5, 1.2, 21.0, 20.0), 4.8, 4.8);
         p.save();
         p.setClipPath(clip);
-        QLinearGradient bg(1.5, 1.0, 7.8, 20.6);
+        QLinearGradient bg(12.0, 1.2, 12.0, 21.2);
         bg.setColorAt(0.0, c1);
         bg.setColorAt(1.0, c2);
         p.setBrush(bg);
-        p.drawRect(QRectF(1.5, 1.0, 21.0, 19.6));
-        p.setBrush(QColor(2, 6, 23, 76));
-        p.drawRect(QRectF(1.5, 1.0, 21.0, 19.6));
-        p.setBrush(WithAlpha(c3, 0.30));
-        p.drawEllipse(QPointF(12, 19.8), 10.5, 5.2);
-        p.setBrush(QColor(255, 255, 255, 82));
-        p.drawEllipse(QPointF(12, 2.6), 11.5, 5.4);
-        p.setBrush(QColor(2, 6, 23, 110));
-        p.drawEllipse(QPointF(12, 10.9), 7.4, 7.4);
+        p.drawRect(QRectF(1.5, 1.2, 21.0, 20.0));
+        p.setBrush(QColor(2, 6, 23, 72));
+        p.drawRect(QRectF(1.5, 1.2, 21.0, 20.0));
+        p.setBrush(WithAlpha(c3, 0.28));
+        p.drawEllipse(QPointF(12.0, 20.2), 10.5, 5.0);
+        p.setBrush(QColor(255, 255, 255, 76));
+        p.drawEllipse(QPointF(12.0, 2.8), 10.5, 4.8);
+        p.setBrush(QColor(2, 6, 23, 112));
+        p.drawEllipse(QPointF(12.0, 11.2), 7.4, 7.4);
         p.restore();
         p.setBrush(Qt::NoBrush);
         p.setPen(QPen(QColor(255, 255, 255, 168), 0.72));
-        p.drawRoundedRect(QRectF(1.8, 1.3, 20.4, 19.0), 4.5, 4.5);
+        p.drawRoundedRect(QRectF(1.7, 1.4, 20.6, 19.6), 4.6, 4.6);
     } else if (pack == 3) { // stained_glass_facets
-        glyph_scale = 0.62;
+        glyph_target_span = 13.0;
+        glyph_center_y = 12.0;
         p.setBrush(QColor(0x0B, 0x10, 0x1E));
         p.setPen(QPen(QColor(0x64, 0x74, 0x8B), 0.8));
-        p.drawRoundedRect(QRectF(1.1, 1.1, 21.8, 21.8), 4.2, 4.2);
+        p.drawRoundedRect(QRectF(1.25, 1.25, 21.5, 21.5), 4.2, 4.2);
         QPainterPath clip;
         clip.addRoundedRect(QRectF(2.2, 2.2, 19.6, 19.6), 3.4, 3.4);
         p.save();
         p.setClipPath(clip);
         p.setPen(Qt::NoPen);
-        p.setBrush(c1); p.drawPolygon(QPolygonF{{2,2},{12,2},{7,8},{2,9}});
-        p.setBrush(c2); p.drawPolygon(QPolygonF{{12,2},{22,2},{22,8.5},{16.5,7}});
-        p.setBrush(WithAlpha(c3, 0.90)); p.drawPolygon(QPolygonF{{12,2},{16.5,7},{12,10.5},{7,8}});
-        p.setBrush(WithAlpha(c2, 0.85)); p.drawPolygon(QPolygonF{{2,9},{7,8},{8.5,16},{2,17.5}});
-        p.setBrush(QColor(0x0F,0x17,0x2A)); p.drawPolygon(QPolygonF{{22,8.5},{22,18},{15.5,15.5},{16.5,7}});
-        p.setBrush(WithAlpha(c3, 0.84)); p.drawPolygon(QPolygonF{{7,8},{12,10.5},{8.5,16}});
-        p.setBrush(WithAlpha(c1, 0.90)); p.drawPolygon(QPolygonF{{16.5,7},{15.5,15.5},{12,10.5}});
-        p.setBrush(QColor(0x1E,0x29,0x3B)); p.drawPolygon(QPolygonF{{2,17.5},{8.5,16},{12,22},{2,22}});
-        p.setBrush(c2); p.drawPolygon(QPolygonF{{8.5,16},{12,10.5},{15.5,15.5},{12,22}});
-        p.setBrush(WithAlpha(c3, 0.72)); p.drawPolygon(QPolygonF{{15.5,15.5},{22,18},{22,22},{12,22}});
-        p.setBrush(QColor(5, 8, 20, 134));
-        p.drawEllipse(QPointF(12, 12), 7.4, 7.4);
+        // Strictly mirrored left/right and top/bottom crystal facets around (12, 12)
+        p.setBrush(c1); p.drawPolygon(QPolygonF{{2,2},{12,2},{12,12},{2,12}});
+        p.setBrush(c2); p.drawPolygon(QPolygonF{{12,2},{22,2},{22,12},{12,12}});
+        p.setBrush(c2); p.drawPolygon(QPolygonF{{2,12},{12,12},{12,22},{2,22}});
+        p.setBrush(c1); p.drawPolygon(QPolygonF{{12,12},{22,12},{22,22},{12,22}});
+        p.setBrush(WithAlpha(c3, 0.88)); p.drawPolygon(QPolygonF{{12,2},{22,12},{12,22},{2,12}});
+        p.setBrush(QColor(255, 255, 255, 28)); p.drawPolygon(QPolygonF{{12,2},{22,12},{12,12},{2,12}});
+        p.setPen(QPen(QColor(9, 13, 22, 150), 0.65));
+        p.drawLine(QPointF(12, 2), QPointF(12, 22));
+        p.drawLine(QPointF(2, 12), QPointF(22, 12));
+        p.setPen(Qt::NoPen);
+        p.setBrush(QColor(5, 8, 20, 138));
+        p.drawEllipse(QPointF(12.0, 12.0), 7.5, 7.5);
         p.restore();
         p.setBrush(Qt::NoBrush);
-        p.setPen(QPen(QColor(255, 255, 255, 124), 0.55));
+        p.setPen(QPen(QColor(255, 255, 255, 130), 0.6));
         p.drawRoundedRect(QRectF(2.2, 2.2, 19.6, 19.6), 3.4, 3.4);
     } else if (pack == 4) { // cyber_hologram_tube
-        glyph_scale = 0.64;
-        QLinearGradient bg(1.3, 1.3, 22.7, 22.7);
+        glyph_target_span = 13.2;
+        glyph_center_y = 12.0;
+        QLinearGradient bg(12.0, 1.25, 12.0, 22.75);
         bg.setColorAt(0.0, QColor(0x0B, 0x11, 0x22));
         bg.setColorAt(1.0, QColor(0x03, 0x05, 0x0C));
         p.setBrush(bg);
         p.setPen(QPen(WithAlpha(c1, 0.74), 0.8));
-        p.drawRoundedRect(QRectF(1.3, 1.3, 21.4, 21.4), 3.4, 3.4);
-        QRadialGradient gl(12, 12, 8.2);
+        p.drawRoundedRect(QRectF(1.25, 1.25, 21.5, 21.5), 3.4, 3.4);
+        QRadialGradient gl(12.0, 12.0, 8.2);
         gl.setColorAt(0.0, WithAlpha(c1, 0.34));
         gl.setColorAt(1.0, Qt::transparent);
         p.setPen(Qt::NoPen);
         p.setBrush(gl);
-        p.drawEllipse(QPointF(12, 12), 8.2, 8.2);
+        p.drawEllipse(QPointF(12.0, 12.0), 8.2, 8.2);
         p.setPen(QPen(c3, 1.05, Qt::SolidLine, Qt::SquareCap));
         p.drawLine(QPointF(3.1, 6.0), QPointF(3.1, 3.1)); p.drawLine(QPointF(3.1, 3.1), QPointF(6.0, 3.1));
         p.drawLine(QPointF(18.0, 3.1), QPointF(20.9, 3.1)); p.drawLine(QPointF(20.9, 3.1), QPointF(20.9, 6.0));
         p.drawLine(QPointF(20.9, 18.0), QPointF(20.9, 20.9)); p.drawLine(QPointF(20.9, 20.9), QPointF(18.0, 20.9));
         p.drawLine(QPointF(6.0, 20.9), QPointF(3.1, 20.9)); p.drawLine(QPointF(3.1, 20.9), QPointF(3.1, 18.0));
     } else if (pack == 5) { // tactile_clay_soft3d
-        glyph_scale = 0.62;
+        glyph_target_span = 13.0;
+        glyph_center_y = 12.0;
         p.setBrush(QColor(2, 6, 23, 108));
-        p.drawRoundedRect(QRectF(1.8, 3.0, 20.4, 20.0), 6.0, 6.0);
-        QRadialGradient cl(7.2, 6.0, 18.0);
+        p.drawRoundedRect(QRectF(1.5, 2.5, 21.0, 20.6), 6.0, 6.0);
+        QRadialGradient cl(12.0, 8.0, 16.0);
         cl.setColorAt(0.0, QColor(0xEF, 0xF6, 0xFF));
-        cl.setColorAt(0.28, c1);
+        cl.setColorAt(0.32, c1);
         cl.setColorAt(1.0, c2);
         p.setBrush(cl);
-        p.drawRoundedRect(QRectF(1.3, 1.3, 21.4, 21.0), 6.0, 6.0);
-        p.setBrush(QColor(2, 6, 23, 106));
-        p.drawEllipse(QPointF(12, 12.1), 7.5, 7.5);
+        p.drawRoundedRect(QRectF(1.5, 1.5, 21.0, 21.0), 6.0, 6.0);
+        p.setBrush(QColor(2, 6, 23, 108));
+        p.drawEllipse(QPointF(12.0, 12.0), 7.5, 7.5);
         p.setBrush(Qt::NoBrush);
-        p.setPen(QPen(QColor(255, 255, 255, 92), 0.85));
-        p.drawRoundedRect(QRectF(2.2, 2.2, 19.6, 19.2), 5.2, 5.2);
+        p.setPen(QPen(QColor(255, 255, 255, 96), 0.85));
+        p.drawRoundedRect(QRectF(2.1, 2.1, 19.8, 19.8), 5.3, 5.3);
     } else if (pack == 6) { // horology_microgear
-        glyph_scale = 0.56;
+        glyph_target_span = 11.6;
+        glyph_center_y = 12.0;
         p.setBrush(QColor(2, 6, 23, 152));
-        p.drawEllipse(QPointF(12, 12.7), 10.6, 10.6);
+        p.drawEllipse(QPointF(12.0, 12.6), 10.6, 10.6);
         QLinearGradient rg(1.4, 1.4, 22.6, 22.6);
         rg.setColorAt(0.0, QColor(0xFD, 0xE6, 0xC4));
         rg.setColorAt(1.0, QColor(0x7C, 0x3F, 0x21));
         p.setBrush(rg);
-        p.drawEllipse(QPointF(12, 12), 10.6, 10.6);
-        QRadialGradient dl(12, 9.6, 11.0);
+        p.drawEllipse(QPointF(12.0, 12.0), 10.6, 10.6);
+        QRadialGradient dl(12.0, 10.0, 11.0);
         dl.setColorAt(0.0, c2);
         dl.setColorAt(0.68, QColor(0x0D, 0x14, 0x26));
         dl.setColorAt(1.0, QColor(0x04, 0x07, 0x0F));
         p.setBrush(dl);
         p.setPen(QPen(QColor(0xFE, 0xF0, 0x8A), 0.38));
-        p.drawEllipse(QPointF(12, 12), 9.2, 9.2);
+        p.drawEllipse(QPointF(12.0, 12.0), 9.2, 9.2);
         for (int i = 0; i < 12; ++i) {
             const double rad = i * 30.0 * kPi / 180.0;
             const double sx = 12.0 + std::sin(rad) * 9.0;
@@ -683,13 +683,14 @@ void DrawPrismPackShell(QPainter& p, int pack, const IconTriad& pal,
         }
         p.setPen(Qt::NoPen);
         p.setBrush(QColor(0xFB, 0x71, 0x85));
-        p.drawEllipse(QPointF(12, 5.4), 0.62, 0.62);
-        p.drawEllipse(QPointF(12, 18.6), 0.62, 0.62);
+        p.drawEllipse(QPointF(12.0, 5.2), 0.62, 0.62);
+        p.drawEllipse(QPointF(12.0, 18.8), 0.62, 0.62);
     } else if (pack == 7) { // obsidian_plasma_core
-        glyph_scale = 0.62;
+        glyph_target_span = 13.0;
+        glyph_center_y = 12.0;
         const QPolygonF oct{{5.6,1.4},{18.4,1.4},{22.6,5.6},{22.6,18.4},{18.4,22.6},{5.6,22.6},{1.4,18.4},{1.4,5.6}};
         const QPolygonF oct_in{{6.8,3.4},{17.2,3.4},{20.6,6.8},{20.6,17.2},{17.2,20.6},{6.8,20.6},{3.4,17.2},{3.4,6.8}};
-        QLinearGradient ob(1.4, 1.4, 22.6, 22.6);
+        QLinearGradient ob(12.0, 1.4, 12.0, 22.6);
         ob.setColorAt(0.0, QColor(0x27, 0x2E, 0x40));
         ob.setColorAt(1.0, QColor(0x05, 0x07, 0x0C));
         p.setBrush(ob);
@@ -698,40 +699,46 @@ void DrawPrismPackShell(QPainter& p, int pack, const IconTriad& pal,
         p.setPen(Qt::NoPen);
         p.setBrush(QColor(0x07, 0x0A, 0x12));
         p.drawPolygon(oct_in);
-        QRadialGradient pl(12, 12, 8.2);
+        QRadialGradient pl(12.0, 12.0, 8.2);
         pl.setColorAt(0.0, QColor(255, 255, 255, 115));
         pl.setColorAt(0.30, WithAlpha(c1, 0.72));
         pl.setColorAt(0.64, WithAlpha(c3, 0.50));
         pl.setColorAt(1.0, Qt::transparent);
         p.setBrush(pl);
-        p.drawEllipse(QPointF(12, 12), 8.2, 8.2);
-        p.setBrush(QColor(5, 8, 20, 118));
-        p.drawEllipse(QPointF(12, 12), 6.9, 6.9);
-    } else { // pack 0: prism_crystal_3d (default)
-        glyph_scale = 0.66;
+        p.drawEllipse(QPointF(12.0, 12.0), 8.2, 8.2);
+        p.setBrush(QColor(5, 8, 20, 122));
+        p.drawEllipse(QPointF(12.0, 12.0), 6.9, 6.9);
+    } else { // pack 0: prism_crystal_3d (default, strictly symmetric)
+        glyph_target_span = 13.6;
+        glyph_center_y = 12.0;
         QPainterPath clip;
-        clip.addRoundedRect(QRectF(1.2, 1.2, 21.6, 21.6), 4.6, 4.6);
+        clip.addRoundedRect(QRectF(1.0, 1.0, 22.0, 22.0), 4.5, 4.5);
         p.save();
         p.setClipPath(clip);
-        QLinearGradient pb(1.2, 1.2, 22.8, 22.8);
-        pb.setColorAt(0.0, c1);
+        QLinearGradient pb(12.0, 1.0, 12.0, 23.0);
+        pb.setColorAt(0.0, QColor((c1.red() + 0x1E) / 2, (c1.green() + 0x29) / 2, (c1.blue() + 0x3B) / 2));
         pb.setColorAt(1.0, QColor(0x09, 0x0F, 0x20));
         p.setBrush(pb);
-        p.drawRect(QRectF(1.2, 1.2, 21.6, 21.6));
-        p.setBrush(WithAlpha(c1, 0.30)); p.drawPolygon(QPolygonF{{1,1},{14.5,1},{1,14.5}});
-        p.setBrush(WithAlpha(c3, 0.24)); p.drawPolygon(QPolygonF{{23,8},{23,23},{7,23}});
-        p.setBrush(QColor(255, 255, 255, 36)); p.drawPolygon(QPolygonF{{6,1},{16,1},{3,23},{1,23}});
-        p.setBrush(QColor(255, 255, 255, 36)); p.drawPolygon(QPolygonF{{2,2},{22,2},{13,9.5},{2,7}});
-        p.setBrush(QColor(5, 8, 20, 92)); p.drawEllipse(QPointF(12, 12), 7.8, 7.8);
+        p.drawRect(QRectF(1.0, 1.0, 22.0, 22.0));
+        QRadialGradient halo(12.0, 12.0, 9.6);
+        halo.setColorAt(0.0, WithAlpha(c1, 0.34));
+        halo.setColorAt(0.65, WithAlpha(c3, 0.14));
+        halo.setColorAt(1.0, Qt::transparent);
+        p.setBrush(halo);
+        p.drawEllipse(QPointF(12.0, 12.0), 9.6, 9.6);
+        p.setBrush(QColor(255, 255, 255, 24));
+        p.drawRect(QRectF(1.0, 1.0, 22.0, 11.0));
+        p.setBrush(QColor(5, 8, 20, 105));
+        p.drawEllipse(QPointF(12.0, 12.0), 7.8, 7.8);
         p.restore();
-        QLinearGradient pr(1.3, 1.3, 22.7, 22.7);
-        pr.setColorAt(0.0, Qt::white);
+        QLinearGradient pr(12.0, 1.25, 12.0, 22.75);
+        pr.setColorAt(0.0, QColor(255, 255, 255, 225));
         pr.setColorAt(1.0, c3);
         p.setBrush(Qt::NoBrush);
         p.setPen(QPen(pr, 0.95));
-        p.drawRoundedRect(QRectF(1.3, 1.3, 21.4, 21.4), 4.5, 4.5);
-        p.setPen(QPen(QColor(255, 255, 255, 220), 0.65, Qt::SolidLine, Qt::RoundCap));
-        p.drawLine(QPointF(4.2, 2.1), QPointF(12.2, 2.1));
+        p.drawRoundedRect(QRectF(1.25, 1.25, 21.5, 21.5), 4.3, 4.3);
+        p.setPen(QPen(QColor(255, 255, 255, 210), 0.65, Qt::SolidLine, Qt::RoundCap));
+        p.drawLine(QPointF(6.5, 2.0), QPointF(17.5, 2.0));
     }
     p.restore();
 }
@@ -850,14 +857,10 @@ void RenderSvgToPainter(QPainter& p, const QByteArray& raw_svg, const QRectF& ta
 
     QXmlStreamReader xml(svg_data);
     double vb_x = 0.0, vb_y = 0.0, vb_w = 24.0, vb_h = 24.0;
-    bool transform_set = false;
-    double glyph_scale = 1.0;
-    double glyph_offset_y = 0.0;
+    std::vector<ParsedShape> shapes;
+    QRectF content_bounds;
 
-    p.save();
-    p.setRenderHint(QPainter::Antialiasing, true);
-    p.setRenderHint(QPainter::SmoothPixmapTransform, true);
-
+    // Pass 1: parse all SVG shapes and compute exact union bounding box (including half stroke width)
     while (!xml.atEnd()) {
         xml.readNext();
         if (!xml.isStartElement()) {
@@ -877,29 +880,13 @@ void RenderSvgToPainter(QPainter& p, const QByteArray& raw_svg, const QRectF& ta
             }
             if (vb_w <= 0.0) vb_w = 24.0;
             if (vb_h <= 0.0) vb_h = 24.0;
-            const double scale = std::min(target_rect.width() / vb_w, target_rect.height() / vb_h);
-            const double ox = target_rect.x() + (target_rect.width() - vb_w * scale) * 0.5;
-            const double oy = target_rect.y() + (target_rect.height() - vb_h * scale) * 0.5;
-            p.translate(ox - vb_x * scale, oy - vb_y * scale);
-            p.scale(scale, scale);
-            if (draw_shell) {
-                DrawPrismPackShell(p, icon_pack, ResolveIconPalette(key, accent),
-                                   glyph_scale, glyph_offset_y);
-                p.translate(12.0, 12.0 + glyph_offset_y);
-                p.scale(glyph_scale, glyph_scale);
-                p.translate(-12.0, -12.0);
-            }
-            transform_set = true;
             continue;
         }
 
-        if (!transform_set) {
-            continue;
-        }
-
+        QPainterPath path;
+        bool valid_shape = true;
         if (name == QStringLiteral("path")) {
-            QPainterPath path = ParseSvgPathData(attrs.value(QStringLiteral("d")).toString());
-            ApplyStyleAndPaint(p, attrs, path, false);
+            path = ParseSvgPathData(attrs.value(QStringLiteral("d")).toString());
         } else if (name == QStringLiteral("rect")) {
             const double x = attrs.value(QStringLiteral("x")).toDouble();
             const double y = attrs.value(QStringLiteral("y")).toDouble();
@@ -909,47 +896,77 @@ void RenderSvgToPainter(QPainter& p, const QByteArray& raw_svg, const QRectF& ta
             const double ry = attrs.hasAttribute(QStringLiteral("ry"))
                                   ? attrs.value(QStringLiteral("ry")).toDouble()
                                   : rx;
-            QPainterPath path;
             if (rx > 0.0 || ry > 0.0) {
                 path.addRoundedRect(QRectF(x, y, w, h), rx, ry);
             } else {
                 path.addRect(QRectF(x, y, w, h));
             }
-            ApplyStyleAndPaint(p, attrs, path, true);
         } else if (name == QStringLiteral("circle")) {
             const double cx = attrs.value(QStringLiteral("cx")).toDouble();
             const double cy = attrs.value(QStringLiteral("cy")).toDouble();
             const double r = attrs.value(QStringLiteral("r")).toDouble();
-            QPainterPath path;
             path.addEllipse(QPointF(cx, cy), r, r);
-            ApplyStyleAndPaint(p, attrs, path, true);
         } else if (name == QStringLiteral("ellipse")) {
             const double cx = attrs.value(QStringLiteral("cx")).toDouble();
             const double cy = attrs.value(QStringLiteral("cy")).toDouble();
             const double rx = attrs.value(QStringLiteral("rx")).toDouble();
             const double ry = attrs.value(QStringLiteral("ry")).toDouble();
-            QPainterPath path;
             path.addEllipse(QPointF(cx, cy), rx, ry);
-            ApplyStyleAndPaint(p, attrs, path, true);
         } else if (name == QStringLiteral("line")) {
-            QPainterPath path;
             path.moveTo(attrs.value(QStringLiteral("x1")).toDouble(),
                         attrs.value(QStringLiteral("y1")).toDouble());
             path.lineTo(attrs.value(QStringLiteral("x2")).toDouble(),
                         attrs.value(QStringLiteral("y2")).toDouble());
-            ApplyStyleAndPaint(p, attrs, path, false);
         } else if (name == QStringLiteral("polygon")) {
-            const QPolygonF poly = ParsePoints(attrs.value(QStringLiteral("points")).toString());
-            QPainterPath path;
-            path.addPolygon(poly);
+            path.addPolygon(ParsePoints(attrs.value(QStringLiteral("points")).toString()));
             path.closeSubpath();
-            ApplyStyleAndPaint(p, attrs, path, true);
         } else if (name == QStringLiteral("polyline")) {
-            const QPolygonF poly = ParsePoints(attrs.value(QStringLiteral("points")).toString());
-            QPainterPath path;
-            path.addPolygon(poly);
-            ApplyStyleAndPaint(p, attrs, path, false);
+            path.addPolygon(ParsePoints(attrs.value(QStringLiteral("points")).toString()));
+        } else {
+            valid_shape = false;
         }
+        if (!valid_shape || path.isEmpty()) {
+            continue;
+        }
+        QBrush brush;
+        QPen pen;
+        BuildStyle(attrs, brush, pen);
+        const double pad = (pen.style() != Qt::NoPen) ? pen.widthF() * 0.5 : 0.0;
+        const QRectF sb = path.boundingRect().adjusted(-pad, -pad, pad, pad);
+        content_bounds = content_bounds.isEmpty() ? sb : content_bounds.united(sb);
+        shapes.push_back(ParsedShape{std::move(path), std::move(brush), std::move(pen)});
+    }
+
+    // Pass 2: render symmetric shell + mathematically 2D-centered glyph
+    p.save();
+    p.setRenderHint(QPainter::Antialiasing, true);
+    p.setRenderHint(QPainter::SmoothPixmapTransform, true);
+    const double scale = std::min(target_rect.width() / vb_w, target_rect.height() / vb_h);
+    const double ox = target_rect.x() + (target_rect.width() - vb_w * scale) * 0.5;
+    const double oy = target_rect.y() + (target_rect.height() - vb_h * scale) * 0.5;
+    p.translate(ox - vb_x * scale, oy - vb_y * scale);
+    p.scale(scale, scale);
+
+    double glyph_target_span = 18.0;
+    double glyph_center_y = 12.0;
+    if (draw_shell) {
+        DrawPrismPackShell(p, icon_pack, ResolveIconPalette(key, accent),
+                           glyph_target_span, glyph_center_y);
+    }
+
+    if (!content_bounds.isEmpty()) {
+        const double max_dim = std::max(content_bounds.width(), content_bounds.height());
+        const double fit = (max_dim > 1e-4) ? std::clamp(glyph_target_span / max_dim, 0.45, 1.35) : 1.0;
+        const double optical_dx = (key == QStringLiteral("play")) ? 0.45 : 0.0;
+        p.translate(12.0 + optical_dx, glyph_center_y);
+        p.scale(fit, fit);
+        p.translate(-content_bounds.center().x(), -content_bounds.center().y());
+    }
+
+    for (const auto& s : shapes) {
+        p.setBrush(s.brush);
+        p.setPen(s.pen);
+        p.drawPath(s.path);
     }
     p.restore();
 }

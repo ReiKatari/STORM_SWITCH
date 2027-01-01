@@ -52,7 +52,7 @@ MultiplayerState::MultiplayerState(QWidget* parent, QStandardItemModel* game_lis
     status_button->setObjectName(QStringLiteral("NetworkStatusButton"));
     status_button->setFocusPolicy(Qt::NoFocus);
     status_button->setCursor(Qt::PointingHandCursor);
-    status_button->setIconSize(QSize(15, 15));
+    status_button->setIconSize(QSize(16, 16));
 
     connect(status_button, &QPushButton::clicked, this, &MultiplayerState::OnOpenNetworkRoom);
 
