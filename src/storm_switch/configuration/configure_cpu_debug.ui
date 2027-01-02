@@ -14,7 +14,7 @@
    <string>Form</string>
   </property>
   <property name="accessibleName">
-   <string>CPU</string>
+   <string notr="true">CPU</string>
   </property>
   <layout class="QVBoxLayout">
    <item>

@@ -383,6 +383,7 @@ float Controller3DRenderer::PartPressedAmount(PartId part, const ControllerAnimS
     case PartId::BtnGR: return a.gr;
     case PartId::BtnSL: return a.sl;
     case PartId::BtnSR: return a.sr;
+    case PartId::DPad: return Clamp01(std::max({a.d_up, a.d_down, a.d_left, a.d_right}));
     case PartId::StickL: return a.l_stick_click;
     case PartId::StickR: return a.r_stick_click;
     default: return 0.0f;
@@ -428,9 +429,10 @@ void Controller3DRenderer::ComputePartTransforms(
         const float pressed = PartPressedAmount(pid, anim);
         if (pid == PartId::BtnZL || pid == PartId::BtnZR) {
             if (pressed > 0.005f) {
-                const float ang = pressed * 0.38f;
+                // Trigger hinges inward (negative X tilt swings lower face backward along -Z cleanly).
+                const float ang = -pressed * 0.28f;
                 out_tf[i].rot = Mat3::RotX(ang);
-                out_tf[i].translate = {0.0f, -pressed * 1.2f, -pressed * 1.8f};
+                out_tf[i].translate = {0.0f, -pressed * 0.5f, -pressed * 1.15f};
                 out_tf[i].identity = false;
             }
         } else if (pid == PartId::DPad) {
@@ -439,19 +441,27 @@ void Controller3DRenderer::ComputePartTransforms(
             const float any_d = Clamp01(anim.d_up + anim.d_down + anim.d_left + anim.d_right);
             if (std::fabs(tilt_x) > 0.005f || std::fabs(tilt_y) > 0.005f || any_d > 0.005f) {
                 out_tf[i].rot = Mat3::RotY(tilt_y) * Mat3::RotX(tilt_x);
-                out_tf[i].translate = {0.0f, 0.0f, -any_d * 1.35f};
+                out_tf[i].translate = {0.0f, 0.0f, -any_d * 1.15f};
                 out_tf[i].identity = false;
             }
         } else if (pid == PartId::StickL || pid == PartId::StickR) {
             const float sx = (pid == PartId::StickL) ? anim.l_stick_x : anim.r_stick_x;
             const float sy = (pid == PartId::StickL) ? anim.l_stick_y : anim.r_stick_y;
             if (std::fabs(sx) > 0.005f || std::fabs(sy) > 0.005f || pressed > 0.005f) {
-                out_tf[i].rot = Mat3::RotY(sx * 0.46f) * Mat3::RotX(-sy * 0.46f);
-                out_tf[i].translate = {0.0f, 0.0f, -pressed * 2.5f};
+                const Mat3 rot = Mat3::RotY(sx * 0.46f) * Mat3::RotX(-sy * 0.46f);
+                out_tf[i].rot = rot;
+                // Click depresses along the stick's own tilted shaft axis.
+                const Vec3 shaft_axis = rot.Mul(Normalize(mesh.normals[i]));
+                out_tf[i].translate = shaft_axis * (-pressed * 1.9f);
                 out_tf[i].identity = false;
             }
         } else if (pressed > 0.005f) {
-            out_tf[i].translate = Normalize(mesh.normals[i]) * (-pressed * 2.6f);
+            // Shallow system buttons (+/-, Home, Capture) travel less so they never sink below bezels.
+            const bool shallow_btn = (pid == PartId::BtnPlus || pid == PartId::BtnMinus ||
+                                      pid == PartId::BtnHome || pid == PartId::BtnCapture ||
+                                      pid == PartId::BtnC);
+            const float travel = shallow_btn ? 1.15f : 2.15f;
+            out_tf[i].translate = Normalize(mesh.normals[i]) * (-pressed * travel);
             out_tf[i].identity = false;
         }
     }

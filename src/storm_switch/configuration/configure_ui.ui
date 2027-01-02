@@ -30,7 +30,7 @@
 
   <property name="accessibleName">
 
-   <string>UI</string>
+   <string notr="true">UI</string>
 
   </property>
 

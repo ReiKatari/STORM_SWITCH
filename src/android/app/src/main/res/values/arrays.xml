@@ -48,6 +48,11 @@
         <item>2</item>
         <item>3</item>
         <item>4</item>
+        <item>5</item>
+        <item>6</item>
+        <item>7</item>
+        <item>8</item>
+        <item>9</item>
     </integer-array>
 
     <string-array name="clockNames">
@@ -828,6 +833,11 @@
         <item>@string/icon_pack_crystal_glass</item>
         <item>@string/icon_pack_neon_cyber</item>
         <item>@string/icon_pack_imperial_gold</item>
+        <item>@string/icon_pack_anodized_neon</item>
+        <item>@string/icon_pack_optical_glass</item>
+        <item>@string/icon_pack_porcelain_3d</item>
+        <item>@string/icon_pack_premium_ink</item>
+        <item>@string/icon_pack_luxe_electro</item>
     </string-array>
     <integer-array name="iconPackValues">
         <item>0</item>
@@ -835,6 +845,11 @@
         <item>2</item>
         <item>3</item>
         <item>4</item>
+        <item>5</item>
+        <item>6</item>
+        <item>7</item>
+        <item>8</item>
+        <item>9</item>
     </integer-array>
 
 

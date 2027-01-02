@@ -1106,6 +1106,11 @@ void PipelineCache::NotifyFrameTimeMs(double frame_time_ms) {
     auto& governor = Common::ThermalGovernor::Instance();
     governor.Poll();
     const auto thermal_level = governor.Level();
+    // Dynamically refresh LiteShaderTier as thermals escalate or recover.
+    const bool want_lite = ShouldEnableLiteShaderTier() ||
+                           (Settings::values.lite_shader_tier.GetValue() == Settings::LiteShaderTierMode::Auto &&
+                            thermal_level >= Common::ThermalLevel::Severe);
+    Shader::Backend::SPIRV::SetLiteShaderTierActive(want_lite);
     const bool eco_active = Settings::values.eco_thermal_mode.GetValue() || Settings::values.eco_frame_pacing.GetValue();
     if (base_worker_count <= 1) { base_worker_count = GetTotalPipelineWorkers(device); max_worker_capacity = (std::min)(workers.TotalWorkers(), GetMaxPipelineWorkerCapacity(device)); }
     const bool protect_floor = (Settings::IsCurrentProgramSwitch2() || shader_notify.InFlightCount() > 4) && thermal_level < Common::ThermalLevel::Moderate;

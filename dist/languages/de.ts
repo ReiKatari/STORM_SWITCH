@@ -5,7 +5,7 @@
     <name>AboutDialog</name>
     <message>
       <location filename="../../src/yuzu/aboutdialog.ui" line="14" />
-      <source>About Eden</source>
+      <source>About STORM SWITCH</source>
       <translation>Über Eden</translation>
     </message>
     <message>
@@ -8509,7 +8509,7 @@ Fehlerbehebungs-Meldung: </translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main.ui" line="295" />
-      <source>&amp;About Eden</source>
+      <source>&amp;About STORM SWITCH</source>
       <translation>&amp;Über Eden</translation>
     </message>
     <message>

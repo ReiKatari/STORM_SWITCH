@@ -2637,12 +2637,12 @@
     <string name="welcome_description">কিভাবে <b>STORM SWITCH</b> সেটআপ করবেন এবং এমুলেশনে প্রবেশ করবেন তা শিখুন।</string>
     <string name="yellow">স্টর্ম ক্রিমসন</string>
     <plurals name="saves_import_failed">
-        <item quantity="one">Failed to import %1$d save</item>
-        <item quantity="other">Failed to import %1$d saves</item>
+        <item quantity="one">%1$d টি সেভ আমদানি করতে ব্যর্থ হয়েছে</item>
+        <item quantity="other">%1$d টি সেভ আমদানি করতে ব্যর্থ হয়েছে</item>
     </plurals>
     <plurals name="saves_import_success">
-        <item quantity="one">Successfully imported %1$d save</item>
-        <item quantity="other">Successfully imported %1$d saves</item>
+        <item quantity="one">সফলভাবে %1$d টি সেভ আমদানি হয়েছে</item>
+        <item quantity="other">সফলভাবে %1$d টি সেভ আমদানি হয়েছে</item>
     </plurals>
     <string name="storm_world_default_download_folder">ডাউনলোড/STORM_SWITCH_GAMES</string>
     <string name="fast_forward_on">ফাস্ট ফরোয়ার্ড: চালু (200%)</string>
@@ -2674,11 +2674,11 @@
     <string name="bg_color_slate">স্লেট</string>
     <string name="bg_color_white">সাদা</string>
     <string name="icon_pack_title">আইকন প্যাক</string>
-    <string name="icon_pack_hyperion">2. রঙিন 3D ভলিউম (বিস্তারিত)</string>
-    <string name="icon_pack_minimal">1. সরল মিনিমাল</string>
-    <string name="icon_pack_neon_cyber">4. রঙিন ভেক্টর (রূপরেখা)</string>
-    <string name="icon_pack_crystal_glass">3. রঙিন ব্যাজ (কাচ)</string>
-    <string name="icon_pack_imperial_gold">5. স্থাপত্য ডুওটোন</string>
+    <string name="icon_pack_hyperion">2. আল্ট্রা গ্লস নিও-3D</string>
+    <string name="icon_pack_minimal">1. ভাস্কর্যযুক্ত 3D মিনিয়েচার HD</string>
+    <string name="icon_pack_neon_cyber">4. হাইপার ভেক্টর 2.5D</string>
+    <string name="icon_pack_crystal_glass">3. জুয়েল এনামেল ও ক্রোম</string>
+    <string name="icon_pack_imperial_gold">5. স্টুডিও সেল ভিভিড 3D</string>
     <string name="switch_picker_heading">Nintendo Switch সংস্করণ নির্বাচন করুন</string>
     <string name="switch_picker_description_fmt">%1$s স্পষ্ট Nintendo Switch বা Nintendo Switch 2 ফোল্ডারের বাইরে। চালানোর জন্য কনসোল সংস্করণ বেছে নিন।</string>
     <string name="switch_picker_remember">এই ফাইলের জন্য পছন্দ মনে রাখুন</string>
@@ -2706,4 +2706,9 @@
     <string name="storm_diag_replay_disabled">রিপ্লে বাফার বন্ধ</string>
     <string name="storm_diag_replay_empty">বাফার খালি - আগে কয়েক সেকেন্ড খেলুন</string>
     <string name="storm_diag_waiting_telemetry">লাইভ ফ্রেম টেলিমেট্রির অপেক্ষায়...</string>
+    <string name="icon_pack_anodized_neon">6. অ্যানোডাইজড টাইটানিয়াম ও নিয়ন</string>
+    <string name="icon_pack_optical_glass">7. অপটিক্যাল ক্রিস্টাল গ্লাস</string>
+    <string name="icon_pack_porcelain_3d">8. ভিভিড পোরসেলিন 3D HD</string>
+    <string name="icon_pack_premium_ink">9. প্রিমিয়াম ইঙ্ক ইলাস্ট্রেশন</string>
+    <string name="icon_pack_luxe_electro">10. সাইবার গোল্ড ও ইলেকট্রো</string>
 </resources>

@@ -536,7 +536,8 @@ class SettingsFragmentPresenter(
 
     private fun addInputOverlaySettings(sl: ArrayList<SettingsItem>) {
         val overlayThemes = org.yuzu.yuzu_emu.overlay.model.OverlayTheme.values()
-        val overlayThemeNames = overlayThemes.map { context.getString(it.titleResId) }.toTypedArray()
+        val localizedCtx = org.yuzu.yuzu_emu.YuzuApplication.getLocalizedContext()
+        val overlayThemeNames = overlayThemes.map { localizedCtx.getString(it.titleResId) }.toTypedArray()
         val overlayThemeValues = overlayThemes.map { it.id }.toTypedArray()
 
         sl.apply {

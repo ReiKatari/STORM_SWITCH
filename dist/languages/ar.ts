@@ -4,7 +4,7 @@
 <context>
     <name>AboutDialog</name>
     <message>
-        <source>About Eden</source>
+        <source>About STORM SWITCH</source>
         <translation>حول إيدن</translation>
     </message>
     <message>
@@ -7216,7 +7216,7 @@ Debug Message: </source>
         <translation>&amp;التحقق من المحتويات المثبتة</translation>
     </message>
     <message>
-        <source>&amp;About Eden</source>
+        <source>&amp;About STORM SWITCH</source>
         <translation>&amp;حول إيدن</translation>
     </message>
     <message>

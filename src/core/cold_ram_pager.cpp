@@ -38,6 +38,14 @@ void ColdRamPager::Reset() noexcept {
 
 void ColdRamPager::Tick(u8* dram_base, size_t dram_size,
                         std::span<const std::pair<u64, u64>> active_hot_ranges) {
+#if !defined(__linux__) && !defined(__ANDROID__)
+    // madvise(MADV_PAGEOUT / MADV_COLD) is Linux/Android-only; avoid wasting CPU compressing
+    // probe buffers every 5s on Windows/macOS where the kernel cannot reclaim the pages.
+    (void)dram_base;
+    (void)dram_size;
+    (void)active_hot_ranges;
+    return;
+#else
     if (!Settings::values.use_cold_ram_lz4_paging.GetValue() || dram_base == nullptr ||
         dram_size < BANK_SIZE) {
         return;
@@ -100,6 +108,7 @@ void ColdRamPager::Tick(u8* dram_base, size_t dram_size,
         advised_cold_banks.fetch_add(1U, std::memory_order_relaxed);
     }
     scan_cursor = (scan_cursor + batch) % total_banks;
+#endif
 }
 
 bool ColdRamPager::CompressColdBlob(u64 blob_id, std::span<const u8> raw) {

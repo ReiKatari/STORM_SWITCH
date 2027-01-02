@@ -11,13 +11,18 @@
 
 #include <QByteArray>
 #include <QColor>
+#include <QCoreApplication>
+#include <QHideEvent>
 #include <QMatrix4x4>
+#include <QMetaObject>
 #include <QOpenGLContext>
 #include <QOpenGLFramebufferObjectFormat>
 #include <QPainter>
 #include <QPaintEvent>
 #include <QResizeEvent>
+#include <QShowEvent>
 #include <QSurfaceFormat>
+#include <QTimer>
 #include <QVector2D>
 #include <QVector3D>
 
@@ -191,11 +196,11 @@ float ValueNoise3D(vec3 p) {
     return mix(mix(nx00, nx10, u.y), mix(nx01, nx11, u.y), u.z);
 }
 
-// Analytical 3D micro-grain gradient perturbed onto TBN frame with strict fwidth AA clamp
+// Analytical 3D micro-grain gradient projected onto surface frame with AA suited to 1.0x zoom
 vec2 EvalProceduralMicroBump(vec3 lp, float freq, float amp, float aniso_y) {
     vec3 fw = fwidth(lp);
     float pixel_foot = max(max(fw.x, fw.y), fw.z) * freq;
-    float aa = 1.0 - smoothstep(0.18, 0.72, pixel_foot);
+    float aa = 1.0 - smoothstep(0.45, 1.45, pixel_foot);
     if (aa <= 0.005) {
         return vec2(0.0);
     }
@@ -204,7 +209,8 @@ vec2 EvalProceduralMicroBump(vec3 lp, float freq, float amp, float aniso_y) {
     float h0 = ValueNoise3D(sp);
     float hx = ValueNoise3D(sp + vec3(eps, 0.0, 0.0)) - h0;
     float hy = ValueNoise3D(sp + vec3(0.0, eps, 0.0)) - h0;
-    return vec2(hx, hy) * (amp * aa);
+    float hz = ValueNoise3D(sp + vec3(0.0, 0.0, eps)) - h0;
+    return vec2(hx + hz * 0.45, hy + hz * 0.25) * (amp * aa);
 }
 
 float D_GGX(float ndh, float rough) {
@@ -256,11 +262,15 @@ vec3 EvalStudioSpec(vec3 R, float rough) {
     float r_lin = clamp(rough, 0.03, 0.95);
     float r_blur = mix(0.025, 0.52, r_lin * r_lin);
 
-    // Base studio cyclorama + DARK negative-fill black flags around horizon (|R.y| < 0.18)
+    // Base studio cyclorama with soft front-upper studio card so metallic front-deck emblems
+    // (Malzeno, Magnamalo, Pyra, Smash, Zonai) catch crisp highlights at default -6 deg view.
+    // Negative-fill flags stay at lateral grazing angles (|R.x| > 0.65) for sculptural grip contrast.
     float up_t = smoothstep(-0.45, 0.72, R.y);
-    vec3 env = mix(vec3(0.045, 0.052, 0.072), vec3(0.24, 0.27, 0.34), up_t);
-    float neg_band = exp(-(R.y * R.y) / mix(0.026, 0.12, r_lin));
-    env = mix(env, vec3(0.012, 0.015, 0.022), neg_band * mix(0.92, 0.45, r_lin));
+    vec3 env = mix(vec3(0.045, 0.052, 0.072), vec3(0.28, 0.31, 0.39), up_t);
+    float front_card = smoothstep(0.15, 0.90, R.z) * smoothstep(-0.35, 0.28, R.y) * (1.0 - smoothstep(0.45, 0.92, abs(R.x)));
+    env += vec3(0.86, 0.89, 0.96) * front_card * mix(0.82, 0.32, r_lin);
+    float neg_side = smoothstep(0.58, 0.96, abs(R.x)) * exp(-(R.y * R.y) / mix(0.06, 0.20, r_lin));
+    env = mix(env, vec3(0.015, 0.018, 0.026), neg_side * mix(0.88, 0.42, r_lin));
 
     // Overhead rectangular softbox light strip on ceiling plane y = +1
     if (R.y > 0.04) {
@@ -315,8 +325,8 @@ void main() {
     bool is_acrylic_btn = (vRegion >= 5 && vRegion <= 10);
 
     if (vRegion == 1 || vRegion == 2) {
-        // Diamond / pebble elastomer palm grips (keep glossy if GameCube glossy edition)
-        if (mat_samp.r >= 0.35) {
+        // Diamond / pebble elastomer palm grips (keep satin/glossy clearcoat for rigid/pearl shells)
+        if (mat_samp.r >= 0.45) {
             is_elastomer_grip = true;
             vec3 rot_p = vec3(vLocalPos.x * 0.707 + vLocalPos.y * 0.707,
                               -vLocalPos.x * 0.707 + vLocalPos.y * 0.707,
@@ -324,9 +334,9 @@ void main() {
             micro_grad = EvalProceduralMicroBump(rot_p, 1.85, 0.24, 1.0);
             float diam = abs(sin(rot_p.x * 2.6) * sin(rot_p.y * 2.6));
             float fw_d = max(max(fwidth(vLocalPos.x), fwidth(vLocalPos.y)), fwidth(vLocalPos.z));
-            float aa_d = 1.0 - smoothstep(0.12, 0.52, fw_d * 1.85);
-            rough = clamp(mix(0.62, 0.78, mix(0.5, 0.45 * grain_r + 0.55 * diam, aa_d)), 0.62, 0.78);
-            clearcoat = 0.04;
+            float aa_d = 1.0 - smoothstep(0.35, 1.25, fw_d * 1.85);
+            rough = clamp(mix(0.46, 0.62, mix(0.5, 0.45 * grain_r + 0.55 * diam, aa_d)), 0.46, 0.62);
+            clearcoat = max(clearcoat, 0.16);
         }
     } else if (vRegion == 15) {
         // Fine rubber thumbstick cap stipple (rough 0.78..0.88)
@@ -417,11 +427,13 @@ void main() {
     vec3 direct_diff = vec3(0.0);
     vec3 direct_spec = vec3(0.0);
     vec3 cc_spec = vec3(0.0);
+    float grip_luma = dot(albedo, vec3(0.2126, 0.7152, 0.0722));
+    float wrap_strength = is_elastomer_grip ? mix(0.24, 0.03, clamp(grip_luma * 1.6, 0.0, 1.0)) : 0.0;
     for (int i = 0; i < 3; ++i) {
         vec3 L = l_dirs[i];
         float ndl_raw = dot(N, L);
         float ndl = max(0.0, ndl_raw);
-        float ndl_diff = is_elastomer_grip ? max(0.0, (ndl_raw + 0.28) / 1.28) : ndl;
+        float ndl_diff = (wrap_strength > 0.0) ? max(0.0, (ndl_raw + wrap_strength) / (1.0 + wrap_strength)) : ndl;
         if (ndl > 0.0) {
             vec3 H = normalize(L + V);
             float ndh = max(0.0, dot(N, H));
@@ -463,9 +475,9 @@ void main() {
     vec3 spec_lit = (direct_spec + spec_ibl * F_env * 0.82) * spec_ao;
 
     if (is_elastomer_grip) {
-        // Subtle Fresnel microfiber sheen for velvety tactile elastomer catchlights
-        float sheen_f = pow(clamp(1.0 - ndv, 0.0, 1.0), 3.0);
-        spec_lit += mix(vec3(0.92, 0.95, 1.0), albedo * 1.15, 0.40) * sheen_f * 0.16 * spec_ao;
+        // Subtle Fresnel microfiber rim without chalky pastel blow-out on white/silver grips
+        float sheen_f = pow(clamp(1.0 - ndv, 0.0, 1.0), 3.6);
+        spec_lit += mix(vec3(0.88, 0.92, 1.0), albedo * 1.05, 0.30) * sheen_f * 0.06 * spec_ao;
     }
 
     if (is_acrylic_btn) {
@@ -485,10 +497,13 @@ void main() {
         }
     }
 
-    // Active button press & mapping highlight feedback
+    // Active button press & mapping highlight feedback (crisp Fresnel rim glow instead of washing out caps)
     float pressed = clamp(uPressed[vPart], 0.0, 1.0);
     if (pressed > 0.02) {
-        body_lit = mix(body_lit, vec3(0.0, 0.82, 1.0), pressed * 0.44);
+        float rim_press = pow(clamp(1.0 - ndv, 0.0, 1.0), 2.1);
+        vec3 glow_col = vec3(0.08, 0.88, 1.0);
+        spec_lit += glow_col * pressed * (0.35 + 1.05 * rim_press);
+        body_lit = mix(body_lit, body_lit * 1.12 + glow_col * 0.12, pressed * 0.55);
     }
     if (vPart == uHighlightPart) {
         body_lit = mix(body_lit, vec3(1.0, 0.72, 0.08), uHighlightPulse * 0.72);
@@ -496,9 +511,10 @@ void main() {
 
     // 2-Pass Premultiplied Beer-Lambert Translucent Smoked Polycarbonate Shading
     if (uTranslucentShell != 0 && vRegion == 0 && uGlassPass > 0) {
-        // Detect opaque silkscreen graphics (Smash cross, TotK white/gold, Splatoon ink, Xenoblade emblem)
+        // Detect opaque silkscreen graphics via color delta OR dedicated metallic/ink channel
         float ink_delta = length(albedo - uShellBaseColor);
-        float ink_mask = smoothstep(0.045, 0.22, ink_delta);
+        float metal_ink = smoothstep(0.35, 0.72, metallic);
+        float ink_mask = max(smoothstep(0.032, 0.16, ink_delta), metal_ink);
 
         // Optical path thickness increases toward grazing shell fillets (Beer-Lambert transmittance)
         float inv_ndv = 1.0 / max(0.32, ndv);
@@ -591,13 +607,18 @@ void Controller3DGLViewport::FailGL() {
     CleanupGL();
     if (gl_available_) {
         gl_available_ = false;
-        emit glUnavailable();
+        // Never emit synchronously inside paintEvent() where slot calls hide()/update().
+        QMetaObject::invokeMethod(this, [this]() { emit glUnavailable(); }, Qt::QueuedConnection);
     }
 }
 
 void Controller3DGLViewport::CleanupGL() {
-    if (gl_context_ && offscreen_surface_) {
-        if (gl_initialized_ && gl_context_->makeCurrent(offscreen_surface_.get())) {
+    const bool shutting_down = QCoreApplication::closingDown();
+    if (!shutting_down && gl_context_ && gl_context_->isValid() && offscreen_surface_ &&
+        offscreen_surface_->isValid() && gl_initialized_) {
+        if (gl_context_->makeCurrent(offscreen_surface_.get())) {
+            glBindFramebuffer(GL_FRAMEBUFFER, 0);
+            glFinish();
             msaa_fbo_.reset();
             resolve_fbo_.reset();
             if (mesh_vao_) glDeleteVertexArrays(1, &mesh_vao_);
@@ -613,18 +634,67 @@ void Controller3DGLViewport::CleanupGL() {
             mesh_prog_.reset();
             bg_prog_.reset();
             gl_context_->doneCurrent();
+        } else {
+            // Do NOT destroy GL objects without a valid current context (nvoglv64.dll AV guard).
+            (void)msaa_fbo_.release();
+            (void)resolve_fbo_.release();
+            (void)mesh_prog_.release();
+            (void)bg_prog_.release();
+            mesh_vao_ = mesh_vbo_ = mesh_ibo_ = 0;
+            bg_vao_ = bg_vbo_ = 0;
+            tex_albedo_ = tex_material_ = 0;
         }
+    } else {
+        (void)msaa_fbo_.release();
+        (void)resolve_fbo_.release();
+        (void)mesh_prog_.release();
+        (void)bg_prog_.release();
+        mesh_vao_ = mesh_vbo_ = mesh_ibo_ = 0;
+        bg_vao_ = bg_vbo_ = 0;
+        tex_albedo_ = tex_material_ = 0;
     }
-    msaa_fbo_.reset();
-    resolve_fbo_.reset();
-    mesh_prog_.reset();
-    bg_prog_.reset();
     gl_initialized_ = false;
+    gl_attempted_ = false;
     use_msaa_fbo_ = false;
     fbo_size_ = QSize(0, 0);
+    // Reset uploaded mesh/atlas state so re-entering the tab uploads fresh GL objects to the new context!
+    uploaded_style_ = Core::HID::NpadStyleIndex::None;
+    uploaded_atlas_rev_ = 0;
+    opaque_count_ = 0;
+    internal_count_ = 0;
+    translucent_count_ = 0;
+    // Disconnect aboutToBeDestroyed before resetting to prevent re-entrant CleanupGL().
+    if (gl_context_) {
+        gl_context_->disconnect(this);
+    }
+    if (auto* app = QCoreApplication::instance()) {
+        app->disconnect(this);
+    }
     // Destroy QOpenGLContext strictly BEFORE QOffscreenSurface
     gl_context_.reset();
     offscreen_surface_.reset();
+}
+
+void Controller3DGLViewport::showEvent(QShowEvent* event) {
+    QWidget::showEvent(event);
+    if (gl_available_ && !gl_initialized_ && !gl_attempted_) {
+        QTimer::singleShot(0, this, [this]() {
+            if (isVisible() && gl_available_ && !gl_initialized_) {
+                if (EnsureGLInitialized()) {
+                    frame_dirty_ = true;
+                    update();
+                }
+            }
+        });
+    }
+}
+
+void Controller3DGLViewport::hideEvent(QHideEvent* event) {
+    QWidget::hideEvent(event);
+    // Free offscreen WGL context when switching away from Player tab to cut nvoglv64.dll contention.
+    if (gl_initialized_) {
+        CleanupGL();
+    }
 }
 
 void Controller3DGLViewport::SetState(Controller3DRenderer* renderer,
@@ -710,6 +780,12 @@ bool Controller3DGLViewport::EnsureGLInitialized() {
     if (!gl_context_->create() || gl_context_->isOpenGLES()) {
         FailGL();
         return false;
+    }
+    QObject::connect(gl_context_.get(), &QOpenGLContext::aboutToBeDestroyed, this,
+                     [this]() { CleanupGL(); });
+    if (auto* app = QCoreApplication::instance()) {
+        QObject::connect(app, &QCoreApplication::aboutToQuit, this,
+                         &Controller3DGLViewport::CleanupGL, Qt::UniqueConnection);
     }
 
     if (!gl_context_->makeCurrent(offscreen_surface_.get())) {
@@ -1146,8 +1222,8 @@ void Controller3DGLViewport::paintEvent(QPaintEvent* event) {
     const int pw = std::clamp(static_cast<int>(std::lround(width() * dpr)), 64, 1920);
     const int ph = std::clamp(static_cast<int>(std::lround(height() * dpr)), 64, 1280);
 
-    // Zero GPU/CPU work when idle: re-render offscreen FBO ONLY on dirty state or size change
-    if (gl_available_ && renderer_ &&
+    // Zero GPU/CPU work when idle: render offscreen ONLY once initialized via showEvent()
+    if (gl_available_ && gl_initialized_ && renderer_ &&
         (frame_dirty_ || cached_frame_.isNull() || fbo_size_.width() != pw ||
          fbo_size_.height() != ph)) {
         RenderOffscreen(pw, ph);

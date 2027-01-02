@@ -342,6 +342,8 @@ QString BuildInputSubcontrolsQss(const StormTheme::Palette& pal, const DerivedTo
         "QSpinBox::down-button:hover, QDoubleSpinBox::down-button:hover { background-color: %5; }"
         "QSpinBox::up-button:pressed, QDoubleSpinBox::up-button:pressed,"
         "QSpinBox::down-button:pressed, QDoubleSpinBox::down-button:pressed { background-color: %6; }"
+        "QSpinBox::up-button:disabled, QDoubleSpinBox::up-button:disabled,"
+        "QSpinBox::down-button:disabled, QDoubleSpinBox::down-button:disabled { background-color: transparent; border-color: rgba(148, 163, 184, 0.25); opacity: 0.45; }"
         "QSpinBox::up-arrow, QDoubleSpinBox::up-arrow { image: url(\"%7\"); width: 10px; height: 10px; }"
         "QSpinBox::down-arrow, QDoubleSpinBox::down-arrow { image: url(\"%8\"); width: 10px; height: 10px; }")
         .arg(t.inputRadius, combo_arrow, pal.border, pal.surface,
@@ -417,22 +419,22 @@ QString BuildCoreControlsQss(const StormTheme::Palette& pal, const DerivedTokens
              pal.border, t.inputRadius, pal.card, acc_fg, dis_input_bg, dis_input_bd, dis_fg, acc_sel_bg);
     qss += BuildInputSubcontrolsQss(pal, t);
 
-    // Clean Sliders & Indicators (Zero harsh border glow)
+    // STORM PRISM 5.0.0 Volumetric Jewel-Gradient Sliders & Accessible Disabled States
     qss += QStringLiteral(
         "QGroupBox QWidget:disabled, QScrollArea QWidget:disabled, QWidget#unsafe_widget, QWidget#unsafe_widget:disabled {"
         "  background: transparent; background-color: transparent;"
         "}"
         "QWidget#StormSliderContainer, QWidget#StormSliderContainer:disabled, QSlider, QSlider:disabled {"
-        "  background: transparent; background-color: transparent; border: none; min-height: 24px;"
+        "  background: transparent; background-color: transparent; border: none; min-height: 28px;"
         "}"
         "QSlider::groove:horizontal {"
-        "  border: 1px solid %1; height: 6px; background: %2; border-radius: 3px;"
+        "  border: 1px solid %1; height: 7px; background: %2; border-radius: 3px;"
         "}"
         "QSlider::groove:horizontal:disabled {"
-        "  border: 1px solid rgba(148, 163, 184, 0.20); height: 6px; background: rgba(148, 163, 184, 0.14); border-radius: 3px;"
+        "  border: 1px solid rgba(148, 163, 184, 0.32); height: 7px; background: rgba(148, 163, 184, 0.16); border-radius: 3px;"
         "}"
         "QSlider::sub-page:horizontal {"
-        "  background: %3; border-radius: 3px;"
+        "  background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 %3, stop:1 %4); border: 1px solid %3; border-radius: 3px;"
         "}"
         "QSlider::add-page:horizontal {"
         "  background: %2; border-radius: 3px;"
@@ -441,21 +443,21 @@ QString BuildCoreControlsQss(const StormTheme::Palette& pal, const DerivedTokens
         "  background: %2; border-radius: 3px;"
         "}"
         "QSlider[stormReversed=\"true\"]::add-page:horizontal {"
-        "  background: %3; border-radius: 3px;"
+        "  background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 %3, stop:1 %4); border: 1px solid %3; border-radius: 3px;"
         "}"
         "QSlider::sub-page:horizontal:disabled, QSlider[stormReversed=\"true\"]::add-page:horizontal:disabled {"
-        "  background: rgba(148, 163, 184, 0.38); border-radius: 3px;"
+        "  background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 rgba(139, 92, 246, 0.35), stop:1 rgba(148, 163, 184, 0.42)); border-radius: 3px;"
         "}"
         "QSlider::add-page:horizontal:disabled, QSlider[stormReversed=\"true\"]::sub-page:horizontal:disabled {"
-        "  background: rgba(148, 163, 184, 0.14); border-radius: 3px;"
+        "  background: rgba(148, 163, 184, 0.16); border-radius: 3px;"
         "}"
         "QSlider::handle:horizontal {"
-        "  background: #FFFFFF;"
-        "  border: 2px solid %3; width: 14px; height: 14px; margin: -6px 0px; border-radius: 7px;"
+        "  background: qradialgradient(cx:0.35, cy:0.3, radius:0.8, fx:0.35, fy:0.3, stop:0 #FFFFFF, stop:0.65 %4, stop:1 %3);"
+        "  border: 2px solid #FFFFFF; width: 15px; height: 15px; margin: -6px 0px; border-radius: 7px;"
         "}"
-        "QSlider::handle:horizontal:hover { background: %4; border: 2px solid %7; }"
-        "QSlider::handle:horizontal:focus { background: %4; border: 2px solid %7; }"
-        "QSlider::handle:horizontal:pressed { background: %3; border: 2px solid %7; }"
+        "QSlider::handle:horizontal:hover { background: #FFFFFF; border: 2.5px solid %4; }"
+        "QSlider::handle:horizontal:focus { background: #FFFFFF; border: 2.5px solid %7; }"
+        "QSlider::handle:horizontal:pressed { background: %3; border: 2.5px solid #FFFFFF; }"
         "QSlider::handle:horizontal:disabled { background: %5; border: 2px solid %6; }")
         .arg(pal.border, pal.inputBg, pal.accent, t.accentLight.name(), dis_handle_bg, dis_handle_bd,
              pal.is_light ? t.accentDark.name() : QStringLiteral("#FFFFFF"));
@@ -1200,13 +1202,21 @@ QString BuildDialogStylesheet(const StormTheme::Palette& pal, const std::string&
     }
 
     const DerivedTokens t = ComputeTokens(pal, preset);
+    const QColor dlg_gbg(pal.bg), dlg_gacc(pal.accent.isEmpty() ? QStringLiteral("#8B5CF6") : pal.accent);
+    QString dlg_gdir = QStandardPaths::writableLocation(QStandardPaths::CacheLocation);
+    if (dlg_gdir.isEmpty()) dlg_gdir = QDir::tempPath();
+    QDir().mkpath(dlg_gdir);
+    const QString dlg_gpath = dlg_gdir + QStringLiteral("/storm_prism_grid22_%1_%2_%3.png").arg(dlg_gbg.name().mid(1), dlg_gacc.name().mid(1)).arg(pal.is_light ? 1 : 0);
+    if (!QFileInfo::exists(dlg_gpath)) { QPixmap tile(176, 176); tile.fill(dlg_gbg); QPainter tp(&tile); tp.setRenderHint(QPainter::Antialiasing, true); tp.setPen(Qt::NoPen); const QColor dot = pal.is_light ? QColor(15, 23, 42, 26) : QColor(226, 232, 240, 24); QColor adot = dlg_gacc; adot.setAlpha(pal.is_light ? 64 : 84); for (int r = 0; r < 8; ++r) for (int c = 0; c < 8; ++c) { tp.setBrush(((r + c) & 7) == 0 ? adot : dot); tp.drawEllipse(QPointF(c * 22.0 + 11.0, r * 22.0 + 11.0), 1.0, 1.0); } tile.save(dlg_gpath, "PNG"); }
+    const QString dlg_grid_url = QString::fromLatin1(QByteArray(dlg_gpath.toUtf8()).replace('\\', '/'));
     QString qss = QStringLiteral(
         "QDialog {"
         "  background: %1;"
         "  background-color: %2;"
+        "  background-image: url(\"%4\"); background-repeat: repeat;"
         "  color: %3;"
         "}")
-        .arg(t.windowBackdrop, pal.bg, pal.textPrimary);
+        .arg(t.windowBackdrop, pal.bg, pal.textPrimary, dlg_grid_url);
 
     qss += BuildCoreControlsQss(pal, t);
     qss += BuildSharedStructureQss(pal);
@@ -1232,14 +1242,22 @@ QString BuildConfigDialogStylesheet(const StormTheme::Palette& pal, bool is_per_
     }
 
     const DerivedTokens t = ComputeTokens(pal, preset);
+    const QColor cfg_gbg(pal.bg), cfg_gacc(pal.accent.isEmpty() ? QStringLiteral("#8B5CF6") : pal.accent);
+    QString cfg_gdir = QStandardPaths::writableLocation(QStandardPaths::CacheLocation);
+    if (cfg_gdir.isEmpty()) cfg_gdir = QDir::tempPath();
+    QDir().mkpath(cfg_gdir);
+    const QString cfg_gpath = cfg_gdir + QStringLiteral("/storm_prism_grid22_%1_%2_%3.png").arg(cfg_gbg.name().mid(1), cfg_gacc.name().mid(1)).arg(pal.is_light ? 1 : 0);
+    if (!QFileInfo::exists(cfg_gpath)) { QPixmap tile(176, 176); tile.fill(cfg_gbg); QPainter tp(&tile); tp.setRenderHint(QPainter::Antialiasing, true); tp.setPen(Qt::NoPen); const QColor dot = pal.is_light ? QColor(15, 23, 42, 26) : QColor(226, 232, 240, 24); QColor adot = cfg_gacc; adot.setAlpha(pal.is_light ? 64 : 84); for (int r = 0; r < 8; ++r) for (int c = 0; c < 8; ++c) { tp.setBrush(((r + c) & 7) == 0 ? adot : dot); tp.drawEllipse(QPointF(c * 22.0 + 11.0, r * 22.0 + 11.0), 1.0, 1.0); } tile.save(cfg_gpath, "PNG"); }
+    const QString cfg_grid_url = QString::fromLatin1(QByteArray(cfg_gpath.toUtf8()).replace('\\', '/'));
 
     QString qss = QStringLiteral(
         "QDialog#ConfigureDialog, QDialog#ConfigurePerGame {"
         "  background: %1;"
         "  background-color: %2;"
+        "  background-image: url(\"%4\"); background-repeat: repeat;"
         "  color: %3;"
         "}")
-        .arg(t.windowBackdrop, pal.bg, pal.textPrimary);
+        .arg(t.windowBackdrop, pal.bg, pal.textPrimary, cfg_grid_url);
 
     qss += BuildCoreControlsQss(pal, t);
     qss += BuildSharedStructureQss(pal);

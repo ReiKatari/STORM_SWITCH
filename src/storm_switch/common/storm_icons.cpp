@@ -453,7 +453,8 @@ struct IconTriad {
 };
 
 int NormalizeIconPack(int raw) {
-    return (raw >= 0 && raw <= 4) ? raw : 1; // default: studio_3d
+    // 10 canonical crisp unboxed STORM PRISM 5.0.0 icon packs; default 0 = sculpted_toy_hd
+    return (raw >= 0 && raw <= 9) ? raw : 0;
 }
 
 bool IsFramelessChromeKey(const QString& key) {
@@ -524,36 +525,12 @@ IconTriad ResolveIconPalette(const QString& key, const QColor& accent) {
     return {acc, QColor(0x1D, 0x4E, 0xD8), QColor(0xFB, 0xBF, 0x24)};
 }
 
-void DrawMonolithPackShell(QPainter& p, int pack, const IconTriad& pal,
+void DrawMonolithPackShell(QPainter&, int pack, const IconTriad&,
                            double& glyph_target_span, double& glyph_center_y) {
+    // STORM PRISM 5.0.0 Law 89: ALL 10 icon packs are strictly unboxed (0 tile/medallion, 0 blur).
     glyph_center_y = 12.0;
-    const QColor& c1 = pal.c1;
-    const QColor& c2 = pal.c2;
-    if (pack == 2) {
-        // Pack 2: neo_enamel - Rich colored enamel-glass medallion with top specular lens
-        glyph_target_span = 13.6;
-        p.save();
-        p.setPen(Qt::NoPen);
-        p.setBrush(QColor(2, 6, 23, 128));
-        p.drawRoundedRect(QRectF(1.6, 2.5, 20.8, 20.2), 5.2, 5.2);
-        QLinearGradient bg(12.0, 1.4, 12.0, 22.0);
-        bg.setColorAt(0.0, c1);
-        bg.setColorAt(1.0, c2);
-        p.setBrush(bg);
-        p.drawRoundedRect(QRectF(1.6, 1.5, 20.8, 20.2), 5.2, 5.2);
-        p.setBrush(QColor(5, 8, 20, 118));
-        p.drawEllipse(QPointF(12.0, 11.6), 7.4, 7.4);
-        // Subtle top curved glass lens highlight
-        p.setBrush(QColor(255, 255, 255, 62));
-        p.drawEllipse(QPointF(12.0, 4.2), 8.2, 2.6);
-        p.setBrush(Qt::NoBrush);
-        p.setPen(QPen(QColor(255, 255, 255, 165), 0.72));
-        p.drawRoundedRect(QRectF(1.9, 1.8, 20.2, 19.6), 4.9, 4.9);
-        p.restore();
-        return;
-    }
-    // Packs 0 (minimal), 1 (studio_3d default), 3 (vector_ink), 4 (duotone_pro): clean frameless glyphs
-    glyph_target_span = (pack == 1) ? 18.4 : (pack == 4) ? 17.8 : 18.0;
+    glyph_target_span = (pack == 0 || pack == 1 || pack == 7) ? 19.2
+                      : (pack == 3 || pack == 5) ? 18.6 : 18.8;
 }
 
 void RenderSvgToPainter(QPainter& p, const QByteArray& raw_svg, const QRectF& target_rect,
@@ -568,40 +545,97 @@ void RenderSvgToPainter(QPainter& p, const QByteArray& raw_svg, const QRectF& ta
     }
     const int icon_pack = NormalizeIconPack(UISettings::values.icon_pack.GetValue());
     const bool is_light = !UISettings::IsDarkTheme();
-    const bool is_enamel_shell = (icon_pack == 2) && !key.isEmpty() && !IsFramelessChromeKey(key);
+    const bool is_enamel_shell = false; // All 10 STORM PRISM 5.0.0 packs are strictly unboxed.
     auto remap_pairs = [&](std::initializer_list<std::pair<const char*, const char*>> map) {
         for (const auto& [src, dst] : map) {
             if (svg_data.contains(src)) { svg_data.replace(src, dst); }
         }
     };
-    if (icon_pack == 0) {
-        // Pack 0: minimal - crisp clean single-focus saturated colors
-        remap_pairs({
-            {"#c084fc", "#8b5cf6"}, {"#C084FC", "#8b5cf6"},
-            {"#22d3ee", "#06b6d4"}, {"#22D3EE", "#06b6d4"},
-            {"#34d399", "#10b981"}, {"#34D399", "#10b981"},
-            {"#fbbf24", "#f59e0b"}, {"#FBBF24", "#f59e0b"},
-            {"#fb7185", "#ef4444"}, {"#FB7185", "#ef4444"},
-        });
-    } else if (icon_pack == 3) {
-        // Pack 3: vector_ink - bold high-contrast illustrated colors
+    switch (icon_pack) {
+    case 0: // sculpted_toy_hd (default): vibrant collectible toy miniature HD
+        break;
+    case 1: // ultra_gloss_3d: hyper-saturated vivid neo-3D gloss
         remap_pairs({
             {"#c084fc", "#a855f7"}, {"#C084FC", "#a855f7"},
-            {"#818cf8", "#4f46e5"}, {"#818CF8", "#4f46e5"},
+            {"#22d3ee", "#00e5ff"}, {"#22D3EE", "#00e5ff"},
+            {"#34d399", "#00e676"}, {"#34D399", "#00e676"},
+            {"#fbbf24", "#ffd600"}, {"#FBBF24", "#ffd600"},
+            {"#fb7185", "#ff1744"}, {"#FB7185", "#ff1744"},
+        });
+        break;
+    case 2: // jewel_enamel_chrome: ruby, sapphire, emerald, citrine
+        remap_pairs({
+            {"#c084fc", "#7c3aed"}, {"#C084FC", "#7c3aed"},
+            {"#38bdf8", "#2563eb"}, {"#38BDF8", "#2563eb"},
+            {"#22d3ee", "#0284c7"}, {"#22D3EE", "#0284c7"},
+            {"#34d399", "#059669"}, {"#34D399", "#059669"},
+            {"#fbbf24", "#eab308"}, {"#FBBF24", "#eab308"},
+            {"#fb7185", "#e11d48"}, {"#FB7185", "#e11d48"},
+        });
+        break;
+    case 3: // hyper_vector_25d: precision engineering Apple/Linear contrast
+        remap_pairs({
+            {"#c084fc", "#818cf8"}, {"#C084FC", "#818cf8"},
+            {"#22d3ee", "#38bdf8"}, {"#22D3EE", "#38bdf8"},
+            {"#34d399", "#2dd4bf"}, {"#34D399", "#2dd4bf"},
+            {"#fbbf24", "#f59e0b"}, {"#FBBF24", "#f59e0b"},
+        });
+        break;
+    case 4: // studio_cel_vivid: bold two-tone cel-shaded pop
+        remap_pairs({
+            {"#c084fc", "#d946ef"}, {"#C084FC", "#d946ef"},
+            {"#38bdf8", "#06b6d4"}, {"#38BDF8", "#06b6d4"},
+            {"#fbbf24", "#facc15"}, {"#FBBF24", "#facc15"},
+            {"#fb7185", "#fb7185"}, {"#FB7185", "#fb7185"},
+        });
+        break;
+    case 5: // anodized_neon_precision: dark titanium + laser neon accents
+        remap_pairs({
+            {"#8b5cf6", "#334155"}, {"#8B5CF6", "#334155"},
+            {"#6366f1", "#1e293b"}, {"#6366F1", "#1e293b"},
+            {"#22d3ee", "#00f0ff"}, {"#22D3EE", "#00f0ff"},
+            {"#34d399", "#39ff14"}, {"#34D399", "#39ff14"},
+            {"#fbbf24", "#fcee0a"}, {"#FBBF24", "#fcee0a"},
+            {"#fb7185", "#ff2a85"}, {"#FB7185", "#ff2a85"},
+        });
+        break;
+    case 6: // crisp_optical_glass: prismatic aqua-indigo glass tones
+        remap_pairs({
+            {"#c084fc", "#a5b4fc"}, {"#C084FC", "#a5b4fc"},
+            {"#fbbf24", "#67e8f9"}, {"#FBBF24", "#67e8f9"},
+            {"#fb7185", "#f0abfc"}, {"#FB7185", "#f0abfc"},
+            {"#34d399", "#5eead4"}, {"#34D399", "#5eead4"},
+        });
+        break;
+    case 7: // vivid_porcelain_3d: bright glazed ceramic studio hues
+        remap_pairs({
+            {"#8b5cf6", "#7c3aed"}, {"#8B5CF6", "#7c3aed"},
+            {"#22d3ee", "#38bdf8"}, {"#22D3EE", "#38bdf8"},
+            {"#34d399", "#4ade80"}, {"#34D399", "#4ade80"},
+            {"#fbbf24", "#fde047"}, {"#FBBF24", "#fde047"},
+            {"#fb7185", "#f472b6"}, {"#FB7185", "#f472b6"},
+        });
+        break;
+    case 8: // premium_ink_vivid: rich indigo ink contour + saturated fills
+        remap_pairs({
+            {"#c084fc", "#9333ea"}, {"#C084FC", "#9333ea"},
+            {"#818cf8", "#4338ca"}, {"#818CF8", "#4338ca"},
             {"#38bdf8", "#0284c7"}, {"#38BDF8", "#0284c7"},
             {"#fbbf24", "#d97706"}, {"#FBBF24", "#d97706"},
             {"#f472b6", "#db2777"}, {"#F472B6", "#db2777"},
         });
-    } else if (icon_pack == 4) {
-        // Pack 4: duotone_pro - calm architectural two-tone palette
+        break;
+    case 9: // luxe_electro_3d: 24K gold + cyan/magenta energy cores
         remap_pairs({
-            {"#c084fc", "#94a3b8"}, {"#C084FC", "#94a3b8"},
-            {"#8b5cf6", "#64748b"}, {"#8B5CF6", "#64748b"},
-            {"#818cf8", "#64748b"}, {"#818CF8", "#64748b"},
-            {"#fbbf24", "#94a3b8"}, {"#FBBF24", "#94a3b8"},
-            {"#f472b6", "#94a3b8"}, {"#F472B6", "#94a3b8"},
-            {"#fb7185", "#94a3b8"}, {"#FB7185", "#94a3b8"},
+            {"#c084fc", "#ec4899"}, {"#C084FC", "#ec4899"},
+            {"#8b5cf6", "#d4af37"}, {"#8B5CF6", "#d4af37"},
+            {"#6366f1", "#f59e0b"}, {"#6366F1", "#f59e0b"},
+            {"#38bdf8", "#00f0ff"}, {"#38BDF8", "#00f0ff"},
+            {"#34d399", "#22d3ee"}, {"#34D399", "#22d3ee"},
         });
+        break;
+    default:
+        break;
     }
     // Law 61 DAY theme WCAG AA >= 4.5:1 multi-color icon contrast remapping (--ico-*)
     if (is_light && !is_enamel_shell) {
@@ -955,6 +989,31 @@ QString KeyFor(IconId id) {
     case IconId::Camera:            return QStringLiteral("camera");
     case IconId::TerminalLog:       return QStringLiteral("terminal_log");
     case IconId::Sliders:           return QStringLiteral("sliders");
+    case IconId::Player1:           return QStringLiteral("player_1");
+    case IconId::Player2:           return QStringLiteral("player_2");
+    case IconId::Player3:           return QStringLiteral("player_3");
+    case IconId::Player4:           return QStringLiteral("player_4");
+    case IconId::Player5:           return QStringLiteral("player_5");
+    case IconId::Player6:           return QStringLiteral("player_6");
+    case IconId::Player7:           return QStringLiteral("player_7");
+    case IconId::Player8:           return QStringLiteral("player_8");
+    case IconId::AutoTuneWand:      return QStringLiteral("auto_tune_wand");
+    case IconId::PresetProfiles:    return QStringLiteral("preset_profiles");
+    case IconId::TabApplets:        return QStringLiteral("tab_applets");
+    case IconId::TabGeneral:        return QStringLiteral("tab_general");
+    case IconId::TabSystemClock:    return QStringLiteral("tab_system_clock");
+    case IconId::TabGraphicsMain:   return QStringLiteral("tab_graphics_main");
+    case IconId::TabExtensions:     return QStringLiteral("tab_extensions");
+    case IconId::TabInputAdvanced:  return QStringLiteral("tab_input_advanced");
+    case IconId::TabCpuDebug:       return QStringLiteral("tab_cpu_debug");
+    case IconId::TabDebugLog:       return QStringLiteral("tab_debug_log");
+    case IconId::GuideBook:         return QStringLiteral("guide_book");
+    case IconId::HelpQuestion:      return QStringLiteral("help_question");
+    case IconId::QuickOverlay:      return QStringLiteral("quick_overlay");
+    case IconId::RecordVideo:       return QStringLiteral("record_video");
+    case IconId::InstantReplay:     return QStringLiteral("instant_replay");
+    case IconId::BottleneckGraph:   return QStringLiteral("bottleneck_graph");
+    case IconId::AiTranslator:      return QStringLiteral("ai_translator");
     case IconId::ArrowDown:         return QStringLiteral("arrow_down");
     case IconId::ArrowUp:           return QStringLiteral("arrow_up");
     }

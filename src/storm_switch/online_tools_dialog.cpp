@@ -92,7 +92,7 @@ public:
             badge->setStyleSheet(QStringLiteral(
                 "background-color: rgba(%1, %2, %3, 0.16); "
                 "border: 1px solid %4; "
-                "border-radius: 8px; "
+                "border-radius: 6px; "
                 "color: %4; "
                 ""
                 "font-size: 11px; "

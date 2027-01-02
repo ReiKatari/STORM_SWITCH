@@ -1190,8 +1190,10 @@ void TextureCache<P>::UpdateRenderTargets(bool is_clear, u32 clear_layers) {
     if (depth_buffer_id) {
         rt_active_mask |= (1u << NUM_RT);
         rt_depth_image_id = slot_image_views[depth_buffer_id].image_id;
-        if (!is_clear &&
-            Settings::values.depth_3d_mode.GetValue() != Settings::Depth3DMode::Off) {
+        const bool need_scene_depth =
+            Settings::values.depth_3d_mode.GetValue() != Settings::Depth3DMode::Off ||
+            Settings::values.use_depth_motion_vectors.GetValue();
+        if (!is_clear && need_scene_depth) {
             const ImageViewId color0_id = render_targets.color_buffer_ids[0];
             if (color0_id) {
                 const auto& dview = slot_image_views[depth_buffer_id];

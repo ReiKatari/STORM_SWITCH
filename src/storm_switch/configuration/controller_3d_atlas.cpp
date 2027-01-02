@@ -669,44 +669,76 @@ void PaintFrontEditionArtwork(QPainter& p, QPainter& mp, const QRect& rc, Contro
     }
     case ControllerEdition::MonsterHunterSunbreak: {
         // Authentic Monster Hunter Sunbreak Malzeno gothic silver-platinum & deep crimson winged crest
-        const QColor silver(218, 224, 234, 235);
-        const QColor silver_dk(122, 132, 150, 210);
-        const QColor crimson(168, 28, 52, 195);
+        // Placed in the unobstructed central deck & lower chin corridors with crisp high-contrast fills.
+        const QColor silver(238, 242, 250, 255);
+        const QColor silver_dk(142, 152, 174, 245);
+        const QColor crimson(214, 34, 62, 250);
+        const QColor crimson_dark(118, 14, 32, 230);
         const QColor metal_mat(46, 236, 178, 255);
+        const QColor crimson_mat(62, 110, 140, 255);
+
+        // Soft crimson aura behind the central crest
+        QRadialGradient cg(QPointF(cx, cy - h * 0.02f), w * 0.24f);
+        cg.setColorAt(0.0, QColor(crimson.red(), crimson.green(), crimson.blue(), 110));
+        cg.setColorAt(0.65, QColor(crimson_dark.red(), crimson_dark.green(), crimson_dark.blue(), 42));
+        cg.setColorAt(1.0, QColor(0, 0, 0, 0));
+        p.fillRect(rc, cg);
+
+        // Central gothic Malzeno diamond shield & spearhead crest (unobstructed center x in [-26,+26])
+        QPainterPath crest;
+        crest.moveTo(cx, cy - h * 0.23f);
+        crest.lineTo(cx + w * 0.068f, cy - h * 0.06f);
+        crest.lineTo(cx + w * 0.045f, cy + h * 0.14f);
+        crest.lineTo(cx, cy + h * 0.24f);
+        crest.lineTo(cx - w * 0.045f, cy + h * 0.14f);
+        crest.lineTo(cx - w * 0.068f, cy - h * 0.06f);
+        crest.closeSubpath();
+        p.setPen(QPen(silver, 3.0f * kScale));
+        p.setBrush(crimson_dark);
+        p.drawPath(crest);
+        mp.setPen(QPen(metal_mat, 3.6f * kScale));
+        mp.setBrush(crimson_mat);
+        mp.drawPath(crest);
+
         for (int side : {-1, 1}) {
             const float sx = static_cast<float>(side);
-            QRadialGradient cg(QPointF(cx + sx * w * 0.25f, cy - h * 0.04f), w * 0.23f);
-            cg.setColorAt(0.0, QColor(crimson.red(), crimson.green(), crimson.blue(), 64));
-            cg.setColorAt(1.0, QColor(0, 0, 0, 0));
-            p.fillRect(rc, cg);
-
-            // Swept gothic bat-dragon wing ribs
-            for (int rib = 0; rib < 4; ++rib) {
+            // Bold swept bat-dragon wing blades framing the center (high-contrast silver + crimson)
+            for (int rib = 0; rib < 3; ++rib) {
                 const float rf = static_cast<float>(rib);
                 QPainterPath wing;
-                wing.moveTo(cx + sx * w * 0.11f, cy - h * 0.08f + rf * h * 0.055f);
-                wing.cubicTo(cx + sx * w * (0.24f + rf * 0.02f), cy - h * 0.22f + rf * h * 0.085f,
-                             cx + sx * w * (0.34f + rf * 0.01f), cy - h * 0.12f + rf * h * 0.075f,
-                             cx + sx * w * (0.39f - rf * 0.025f), cy + h * 0.02f + rf * h * 0.055f);
-                p.setPen(QPen(silver, (3.2f - rf * 0.45f) * kScale, Qt::SolidLine, Qt::RoundCap));
+                wing.moveTo(cx + sx * w * 0.055f, cy - h * 0.08f + rf * h * 0.07f);
+                wing.cubicTo(cx + sx * w * (0.14f + rf * 0.015f), cy - h * 0.23f + rf * h * 0.09f,
+                             cx + sx * w * (0.21f + rf * 0.01f), cy - h * 0.14f + rf * h * 0.08f,
+                             cx + sx * w * (0.24f - rf * 0.025f), cy + h * 0.06f + rf * h * 0.06f);
+                p.setPen(QPen(silver, (4.4f - rf * 0.65f) * kScale, Qt::SolidLine, Qt::RoundCap));
                 p.setBrush(Qt::NoBrush);
                 p.drawPath(wing);
-                mp.setPen(QPen(metal_mat, 4.0f * kScale));
+                mp.setPen(QPen(metal_mat, (4.8f - rf * 0.65f) * kScale));
                 mp.drawPath(wing);
             }
-            p.setPen(QPen(crimson, 2.4f * kScale));
-            p.drawLine(QPointF(cx + sx * w * 0.16f, cy + h * 0.14f),
-                       QPointF(cx + sx * w * 0.34f, cy + h * 0.02f));
-            p.setPen(QPen(silver_dk, 1.5f * kScale));
-            p.drawLine(QPointF(cx + sx * w * 0.18f, cy + h * 0.17f),
-                       QPointF(cx + sx * w * 0.36f, cy + h * 0.06f));
+            // Crimson vein slash written to both albedo & material maps
+            QPainterPath slash;
+            slash.moveTo(cx + sx * w * 0.06f, cy + h * 0.11f);
+            slash.lineTo(cx + sx * w * 0.19f, cy + h * 0.21f);
+            p.setPen(QPen(crimson, 3.2f * kScale, Qt::SolidLine, Qt::RoundCap));
+            p.drawPath(slash);
+            mp.setPen(QPen(crimson_mat, 3.6f * kScale));
+            mp.drawPath(slash);
+            p.setPen(QPen(silver_dk, 2.0f * kScale));
+            p.drawLine(QPointF(cx + sx * w * 0.08f, cy + h * 0.16f),
+                       QPointF(cx + sx * w * 0.21f, cy + h * 0.25f));
+            mp.setPen(QPen(metal_mat, 2.4f * kScale));
+            mp.drawLine(QPointF(cx + sx * w * 0.08f, cy + h * 0.16f),
+                        QPointF(cx + sx * w * 0.21f, cy + h * 0.25f));
         }
         QPainterPath arch;
-        arch.moveTo(cx - w * 0.12f, cy - h * 0.16f);
-        arch.quadTo(cx, cy - h * 0.29f, cx + w * 0.12f, cy - h * 0.16f);
-        p.setPen(QPen(silver, 2.6f * kScale));
+        arch.moveTo(cx - w * 0.11f, cy - h * 0.15f);
+        arch.quadTo(cx, cy - h * 0.30f, cx + w * 0.11f, cy - h * 0.15f);
+        p.setPen(QPen(silver, 3.4f * kScale));
         p.setBrush(Qt::NoBrush);
         p.drawPath(arch);
+        mp.setPen(QPen(metal_mat, 3.8f * kScale));
+        mp.drawPath(arch);
         break;
     }
     case ControllerEdition::OLEDWhite: {

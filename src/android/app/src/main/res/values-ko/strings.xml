@@ -2800,11 +2800,11 @@ Atmosphere DMNT VM 치트 엔진: 활성화됨 (60Hz / I-Cache 동기화)</strin
     <string name="bg_color_slate">슬레이트</string>
     <string name="bg_color_white">흰색</string>
     <string name="icon_pack_title">아이콘 팩</string>
-    <string name="icon_pack_hyperion">2. 컬러 3D 볼륨 (Studio 3D)</string>
-    <string name="icon_pack_minimal">1. 심플 미니멀</string>
-    <string name="icon_pack_neon_cyber">4. 컬러 벡터 아웃라인</string>
-    <string name="icon_pack_crystal_glass">3. 컬러 에나멜 배지</string>
-    <string name="icon_pack_imperial_gold">5. 아키텍처 듀오톤</string>
+    <string name="icon_pack_hyperion">2. 울트라 글로스 네오-3D</string>
+    <string name="icon_pack_minimal">1. 스컬프티드 3D 미니어처 HD</string>
+    <string name="icon_pack_neon_cyber">4. 하이퍼 벡터 2.5D</string>
+    <string name="icon_pack_crystal_glass">3. 주얼 에나멜과 크롬</string>
+    <string name="icon_pack_imperial_gold">5. 스튜디오 셀 비비드 3D</string>
     <string name="switch_picker_heading">Nintendo Switch 에디션 선택</string>
     <string name="switch_picker_description_fmt">%1$s 파일이 명시적인 Nintendo Switch 또는 Nintendo Switch 2 폴더 밖에 있습니다. 실행할 콘솔 버전을 선택하세요.</string>
     <string name="switch_picker_remember">이 파일의 선택 기억</string>
@@ -2832,4 +2832,9 @@ Atmosphere DMNT VM 치트 엔진: 활성화됨 (60Hz / I-Cache 동기화)</strin
     <string name="storm_diag_replay_disabled">리플레이 버퍼 해제</string>
     <string name="storm_diag_replay_empty">버퍼가 비어 있습니다 - 몇 초간 플레이하세요</string>
     <string name="storm_diag_waiting_telemetry">실시간 프레임 텔레메트리 대기 중...</string>
+    <string name="icon_pack_anodized_neon">6. 아노다이즈드 티타늄 네온</string>
+    <string name="icon_pack_optical_glass">7. 옵티컬 크리스탈 글래스</string>
+    <string name="icon_pack_porcelain_3d">8. 글레이즈드 3D 세라믹 HD</string>
+    <string name="icon_pack_premium_ink">9. 프리미엄 잉크 일러스트</string>
+    <string name="icon_pack_luxe_electro">10. 사이버 골드 일렉트로</string>
 </resources>

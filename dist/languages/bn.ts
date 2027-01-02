@@ -4,7 +4,7 @@
 <context>
     <name>AboutDialog</name>
     <message>
-        <source>About Eden</source>
+        <source>About STORM SWITCH</source>
         <translation>STORM SWITCH সম্পর্কে</translation>
     </message>
     <message>
@@ -7122,7 +7122,7 @@ Debug Message: </source>
         <translation>&amp;ইনস্টল করা কন্টেন্ট যাচাই করুন</translation>
     </message>
     <message>
-        <source>&amp;About Eden</source>
+        <source>&amp;About STORM SWITCH</source>
         <translation>Eden সম্পর্কে</translation>
     </message>
     <message>

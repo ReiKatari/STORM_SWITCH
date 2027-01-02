@@ -188,11 +188,16 @@ ConfigureUi::ConfigureUi(Core::System& system_, QWidget* parent)
         m_icon_pack_label = new QLabel(
             StormLang(QStringLiteral("Набор иконок:"), QStringLiteral("Icon pack:")), this);
         m_icon_pack_combobox = new QComboBox(this);
-        m_icon_pack_combobox->addItem(QStringLiteral("1. Простой минимал"), 0);
-        m_icon_pack_combobox->addItem(QStringLiteral("2. Цветной объем (Деталь 3D)"), 1);
-        m_icon_pack_combobox->addItem(QStringLiteral("3. Цветной бейдж (Стекло)"), 2);
-        m_icon_pack_combobox->addItem(QStringLiteral("4. Цветной вектор (Контур)"), 3);
-        m_icon_pack_combobox->addItem(QStringLiteral("5. Архитектурный дуотон"), 4);
+        m_icon_pack_combobox->addItem(QStringLiteral("1. Точеная 3D-Миниатюра HD"), 0);
+        m_icon_pack_combobox->addItem(QStringLiteral("2. Ультра-четкий Нео-3D Глянец"), 1);
+        m_icon_pack_combobox->addItem(QStringLiteral("3. Ювелирная Эмаль и Хром"), 2);
+        m_icon_pack_combobox->addItem(QStringLiteral("4. Кристальный Гипер-Вектор 2.5D"), 3);
+        m_icon_pack_combobox->addItem(QStringLiteral("5. Нео-Поп Цел-Шейдинг 3D"), 4);
+        m_icon_pack_combobox->addItem(QStringLiteral("6. Анодированный Титан и Неон"), 5);
+        m_icon_pack_combobox->addItem(QStringLiteral("7. Оптический Кристалл"), 6);
+        m_icon_pack_combobox->addItem(QStringLiteral("8. Глазурованная 3D-Керамика HD"), 7);
+        m_icon_pack_combobox->addItem(QStringLiteral("9. Премиум Иллюстрация"), 8);
+        m_icon_pack_combobox->addItem(QStringLiteral("10. Кибер-Золото и Электро"), 9);
         auto* prism_badge = new QLabel(QStringLiteral("STORM PRISM"), this);
         prism_badge->setObjectName(QStringLiteral("StormPrismBadge"));
         prism_badge->setProperty("stormBadge", QStringLiteral("accent"));
@@ -208,7 +213,7 @@ ConfigureUi::ConfigureUi(Core::System& system_, QWidget* parent)
         connect(m_icon_pack_combobox, QOverload<int>::of(&QComboBox::highlighted), this,
                 [this](int idx) {
                     if (!m_icon_pack_combobox || idx < 0 || idx >= m_icon_pack_combobox->count()) return;
-                    const int pack = std::clamp(m_icon_pack_combobox->itemData(idx).toInt(), 0, 4);
+                    const int pack = std::clamp(m_icon_pack_combobox->itemData(idx).toInt(), 0, 9);
                     UISettings::values.icon_pack.SetValue(pack);
                     StormIcons::ClearCache();
                     UpdateAppearancePreview();
@@ -329,9 +334,9 @@ void ConfigureUi::SetConfiguration() {
     if (m_icon_pack_combobox) {
         const QSignalBlocker blocker(m_icon_pack_combobox);
         const int raw_pack = UISettings::values.icon_pack.GetValue();
-        const int cur_pack = (raw_pack >= 0 && raw_pack <= 4) ? raw_pack : 1;
+        const int cur_pack = (raw_pack >= 0 && raw_pack <= 9) ? raw_pack : 0;
         const int pidx = m_icon_pack_combobox->findData(cur_pack);
-        m_icon_pack_combobox->setCurrentIndex(pidx >= 0 ? pidx : 1);
+        m_icon_pack_combobox->setCurrentIndex(pidx >= 0 ? pidx : 0);
     }
     {
         const QSignalBlocker blocker(ui->language_combobox);
@@ -514,26 +519,90 @@ void ConfigureUi::RetranslateUI() {
             QStringLiteral("इंटरफ़ेस फ़ॉन्ट:")));
     }
     if (m_icon_pack_label) {
-        m_icon_pack_label->setText(StormLang(
+        m_icon_pack_label->setText(StormLangStorm11(
             QStringLiteral("Набор иконок:"),
-            QStringLiteral("Icon pack:")));
+            QStringLiteral("Icon pack:"),
+            QStringLiteral("Symbolpaket:"),
+            QStringLiteral("Pack d'icônes :"),
+            QStringLiteral("图标包:"),
+            QStringLiteral("아이콘 팩:"),
+            QStringLiteral("アイコンパック:"),
+            QStringLiteral("Paquete de iconos:"),
+            QStringLiteral("Pacchetto icone:"),
+            QStringLiteral("Pacote de ícones:"),
+            QStringLiteral("आइकन पैक:")));
     }
-    if (m_icon_pack_combobox && m_icon_pack_combobox->count() >= 5) {
-        m_icon_pack_combobox->setItemText(0, StormLang(QStringLiteral("1. Простой минимал"), QStringLiteral("1. Simple Minimal"),
-                                                       QStringLiteral("1. Minimalistisch"), QStringLiteral("1. Minimaliste"),
-                                                       QStringLiteral("1. 简约线条"), QStringLiteral("1. シンプルミニマル")));
-        m_icon_pack_combobox->setItemText(1, StormLang(QStringLiteral("2. Цветной объем (Деталь 3D)"), QStringLiteral("2. Color 3D Volume (Studio 3D)"),
-                                                       QStringLiteral("2. Farb-3D-Volumen (Studio 3D)"), QStringLiteral("2. Volume 3D couleur (Studio 3D)"),
-                                                       QStringLiteral("2. 彩色 3D 立体 (Studio 3D)"), QStringLiteral("2. カラー3D立体 (Studio 3D)")));
-        m_icon_pack_combobox->setItemText(2, StormLang(QStringLiteral("3. Цветной бейдж (Стекло)"), QStringLiteral("3. Color Enamel Badge (Glass)"),
-                                                       QStringLiteral("3. Farbiges Glasabzeichen"), QStringLiteral("3. Badge émail couleur"),
-                                                       QStringLiteral("3. 彩色玻璃徽章"), QStringLiteral("3. カラーエナメルバッジ")));
-        m_icon_pack_combobox->setItemText(3, StormLang(QStringLiteral("4. Цветной вектор (Контур)"), QStringLiteral("4. Color Vector Ink (Outline)"),
-                                                       QStringLiteral("4. Farbiger Vektor (Kontur)"), QStringLiteral("4. Vecteur couleur (Contour)"),
-                                                       QStringLiteral("4. 彩色矢量描边"), QStringLiteral("4. カラーベクター輪郭")));
-        m_icon_pack_combobox->setItemText(4, StormLang(QStringLiteral("5. Архитектурный дуотон"), QStringLiteral("5. Architectural Duotone"),
-                                                       QStringLiteral("5. Architektonischer Duoton"), QStringLiteral("5. Bichromie architecturale"),
-                                                       QStringLiteral("5. 建筑双色调"), QStringLiteral("5. アーキテクチャデュオトーン")));
+    if (m_icon_pack_combobox && m_icon_pack_combobox->count() >= 10) {
+        m_icon_pack_combobox->setItemText(0, StormLangStorm11(
+            QStringLiteral("1. Точеная 3D-Миниатюра HD"), QStringLiteral("1. Sculpted Toy HD"),
+            QStringLiteral("1. Geformte 3D-Miniatur HD"), QStringLiteral("1. Miniature 3D sculptée HD"),
+            QStringLiteral("1. 精雕 3D 迷你手办 HD"), QStringLiteral("1. 스컬프티드 3D 미니어처 HD"),
+            QStringLiteral("1. スカルプテッド3Dミニチュア HD"), QStringLiteral("1. Miniatura 3D esculpida HD"),
+            QStringLiteral("1. Miniatura 3D scolpita HD"), QStringLiteral("1. Miniatura 3D esculpida HD"),
+            QStringLiteral("1. तराशा हुआ 3D मिनिएचर HD")));
+        m_icon_pack_combobox->setItemText(1, StormLangStorm11(
+            QStringLiteral("2. Ультра-четкий Нео-3D Глянец"), QStringLiteral("2. Ultra Gloss 3D"),
+            QStringLiteral("2. Ultra-Glanz Neo-3D"), QStringLiteral("2. Néo-3D ultra brillant"),
+            QStringLiteral("2. 超清霓虹 3D 高光"), QStringLiteral("2. 울트라 글로스 네오 3D"),
+            QStringLiteral("2. ウルトラグロス ネオ3D"), QStringLiteral("2. Ultra brillo Neo-3D"),
+            QStringLiteral("2. Ultra lucido Neo-3D"), QStringLiteral("2. Ultra brilho Neo-3D"),
+            QStringLiteral("2. अल्ट्रा ग्लॉस नियो-3D")));
+        m_icon_pack_combobox->setItemText(2, StormLangStorm11(
+            QStringLiteral("3. Ювелирная Эмаль и Хром"), QStringLiteral("3. Jewel Enamel and Chrome"),
+            QStringLiteral("3. Juwelen-Emaille und Chrom"), QStringLiteral("3. Émail bijou et chrome"),
+            QStringLiteral("3. 珠宝珐琅与铬合金"), QStringLiteral("3. 주얼 에나멜 및 크롬"),
+            QStringLiteral("3. ジュエルエナメル＆クローム"), QStringLiteral("3. Esmalte joya y cromo"),
+            QStringLiteral("3. Smalto gioiello e cromo"), QStringLiteral("3. Esmalte joia e cromo"),
+            QStringLiteral("3. ज्वेल इनेमल और क्रोम")));
+        m_icon_pack_combobox->setItemText(3, StormLangStorm11(
+            QStringLiteral("4. Кристальный Гипер-Вектор 2.5D"), QStringLiteral("4. Hyper Vector 2.5D"),
+            QStringLiteral("4. Kristall Hyper-Vektor 2.5D"), QStringLiteral("4. Hyper-vecteur cristal 2.5D"),
+            QStringLiteral("4. 晶体超矢量 2.5D"), QStringLiteral("4. 하이퍼 벡터 2.5D"),
+            QStringLiteral("4. ハイパーベクター 2.5D"), QStringLiteral("4. Hipervector cristal 2.5D"),
+            QStringLiteral("4. Iper-vettore cristallo 2.5D"), QStringLiteral("4. Hipervetor cristal 2.5D"),
+            QStringLiteral("4. क्रिस्टल हाइपर-वेक्टर 2.5D")));
+        m_icon_pack_combobox->setItemText(4, StormLangStorm11(
+            QStringLiteral("5. Нео-Поп Цел-Шейдинг 3D"), QStringLiteral("5. Studio Cel Vivid 3D"),
+            QStringLiteral("5. Neo-Pop Cel-Shading 3D"), QStringLiteral("5. Cel-Shading Néo-Pop 3D"),
+            QStringLiteral("5. 波普卡通渲染 3D"), QStringLiteral("5. 스튜디오 셀 비비드 3D"),
+            QStringLiteral("5. スタジオセル 3D"), QStringLiteral("5. Studio Cel Vivid 3D"),
+            QStringLiteral("5. Studio Cel Vivid 3D"), QStringLiteral("5. Studio Cel Vivid 3D"),
+            QStringLiteral("5. स्टूडियो सेल विविड 3D")));
+        m_icon_pack_combobox->setItemText(5, StormLangStorm11(
+            QStringLiteral("6. Анодированный Титан и Неон"), QStringLiteral("6. Anodized Neon Precision"),
+            QStringLiteral("6. Eloxiertes Titan und Neon"), QStringLiteral("6. Titane anodisé et néon"),
+            QStringLiteral("6. 阳极氧化钛与霓虹"), QStringLiteral("6. 아노다이즈드 티타늄 네온"),
+            QStringLiteral("6. アルマイトチタン＆ネオン"), QStringLiteral("6. Titanio anodizado y neón"),
+            QStringLiteral("6. Titanio anodizzato e neon"), QStringLiteral("6. Titânio anodizado e néon"),
+            QStringLiteral("6. एनोडाइज्ड टाइटेनियम और नियॉन")));
+        m_icon_pack_combobox->setItemText(6, StormLangStorm11(
+            QStringLiteral("7. Оптический Кристалл"), QStringLiteral("7. Crisp Optical Glass"),
+            QStringLiteral("7. Optischer Kristall"), QStringLiteral("7. Cristal optique"),
+            QStringLiteral("7. 光学水晶玻璃"), QStringLiteral("7. 옵티컬 크리스탈 글라스"),
+            QStringLiteral("7. オプティカルグラス"), QStringLiteral("7. Cristal óptico"),
+            QStringLiteral("7. Cristallo ottico"), QStringLiteral("7. Cristal óptico"),
+            QStringLiteral("7. ऑप्टिकल क्रिस्टल ग्लास")));
+        m_icon_pack_combobox->setItemText(7, StormLangStorm11(
+            QStringLiteral("8. Глазурованная 3D-Керамика HD"), QStringLiteral("8. Vivid Porcelain 3D HD"),
+            QStringLiteral("8. Glasierte 3D-Keramik HD"), QStringLiteral("8. Céramique 3D vernissée HD"),
+            QStringLiteral("8. 釉面 3D 陶瓷 HD"), QStringLiteral("8. 비비드 포슬린 3D HD"),
+            QStringLiteral("8. 磁器3Dセラミック HD"), QStringLiteral("8. Porcelana 3D vívida HD"),
+            QStringLiteral("8. Porcellana 3D vivida HD"), QStringLiteral("8. Porcelana 3D vívida HD"),
+            QStringLiteral("8. विविड पोर्सिलेन 3D HD")));
+        m_icon_pack_combobox->setItemText(8, StormLangStorm11(
+            QStringLiteral("9. Премиум Иллюстрация"), QStringLiteral("9. Premium Ink Vivid"),
+            QStringLiteral("9. Premium-Illustration"), QStringLiteral("9. Illustration Premium"),
+            QStringLiteral("9. 高级墨线插画"), QStringLiteral("9. 프리미엄 잉크 일러스트"),
+            QStringLiteral("9. プレミアムインクイラスト"), QStringLiteral("9. Ilustración Premium"),
+            QStringLiteral("9. Illustrazione Premium"), QStringLiteral("9. Ilustração Premium"),
+            QStringLiteral("9. प्रीमियम इंक चित्रण")));
+        m_icon_pack_combobox->setItemText(9, StormLangStorm11(
+            QStringLiteral("10. Кибер-Золото и Электро"), QStringLiteral("10. Luxe Electro 3D"),
+            QStringLiteral("10. Cyber-Gold und Elektro"), QStringLiteral("10. Cyber-Or et Électro"),
+            QStringLiteral("10. 赛博金与电光"), QStringLiteral("10. 럭스 일렉트로 3D"),
+            QStringLiteral("10. サイバーゴールド＆エレクトロ"), QStringLiteral("10. Ciber-Oro y Electro"),
+            QStringLiteral("10. Cyber-Oro ed Electro"), QStringLiteral("10. Ciber-Ouro e Eletro"),
+            QStringLiteral("10. साइबर-गोल्ड और इलेक्ट्रो")));
     }
 
     auto get_translated_accent = [](std::string_view name) -> QString {

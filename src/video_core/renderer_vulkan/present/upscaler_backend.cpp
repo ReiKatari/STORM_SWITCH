@@ -3,94 +3,29 @@
 
 #include "video_core/renderer_vulkan/present/upscaler_backend.h"
 
-#include <atomic>
-#include <filesystem>
-
 #include "common/settings.h"
 #include "video_core/vulkan_common/vulkan_device.h"
 
-#ifdef _WIN32
-#ifndef WIN32_LEAN_AND_MEAN
-#define WIN32_LEAN_AND_MEAN
-#endif
-#include <windows.h>
-#else
-#include <dlfcn.h>
-#endif
-
 namespace Vulkan {
-namespace {
-
-bool ProbeTrustedLibrary(const char* name) noexcept {
-#ifdef _WIN32
-    wchar_t exe_path[MAX_PATH]{};
-    const DWORD len = GetModuleFileNameW(nullptr, exe_path, MAX_PATH);
-    if (len > 0 && len < MAX_PATH) {
-        std::filesystem::path candidate = std::filesystem::path(exe_path).parent_path() / name;
-        if (HMODULE mod = LoadLibraryExW(candidate.c_str(), nullptr,
-                                         LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR |
-                                             LOAD_LIBRARY_SEARCH_SYSTEM32)) {
-            FreeLibrary(mod);
-            return true;
-        }
-    }
-    wchar_t wname[128]{};
-    if (MultiByteToWideChar(CP_UTF8, 0, name, -1, wname, 128) > 0) {
-        if (HMODULE mod = LoadLibraryExW(wname, nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32)) {
-            FreeLibrary(mod);
-            return true;
-        }
-    }
-    return false;
-#else
-    if (void* handle = dlopen(name, RTLD_LAZY | RTLD_LOCAL)) {
-        dlclose(handle);
-        return true;
-    }
-    return false;
-#endif
-}
-
-} // namespace
 
 bool UpscalerBackend::IsDlssRuntimeAvailable() noexcept {
-    static const bool available =
-#ifdef _WIN32
-        ProbeTrustedLibrary("nvngx_dlss.dll");
-#else
-        ProbeTrustedLibrary("libnvidia-ngx.so.1") || ProbeTrustedLibrary("libnvidia-ngx.so");
-#endif
-    return available;
+    // External NGX SDK dispatch is not linked; return false honestly so UI/logs never mislead.
+    return false;
 }
 
 bool UpscalerBackend::IsXeSSRuntimeAvailable() noexcept {
-    static const bool available =
-#ifdef _WIN32
-        ProbeTrustedLibrary("libxess.dll");
-#else
-        ProbeTrustedLibrary("libxess.so.1") || ProbeTrustedLibrary("libxess.so");
-#endif
-    return available;
+    // External XeSS SDK dispatch is not linked; return false honestly so UI/logs never mislead.
+    return false;
 }
 
 ActiveUpscalerKind UpscalerBackend::SelectBackend(const Device& device) noexcept {
+    (void)device;
     const auto pref = Settings::values.upscaler_backend.GetValue();
-    if (pref == Settings::UpscalerBackend::Fsr31) {
-        return ActiveUpscalerKind::Fsr31DepthMv;
+    if (pref == Settings::UpscalerBackend::Dlss) {
+        return ActiveUpscalerKind::Dlss; // Temporal Sharp FSR 3.1 tuning preset
     }
-    if (pref == Settings::UpscalerBackend::Dlss && device.IsNvidia() && IsDlssRuntimeAvailable()) {
-        return ActiveUpscalerKind::Dlss;
-    }
-    if (pref == Settings::UpscalerBackend::XeSS && IsXeSSRuntimeAvailable()) {
-        return ActiveUpscalerKind::XeSS;
-    }
-    if (pref == Settings::UpscalerBackend::Auto) {
-        if (device.IsNvidia() && IsDlssRuntimeAvailable()) {
-            return ActiveUpscalerKind::Dlss;
-        }
-        if (IsXeSSRuntimeAvailable() && !device.IsMali()) {
-            return ActiveUpscalerKind::XeSS;
-        }
+    if (pref == Settings::UpscalerBackend::XeSS) {
+        return ActiveUpscalerKind::XeSS; // Temporal Balanced FSR 3.1 tuning preset
     }
     return ActiveUpscalerKind::Fsr31DepthMv;
 }
@@ -128,9 +63,9 @@ UpscalerTemporalTuning UpscalerBackend::GetTemporalTuning(
 const char* UpscalerBackend::KindName(ActiveUpscalerKind kind) noexcept {
     switch (kind) {
     case ActiveUpscalerKind::Dlss:
-        return "DLSS";
+        return "FSR 3.1 (Sharp Temporal Preset)";
     case ActiveUpscalerKind::XeSS:
-        return "XeSS";
+        return "FSR 3.1 (Balanced Temporal Preset)";
     case ActiveUpscalerKind::Fsr31DepthMv:
     default:
         return "FSR 3.1 (Depth MV)";

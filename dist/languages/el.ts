@@ -5,8 +5,8 @@
     <name>AboutDialog</name>
     <message>
       <location filename="../../src/yuzu/aboutdialog.ui" line="14" />
-      <source>About Eden</source>
-      <translation>About Eden</translation>
+      <source>About STORM SWITCH</source>
+      <translation>About STORM SWITCH</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/aboutdialog.ui" line="72" />
@@ -6990,8 +6990,8 @@ Debug Message:</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main.ui" line="295" />
-      <source>&amp;About Eden</source>
-      <translation>&amp;About Eden</translation>
+      <source>&amp;About STORM SWITCH</source>
+      <translation>&amp;About STORM SWITCH</translation>
     </message>
     <message>
       <location filename="../../src/yuzu/main.ui" line="303" />

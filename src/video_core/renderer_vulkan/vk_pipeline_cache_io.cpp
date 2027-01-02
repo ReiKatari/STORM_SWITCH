@@ -38,7 +38,9 @@ bool MappedFileView::Open(const std::filesystem::path& path) noexcept {
         return false;
     }
     LARGE_INTEGER fsize{};
-    if (!GetFileSizeEx(hfile, &fsize) || fsize.QuadPart <= 0) {
+    constexpr LONGLONG kMaxMappedCacheBytes = 512LL * 1024LL * 1024LL;
+    if (!GetFileSizeEx(hfile, &fsize) || fsize.QuadPart <= 0 ||
+        fsize.QuadPart > kMaxMappedCacheBytes) {
         CloseHandle(hfile);
         return false;
     }
@@ -122,7 +124,10 @@ AsyncPipelineCacheWriter::AsyncPipelineCacheWriter()
     : worker([this](std::stop_token token) { WorkerLoop(token); }) {}
 
 AsyncPipelineCacheWriter::~AsyncPipelineCacheWriter() {
-    stopping.store(true, std::memory_order_release);
+    {
+        std::scoped_lock lock{mutex};
+        stopping.store(true, std::memory_order_release);
+    }
     cv.notify_all();
     worker.request_stop();
     if (worker.joinable()) {

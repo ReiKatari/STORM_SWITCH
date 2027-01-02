@@ -1182,7 +1182,7 @@ class TestImprovements1899(unittest.TestCase):
         self.assertIn("s_ram_sample_counter", mw)
 
         vk_tc = read_src("src/video_core/renderer_vulkan/vk_texture_cache.cpp")
-        self.assertIn("Settings::IsCurrentProgramSwitch2() ? 5120U : 16384U", vk_tc)
+        self.assertIn("Settings::IsCurrentProgramSwitch2() ? nx2_cap : 16384U", vk_tc)
 
     def test_03_jit_icache_scheduler_chunk_and_early_dce(self):
         vk_sh = read_src("src/video_core/renderer_vulkan/vk_scheduler.h")
@@ -3962,7 +3962,7 @@ class TestRelease20130StormTeamWaveABC(unittest.TestCase):
         self.assertIn("cap_expected = 256_MiB;", tc)
         self.assertIn("128_MiB : 384_MiB", bc)
         self.assertIn("is_low_ram_android", vkd)
-        self.assertIn("clamping layout to 4 GiB to prevent LMKD OOM", core)
+        self.assertIn("clamping layout to 4 GiB to prevent OOM", core)
         self.assertIn("override fun onTrimMemory", app)
         self.assertIn("override fun onLowMemory", app)
 
@@ -4599,7 +4599,7 @@ class TestRelease20160StormTeamAudit(unittest.TestCase):
         self.assertIn("Settings::values.enable_vrr.GetValue()", ew)
         th_xml = self._read("src/android/app/src/main/res/values/themes.xml")
         self.assertIn('<item name="postSplashScreenTheme">@style/Theme.Storm.Midnight</item>', th_xml)
-        self.assertIn('<item name="windowSplashScreenBackground">@color/storm_day_background</item>', th_xml)
+        self.assertIn('<item name="windowSplashScreenBackground">@color/storm_midnight_background</item>', th_xml)
         self.assertIn('<item name="colorPrimary">@color/storm_day_primary</item>', th_xml)
         qs_chip = self._read("src/android/app/src/main/res/drawable/qs_chip_bg.xml")
         self.assertIn("colorPrimaryContainer", qs_chip)

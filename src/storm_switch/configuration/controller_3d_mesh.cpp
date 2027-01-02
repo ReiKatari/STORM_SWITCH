@@ -1132,6 +1132,18 @@ void BakeCreviceAO(ControllerMesh& mesh) {
             if (v.pos.y > 37.5f && std::fabs(v.pos.x) < 55.0f) {
                 ao *= (1.0f - 0.22f * SmoothStep(37.5f, 43.0f, v.pos.y));
             }
+        } else if (is_pro && (v.region == RegionId::LeftGrip || v.region == RegionId::RightGrip)) {
+            // Crevice AO along grip-to-shell seam, bumper/trigger shoulder pockets & inner palm curve.
+            const float ax = std::fabs(v.pos.x);
+            if (ax < 58.0f && v.pos.y > -18.0f) {
+                ao *= (1.0f - 0.30f * (1.0f - SmoothStep(44.0f, 58.0f, ax)));
+            }
+            if (v.pos.y > 22.0f) {
+                ao *= (1.0f - 0.26f * SmoothStep(22.0f, 39.0f, v.pos.y));
+            }
+            if (v.normal.z < -0.15f && ax < 54.0f) {
+                ao *= (1.0f - 0.18f * (1.0f - SmoothStep(40.0f, 54.0f, ax)));
+            }
         }
         if (v.normal.y < -0.35f) {
             ao *= (1.0f - 0.14f * SmoothStep(-0.35f, -0.95f, v.normal.y));

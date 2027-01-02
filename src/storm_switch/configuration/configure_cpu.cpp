@@ -30,9 +30,20 @@ ConfigureCpu::ConfigureCpu(const Core::System& system_,
       combobox_translations(builder.ComboboxTranslations()) {
     ui->setupUi(this);
 
+    m_unsafe_explanation_label = new QLabel(this);
+    m_unsafe_explanation_label->setWordWrap(true);
+    const auto cpu_init_pal = StormTheme::GetThemePalette();
+    const QString warn_col = cpu_init_pal.is_light ? QStringLiteral("#b45309") : QStringLiteral("#fbbf24");
+    m_unsafe_explanation_label->setStyleSheet(QStringLiteral(
+        "color: %1; background: rgba(224, 176, 64, 0.12); padding: 8px; border-radius: 6px; border: 1px solid rgba(224, 176, 64, 0.3); font-size: 11px;").arg(warn_col));
+    if (ui->unsafe_group && ui->unsafe_group->layout()) {
+        ui->unsafe_group->layout()->addWidget(m_unsafe_explanation_label);
+    }
+
     Setup(builder);
 
     SetConfiguration();
+    UpdateGroup();
 
     connect(accuracy_combobox, qOverload<int>(&QComboBox::currentIndexChanged), this,
             &ConfigureCpu::UpdateGroup);
@@ -43,16 +54,6 @@ ConfigureCpu::ConfigureCpu(const Core::System& system_,
 #ifdef HAS_NCE
     ui->backend_group->setVisible(true);
 #endif
-
-    m_unsafe_explanation_label = new QLabel(this);
-    m_unsafe_explanation_label->setWordWrap(true);
-    const auto cpu_init_pal = StormTheme::GetThemePalette();
-    const QString warn_col = cpu_init_pal.is_light ? QStringLiteral("#b45309") : QStringLiteral("#fbbf24");
-    m_unsafe_explanation_label->setStyleSheet(QStringLiteral(
-        "color: %1; background: rgba(224, 176, 64, 0.12); padding: 8px; border-radius: 6px; border: 1px solid rgba(224, 176, 64, 0.3); font-size: 11px;").arg(warn_col));
-    if (ui->unsafe_group && ui->unsafe_group->layout()) {
-        ui->unsafe_group->layout()->addWidget(m_unsafe_explanation_label);
-    }
 }
 
 ConfigureCpu::~ConfigureCpu() = default;

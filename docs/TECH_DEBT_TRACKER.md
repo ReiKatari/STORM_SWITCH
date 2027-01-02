@@ -368,7 +368,7 @@
 | `TD-VID-8F86928A` | `TODO` | `video_core` | `src/video_core/renderer_vulkan/vk_update_descriptor.h:206` | should these be separate classes instead? |
 | `TD-VID-1DF86810` | `TODO` | `video_core` | `src/video_core/surface.cpp:286` | (Subv) Implement the other formats |
 | `TD-VID-0C707252` | `TODO` | `video_core` | `src/video_core/texture_cache/image_base.cpp:102` | Consider using binary_search after a threshold |
-| `TD-VID-05A53346` | `TODO` | `video_core` | `src/video_core/texture_cache/texture_cache.h:3940` | Only upload what we need |
+| `TD-VID-05A53346` | `TODO` | `video_core` | `src/video_core/texture_cache/texture_cache.h:3942` | Only upload what we need |
 | `TD-VID-C3280CCA` | `TODO` | `video_core` | `src/video_core/texture_cache/texture_cache_base.h:19` | find out which don't require stable iters |
 | `TD-VID-EB9EFF53` | `TODO` | `video_core` | `src/video_core/texture_cache/texture_cache_base.h:101` | still relies on bad iterators :( |
 | `TD-VID-1C7199F4` | `TODO` | `video_core` | `src/video_core/texture_cache/texture_cache_base.h:592` | This data structure is not optimal and it should be reworked |
@@ -469,7 +469,7 @@
 | `TD-UI-D5A20C7C` | `TODO` | `storm_switch` | `src/storm_switch/game/carousel.cpp:71` | (crueter) get rid of this nonsense |
 | `TD-UI-77042C86` | `TODO` | `storm_switch` | `src/storm_switch/main.cpp:326` | This should be common to all frontends. |
 | `TD-UI-7FA7F277` | `TODO` | `storm_switch` | `src/storm_switch/main.cpp:365` | (lat9nq): Find a better solution for AppImages to start external applications |
-| `TD-UI-AFDBBA7D` | `TODO` | `storm_switch` | `src/storm_switch/main_window.cpp:372` | (crueter) carboxyl does this, is it needed in qml? |
+| `TD-UI-AFDBBA7D` | `TODO` | `storm_switch` | `src/storm_switch/main_window.cpp:403` | (crueter) carboxyl does this, is it needed in qml? |
 | `TD-UI-70B106C9` | `TODO` | `storm_switch` | `src/storm_switch/main_window_applets.cpp:335` | (Morph): Remove this |
 | `TD-UI-E0FE1C9D` | `TODO` | `storm_switch` | `src/storm_switch/main_window_boot.cpp:1355` | (crueter) make this common as well (frontend_common?) |
 | `TD-UI-05E5969E` | `TODO` | `storm_switch` | `src/storm_switch/main_window_boot.cpp:1406` | (crueter) Common profile selector |

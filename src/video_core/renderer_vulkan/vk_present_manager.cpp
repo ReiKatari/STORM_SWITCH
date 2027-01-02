@@ -489,9 +489,9 @@ void PresentManager::WaitSwapchainFrames() {
             }
         }
     }
-    // If presentation uses a dedicated queue family distinct from graphics, drain only that queue
-    // so pending vkQueuePresentKHR calls finish consuming swapchain render semaphores.
-    if (waited_any && device.GetPresentFamily() != device.GetGraphicsFamily()) {
+    // Always drain presentation/graphics queues via swapchain.WaitPresentIdle() which acquires
+    // scheduler.submit_mutex when graphics_family == present_family (VUID-vkQueueWaitIdle).
+    if (waited_any) {
         swapchain.WaitPresentIdle();
     }
 }
@@ -501,6 +501,19 @@ void PresentManager::RecreateSwapchain(Frame* frame) {
     const auto& layout = render_window.GetFramebufferLayout();
     const u32 target_w = (layout.width > 0) ? layout.width : (frame ? frame->width : 0);
     const u32 target_h = (layout.height > 0) ? layout.height : (frame ? frame->height : 0);
+    const auto now = std::chrono::steady_clock::now();
+    // Coalesce burst swapchain recreations (e.g. Exclusive fullscreen / rapid resize on NVIDIA).
+    if (last_recreate_time_.time_since_epoch().count() != 0 &&
+        target_w == last_requested_w && target_h == last_requested_h &&
+        (now - last_recreate_time_) < std::chrono::milliseconds(40)) {
+        return;
+    }
+    if (target_w == 0 || target_h == 0) {
+        return;
+    }
+    // Synchronized drain of queued work before destroying oldSwapchain inside vkCreateSwapchainKHR.
+    swapchain.WaitPresentIdle();
+    last_recreate_time_ = now;
     last_requested_w = target_w;
     last_requested_h = target_h;
     swapchain.Create(*surface, target_w, target_h); // Pass raw pointer

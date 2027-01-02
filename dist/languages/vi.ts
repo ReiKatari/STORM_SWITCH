@@ -4,8 +4,8 @@
 <context>
     <name>AboutDialog</name>
     <message>
-        <source>About Eden</source>
-        <translation>About Eden</translation>
+        <source>About STORM SWITCH</source>
+        <translation>About STORM SWITCH</translation>
     </message>
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=" font-size:28pt;"&gt;Eden&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
@@ -7221,8 +7221,8 @@ Debug Message:</translation>
         <translation>&amp;Verify Installed Contents</translation>
     </message>
     <message>
-        <source>&amp;About Eden</source>
-        <translation>&amp;About Eden</translation>
+        <source>&amp;About STORM SWITCH</source>
+        <translation>&amp;About STORM SWITCH</translation>
     </message>
     <message>
         <source>Single &amp;Window Mode</source>

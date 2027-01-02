@@ -97,7 +97,8 @@ class AboutFragment : Fragment() {
 
         val buildName = getString(R.string.app_name_suffixed)
         val buildVersion = org.yuzu.yuzu_emu.BuildConfig.VERSION_NAME
-        val fullVersionText = "$buildName ($buildVersion)"
+        // STORM PRISM 5.0.0 DEF-045: clean semver directly right of title without parentheses
+        val fullVersionText = "$buildName $buildVersion"
 
         binding.textVersionName.text = fullVersionText
         binding.buttonVersionName.setOnClickListener {

@@ -2917,11 +2917,11 @@ Atmosphere DMNT VM cheat engine: active (60Hz / I-cache sync)</string>
     <string name="storm_check_updates_now">Check for updates now</string>
     <string name="storm_check_updates_now_desc">Check GitHub and STORM GAMES WORLD for a newer release and install it in place</string>
     <string name="icon_pack_title">Icon pack</string>
-    <string name="icon_pack_hyperion">2. Color 3D Volume (Studio 3D)</string>
-    <string name="icon_pack_minimal">1. Simple Minimal</string>
-    <string name="icon_pack_neon_cyber">4. Color Vector Ink (Outline)</string>
-    <string name="icon_pack_crystal_glass">3. Color Enamel Badge (Glass)</string>
-    <string name="icon_pack_imperial_gold">5. Architectural Duotone</string>
+    <string name="icon_pack_hyperion">2. Ultra Gloss 3D</string>
+    <string name="icon_pack_minimal">1. Sculpted Toy HD</string>
+    <string name="icon_pack_neon_cyber">4. Hyper Vector 2.5D</string>
+    <string name="icon_pack_crystal_glass">3. Jewel Enamel and Chrome</string>
+    <string name="icon_pack_imperial_gold">5. Studio Cel Vivid 3D</string>
     <string name="switch_picker_heading">Choose Nintendo Switch edition</string>
     <string name="switch_picker_description_fmt">%1$s is outside an explicit Nintendo Switch or Nintendo Switch 2 folder. Pick the console edition to launch.</string>
     <string name="switch_picker_remember">Remember choice for this file</string>
@@ -3670,4 +3670,9 @@ Atmosphere DMNT VM cheat engine: active (60Hz / I-cache sync)</string>
     <string name="storm_diag_replay_disabled">Replay buffer disabled</string>
     <string name="storm_diag_replay_empty">Buffer empty - play a few seconds first</string>
     <string name="storm_diag_waiting_telemetry">Waiting for live frame telemetry...</string>
+    <string name="icon_pack_anodized_neon">6. Anodized Neon Precision</string>
+    <string name="icon_pack_optical_glass">7. Crisp Optical Glass</string>
+    <string name="icon_pack_porcelain_3d">8. Vivid Porcelain 3D HD</string>
+    <string name="icon_pack_premium_ink">9. Premium Ink Vivid</string>
+    <string name="icon_pack_luxe_electro">10. Luxe Electro 3D</string>
 </resources>

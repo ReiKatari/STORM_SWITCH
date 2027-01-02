@@ -4,7 +4,7 @@
 <context>
     <name>AboutDialog</name>
     <message>
-        <source>About Eden</source>
+        <source>About STORM SWITCH</source>
         <translation>Про Eden</translation>
     </message>
     <message>
@@ -7222,7 +7222,7 @@ Debug Message: </source>
         <translation>[&amp;V] Перевірити встановлений вміст</translation>
     </message>
     <message>
-        <source>&amp;About Eden</source>
+        <source>&amp;About STORM SWITCH</source>
         <translation>[&amp;A] Про Eden</translation>
     </message>
     <message>

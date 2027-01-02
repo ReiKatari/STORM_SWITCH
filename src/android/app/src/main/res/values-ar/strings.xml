@@ -2682,11 +2682,11 @@
     <string name="bg_color_slate">رمادي داكن</string>
     <string name="bg_color_white">أبيض</string>
     <string name="icon_pack_title">حزمة الأيقونات</string>
-    <string name="icon_pack_hyperion">2. مجسم ملون (تفاصيل 3D)</string>
-    <string name="icon_pack_minimal">1. بسيط ومحدود</string>
-    <string name="icon_pack_neon_cyber">4. متجه ملون (مخطط)</string>
-    <string name="icon_pack_crystal_glass">3. شارة ملونة (زجاج)</string>
-    <string name="icon_pack_imperial_gold">5. ثنائي اللون معماري</string>
+    <string name="icon_pack_hyperion">2. لمعان نيون ثلاثي الأبعاد</string>
+    <string name="icon_pack_minimal">1. مجسم ثلاثي الأبعاد HD</string>
+    <string name="icon_pack_neon_cyber">4. متجه كريستالي فائق 2.5D</string>
+    <string name="icon_pack_crystal_glass">3. مينا مجوهرات وكروم</string>
+    <string name="icon_pack_imperial_gold">5. تظليل سيل حيوي 3D</string>
     <string name="switch_picker_heading">اختر إصدار Nintendo Switch</string>
     <string name="switch_picker_description_fmt">%1$s خارج مجلد Nintendo Switch أو Nintendo Switch 2 الصريح. اختر إصدار الجهاز للتشغيل.</string>
     <string name="switch_picker_remember">تذكر الاختيار لهذا الملف</string>
@@ -2714,4 +2714,9 @@
     <string name="storm_diag_replay_disabled">تم تعطيل ذاكرة الإعادة</string>
     <string name="storm_diag_replay_empty">الذاكرة فارغة - العب لبضع ثوان أولا</string>
     <string name="storm_diag_waiting_telemetry">بانتظار قياسات الإطارات الحية...</string>
+    <string name="icon_pack_anodized_neon">6. تيتانيوم مؤكسد ونيون</string>
+    <string name="icon_pack_optical_glass">7. كريستال بصري</string>
+    <string name="icon_pack_porcelain_3d">8. سيراميك ثلاثي الأبعاد مصقول</string>
+    <string name="icon_pack_premium_ink">9. رسم توضيحي فاخر</string>
+    <string name="icon_pack_luxe_electro">10. ذهب سيبراني وإلكترو</string>
 </resources>

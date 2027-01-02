@@ -19,6 +19,8 @@
 
 class QPaintEvent;
 class QResizeEvent;
+class QShowEvent;
+class QHideEvent;
 
 namespace Storm3D {
 
@@ -47,6 +49,8 @@ signals:
 protected:
     void paintEvent(QPaintEvent* event) override;
     void resizeEvent(QResizeEvent* event) override;
+    void showEvent(QShowEvent* event) override;
+    void hideEvent(QHideEvent* event) override;
 
 private:
     bool EnsureGLInitialized();

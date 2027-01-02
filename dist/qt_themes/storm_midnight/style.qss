@@ -1,5 +1,5 @@
 /*
- * STORM MIDNIGHT - STORM HYPERION 2026 (3.0.0) Stylesheet
+ * STORM MIDNIGHT - STORM PRISM 5.0.0 Stylesheet
  * Exclusively for STORM SWITCH
  */
 
@@ -542,3 +542,6 @@ QSlider::handle:horizontal:disabled {
     background: #121030;
     border: 2px solid #46428A;
 }
+
+/* STORM PRISM 5.0.0 Accessible SpinBox disabled subcontrols */
+QSpinBox::up-button:disabled, QSpinBox::down-button:disabled, QDoubleSpinBox::up-button:disabled, QDoubleSpinBox::down-button:disabled { background-color: transparent; border-color: rgba(148, 163, 184, 0.25); opacity: 0.45; }

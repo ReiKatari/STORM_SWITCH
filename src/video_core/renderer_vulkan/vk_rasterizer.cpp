@@ -1882,7 +1882,10 @@ std::optional<FramebufferTextureInfo> RasterizerVulkan::AccelerateDisplay(
     FramebufferTextureInfo info{};
     info.image = image_view->ImageHandle();
     info.image_view = image_view->Handle(Shader::TextureType::Color2D);
-    if (Settings::values.depth_3d_mode.GetValue() != Settings::Depth3DMode::Off) {
+    const bool need_scene_depth =
+        Settings::values.depth_3d_mode.GetValue() != Settings::Depth3DMode::Off ||
+        Settings::values.use_depth_motion_vectors.GetValue();
+    if (need_scene_depth) {
         if (auto* depth_view = texture_cache.TryFindSceneDepthImageView()) {
             info.depth_image = depth_view->ImageHandle();
             info.depth_image_view = depth_view->Depth2DView();

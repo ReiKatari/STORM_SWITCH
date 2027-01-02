@@ -2,12 +2,15 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <RCC>
     <qresource prefix="/storm_icons">
+        <file alias="ai_translator.svg">../../dist/icons/svg/ai_translator.svg</file>
         <file alias="antialiasing.svg">../../dist/icons/svg/antialiasing.svg</file>
         <file alias="arrow_down.svg">../../dist/icons/svg/arrow_down.svg</file>
         <file alias="arrow_up.svg">../../dist/icons/svg/arrow_up.svg</file>
         <file alias="astc_decode.svg">../../dist/icons/svg/astc_decode.svg</file>
         <file alias="astc_recompress.svg">../../dist/icons/svg/astc_recompress.svg</file>
+        <file alias="auto_tune_wand.svg">../../dist/icons/svg/auto_tune_wand.svg</file>
         <file alias="bolt_lightning.svg">../../dist/icons/svg/bolt_lightning.svg</file>
+        <file alias="bottleneck_graph.svg">../../dist/icons/svg/bottleneck_graph.svg</file>
         <file alias="camera.svg">../../dist/icons/svg/camera.svg</file>
         <file alias="cat_audio.svg">../../dist/icons/svg/cat_audio.svg</file>
         <file alias="cat_controls.svg">../../dist/icons/svg/cat_controls.svg</file>
@@ -33,8 +36,11 @@
         <file alias="frametime.svg">../../dist/icons/svg/frametime.svg</file>
         <file alias="gamepad.svg">../../dist/icons/svg/gamepad.svg</file>
         <file alias="gpu_accuracy.svg">../../dist/icons/svg/gpu_accuracy.svg</file>
+        <file alias="guide_book.svg">../../dist/icons/svg/guide_book.svg</file>
         <file alias="handheld.svg">../../dist/icons/svg/handheld.svg</file>
+        <file alias="help_question.svg">../../dist/icons/svg/help_question.svg</file>
         <file alias="info_circle.svg">../../dist/icons/svg/info_circle.svg</file>
+        <file alias="instant_replay.svg">../../dist/icons/svg/instant_replay.svg</file>
         <file alias="key_lock.svg">../../dist/icons/svg/key_lock.svg</file>
         <file alias="lock.svg">../../dist/icons/svg/lock.svg</file>
         <file alias="mods.svg">../../dist/icons/svg/mods.svg</file>
@@ -46,9 +52,20 @@
         <file alias="package_box.svg">../../dist/icons/svg/package_box.svg</file>
         <file alias="pause.svg">../../dist/icons/svg/pause.svg</file>
         <file alias="play.svg">../../dist/icons/svg/play.svg</file>
+        <file alias="player_1.svg">../../dist/icons/svg/player_1.svg</file>
+        <file alias="player_2.svg">../../dist/icons/svg/player_2.svg</file>
+        <file alias="player_3.svg">../../dist/icons/svg/player_3.svg</file>
+        <file alias="player_4.svg">../../dist/icons/svg/player_4.svg</file>
+        <file alias="player_5.svg">../../dist/icons/svg/player_5.svg</file>
+        <file alias="player_6.svg">../../dist/icons/svg/player_6.svg</file>
+        <file alias="player_7.svg">../../dist/icons/svg/player_7.svg</file>
+        <file alias="player_8.svg">../../dist/icons/svg/player_8.svg</file>
         <file alias="plus_folder.svg">../../dist/icons/svg/plus_folder.svg</file>
+        <file alias="preset_profiles.svg">../../dist/icons/svg/preset_profiles.svg</file>
         <file alias="publisher_building.svg">../../dist/icons/svg/publisher_building.svg</file>
+        <file alias="quick_overlay.svg">../../dist/icons/svg/quick_overlay.svg</file>
         <file alias="ram_chip.svg">../../dist/icons/svg/ram_chip.svg</file>
+        <file alias="record_video.svg">../../dist/icons/svg/record_video.svg</file>
         <file alias="refresh.svg">../../dist/icons/svg/refresh.svg</file>
         <file alias="resolution_scale.svg">../../dist/icons/svg/resolution_scale.svg</file>
         <file alias="save_disk.svg">../../dist/icons/svg/save_disk.svg</file>
@@ -68,9 +85,17 @@
         <file alias="stop.svg">../../dist/icons/svg/stop.svg</file>
         <file alias="tab_advanced.svg">../../dist/icons/svg/tab_advanced.svg</file>
         <file alias="tab_amiibo.svg">../../dist/icons/svg/tab_amiibo.svg</file>
+        <file alias="tab_applets.svg">../../dist/icons/svg/tab_applets.svg</file>
+        <file alias="tab_cpu_debug.svg">../../dist/icons/svg/tab_cpu_debug.svg</file>
+        <file alias="tab_debug_log.svg">../../dist/icons/svg/tab_debug_log.svg</file>
+        <file alias="tab_extensions.svg">../../dist/icons/svg/tab_extensions.svg</file>
+        <file alias="tab_general.svg">../../dist/icons/svg/tab_general.svg</file>
+        <file alias="tab_graphics_main.svg">../../dist/icons/svg/tab_graphics_main.svg</file>
         <file alias="tab_hotkeys.svg">../../dist/icons/svg/tab_hotkeys.svg</file>
+        <file alias="tab_input_advanced.svg">../../dist/icons/svg/tab_input_advanced.svg</file>
         <file alias="tab_profiles.svg">../../dist/icons/svg/tab_profiles.svg</file>
         <file alias="tab_shaders.svg">../../dist/icons/svg/tab_shaders.svg</file>
+        <file alias="tab_system_clock.svg">../../dist/icons/svg/tab_system_clock.svg</file>
         <file alias="tab_ui.svg">../../dist/icons/svg/tab_ui.svg</file>
         <file alias="tag_label.svg">../../dist/icons/svg/tag_label.svg</file>
         <file alias="terminal_log.svg">../../dist/icons/svg/terminal_log.svg</file>

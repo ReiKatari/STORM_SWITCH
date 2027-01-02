@@ -3725,7 +3725,7 @@
       "tag": "TODO",
       "subsystem": "video_core",
       "file": "src/video_core/texture_cache/texture_cache.h",
-      "line": 3940,
+      "line": 3942,
       "owner": "",
       "summary": "Only upload what we need",
       "status": "open"
@@ -4781,7 +4781,7 @@
       "tag": "TODO",
       "subsystem": "storm_switch",
       "file": "src/storm_switch/main_window.cpp",
-      "line": 372,
+      "line": 403,
       "owner": "crueter",
       "summary": "carboxyl does this, is it needed in qml?",
       "status": "open"

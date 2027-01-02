@@ -166,6 +166,8 @@ private:
     Core::HID::BatteryValues battery_values{};
     Core::HID::MotionState motion_values{};
     std::chrono::steady_clock::time_point last_motion_wake_{};
+    std::chrono::steady_clock::time_point last_anim_step_{};
+    float l_stick_vx_{0.0f}, l_stick_vy_{0.0f}, r_stick_vx_{0.0f}, r_stick_vy_{0.0f};
 
     // Lock-free wake coordination between HID thread and Qt GUI thread
     std::atomic<bool> hid_dirty_{false};

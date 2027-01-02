@@ -159,6 +159,7 @@ void ConfigureGraphicsAdvanced::Setup(const ConfigurationShared::Builder& builde
                 custom_fps_slider->setSingleStep(1);
                 custom_fps_slider->setPageStep(10);
                 custom_fps_slider->setMinimumWidth(120);
+                custom_fps_slider->setMinimumHeight(30);
                 custom_fps_slider->setValue(custom_fps_spinbox->value());
                 connect(custom_fps_slider, &QSlider::valueChanged, this, [this](int v) {
                     if (custom_fps_spinbox && custom_fps_spinbox->value() != v) {

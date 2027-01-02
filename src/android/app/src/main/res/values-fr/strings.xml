@@ -2858,11 +2858,11 @@ Moteur de triche Atmosphere DMNT VM : Actif (60Hz / I-Cache Sync)</string>
     <string name="bg_color_slate">Ardoise</string>
     <string name="bg_color_white">Blanc</string>
     <string name="icon_pack_title">Pack d\'icônes</string>
-    <string name="icon_pack_hyperion">2. Volume 3D couleur (Studio 3D)</string>
-    <string name="icon_pack_minimal">1. Minimaliste</string>
-    <string name="icon_pack_neon_cyber">4. Vecteur couleur (Contour)</string>
-    <string name="icon_pack_crystal_glass">3. Badge émail couleur</string>
-    <string name="icon_pack_imperial_gold">5. Bichromie architecturale</string>
+    <string name="icon_pack_hyperion">2. Néo-3D ultra brillant</string>
+    <string name="icon_pack_minimal">1. Miniature 3D sculptée HD</string>
+    <string name="icon_pack_neon_cyber">4. Hyper-vecteur cristal 2.5D</string>
+    <string name="icon_pack_crystal_glass">3. Émail bijou et chrome</string>
+    <string name="icon_pack_imperial_gold">5. Cel-Shading Néo-Pop 3D</string>
     <string name="switch_picker_heading">Choisir l\'édition Nintendo Switch</string>
     <string name="switch_picker_description_fmt">%1$s se trouve hors d\'un dossier Nintendo Switch ou Nintendo Switch 2 explicite. Choisissez l\'édition de la console.</string>
     <string name="switch_picker_remember">Mémoriser le choix pour ce fichier</string>
@@ -2890,4 +2890,9 @@ Moteur de triche Atmosphere DMNT VM : Actif (60Hz / I-Cache Sync)</string>
     <string name="storm_diag_replay_disabled">Tampon de relecture desactive</string>
     <string name="storm_diag_replay_empty">Tampon vide - jouez quelques secondes</string>
     <string name="storm_diag_waiting_telemetry">En attente de la telemetrie des images...</string>
+    <string name="icon_pack_anodized_neon">6. Titane anodisé et néon</string>
+    <string name="icon_pack_optical_glass">7. Cristal optique</string>
+    <string name="icon_pack_porcelain_3d">8. Céramique 3D vernissée HD</string>
+    <string name="icon_pack_premium_ink">9. Illustration Premium (Ink)</string>
+    <string name="icon_pack_luxe_electro">10. Cyber-Or et Électro</string>
 </resources>

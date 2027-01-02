@@ -2826,11 +2826,11 @@ Atmosphere DMNT VM 金手指引擎: 啟用中 (60Hz / I-Cache Sync)</string>
     <string name="bg_color_slate">石板灰</string>
     <string name="bg_color_white">純白</string>
     <string name="icon_pack_title">圖示包</string>
-    <string name="icon_pack_hyperion">2. 彩色 3D 立體 (Studio 3D)</string>
-    <string name="icon_pack_minimal">1. 簡約線條</string>
-    <string name="icon_pack_neon_cyber">4. 彩色向量描邊</string>
-    <string name="icon_pack_crystal_glass">3. 彩色玻璃徽章</string>
-    <string name="icon_pack_imperial_gold">5. 建築雙色調</string>
+    <string name="icon_pack_hyperion">2. 超清霓虹 3D 高光</string>
+    <string name="icon_pack_minimal">1. 精雕 3D 迷你手辦 HD</string>
+    <string name="icon_pack_neon_cyber">4. 晶體超矢量 2.5D</string>
+    <string name="icon_pack_crystal_glass">3. 珠寶琺瑯與鉻合金</string>
+    <string name="icon_pack_imperial_gold">5. 波普卡通渲染 3D</string>
     <string name="switch_picker_heading">選擇 Nintendo Switch 版本</string>
     <string name="switch_picker_description_fmt">%1$s 不在明確的 Nintendo Switch 或 Nintendo Switch 2 資料夾內。請選擇要啟動的主機版本。</string>
     <string name="switch_picker_remember">記住此檔案的選擇</string>
@@ -2858,4 +2858,9 @@ Atmosphere DMNT VM 金手指引擎: 啟用中 (60Hz / I-Cache Sync)</string>
     <string name="storm_diag_replay_disabled">重播緩衝已停用</string>
     <string name="storm_diag_replay_empty">緩衝為空 - 請先遊玩幾秒鐘</string>
     <string name="storm_diag_waiting_telemetry">正在等待即時影格遙測...</string>
+    <string name="icon_pack_anodized_neon">6. 陽極氧化鈦與霓虹</string>
+    <string name="icon_pack_optical_glass">7. 光學水晶玻璃</string>
+    <string name="icon_pack_porcelain_3d">8. 釉面 3D 陶瓷 HD</string>
+    <string name="icon_pack_premium_ink">9. 高級墨線插畫</string>
+    <string name="icon_pack_luxe_electro">10. 賽博金與電光</string>
 </resources>

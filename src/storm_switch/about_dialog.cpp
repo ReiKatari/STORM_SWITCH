@@ -9,6 +9,8 @@
 #include <QTextBrowser>
 #include <QFrame>
 #include <QGridLayout>
+#include <QHBoxLayout>
+#include <QMessageBox>
 #include <QVBoxLayout>
 #include <QWidget>
 #include <fmt/ranges.h>
@@ -18,6 +20,7 @@
 #include "storm_switch/about_dialog.h"
 #include <QRegularExpression>
 #include "storm_switch/common/storm_design_engine.h"
+#include "storm_switch/common/storm_icons.h"
 #include "storm_switch/common/storm_lang.h"
 #include "storm_switch/common/storm_theme.h"
 #include "storm_switch/configuration/storm_ui_structure_helper.h"
@@ -321,9 +324,52 @@ AboutDialog::AboutDialog(QWidget* parent)
         QStringLiteral("謝辞"), QStringLiteral("Agradecimientos"), QStringLiteral("Riconoscimenti"),
         QStringLiteral("Agradecimentos"), QStringLiteral("आभार"));
 
-    tab_widget->addTab(overview_page, tab_about_title);
-    tab_widget->addTab(credits_browser, tab_credits_title);
+    tab_widget->addTab(overview_page, StormIcons::Get(StormIcons::IconId::InfoCircle, 16), tab_about_title);
+    tab_widget->addTab(credits_browser, StormIcons::Get(StormIcons::IconId::StarFavorite, 16), tab_credits_title);
     ui->verticalLayout->addWidget(tab_widget, 1);
+
+    // STORM PRISM 5.0.0 Law 84 / DEF-037 / DEF-049 mandatory legal footer
+    auto* law84_bar = new QWidget(this);
+    law84_bar->setObjectName(QStringLiteral("StormLaw84Footer"));
+    auto* law84_lay = new QHBoxLayout(law84_bar);
+    law84_lay->setContentsMargins(6, 4, 6, 2);
+    law84_lay->setSpacing(10);
+    auto* law84_lbl = new QLabel(
+        QStringLiteral("STORM SWITCH %1 | %2 | \u00A9 2027 STORM TEAM. %3")
+            .arg(QString::fromUtf8(Common::g_build_version),
+                 StormLang(QStringLiteral("Разработано STORM TEAM"), QStringLiteral("Developed by STORM TEAM")),
+                 StormLang(QStringLiteral("Все права защищены."), QStringLiteral("All rights reserved."))),
+        law84_bar);
+    law84_lbl->setObjectName(QStringLiteral("StormCopyrightLabel"));
+    law84_lbl->setProperty("noEmojiReplace", true);
+    law84_lay->addWidget(law84_lbl, 1);
+    auto* privacy_btn = new QPushButton(
+        StormLang(QStringLiteral("Конфиденциальность"), QStringLiteral("Privacy")), law84_bar);
+    privacy_btn->setFlat(true);
+    privacy_btn->setCursor(Qt::PointingHandCursor);
+    connect(privacy_btn, &QPushButton::clicked, this, [this]() {
+        QMessageBox::information(
+            this,
+            StormLang(QStringLiteral("Конфиденциальность"), QStringLiteral("Privacy Policy")),
+            StormLang(
+                QStringLiteral("STORM SWITCH работает полностью локально на вашем устройстве. Личные данные, ключи и файлы игр не передаются на сторонние серверы."),
+                QStringLiteral("STORM SWITCH runs locally on your device. Personal data, keys, and game files are never transmitted to third-party servers.")));
+    });
+    auto* terms_btn = new QPushButton(
+        StormLang(QStringLiteral("Условия"), QStringLiteral("Terms")), law84_bar);
+    terms_btn->setFlat(true);
+    terms_btn->setCursor(Qt::PointingHandCursor);
+    connect(terms_btn, &QPushButton::clicked, this, [this]() {
+        QMessageBox::information(
+            this,
+            StormLang(QStringLiteral("Условия использования"), QStringLiteral("Terms of Use")),
+            StormLang(
+                QStringLiteral("STORM SWITCH распространяется по лицензии GPL-3.0-or-later для запуска легально приобретенных вами резервных копий игр и homebrew."),
+                QStringLiteral("STORM SWITCH is distributed under GPL-3.0-or-later for running your legally owned game backups and homebrew.")));
+    });
+    law84_lay->addWidget(privacy_btn);
+    law84_lay->addWidget(terms_btn);
+    ui->verticalLayout->addWidget(law84_bar, 0);
 
     StormUI::StructureEngine::ModernizeForm(this);
     StormUI::StructureEngine::InstallEscDismiss(this);

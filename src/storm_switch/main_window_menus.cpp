@@ -350,12 +350,7 @@ void MainWindow::SetupMenuIcons() {
 
     apply_action(ui->action_Nand_Manager, QStringLiteral("nand_manager"), col_cyan);
     apply_action(ui->action_Show_Game_Name, QStringLiteral("title_label"), col_teal);
-    apply_action(action_quick_radial_overlay, QStringLiteral("overlay_layers"), col_purple);
-    apply_action(action_bottleneck_inspector, QStringLiteral("perf_gauge"), col_cyan);
-    apply_action(action_toggle_gameplay_recording, QStringLiteral("play"), col_red);
-    apply_action(action_toggle_instant_replay_buffer, QStringLiteral("restart"), col_teal);
-    apply_action(action_save_instant_replay, QStringLiteral("quick_save"), col_green);
-    apply_action(action_offline_ai_translator, QStringLiteral("translate"), col_indigo);
+    // Keep unique StormIcons assigned in CreateViewFeatureActions() intact (do not overwrite).
 
     // Tools Menu
     apply_menu(ui->menuInstall_Keys, QStringLiteral("key"), col_cyan);
@@ -679,11 +674,13 @@ void MainWindow::CreateViewFeatureActions() {
     };
 
     action_quick_radial_overlay = ui->menu_View->addAction(QString());
+    action_quick_radial_overlay->setIcon(StormIcons::Get(StormIcons::IconId::QuickOverlay, 16));
     action_quick_radial_overlay->setShortcut(QKeySequence(QStringLiteral("Ctrl+Alt+O")));
     action_quick_radial_overlay->setShortcutContext(Qt::ApplicationShortcut);
     connect(action_quick_radial_overlay, &QAction::triggered, this, toggle_radial);
 
     action_bottleneck_inspector = ui->menu_View->addAction(QString());
+    action_bottleneck_inspector->setIcon(StormIcons::Get(StormIcons::IconId::BottleneckGraph, 16));
     connect(action_bottleneck_inspector, &QAction::triggered, this, [this] {
         auto* dlg = new BottleneckInspectorDialog(
             this, QtCommon::system ? QtCommon::system->GetApplicationProcessProgramID() : 0);
@@ -692,6 +689,7 @@ void MainWindow::CreateViewFeatureActions() {
     });
 
     action_toggle_gameplay_recording = ui->menu_View->addAction(QString());
+    action_toggle_gameplay_recording->setIcon(StormIcons::Get(StormIcons::IconId::RecordVideo, 16));
     action_toggle_gameplay_recording->setCheckable(true);
     action_toggle_gameplay_recording->setShortcut(QKeySequence(QStringLiteral("Ctrl+Alt+R")));
     action_toggle_gameplay_recording->setShortcutContext(Qt::ApplicationShortcut);
@@ -703,6 +701,7 @@ void MainWindow::CreateViewFeatureActions() {
     });
 
     action_toggle_instant_replay_buffer = ui->menu_View->addAction(QString());
+    action_toggle_instant_replay_buffer->setIcon(StormIcons::Get(StormIcons::IconId::Refresh, 16));
     action_toggle_instant_replay_buffer->setCheckable(true);
     connect(action_toggle_instant_replay_buffer, &QAction::triggered, this, [this] {
         const bool enabled =
@@ -713,6 +712,7 @@ void MainWindow::CreateViewFeatureActions() {
     });
 
     action_save_instant_replay = ui->menu_View->addAction(QString());
+    action_save_instant_replay->setIcon(StormIcons::Get(StormIcons::IconId::InstantReplay, 16));
     action_save_instant_replay->setShortcut(QKeySequence(QStringLiteral("Ctrl+Alt+S")));
     action_save_instant_replay->setShortcutContext(Qt::ApplicationShortcut);
     connect(action_save_instant_replay, &QAction::triggered, this, [this] {
@@ -724,6 +724,7 @@ void MainWindow::CreateViewFeatureActions() {
     });
 
     action_offline_ai_translator = ui->menu_View->addAction(QString());
+    action_offline_ai_translator->setIcon(StormIcons::Get(StormIcons::IconId::AiTranslator, 16));
     connect(action_offline_ai_translator, &QAction::triggered, this, [this] {
         OfflineTranslatorHelper::ShowOfflineAiGlossaryDialog(
             this, QtCommon::system ? QtCommon::system->GetApplicationProcessProgramID() : 0);

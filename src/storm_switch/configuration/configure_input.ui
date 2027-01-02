@@ -36,7 +36,7 @@
      </property>
      <widget class="QWidget" name="tabPlayer1">
       <property name="accessibleName">
-       <string>Player 1</string>
+       <string notr="true">Player 1</string>
       </property>
       <attribute name="title">
        <string>Player 1</string>
@@ -44,7 +44,7 @@
      </widget>
      <widget class="QWidget" name="tabPlayer2">
       <property name="accessibleName">
-       <string>Player 2</string>
+       <string notr="true">Player 2</string>
       </property>
       <attribute name="title">
        <string>Player 2</string>
@@ -52,7 +52,7 @@
      </widget>
      <widget class="QWidget" name="tabPlayer3">
       <property name="accessibleName">
-       <string>Player 3</string>
+       <string notr="true">Player 3</string>
       </property>
       <attribute name="title">
        <string>Player 3</string>
@@ -60,7 +60,7 @@
      </widget>
      <widget class="QWidget" name="tabPlayer4">
       <property name="accessibleName">
-       <string>Player 4</string>
+       <string notr="true">Player 4</string>
       </property>
       <attribute name="title">
        <string>Player 4</string>
@@ -68,7 +68,7 @@
      </widget>
      <widget class="QWidget" name="tabPlayer5">
       <property name="accessibleName">
-       <string>Player 5</string>
+       <string notr="true">Player 5</string>
       </property>
       <attribute name="title">
        <string>Player 5</string>
@@ -76,7 +76,7 @@
      </widget>
      <widget class="QWidget" name="tabPlayer6">
       <property name="accessibleName">
-       <string>Player 6</string>
+       <string notr="true">Player 6</string>
       </property>
       <attribute name="title">
        <string>Player 6</string>
@@ -84,7 +84,7 @@
      </widget>
      <widget class="QWidget" name="tabPlayer7">
       <property name="accessibleName">
-       <string>Player 7</string>
+       <string notr="true">Player 7</string>
       </property>
       <attribute name="title">
        <string>Player 7</string>
@@ -92,7 +92,7 @@
      </widget>
      <widget class="QWidget" name="tabPlayer8">
       <property name="accessibleName">
-       <string>Player 8</string>
+       <string notr="true">Player 8</string>
       </property>
       <attribute name="title">
        <string>Player 8</string>
@@ -100,7 +100,7 @@
      </widget>
      <widget class="QWidget" name="tabAdvanced">
       <property name="accessibleName">
-       <string>Advanced</string>
+       <string notr="true">Advanced</string>
       </property>
       <attribute name="title">
        <string>Advanced</string>

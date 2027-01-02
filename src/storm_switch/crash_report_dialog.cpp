@@ -186,11 +186,11 @@ QString ParseWindowsMinidumpSummary(const QString& dmp_path, QString& out_error_
         stream_size >= sizeof(MINIDUMP_SYSTEM_INFO)) {
         MINIDUMP_SYSTEM_INFO si{};
         std::memcpy(&si, stream_ptr, sizeof(si));
-        QString arch = QStringLiteral("Unknown");
+        QString arch = QObject::tr("Неизвестно");
         if (si.ProcessorArchitecture == PROCESSOR_ARCHITECTURE_AMD64) arch = QStringLiteral("x64");
         else if (si.ProcessorArchitecture == PROCESSOR_ARCHITECTURE_ARM64) arch = QStringLiteral("ARM64");
         else if (si.ProcessorArchitecture == PROCESSOR_ARCHITECTURE_INTEL) arch = QStringLiteral("x86");
-        lines.append(QStringLiteral("OS: Windows %1.%2 (build %3) | CPU: %4 (%5 cores)")
+        lines.append(QObject::tr("ОС: Windows %1.%2 (сборка %3) | ЦП: %4 (%5 ядер)")
                          .arg(si.MajorVersion)
                          .arg(si.MinorVersion)
                          .arg(si.BuildNumber)
@@ -213,17 +213,17 @@ QString ParseWindowsMinidumpSummary(const QString& dmp_path, QString& out_error_
                              .arg(code, 8, 16, QLatin1Char('0'))
                              .toUpper()
                              .arg(cname);
-        lines.append(QStringLiteral("Exception Code: %1").arg(out_error_code));
-        lines.append(QStringLiteral("Exception Address: 0x%1")
+        lines.append(QObject::tr("Код исключения: %1").arg(out_error_code));
+        lines.append(QObject::tr("Адрес исключения: 0x%1")
                          .arg(fault_addr, 16, 16, QLatin1Char('0')).toUpper());
-        lines.append(QStringLiteral("Faulting Thread ID: %1").arg(fault_tid));
+        lines.append(QObject::tr("Поток сбоя (ID): %1").arg(fault_tid));
         if (code == 0xC0000005UL && ex.ExceptionRecord.NumberParameters >= 2) {
             const ULONG64 op = ex.ExceptionRecord.ExceptionInformation[0];
-            const QString op_name = (op == 0) ? QStringLiteral("Read")
-                                  : (op == 1) ? QStringLiteral("Write")
-                                              : QStringLiteral("Execute");
+            const QString op_name = (op == 0) ? QObject::tr("Чтение")
+                                  : (op == 1) ? QObject::tr("Запись")
+                                              : QObject::tr("Выполнение");
             const ULONG64 target = ex.ExceptionRecord.ExceptionInformation[1];
-            const QString av_line = QStringLiteral("Access Violation: %1 at 0x%2")
+            const QString av_line = QObject::tr("Нарушение доступа: %1 по адресу 0x%2")
                                         .arg(op_name)
                                         .arg(target, 16, 16, QLatin1Char('0')).toUpper();
             lines.append(av_line);
@@ -247,10 +247,10 @@ QString ParseWindowsMinidumpSummary(const QString& dmp_path, QString& out_error_
                 if (fault_addr >= m.BaseOfImage && (fault_addr - m.BaseOfImage) < m.SizeOfImage) {
                     const QString full_mod = ReadMinidumpString(base, file_size, m.ModuleNameRva);
                     const QString mod_name = full_mod.isEmpty()
-                                                 ? QStringLiteral("<unknown>")
+                                                 ? QObject::tr("<неизвестно>")
                                                  : QFileInfo(full_mod).fileName();
                     const ULONG64 offset = fault_addr - m.BaseOfImage;
-                    const QString mod_line = QStringLiteral("Faulting Module: %1 + 0x%2 (Base 0x%3)")
+                    const QString mod_line = QObject::tr("Модуль сбоя: %1 + 0x%2 (база 0x%3)")
                                                  .arg(mod_name)
                                                  .arg(offset, 0, 16).toUpper()
                                                  .arg(m.BaseOfImage, 16, 16, QLatin1Char('0')).toUpper();
@@ -284,7 +284,7 @@ QString ParseWindowsMinidumpSummary(const QString& dmp_path, QString& out_error_
                     RangeValid(file_size, t.ThreadContext.Rva, sizeof(CONTEXT))) {
                     CONTEXT ctx{};
                     std::memcpy(&ctx, base + t.ThreadContext.Rva, sizeof(ctx));
-                    lines.append(QStringLiteral("\nCPU Context (x64):"));
+                    lines.append(QObject::tr("\nКонтекст ЦП (x64):"));
                     lines.append(QStringLiteral("  RIP=0x%1  RSP=0x%2  RBP=0x%3")
                                      .arg(ctx.Rip, 16, 16, QLatin1Char('0')).toUpper()
                                      .arg(ctx.Rsp, 16, 16, QLatin1Char('0')).toUpper()
@@ -737,16 +737,17 @@ void CrashReportDialog::CheckAndShowPendingCrashReport(QWidget* parent) {
     }
 
     CrashReportInfo info{};
+    const qint64 display_mtime_ms = best_dmp_fi.exists() ? best_dmp_fi.lastModified().toMSecsSinceEpoch() : best_mtime_ms;
     info.title_id = recovered_title_id;
     info.game_name = tr("STORM SWITCH - Предыдущий запуск (%1)")
-                         .arg(QDateTime::fromMSecsSinceEpoch(best_mtime_ms)
+                         .arg(QDateTime::fromMSecsSinceEpoch(display_mtime_ms)
                                   .toString(QStringLiteral("dd.MM.yyyy HH:mm:ss")));
     if (!recovery_summary.isEmpty()) {
         info.error_description = recovery_summary;
     }
 
     QString report_text;
-    const QString ack_ts = QDateTime::fromMSecsSinceEpoch(best_mtime_ms)
+    const QString ack_ts = QDateTime::fromMSecsSinceEpoch(display_mtime_ms)
                                .toString(QStringLiteral("yyyyMMdd_HHmmss"));
     QFileInfo sidecar_fi = best_report_fi;
     if ((!sidecar_fi.exists() || sidecar_fi.size() == 0) && best_dmp_fi.exists()) {
@@ -758,6 +759,7 @@ void CrashReportDialog::CheckAndShowPendingCrashReport(QWidget* parent) {
         }
     }
 
+    QString sidecar_module_line;
     if (sidecar_fi.exists() && sidecar_fi.isFile() && sidecar_fi.size() > 0) {
         QFile report_file(sidecar_fi.absoluteFilePath());
         if (report_file.open(QIODevice::ReadOnly | QIODevice::Text)) {
@@ -771,8 +773,10 @@ void CrashReportDialog::CheckAndShowPendingCrashReport(QWidget* parent) {
             const QString line = raw_line.trimmed();
             if (line.startsWith(QStringLiteral("Exception Code:"))) {
                 info.error_code = line.mid(QStringLiteral("Exception Code:").length()).trimmed();
-            } else if (line.startsWith(QStringLiteral("Faulting Module:")) ||
-                       line.startsWith(QStringLiteral("C++ Exception:")) ||
+            } else if (line.startsWith(QStringLiteral("Faulting Module:"))) {
+                sidecar_module_line = tr("Модуль сбоя: %1")
+                                          .arg(line.mid(QStringLiteral("Faulting Module:").length()).trimmed());
+            } else if (line.startsWith(QStringLiteral("C++ Exception:")) ||
                        line.startsWith(QStringLiteral("std::terminate"))) {
                 if (!info.error_description.isEmpty()) {
                     info.error_description += QLatin1Char('\n');
@@ -825,19 +829,29 @@ void CrashReportDialog::CheckAndShowPendingCrashReport(QWidget* parent) {
         const QString dmp_summary = ParseWindowsMinidumpSummary(
             best_dmp_fi.absoluteFilePath(), parsed_code, parsed_desc);
         if (!dmp_summary.isEmpty()) {
-            if (!report_text.isEmpty()) {
-                report_text += QStringLiteral("\n\n");
-            }
-            report_text += dmp_summary;
+            // Avoid duplicating identical raw English headers when minidump summary is parsed cleanly.
+            report_text = dmp_summary;
             if (info.error_code.isEmpty() && !parsed_code.isEmpty()) {
                 info.error_code = parsed_code;
             }
-            if (!parsed_desc.isEmpty() && !info.error_description.contains(parsed_desc)) {
+            if (!parsed_desc.isEmpty()) {
                 if (!info.error_description.isEmpty()) {
                     info.error_description += QLatin1Char('\n');
                 }
                 info.error_description += parsed_desc;
             }
+        } else if (!sidecar_module_line.isEmpty()) {
+            if (!info.error_description.isEmpty()) {
+                info.error_description += QLatin1Char('\n');
+            }
+            info.error_description += sidecar_module_line;
+        }
+#else
+        if (!sidecar_module_line.isEmpty()) {
+            if (!info.error_description.isEmpty()) {
+                info.error_description += QLatin1Char('\n');
+            }
+            info.error_description += sidecar_module_line;
         }
 #endif
         if (!report_text.isEmpty()) {
@@ -849,6 +863,11 @@ void CrashReportDialog::CheckAndShowPendingCrashReport(QWidget* parent) {
         if (info.error_code.isEmpty()) {
             info.error_code = tr("Аварийное завершение (дамп памяти)");
         }
+    } else if (!sidecar_module_line.isEmpty()) {
+        if (!info.error_description.isEmpty()) {
+            info.error_description += QLatin1Char('\n');
+        }
+        info.error_description += sidecar_module_line;
     }
 
     info.register_dump = report_text;

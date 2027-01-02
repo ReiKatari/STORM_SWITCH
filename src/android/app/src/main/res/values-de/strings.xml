@@ -2853,11 +2853,11 @@ Atmosphere DMNT VM Cheat-Engine: Aktiv (60Hz / I-Cache-Sync)</string>
     <string name="bg_color_slate">Schiefergrau</string>
     <string name="bg_color_white">Weiß</string>
     <string name="icon_pack_title">Symbolpaket</string>
-    <string name="icon_pack_hyperion">2. Farb-3D-Volumen (Studio 3D)</string>
-    <string name="icon_pack_minimal">1. Minimalistisch</string>
-    <string name="icon_pack_neon_cyber">4. Farbiger Vektor (Kontur)</string>
-    <string name="icon_pack_crystal_glass">3. Farbiges Glasabzeichen</string>
-    <string name="icon_pack_imperial_gold">5. Architektonischer Duoton</string>
+    <string name="icon_pack_hyperion">2. Ultra-Glanz Neo-3D</string>
+    <string name="icon_pack_minimal">1. Geformte 3D-Miniatur HD</string>
+    <string name="icon_pack_neon_cyber">4. Kristall Hyper-Vektor 2.5D</string>
+    <string name="icon_pack_crystal_glass">3. Juwelen-Emaille und Chrom</string>
+    <string name="icon_pack_imperial_gold">5. Neo-Pop Cel-Shading 3D</string>
     <string name="switch_picker_heading">Nintendo Switch Edition wählen</string>
     <string name="switch_picker_description_fmt">%1$s liegt außerhalb eines eindeutigen Nintendo Switch oder Nintendo Switch 2 Ordners. Wählen Sie die Konsolenversion zum Starten.</string>
     <string name="switch_picker_remember">Auswahl für diese Datei merken</string>
@@ -2885,4 +2885,9 @@ Atmosphere DMNT VM Cheat-Engine: Aktiv (60Hz / I-Cache-Sync)</string>
     <string name="storm_diag_replay_disabled">Wiederholungspuffer deaktiviert</string>
     <string name="storm_diag_replay_empty">Puffer leer - erst kurz spielen</string>
     <string name="storm_diag_waiting_telemetry">Warte auf Live-Frametelemetrie...</string>
+    <string name="icon_pack_anodized_neon">6. Eloxiertes Titan und Neon</string>
+    <string name="icon_pack_optical_glass">7. Optischer Kristall</string>
+    <string name="icon_pack_porcelain_3d">8. Glasierte 3D-Keramik HD</string>
+    <string name="icon_pack_premium_ink">9. Premium-Illustration (Ink)</string>
+    <string name="icon_pack_luxe_electro">10. Cyber-Gold und Elektro</string>
 </resources>

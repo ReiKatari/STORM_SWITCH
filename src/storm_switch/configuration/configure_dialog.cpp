@@ -66,7 +66,7 @@
 
 static QIcon GetIconForTab(const QString& accessible_name) {
     if (accessible_name == QStringLiteral("General"))
-        return StormIcons::Get(StormIcons::IconId::CatGeneral, 20);
+        return StormIcons::Get(StormIcons::IconId::TabGeneral, 20);
     if (accessible_name == QStringLiteral("Hotkeys"))
         return StormIcons::Get(StormIcons::IconId::TabHotkeys, 20);
     if (accessible_name == QStringLiteral("UI") || accessible_name == QStringLiteral("Game List"))
@@ -74,31 +74,31 @@ static QIcon GetIconForTab(const QString& accessible_name) {
     if (accessible_name == QStringLiteral("Web"))
         return StormIcons::Get(StormIcons::IconId::CatWeb, 20);
     if (accessible_name == QStringLiteral("Debug"))
-        return StormIcons::Get(StormIcons::IconId::CatDebug, 20);
+        return StormIcons::Get(StormIcons::IconId::TabDebugLog, 20);
     if (accessible_name == QStringLiteral("System"))
-        return StormIcons::Get(StormIcons::IconId::CatSystem, 20);
+        return StormIcons::Get(StormIcons::IconId::TabSystemClock, 20);
     if (accessible_name == QStringLiteral("Profiles"))
         return StormIcons::Get(StormIcons::IconId::TabProfiles, 20);
     if (accessible_name == QStringLiteral("Filesystem"))
         return StormIcons::Get(StormIcons::IconId::CatFilesystem, 20);
     if (accessible_name == QStringLiteral("Applets"))
-        return StormIcons::Get(StormIcons::IconId::PackageBox, 20);
+        return StormIcons::Get(StormIcons::IconId::TabApplets, 20);
     if (accessible_name == QStringLiteral("CPU"))
         return StormIcons::Get(StormIcons::IconId::CatCpu, 20);
     if (accessible_name == QStringLiteral("Graphics"))
-        return StormIcons::Get(StormIcons::IconId::CatGraphics, 20);
+        return StormIcons::Get(StormIcons::IconId::TabGraphicsMain, 20);
     if (accessible_name == QStringLiteral("Advanced") || accessible_name == QStringLiteral("GraphicsAdvanced"))
         return StormIcons::Get(StormIcons::IconId::TabAdvanced, 20);
     if (accessible_name == QStringLiteral("Extensions") || accessible_name == QStringLiteral("GraphicsExtra"))
-        return StormIcons::Get(StormIcons::IconId::TabShaders, 20);
+        return StormIcons::Get(StormIcons::IconId::TabExtensions, 20);
     if (accessible_name == QStringLiteral("Audio"))
         return StormIcons::Get(StormIcons::IconId::CatAudio, 20);
     if (accessible_name == QStringLiteral("Network"))
         return StormIcons::Get(StormIcons::IconId::SecNetwork, 20);
     if (accessible_name == QStringLiteral("Controls") || accessible_name == QStringLiteral("Input"))
-        return StormIcons::Get(StormIcons::IconId::CatControls, 20);
+        return StormIcons::Get(StormIcons::IconId::TabInputAdvanced, 20);
     if (accessible_name == QStringLiteral("Input Profiles"))
-        return StormIcons::Get(StormIcons::IconId::TabProfiles, 20);
+        return StormIcons::Get(StormIcons::IconId::PresetProfiles, 20);
     if (accessible_name == QStringLiteral("Add-Ons"))
         return StormIcons::Get(StormIcons::IconId::SecAddons, 20);
     if (accessible_name == QStringLiteral("GameBanana Mods"))
@@ -107,6 +107,14 @@ static QIcon GetIconForTab(const QString& accessible_name) {
         return StormIcons::Get(StormIcons::IconId::TabAmiibo, 20);
     if (accessible_name == QStringLiteral("Cheats"))
         return StormIcons::Get(StormIcons::IconId::Cheats, 20);
+    if (accessible_name == QStringLiteral("Player 1")) return StormIcons::Get(StormIcons::IconId::Player1, 20);
+    if (accessible_name == QStringLiteral("Player 2")) return StormIcons::Get(StormIcons::IconId::Player2, 20);
+    if (accessible_name == QStringLiteral("Player 3")) return StormIcons::Get(StormIcons::IconId::Player3, 20);
+    if (accessible_name == QStringLiteral("Player 4")) return StormIcons::Get(StormIcons::IconId::Player4, 20);
+    if (accessible_name == QStringLiteral("Player 5")) return StormIcons::Get(StormIcons::IconId::Player5, 20);
+    if (accessible_name == QStringLiteral("Player 6")) return StormIcons::Get(StormIcons::IconId::Player6, 20);
+    if (accessible_name == QStringLiteral("Player 7")) return StormIcons::Get(StormIcons::IconId::Player7, 20);
+    if (accessible_name == QStringLiteral("Player 8")) return StormIcons::Get(StormIcons::IconId::Player8, 20);
     if (accessible_name.startsWith(QStringLiteral("Player ")))
         return StormIcons::Get(StormIcons::IconId::Gamepad, 20);
     return StormIcons::Get(StormIcons::IconId::CustomizeGear, 20);
@@ -219,7 +227,7 @@ ConfigureDialog::ConfigureDialog(QWidget* parent, HotkeyRegistry& registry_,
         QStringLiteral("Profili impostazioni"), QStringLiteral("Perfis de configuração"),
         QStringLiteral("सेटिंग्स प्रोफाइल")), top_toolbar);
     m_open_profiles_btn->setObjectName(QStringLiteral("StormQuickProfilesBtn"));
-    m_open_profiles_btn->setIcon(StormIcons::Get(StormIcons::IconId::TabProfiles, 16));
+    m_open_profiles_btn->setIcon(StormIcons::Get(StormIcons::IconId::PresetProfiles, 16));
     m_open_profiles_btn->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Fixed);
     m_open_profiles_btn->setCursor(Qt::PointingHandCursor);
     connect(m_open_profiles_btn, &QPushButton::clicked, this, [this]() {
@@ -239,7 +247,7 @@ ConfigureDialog::ConfigureDialog(QWidget* parent, HotkeyRegistry& registry_,
         QStringLiteral("Auto-configurazione"), QStringLiteral("Auto-configuração"),
         QStringLiteral("ऑटो-कॉन्फ़िग")), top_toolbar);
     m_open_autoconfig_btn->setObjectName(QStringLiteral("StormQuickAutoConfigBtn"));
-    m_open_autoconfig_btn->setIcon(StormIcons::Get(StormIcons::IconId::CustomizeGear, 16));
+    m_open_autoconfig_btn->setIcon(StormIcons::Get(StormIcons::IconId::AutoTuneWand, 16));
     m_open_autoconfig_btn->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Fixed);
     m_open_autoconfig_btn->setCursor(Qt::PointingHandCursor);
     connect(m_open_autoconfig_btn, &QPushButton::clicked, this, [this]() {
@@ -342,16 +350,16 @@ ConfigureDialog::ConfigureDialog(QWidget* parent, HotkeyRegistry& registry_,
         setMaximumSize(max_w, max_h);
 
         QWidget* main_win = parentWidget() ? parentWidget()->window() : nullptr;
-        int target_w = 0;
-        int target_h = 0;
-        if (main_win && main_win->isVisible() && !main_win->isMinimized()) {
-            target_w = std::clamp(main_win->width() - 200, std::min(1000, max_w), max_w);
-            target_h = std::clamp(main_win->height() - 200, std::min(560, max_h), max_h);
-        } else {
-            target_w = std::clamp(avail.width() - 200, std::min(1000, max_w), max_w);
-            target_h = std::clamp(avail.height() - 200, std::min(560, max_h), max_h);
-        }
+        const QRect host_rect = (main_win && main_win->isVisible() && !main_win->isMinimized())
+                                    ? QRect(main_win->x(), main_win->y(), main_win->width(), main_win->height())
+                                    : avail;
+        // STORM PRISM Law 80 / DEF-030: exact 90% width x 90% height of main window.
+        const int target_w = std::clamp(qRound(host_rect.width() * 0.90), std::min(640, max_w), max_w);
+        const int target_h = std::clamp(qRound(host_rect.height() * 0.90), std::min(420, max_h), max_h);
+        setMinimumSize(std::min(640, target_w), std::min(420, target_h));
         resize(target_w, target_h);
+        move(host_rect.x() + (host_rect.width() - target_w) / 2,
+             host_rect.y() + (host_rect.height() - target_h) / 2);
     } else {
         resize(1280, 540);
     }

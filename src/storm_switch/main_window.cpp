@@ -151,34 +151,65 @@ static inline void EnsureModalDialogScalableAndStyled(QWidget* w) {
                                 std::min(dlg->maximumHeight(), max_h));
         }
         if (!dlg->isMaximized() && !dlg->isFullScreen()) {
+            const QString obj_name = dlg->objectName();
+            const bool is_exempt =
+                (obj_name == QStringLiteral("UpdateDialog")) ||
+                (obj_name == QStringLiteral("QtSoftwareKeyboardDialog")) ||
+                (obj_name == QStringLiteral("OverlayDialog")) ||
+                dlg->property("stormCompactModal").toBool();
+            const bool is_major_modal =
+                !is_exempt &&
+                (dlg->inherits("QMessageBox") == false) &&
+                (dlg->inherits("QInputDialog") == false) &&
+                (dlg->inherits("QFileDialog") == false) &&
+                (dlg->inherits("QColorDialog") == false) &&
+                (obj_name == QStringLiteral("ConfigureDialog") ||
+                 obj_name == QStringLiteral("ConfigurePerGame") ||
+                 obj_name == QStringLiteral("CrashReportDialog") ||
+                 obj_name == QStringLiteral("AboutDialog") ||
+                 obj_name == QStringLiteral("LogViewerDialog") ||
+                 obj_name == QStringLiteral("GuideDialog") ||
+                 obj_name == QStringLiteral("AmiiboBrowserDialog") ||
+                 obj_name == QStringLiteral("CheatsDialog") ||
+                 obj_name == QStringLiteral("ModManagerDialog") ||
+                 obj_name == QStringLiteral("GameFixDialog") ||
+                 obj_name == QStringLiteral("SettingsProfilesDialog") ||
+                 obj_name == QStringLiteral("NandManagerDialog") ||
+                 obj_name == QStringLiteral("StormSaveSyncDialog") ||
+                 obj_name == QStringLiteral("StormSaveConflictDialog") ||
+                 obj_name == QStringLiteral("StormGamesWorldDialog") ||
+                 obj_name == QStringLiteral("OnlineToolsDialog") ||
+                 obj_name == QStringLiteral("PostProcessingDialog") ||
+                 obj_name == QStringLiteral("GameTranslator") ||
+                 obj_name == QStringLiteral("FirstRunWizard") ||
+                 (dlg->width() >= 600 || dlg->height() >= 420));
+
             int target_w = std::min(dlg->width(), max_w);
             int target_h = std::min(dlg->height(), max_h);
-            const QString obj_name = dlg->objectName();
-            if (obj_name == QStringLiteral("ConfigureDialog")) {
-                QWidget* main_win = dlg->parentWidget() ? dlg->parentWidget()->window() : nullptr;
-                if (main_win && main_win->isVisible() && !main_win->isMinimized()) {
-                    target_w = std::clamp(main_win->width() - 200, std::min(1000, max_w), max_w);
-                    target_h = std::clamp(main_win->height() - 200, std::min(560, max_h), max_h);
-                } else {
-                    target_w = std::clamp(avail.width() - 200, std::min(1000, max_w), max_w);
-                    target_h = std::clamp(avail.height() - 200, std::min(560, max_h), max_h);
+            QWidget* main_win = dlg->parentWidget() ? dlg->parentWidget()->window() : nullptr;
+            if (is_major_modal) {
+                const QRect host_rect = (main_win && main_win->isVisible() && !main_win->isMinimized())
+                                            ? QRect(main_win->x(), main_win->y(), main_win->width(), main_win->height())
+                                            : avail;
+                // STORM PRISM Law 80 / DEF-030: exact 90% width x 90% height of main window (-10% W, -10% H).
+                target_w = std::clamp(qRound(host_rect.width() * 0.90), std::min(640, max_w), max_w);
+                target_h = std::clamp(qRound(host_rect.height() * 0.90), std::min(420, max_h), max_h);
+                if (dlg->minimumWidth() > target_w || dlg->minimumHeight() > target_h) {
+                    dlg->setMinimumSize(std::min(dlg->minimumWidth(), target_w),
+                                        std::min(dlg->minimumHeight(), target_h));
                 }
-            } else if (obj_name == QStringLiteral("ConfigurePerGame")) {
-                target_w = std::clamp((avail.width() * 84) / 100, std::min(1340, max_w), std::min(1600, max_w));
-                target_h = std::clamp((avail.height() * 82) / 100, std::min(740, max_h), std::min(880, max_h));
             }
             if (target_w != dlg->width() || target_h != dlg->height()) {
                 dlg->resize(target_w, target_h);
             }
             int nx = dlg->x();
             int ny = dlg->y();
-            if (QWidget* main_win = dlg->parentWidget() ? dlg->parentWidget()->window() : nullptr) {
-                if (main_win->isVisible() && !main_win->isMinimized() &&
-                    (obj_name == QStringLiteral("ConfigureDialog") ||
-                     obj_name == QStringLiteral("ConfigurePerGame"))) {
-                    nx = main_win->x() + (main_win->width() - target_w) / 2;
-                    ny = main_win->y() + (main_win->height() - target_h) / 2;
-                }
+            if (is_major_modal) {
+                const QRect host_rect = (main_win && main_win->isVisible() && !main_win->isMinimized())
+                                            ? QRect(main_win->x(), main_win->y(), main_win->width(), main_win->height())
+                                            : avail;
+                nx = host_rect.x() + (host_rect.width() - target_w) / 2;
+                ny = host_rect.y() + (host_rect.height() - target_h) / 2;
             }
             const int frame_extra_h = std::max(32, dlg->frameGeometry().height() - dlg->height());
             const int frame_extra_w = std::max(8, dlg->frameGeometry().width() - dlg->width());

@@ -2863,11 +2863,11 @@ Motor de trucos Atmosphere DMNT VM: Activo (60Hz / I-Cache Sync)</string>
     <string name="bg_color_slate">Pizarra</string>
     <string name="bg_color_white">Blanco</string>
     <string name="icon_pack_title">Paquete de iconos</string>
-    <string name="icon_pack_hyperion">2. Volumen 3D color (Studio 3D)</string>
-    <string name="icon_pack_minimal">1. Minimalista simple</string>
-    <string name="icon_pack_neon_cyber">4. Vector color (Contorno)</string>
-    <string name="icon_pack_crystal_glass">3. Insignia esmalte color</string>
-    <string name="icon_pack_imperial_gold">5. Duotono arquitectónico</string>
+    <string name="icon_pack_hyperion">2. Neo-3D ultra brillo</string>
+    <string name="icon_pack_minimal">1. Miniatura 3D esculpida HD</string>
+    <string name="icon_pack_neon_cyber">4. Hipervector cristal 2.5D</string>
+    <string name="icon_pack_crystal_glass">3. Esmalte joya y cromo</string>
+    <string name="icon_pack_imperial_gold">5. Cel-Shading Neo-Pop 3D</string>
     <string name="switch_picker_heading">Elegir edición de Nintendo Switch</string>
     <string name="switch_picker_description_fmt">%1$s está fuera de una carpeta explícita de Nintendo Switch o Nintendo Switch 2. Elige la edición de consola.</string>
     <string name="switch_picker_remember">Recordar elección para este archivo</string>
@@ -2895,4 +2895,9 @@ Motor de trucos Atmosphere DMNT VM: Activo (60Hz / I-Cache Sync)</string>
     <string name="storm_diag_replay_disabled">Bufer de repeticion desactivado</string>
     <string name="storm_diag_replay_empty">Bufer vacio - juega unos segundos</string>
     <string name="storm_diag_waiting_telemetry">Esperando telemetria de fotogramas...</string>
+    <string name="icon_pack_anodized_neon">6. Titanio anodizado y neón</string>
+    <string name="icon_pack_optical_glass">7. Cristal óptico</string>
+    <string name="icon_pack_porcelain_3d">8. Cerámica 3D esmaltada HD</string>
+    <string name="icon_pack_premium_ink">9. Ilustración Premium (Ink)</string>
+    <string name="icon_pack_luxe_electro">10. Ciber-Oro y Electro</string>
 </resources>

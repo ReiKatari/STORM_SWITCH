@@ -2678,11 +2678,11 @@
     <string name="bg_color_slate">Сланцевий</string>
     <string name="bg_color_white">Білий</string>
     <string name="icon_pack_title">Набір іконок</string>
-    <string name="icon_pack_hyperion">2. Кольоровий об\'єм (Деталь 3D)</string>
-    <string name="icon_pack_minimal">1. Простий мінімал</string>
-    <string name="icon_pack_neon_cyber">4. Кольоровий вектор (Контур)</string>
-    <string name="icon_pack_crystal_glass">3. Кольоровий бейдж (Скло)</string>
-    <string name="icon_pack_imperial_gold">5. Архітектурний дуотон</string>
+    <string name="icon_pack_hyperion">2. Ультра-чіткий Нео-3D Глянець</string>
+    <string name="icon_pack_minimal">1. Виточена 3D-Мініатюра HD</string>
+    <string name="icon_pack_neon_cyber">4. Кристальний Гіпер-Вектор 2.5D</string>
+    <string name="icon_pack_crystal_glass">3. Ювелірна Емаль і Хром</string>
+    <string name="icon_pack_imperial_gold">5. Нео-Поп Цел-Шейдинг 3D</string>
     <string name="switch_picker_heading">Вибір версії Nintendo Switch</string>
     <string name="switch_picker_description_fmt">%1$s знаходиться поза явною папкою Nintendo Switch або Nintendo Switch 2. Оберіть версію консолі для запуску.</string>
     <string name="switch_picker_remember">Запам\'ятати вибір для цього файлу</string>
@@ -2710,4 +2710,9 @@
     <string name="storm_diag_replay_disabled">Буфер повтору вимкнено</string>
     <string name="storm_diag_replay_empty">Буфер порожній - пограйте кілька секунд</string>
     <string name="storm_diag_waiting_telemetry">Очікування телеметрії кадрів...</string>
+    <string name="icon_pack_anodized_neon">6. Анодований Титан і Неон</string>
+    <string name="icon_pack_optical_glass">7. Оптичний Кристал</string>
+    <string name="icon_pack_porcelain_3d">8. Глазурована 3D-Кераміка HD</string>
+    <string name="icon_pack_premium_ink">9. Преміум Ілюстрація</string>
+    <string name="icon_pack_luxe_electro">10. Кібер-Золото і Електро</string>
 </resources>

@@ -2332,4 +2332,19 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="storm_diag_replay_disabled">ปิดบัฟเฟอร์รีเพลย์</string>
     <string name="storm_diag_replay_empty">บัฟเฟอร์ว่าง - ลองเล่นสักครู่ก่อน</string>
     <string name="storm_diag_waiting_telemetry">กำลังรอข้อมูลเฟรมแบบสด...</string>
+
+    <string name="icon_pack_title">ชุดไอคอน</string>
+    <string name="icon_pack_minimal">1. มินิเจอร์ 3D แกะสลัก HD</string>
+    <string name="icon_pack_hyperion">2. อัลตร้ากลอส นีโอ-3D</string>
+    <string name="icon_pack_crystal_glass">3. อีนาเมลอัญมณีและโครเมียม</string>
+    <string name="icon_pack_neon_cyber">4. ไฮเปอร์เวกเตอร์ 2.5D</string>
+    <string name="icon_pack_imperial_gold">5. สตูดิโอเซล วิวิด 3D</string>
+    <string name="icon_pack_tactile_clay">ดินเหนียวสัมผัส 3D</string>
+    <string name="icon_pack_horology_microgear">กลไกเฟืองจิ๋วนาฬิกา</string>
+    <string name="icon_pack_obsidian_plasma">พลาสมาออบซิเดียน</string>
+    <string name="icon_pack_anodized_neon">6. ไทเทเนียมชุบสีและนีออน</string>
+    <string name="icon_pack_optical_glass">7. แก้วคริสตัลออปติคัล</string>
+    <string name="icon_pack_porcelain_3d">8. พอร์ซเลน 3D สดใส HD</string>
+    <string name="icon_pack_premium_ink">9. ภาพประกอบหมึกพรีเมียม</string>
+    <string name="icon_pack_luxe_electro">10. ไซเบอร์โกลด์และอิเล็กโทร</string>
 </resources>

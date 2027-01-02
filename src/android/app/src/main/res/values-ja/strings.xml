@@ -2808,11 +2808,11 @@ Atmosphere DMNT VM チートエンジン: 有効 (60Hz / I-Cache 同期)</string
     <string name="bg_color_slate">スレート</string>
     <string name="bg_color_white">ホワイト</string>
     <string name="icon_pack_title">アイコンパック</string>
-    <string name="icon_pack_hyperion">2. カラー3D立体 (Studio 3D)</string>
-    <string name="icon_pack_minimal">1. シンプルミニマル</string>
-    <string name="icon_pack_neon_cyber">4. カラーベクター輪郭</string>
-    <string name="icon_pack_crystal_glass">3. カラーエナメルバッジ</string>
-    <string name="icon_pack_imperial_gold">5. アーキテクチャデュオトーン</string>
+    <string name="icon_pack_hyperion">2. ウルトラグロス ネオ3D</string>
+    <string name="icon_pack_minimal">1. スカルプテッド3Dミニチュア HD</string>
+    <string name="icon_pack_neon_cyber">4. ハイパーベクター 2.5D</string>
+    <string name="icon_pack_crystal_glass">3. ジュエルエナメルとクローム</string>
+    <string name="icon_pack_imperial_gold">5. スタジオセル 3D</string>
     <string name="switch_picker_heading">Nintendo Switch の版を選択</string>
     <string name="switch_picker_description_fmt">%1$s は明示的な Nintendo Switch または Nintendo Switch 2 フォルダ外にあります。起動する本体バージョンを選択してください。</string>
     <string name="switch_picker_remember">このファイルの選択を記憶する</string>
@@ -2840,4 +2840,9 @@ Atmosphere DMNT VM チートエンジン: 有効 (60Hz / I-Cache 同期)</string
     <string name="storm_diag_replay_disabled">リプレイバッファ無効</string>
     <string name="storm_diag_replay_empty">バッファが空です - 数秒プレイしてください</string>
     <string name="storm_diag_waiting_telemetry">フレームテレメトリ待機中...</string>
+    <string name="icon_pack_anodized_neon">6. アルマイトチタンとネオン</string>
+    <string name="icon_pack_optical_glass">7. オプティカルグラス</string>
+    <string name="icon_pack_porcelain_3d">8. 磁器3Dセラミック HD</string>
+    <string name="icon_pack_premium_ink">9. プレミアムインクイラスト</string>
+    <string name="icon_pack_luxe_electro">10. サイバーゴールドとエレクトロ</string>
 </resources>

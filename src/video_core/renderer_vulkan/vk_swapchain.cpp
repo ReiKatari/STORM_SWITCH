@@ -683,7 +683,14 @@ void Swapchain::CreateSwapchain(const VkSurfaceCapabilitiesKHR& capabilities) {
     }
     // Don't add code within this and the swapchain creation.
     vk::SwapchainKHR new_swapchain = device.GetLogical().CreateSwapchainKHR(swapchain_ci);
+    // Keep oldSwapchain alive until queued WSI operations finish on NVIDIA ICD (nvoglv64.dll).
+    // Drain via WaitPresentIdle() so scheduler.submit_mutex stays locked (VUID-vkDeviceWaitIdle).
+    vk::SwapchainKHR retiring_swapchain = std::move(swapchain);
     swapchain = std::move(new_swapchain);
+    if (retiring_swapchain) {
+        WaitPresentIdle();
+        retiring_swapchain.reset();
+    }
     if (device.IsExtHdrMetadataSupported() && IsHdr10Active()) {
         const VkHdrMetadataEXT hdr_metadata{
             .sType = VK_STRUCTURE_TYPE_HDR_METADATA_EXT,

@@ -119,6 +119,7 @@ private:
     u32 consecutive_skips{};
     u32 last_requested_w{0};
     u32 last_requested_h{0};
+    std::chrono::steady_clock::time_point last_recreate_time_{};
 };
 
 } // namespace Vulkan

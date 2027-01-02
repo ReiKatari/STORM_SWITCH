@@ -547,16 +547,26 @@ void PlayerControlPreview::UpdateInput() {
         }
     }
 
+    // True dt-independent timing (eliminates HID wake double-step jitter).
+    const auto now_step = std::chrono::steady_clock::now();
+    float dt = 0.016f;
+    if (last_anim_step_.time_since_epoch().count() != 0) {
+        dt = std::chrono::duration<float>(now_step - last_anim_step_).count();
+        dt = std::clamp(dt, 0.001f, 0.050f);
+    }
+    last_anim_step_ = now_step;
+
     bool gyro_unconverged = false;
     {
         const auto& target_euler = snap_motions[Settings::NativeMotion::MotionLeft].euler;
         const float dx = target_euler.x - smooth_euler.x;
         const float dy = target_euler.y - smooth_euler.y;
         const float dz = target_euler.z - smooth_euler.z;
+        const float gyro_alpha = 1.0f - std::exp(-20.0f * dt);
         if (std::fabs(dx) > 0.001f || std::fabs(dy) > 0.001f || std::fabs(dz) > 0.001f) {
-            smooth_euler.x += dx * 0.35f;
-            smooth_euler.y += dy * 0.35f;
-            smooth_euler.z += dz * 0.35f;
+            smooth_euler.x += dx * gyro_alpha;
+            smooth_euler.y += dy * gyro_alpha;
+            smooth_euler.z += dz * gyro_alpha;
             gyro_unconverged = true;
             needs_redraw = true;
         } else {
@@ -568,10 +578,28 @@ void PlayerControlPreview::UpdateInput() {
         blink_counter = (blink_counter + 1) % 50;
     }
 
-    constexpr float kBtnRate = 0.34f;
-    constexpr float kStickRate = 0.38f;
+    const float kBtnRate = 1.0f - std::exp(-34.0f * dt);
     bool anim_changed = false;
     bool any_channel_unconverged = false;
+
+    // 2nd-order critically-damped spring for ultra-smooth tactile stick tilt physics
+    auto step_spring = [&](float& pos, float& vel, float target, float omega) {
+        const float disp = pos - target;
+        if (std::fabs(disp) < 0.001f && std::fabs(vel) < 0.005f) {
+            if (pos != target) {
+                pos = target;
+                anim_changed = true;
+            }
+            vel = 0.0f;
+            return;
+        }
+        const float zeta = 0.88f;
+        const float acc = -omega * omega * disp - 2.0f * zeta * omega * vel;
+        vel += acc * dt;
+        pos += vel * dt;
+        any_channel_unconverged = true;
+        anim_changed = true;
+    };
 
     auto step_channel = [&](float& cur, float target, float rate) {
         const float diff = target - cur;
@@ -655,10 +683,10 @@ void PlayerControlPreview::UpdateInput() {
     step_channel(anim_state_.l_stick_click, btn_val(Settings::NativeButton::LStick), kBtnRate);
     step_channel(anim_state_.r_stick_click, btn_val(Settings::NativeButton::RStick), kBtnRate);
 
-    step_channel(anim_state_.l_stick_x, snap_sticks[Settings::NativeAnalog::LStick].x.value, kStickRate);
-    step_channel(anim_state_.l_stick_y, -snap_sticks[Settings::NativeAnalog::LStick].y.value, kStickRate);
-    step_channel(anim_state_.r_stick_x, snap_sticks[Settings::NativeAnalog::RStick].x.value, kStickRate);
-    step_channel(anim_state_.r_stick_y, -snap_sticks[Settings::NativeAnalog::RStick].y.value, kStickRate);
+    step_spring(anim_state_.l_stick_x, l_stick_vx_, snap_sticks[Settings::NativeAnalog::LStick].x.value, 30.0f);
+    step_spring(anim_state_.l_stick_y, l_stick_vy_, -snap_sticks[Settings::NativeAnalog::LStick].y.value, 30.0f);
+    step_spring(anim_state_.r_stick_x, r_stick_vx_, snap_sticks[Settings::NativeAnalog::RStick].x.value, 30.0f);
+    step_spring(anim_state_.r_stick_y, r_stick_vy_, -snap_sticks[Settings::NativeAnalog::RStick].y.value, 30.0f);
 
     float target_rumble_l = 0.0f;
     float target_rumble_r = 0.0f;
@@ -683,7 +711,7 @@ void PlayerControlPreview::UpdateInput() {
 
     const bool rumble_active = (anim_state_.rumble_left > 0.001f || anim_state_.rumble_right > 0.001f);
     if (rumble_active) {
-        rumble_phase_ += 0.016f;
+        rumble_phase_ += dt;
         anim_state_.rumble_phase = rumble_phase_;
         anim_changed = true;
     }

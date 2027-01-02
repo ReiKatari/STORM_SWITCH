@@ -179,7 +179,7 @@ ConfigurePerGame::ConfigurePerGame(QWidget* parent, u64 title_id_, const std::st
     m_general_tabs->addTab(new QWidget(m_general_tabs), StormIcons::Get(StormIcons::IconId::Mods, 18), StormLang(QStringLiteral("Моды GameBanana"), QStringLiteral("GameBanana Mods")));
     m_general_tabs->addTab(new QWidget(m_general_tabs), StormIcons::Get(StormIcons::IconId::TabAmiibo, 18), QStringLiteral("Amiibo"));
     m_general_tabs->addTab(new QWidget(m_general_tabs), StormIcons::Get(StormIcons::IconId::Cheats, 18), StormLang(QStringLiteral("Читы"), QStringLiteral("Cheats")));
-    m_general_tabs->addTab(new QWidget(m_general_tabs), StormIcons::Get(StormIcons::IconId::PackageBox, 18), StormLang(QStringLiteral("Апплеты"), QStringLiteral("Applets")));
+    m_general_tabs->addTab(new QWidget(m_general_tabs), StormIcons::Get(StormIcons::IconId::TabApplets, 18), StormLang(QStringLiteral("Апплеты"), QStringLiteral("Applets")));
     connect(m_general_tabs, &QTabWidget::currentChanged, this, &ConfigurePerGame::EnsureGeneralSubTabConstructed);
 
     PopulateSelectionList();

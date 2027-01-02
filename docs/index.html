@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="midnight" data-accent="violet" data-struct="s1" data-icon-pack="sculpted_toy_hd" data-storm-shield="active">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>STORM SWITCH 21.2.0</title>
+  <link rel="icon" type="image/png" href="storm_prism/app_icon.png?v=21.2.0" />
+  <link rel="stylesheet" href="storm_prism/storm_prism.css?v=5.0.0" />
+  <style>
+    html, body {
+      margin: 0; padding: 0; min-height: 100%;
+      font-family: "Century Gothic", system-ui, sans-serif;
+      background: #0a091c; color: #ffffff;
+    }
+    .storm-skip-link {
+      position: absolute; left: -9999px; top: 0; z-index: 2000;
+      padding: 8px 14px; background: #8b5cf6; color: #ffffff; border-radius: 6px;
+    }
+    .storm-skip-link:focus { left: 8px; top: 8px; }
+    .app-topbar h1, h1, h2, p, .brand-title { user-select: none; -webkit-user-select: none; }
+    html[data-theme="day"] .brand-title { color: #000000 !important; }
+    input, textarea, code, pre { user-select: text; -webkit-user-select: text; }
+    .storm-ctx-menu {
+      position: fixed; display: none; min-width: 190px; z-index: 2500;
+      background: #161334; color: #ffffff; border: 1px solid #8b5cf6;
+      border-radius: 8px; padding: 4px;
+    }
+    .storm-ctx-menu.open { display: block; }
+    .storm-ctx-menu button {
+      display: block; width: 100%; text-align: left; padding: 6px 12px;
+      border: 0; border-radius: 5px; background: transparent; color: inherit;
+      font: inherit; cursor: pointer;
+    }
+    .storm-ctx-menu button:hover { background: rgba(139, 92, 246, 0.25); }
+    html[data-theme="day"] .storm-ctx-menu { background: #ffffff; color: #000000; border-color: #6d28d9; }
+    .app-shell { display: flex; flex-direction: column; min-height: 100vh; }
+    .app-topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 18px; border-bottom: 1px solid var(--storm-border, rgba(139,92,246,0.35));
+      background: var(--storm-surface, rgba(16,14,42,0.92));
+      gap: 12px;
+    }
+    .brand-group { display: flex; align-items: center; gap: 12px; }
+    .brand-group img { width: 38px; height: 38px; object-fit: contain; }
+    .brand-title { font-size: 1.25rem; font-weight: 800; letter-spacing: 0.02em; }
+    .brand-ver {
+      font-size: 0.85rem; font-weight: 700; padding: 2px 8px;
+      border-radius: 6px; border: 1px solid var(--storm-accent, #8b5cf6);
+      margin-left: 6px;
+    }
+    .app-body { display: flex; flex: 1; min-height: 0; }
+    .app-sidebar {
+      width: 224px; flex: 0 0 224px;
+      border-right: 1px solid var(--storm-border, rgba(139,92,246,0.28));
+      padding: 12px; display: flex; flex-direction: column; gap: 6px;
+    }
+    .app-main { flex: 1; padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+    .nav-btn {
+      display: flex; align-items: center; gap: 10px; padding: 8px 12px;
+      border-radius: 6px; border: 1px solid transparent; background: transparent;
+      color: inherit; cursor: pointer; font: inherit; font-weight: 600; text-align: left;
+    }
+    .nav-btn.active, .nav-btn:hover {
+      border-color: var(--storm-accent, #8b5cf6);
+      background: rgba(139, 92, 246, 0.16);
+    }
+    .hero-card {
+      padding: 18px; border-radius: 8px;
+      border: 1px solid var(--storm-border, rgba(139,92,246,0.32));
+      background: var(--storm-card, rgba(22,19,52,0.88));
+      display: flex; align-items: center; justify-content: space-between; gap: 18px;
+    }
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+    .stat-card {
+      padding: 14px; border-radius: 8px;
+      border: 1px solid var(--storm-border, rgba(139,92,246,0.28));
+      background: var(--storm-card, rgba(22,19,52,0.88));
+    }
+    .stat-val { font-size: 1.35rem; font-weight: 800; }
+    .games-table {
+      width: 100%; border-collapse: collapse;
+      border: 1px solid var(--storm-border, rgba(139,92,246,0.32));
+    }
+    .games-table th, .games-table td {
+      border: 1px solid var(--storm-border, rgba(139,92,246,0.28));
+      padding: 8px 12px;
+      text-align: center;
+    }
+    .games-table th { text-align: center; font-weight: 800; }
+    .storm-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 7px 14px; border-radius: 6px; border: 1px solid var(--storm-accent, #8b5cf6);
+      background: var(--storm-accent, #8b5cf6); color: #ffffff; cursor: pointer;
+      font: inherit; font-weight: 700;
+    }
+    .storm-btn.ghost { background: transparent; color: inherit; }
+    .storm-modal-backdrop {
+      position: fixed; inset: 0; background: rgba(6, 5, 18, 0.72);
+      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      display: none; align-items: center; justify-content: center;
+      z-index: 1000;
+    }
+    .storm-modal-backdrop.open { display: flex; }
+    .storm-modal-panel {
+      width: 90vw; height: 90vh; border-radius: 8px;
+      border: 1px solid var(--storm-accent, #8b5cf6);
+      background: var(--storm-bg, #0a091c); color: var(--storm-fg, #ffffff);
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+    .storm-modal-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 18px; border-bottom: 1px solid var(--storm-border, rgba(139,92,246,0.32));
+    }
+    .storm-modal-body { flex: 1; overflow-y: auto; padding: 18px; display: flex; flex-direction: column; gap: 16px; }
+    .icon-pack-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px;
+    }
+    .pack-tile {
+      display: flex; flex-direction: column; gap: 8px; padding: 10px 12px;
+      border-radius: 6px; border: 1px solid var(--storm-border, rgba(139,92,246,0.3));
+      background: var(--storm-card, rgba(22,19,52,0.86)); cursor: pointer; text-align: left;
+      color: inherit; font: inherit; white-space: normal; word-wrap: break-word; overflow-wrap: break-word;
+    }
+    .pack-tile.active, .pack-tile:hover { border-color: var(--storm-accent, #8b5cf6); }
+    .pack-tile-preview { display: flex; gap: 8px; align-items: center; }
+    .pack-tile-name { font-size: 0.85rem; font-weight: 700; line-height: 1.25; }
+    .settings-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .settings-select {
+      padding: 6px 10px; border-radius: 6px;
+      border: 1px solid var(--storm-border, rgba(139,92,246,0.4));
+      background: var(--storm-card, #161334); color: inherit; font: inherit;
+    }
+    .prism-badge {
+      font-size: 0.75rem; font-weight: 700; padding: 2px 8px;
+      border-radius: 6px; border: 1px solid var(--storm-accent, #8b5cf6);
+      margin-left: 8px;
+    }
+    .storm-legal-footer {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 18px; gap: 12px; flex-wrap: wrap;
+      border-top: 1px solid var(--storm-border, rgba(139,92,246,0.32));
+      background: var(--storm-surface, rgba(16,14,42,0.94));
+      font-size: 0.82rem;
+    }
+    .storm-legal-links { display: flex; gap: 10px; align-items: center; }
+    .storm-legal-links button {
+      background: transparent; border: 1px solid var(--storm-border, rgba(139,92,246,0.35));
+      color: inherit; border-radius: 6px; padding: 4px 10px; cursor: pointer; font: inherit;
+    }
+    .storm-legal-links button:hover { border-color: var(--storm-accent, #8b5cf6); }
+    .storm-copyright-sign { font-family: "Century Gothic", Arial, sans-serif; }
+    body[data-theme="day"], html[data-theme="day"] body {
+      background: #f4f6fb; color: #000000;
+    }
+    html[data-theme="day"] .app-topbar,
+    html[data-theme="day"] .storm-legal-footer,
+    html[data-theme="day"] .storm-legal-footer button { background: #ffffff; color: #000000 !important; border-color: rgba(15,23,42,0.22); }
+    html[data-theme="day"] .nav-btn,
+    html[data-theme="day"] .nav-btn span { color: #000000 !important; }
+    html[data-theme="day"] .brand-ver { color: #000000 !important; border-color: #6d28d9; }
+    html[data-theme="day"] .hero-card,
+    html[data-theme="day"] .stat-card,
+    html[data-theme="day"] .pack-tile,
+    html[data-theme="day"] .storm-modal-panel { background: #ffffff; color: #000000; border-color: rgba(15,23,42,0.2); }
+    html[data-theme="day"] .settings-select { background: #f8fafc; color: #000000; }
+    .table-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    @media (max-width: 768px) {
+      .app-topbar { flex-wrap: wrap; padding: 10px 12px; }
+      .app-body { flex-direction: column; }
+      .app-sidebar {
+        width: 100%; flex: 0 0 auto; border-right: none;
+        border-bottom: 1px solid var(--storm-border, rgba(139,92,246,0.28));
+        flex-direction: row; flex-wrap: wrap; padding: 8px 10px;
+      }
+      .app-main { padding: 12px; }
+      .hero-card { flex-direction: column; align-items: flex-start; }
+      .games-table { font-size: 0.72rem; width: 100%; min-width: 0; table-layout: auto; }
+      .games-table th, .games-table td { padding: 5px 4px; word-break: normal; overflow-wrap: break-word; white-space: normal; }
+      .games-table th { white-space: normal; }
+      .storm-legal-footer { padding: 10px 12px; font-size: 0.75rem; }
+      .storm-legal-links { flex-wrap: wrap; }
+      .icon-pack-grid { grid-template-columns: 1fr; }
+    }
+    html[data-theme="day"] .games-table th,
+    html[data-theme="day"] .games-table td { border-color: rgba(15,23,42,0.22); }
+  </style>
+</head>
+<body class="storm-dotgrid" data-storm-shield="active">
+  <a class="storm-skip-link" href="#mainContent">Перейти к содержимому</a>
+  <div class="app-shell">
+    <header class="app-topbar">
+      <div class="brand-group">
+        <img src="storm_prism/app_icon.png?v=21.2.0" alt="STORM SWITCH" />
+        <span class="brand-title" style="color:#ffffff;">STORM SWITCH</span>
+        <span class="brand-ver storm-version-badge" data-app-version="21.2.0">21.2.0</span>
+      </div>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <button class="storm-btn ghost" id="btnToggleTheme" type="button">STORM MIDNIGHT / DAY</button>
+        <button class="storm-btn" id="btnOpenSettings" type="button">Настройки</button>
+      </div>
+    </header>
+
+    <div class="app-body">
+      <nav class="app-sidebar" aria-label="Навигация">
+        <button class="nav-btn active" type="button" data-icon-key="home"><span>Библиотека игр</span></button>
+        <button class="nav-btn" type="button" data-icon-key="play"><span>Контроллеры</span></button>
+        <button class="nav-btn" type="button" data-icon-key="layers"><span>Switch 2</span></button>
+        <button class="nav-btn" type="button" data-icon-key="cpu"><span>Графика и Vulkan</span></button>
+        <button class="nav-btn" type="button" data-icon-key="settings" id="navSettings"><span>Настройки</span></button>
+      </nav>
+
+      <main class="app-main" id="mainContent">
+        <section class="hero-card">
+          <div>
+            <h1 style="margin:0 0 6px 0; font-size:1.45rem;">STORM SWITCH 21.2.0</h1>
+            <p style="margin:0; opacity:0.92;">Nintendo Switch и Nintendo Switch 2 - плавная эмуляция Vulkan, 10 четких наборов иконок без огранки и единая архитектура оформления.</p>
+          </div>
+          <img src="storm_prism/app_icon.png?v=21.2.0" alt="STORM SWITCH Sculpted Toy HD" style="width:96px; height:96px; object-fit:contain;" />
+        </section>
+
+        <section class="stats-grid">
+          <div class="stat-card"><div>Стабильность Vulkan</div><div class="stat-val">Swapchain Drain</div></div>
+          <div class="stat-card"><div>Наборы иконок</div><div class="stat-val">10 Crisp Packs</div></div>
+          <div class="stat-card"><div>Внешняя иконка</div><div class="stat-val">16/16 PASS</div></div>
+          <div class="stat-card"><div>Локализация</div><div class="stat-val">17 ПК / 20 Android</div></div>
+        </section>
+
+        <div class="table-wrap">
+        <table class="games-table">
+          <thead>
+            <tr>
+              <th>Название</th>
+              <th>Платформа</th>
+              <th>Тип файла</th>
+              <th>Статус профиля</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>Donkey Kong Bananza</td><td>Nintendo Switch 2</td><td>NSZ</td><td>Оптимизирован</td></tr>
+            <tr><td>Fire Emblem - Fortune's Weave</td><td>Nintendo Switch 2</td><td>NSZ</td><td>Swapchain Guard</td></tr>
+            <tr><td>Mario Kart World</td><td>Nintendo Switch 2</td><td>NSZ</td><td>Sparse Pool Ready</td></tr>
+            <tr><td>The Legend of Zelda - Ocarina of Time</td><td>Nintendo Switch 2</td><td>NSZ</td><td>Depth MV Ready</td></tr>
+          </tbody>
+        </table>
+        </div>
+      </main>
+    </div>
+
+    <footer class="storm-legal-footer" id="stormLegalFooter">
+      <div>
+        <span>STORM SWITCH 21.2.0 | Разработано STORM TEAM | </span>
+        <span class="storm-copyright-sign" data-no-emoji-replace="1">&copy;</span>
+        <span> 2027 STORM TEAM. Все права защищены.</span>
+      </div>
+      <div class="storm-legal-links">
+        <button type="button" id="btnCookies">Cookies</button>
+        <button type="button" id="btnPrivacy">Конфиденциальность</button>
+        <button type="button" id="btnTerms">Условия</button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Settings Modal (90% x 90% + blur, DEF-030, DEF-045 STORM PRISM badge ONLY inside Settings) -->
+  <div class="storm-modal-backdrop" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="storm-modal-panel">
+      <div class="storm-modal-header">
+        <div style="display:flex; align-items:center;">
+          <strong id="settingsTitle" style="font-size:1.15rem;">Настройки</strong>
+          <span class="prism-badge storm-design-badge" data-design-system="STORM PRISM">STORM PRISM 5.0.0</span>
+        </div>
+        <button class="storm-btn ghost" id="btnCloseSettings" type="button">Закрыть</button>
+      </div>
+      <div class="storm-modal-body">
+        <div class="settings-row">
+          <label for="selTheme"><strong>Тема:</strong></label>
+          <select id="selTheme" class="settings-select">
+            <option value="midnight" selected>STORM MIDNIGHT</option>
+            <option value="day">STORM DAY</option>
+            <option value="night">STORM NIGHT</option>
+            <option value="dream">STORM DREAM</option>
+            <option value="elements">STORM ELEMENTS</option>
+            <option value="gothic">STORM GOTHIC</option>
+            <option value="energy">STORM ENERGY</option>
+            <option value="blade">STORM BLADE</option>
+            <option value="electro">STORM ELECTRO</option>
+            <option value="fantasy">STORM FANTASY</option>
+            <option value="cyberpunk_2077">STORM CYBERPUNK 2077</option>
+            <option value="warhammer_40k">STORM WARHAMMER 40K</option>
+            <option value="city">STORM CITY</option>
+          </select>
+          <label for="selLang"><strong>Язык (16):</strong></label>
+          <select id="selLang" class="settings-select"></select>
+        </div>
+        <div>
+          <h3 style="margin:0 0 10px 0;">Наборы иконок (10 четких без огранки, по умолчанию Точеная 3D-Миниатюра HD)</h3>
+          <div class="icon-pack-grid" id="iconPackGrid"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Secondary Legal Modal (LIFO Esc test via StormModalStack) -->
+  <div class="storm-modal-backdrop" id="legalModal" role="dialog" aria-modal="true">
+    <div class="storm-modal-panel" style="max-width:720px; max-height:60vh; height:auto;">
+      <div class="storm-modal-header">
+        <strong id="legalModalTitle">Документ</strong>
+        <button class="storm-btn ghost" id="btnCloseLegal" type="button">Закрыть</button>
+      </div>
+      <div class="storm-modal-body" id="legalModalBody"></div>
+    </div>
+  </div>
+
+  <!-- Themed RMB Context Menu (DEF-034) -->
+  <div class="storm-ctx-menu storm-context-menu" id="stormCtxMenu" role="menu" hidden>
+    <button type="button" id="ctxOpenSettings">Настройки</button>
+    <button type="button" id="ctxToggleTheme">Переключить тему</button>
+    <button type="button" id="ctxRefresh">Обновить список</button>
+  </div>
+
+  <script src="storm_prism/storm_prism.js?v=5.0.0"></script>
+  <script>
+    (function () {
+      const PACKS = [
+        ["sculpted_toy_hd", "1. Точеная 3D-Миниатюра HD"],
+        ["ultra_gloss_3d", "2. Ультра-четкий Нео-3D Глянец"],
+        ["jewel_enamel_chrome", "3. Ювелирная Эмаль и Хром"],
+        ["hyper_vector_25d", "4. Кристальный Гипер-Вектор 2.5D"],
+        ["studio_cel_vivid", "5. Нео-Поп Цел-Шейдинг 3D"],
+        ["anodized_neon_precision", "6. Анодированный Титан и Неон"],
+        ["crisp_optical_glass", "7. Оптический Кристалл"],
+        ["vivid_porcelain_3d", "8. Глазурованная 3D-Керамика HD"],
+        ["premium_ink_vivid", "9. Премиум Иллюстрация (Ink and Vivid)"],
+        ["luxe_electro_3d", "10. Кибер-Золото и Электро"]
+      ];
+      const LANGS = ["de", "en", "es", "fr", "it", "pt", "vi", "be", "ru", "uk", "ur", "ar", "hi", "bn", "ja", "zh"];
+
+      function openModal(el) {
+        if (!el.classList.contains("open")) {
+          el.classList.add("open");
+          if (typeof StormModalStack !== "undefined" && StormModalStack && StormModalStack.push) {
+            try { StormModalStack.push(el.id, () => { closeModal(el); return true; }); } catch (e) {}
+          }
+        }
+      }
+      function closeModal(el) {
+        el.classList.remove("open");
+        if (typeof StormModalStack !== "undefined" && StormModalStack && StormModalStack.remove) {
+          try { StormModalStack.remove(el.id); } catch (e) {}
+        }
+      }
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "F11") {
+          e.preventDefault();
+          if (!document.fullscreenElement) {
+            document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
+          } else {
+            document.exitFullscreen && document.exitFullscreen();
+          }
+        }
+      });
+
+      const settingsModal = document.getElementById("settingsModal");
+      const legalModal = document.getElementById("legalModal");
+      document.getElementById("btnOpenSettings").onclick = () => openModal(settingsModal);
+      document.getElementById("navSettings").onclick = () => openModal(settingsModal);
+      document.getElementById("btnCloseSettings").onclick = () => closeModal(settingsModal);
+      document.getElementById("btnCloseLegal").onclick = () => closeModal(legalModal);
+
+      function showLegal(title, text) {
+        document.getElementById("legalModalTitle").textContent = title;
+        document.getElementById("legalModalBody").textContent = text;
+        openModal(legalModal);
+      }
+      document.getElementById("btnCookies").onclick = () => {
+        if (window.StormCookieConsent && window.StormCookieConsent.save) {
+          try { window.StormCookieConsent.save("essential"); } catch (e) {}
+        }
+        document.cookie = "storm_cookie_consent=essential; max-age=31536000; path=/; SameSite=Lax";
+        try { localStorage.setItem("storm_cookie_consent", "essential"); } catch (e) {}
+        showLegal("Cookies", "Используются только необходимые файлы cookies (localStorage + document.cookie, 1 год, SameSite=Lax).");
+      };
+      document.getElementById("btnPrivacy").onclick = () => showLegal("Конфиденциальность", "STORM SWITCH работает локально на вашем устройстве.");
+      document.getElementById("btnTerms").onclick = () => showLegal("Условия", "STORM SWITCH распространяется по лицензии GPL-3.0-or-later.");
+
+      const selTheme = document.getElementById("selTheme");
+      function setTheme(t) {
+        document.documentElement.setAttribute("data-theme", t);
+        selTheme.value = t;
+      }
+      selTheme.onchange = () => setTheme(selTheme.value);
+      selTheme.addEventListener("mouseover", () => {});
+      document.getElementById("btnToggleTheme").onclick = () => {
+        const cur = document.documentElement.getAttribute("data-theme");
+        setTheme(cur === "day" ? "midnight" : "day");
+      };
+
+      const selLang = document.getElementById("selLang");
+      LANGS.forEach(code => {
+        const opt = document.createElement("option");
+        opt.value = code; opt.textContent = code.toUpperCase();
+        if (code === "ru") opt.selected = true;
+        selLang.appendChild(opt);
+      });
+
+      const grid = document.getElementById("iconPackGrid");
+      const iconApi = (typeof StormPrismIcons !== "undefined") ? StormPrismIcons : null;
+      function makeSvg(packId, key) {
+        let raw = "";
+        if (iconApi && typeof iconApi.render === "function") {
+          try { raw = iconApi.render(key, 26, packId, false); } catch (e) {}
+        }
+        if (!raw) {
+          raw = '<svg class="storm-ico" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="24" height="24" shape-rendering="geometricPrecision"><circle cx="16" cy="16" r="11" fill="#8b5cf6"/><polygon points="17,6 10,17 16,17 15,26 22,15 16,15" fill="#fde047"/></svg>';
+        }
+        if (!raw.includes("storm-ico")) {
+          raw = raw.replace("<svg ", '<svg class="storm-ico" ');
+        }
+        return raw;
+      }
+      // Themed RMB Context Menu (DEF-034)
+      const ctxMenu = document.getElementById("stormCtxMenu");
+      document.addEventListener("contextmenu", function (e) {
+        if (e.target.closest("input, textarea, code, pre")) return;
+        e.preventDefault();
+        ctxMenu.style.left = Math.min(window.innerWidth - 200, e.clientX) + "px";
+        ctxMenu.style.top = Math.min(window.innerHeight - 140, e.clientY) + "px";
+        ctxMenu.hidden = false;
+        ctxMenu.classList.add("open");
+      });
+      document.addEventListener("click", () => { ctxMenu.classList.remove("open"); ctxMenu.hidden = true; });
+      // StormSiteShield copy/select guard (preserves inputs, code/pre, downloads, DnD)
+      ["copy", "cut"].forEach(ev => document.addEventListener(ev, e => {
+        if (e.target && e.target.closest && e.target.closest("input, textarea, code, pre")) return;
+        e.preventDefault();
+      }));
+      document.getElementById("ctxOpenSettings").onclick = () => { ctxMenu.classList.remove("open"); openModal(settingsModal); };
+      document.getElementById("ctxToggleTheme").onclick = () => { ctxMenu.classList.remove("open"); document.getElementById("btnToggleTheme").click(); };
+      document.getElementById("ctxRefresh").onclick = () => ctxMenu.classList.remove("open");
+      function renderSidebarIcons(packId) {
+        document.querySelectorAll(".nav-btn[data-icon-key]").forEach(btn => {
+          const old = btn.querySelector("svg");
+          if (old) old.remove();
+          const wrap = document.createElement("span");
+          wrap.innerHTML = makeSvg(packId, btn.getAttribute("data-icon-key"));
+          if (wrap.firstChild) btn.insertBefore(wrap.firstChild, btn.firstChild);
+        });
+      }
+      PACKS.forEach(([id, label], idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "pack-tile" + (idx === 0 ? " active" : "");
+        btn.dataset.pack = id;
+        const preview = document.createElement("div");
+        preview.className = "pack-tile-preview";
+        preview.innerHTML = ["play", "cpu", "shield", "palette"].map(k => makeSvg(id, k)).join("");
+        const name = document.createElement("div");
+        name.className = "pack-tile-name";
+        name.textContent = label;
+        btn.appendChild(preview);
+        btn.appendChild(name);
+        btn.onclick = () => {
+          document.documentElement.setAttribute("data-icon-pack", id);
+          document.querySelectorAll(".pack-tile").forEach(t => t.classList.remove("active"));
+          btn.classList.add("active");
+          renderSidebarIcons(id);
+        };
+        grid.appendChild(btn);
+      });
+      renderSidebarIcons("sculpted_toy_hd");
+    })();
+  </script>
+</body>
+</html>

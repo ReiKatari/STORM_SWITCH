@@ -2487,4 +2487,19 @@ Atmosphere DMNT VM Cheat Engine: Active (60Hz / I-Cache Sync)</string>
     <string name="storm_diag_replay_disabled">Bufor powtorki wylaczony</string>
     <string name="storm_diag_replay_empty">Bufor pusty - zagraj kilka sekund</string>
     <string name="storm_diag_waiting_telemetry">Oczekiwanie na telemetrie klatek...</string>
+
+    <string name="icon_pack_title">Zestaw ikon</string>
+    <string name="icon_pack_minimal">1. Rzeźbiona Miniatura 3D HD</string>
+    <string name="icon_pack_hyperion">2. Ultra-Ostry Neo-3D Połysk</string>
+    <string name="icon_pack_crystal_glass">3. Emalia Jubilerska i Chrom</string>
+    <string name="icon_pack_neon_cyber">4. Kryształowy Hiper-Wektor 2.5D</string>
+    <string name="icon_pack_imperial_gold">5. Studio Cel Vivid 3D</string>
+    <string name="icon_pack_tactile_clay">Dotykowa glina 3D</string>
+    <string name="icon_pack_horology_microgear">Zegarmistrzowski mikromechanizm</string>
+    <string name="icon_pack_obsidian_plasma">Obsydianowa plazma</string>
+    <string name="icon_pack_anodized_neon">6. Anodowany Tytan i Neon</string>
+    <string name="icon_pack_optical_glass">7. Kryształ Optyczny</string>
+    <string name="icon_pack_porcelain_3d">8. Szkliwiona Ceramika 3D HD</string>
+    <string name="icon_pack_premium_ink">9. Ilustracja Premium</string>
+    <string name="icon_pack_luxe_electro">10. Cyber-Złoto i Elektro</string>
 </resources>

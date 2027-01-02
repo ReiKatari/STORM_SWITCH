@@ -2915,11 +2915,11 @@ Atmosphere DMNT VM चीट इंजन: सक्रिय (60Hz / I-Cache Sy
     <string name="bg_color_slate">स्लेट</string>
     <string name="bg_color_white">सफ़ेद</string>
     <string name="icon_pack_title">आइकन पैक</string>
-    <string name="icon_pack_hyperion">2. रंगीन वॉल्यूम (3D विवरण)</string>
-    <string name="icon_pack_minimal">1. सरल मिनिमल</string>
-    <string name="icon_pack_neon_cyber">4. रंगीन वेक्टर (रूपरेखा)</string>
-    <string name="icon_pack_crystal_glass">3. रंगीन बैज (ग्लास)</string>
-    <string name="icon_pack_imperial_gold">5. आर्किटेक्चरल डुओटोन</string>
+    <string name="icon_pack_hyperion">2. अल्ट्रा ग्लॉस निओ-3D</string>
+    <string name="icon_pack_minimal">1. तराशा हुआ 3D मिनिएचर HD</string>
+    <string name="icon_pack_neon_cyber">4. हाइपर वेक्टर 2.5D</string>
+    <string name="icon_pack_crystal_glass">3. ज्वेल इनेमल और क्रोम</string>
+    <string name="icon_pack_imperial_gold">5. स्टूडियो सेल विविड 3D</string>
     <string name="switch_picker_heading">Nintendo Switch संस्करण चुनें</string>
     <string name="switch_picker_description_fmt">%1$s स्पष्ट Nintendo Switch या Nintendo Switch 2 फ़ोल्डर के बाहर है। लॉन्च के लिए कंसोल संस्करण चुनें।</string>
     <string name="switch_picker_remember">इस फ़ाइल के लिए विकल्प याद रखें</string>
@@ -2947,4 +2947,9 @@ Atmosphere DMNT VM चीट इंजन: सक्रिय (60Hz / I-Cache Sy
     <string name="storm_diag_replay_disabled">रिप्ले बफर बंद</string>
     <string name="storm_diag_replay_empty">बफर खाली है - पहले कुछ सेकंड खेलें</string>
     <string name="storm_diag_waiting_telemetry">लाइव फ्रेम टेलीमेट्री की प्रतीक्षा...</string>
+    <string name="icon_pack_anodized_neon">6. एनोडाइज़्ड टाइटेनियम और नियॉन</string>
+    <string name="icon_pack_optical_glass">7. ऑप्टिकल क्रिस्टल ग्लास</string>
+    <string name="icon_pack_porcelain_3d">8. विविड पोर्सिलेन 3D HD</string>
+    <string name="icon_pack_premium_ink">9. प्रीमियम इंक चित्रण</string>
+    <string name="icon_pack_luxe_electro">10. साइबर गोल्ड और इलेक्ट्रो</string>
 </resources>

@@ -14,7 +14,7 @@
    <string>Form</string>
   </property>
   <property name="accessibleName">
-   <string>Debug</string>
+   <string notr="true">Debug</string>
   </property>
   <layout class="QVBoxLayout" name="verticalLayout">
    <item>

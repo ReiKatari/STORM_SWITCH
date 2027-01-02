@@ -3703,7 +3703,9 @@ bool TextureCacheRuntime::CanScaleExtent(u32 width, u32 height, bool is_2d) cons
     const u32 scaled_w = resolution.ScaleUp(width);
     const u32 scaled_h = is_2d ? resolution.ScaleUp(height) : height;
     const auto& limits = device.GetPhysical().GetProperties().limits;
-    const u32 dim_cap = Settings::IsCurrentProgramSwitch2() ? 5120U : 16384U;
+    const u64 vram_bytes = device.GetDeviceLocalMemory();
+    const u32 nx2_cap = (vram_bytes >= (10ULL * 1024ULL * 1024ULL * 1024ULL)) ? 8192U : 5120U;
+    const u32 dim_cap = Settings::IsCurrentProgramSwitch2() ? nx2_cap : 16384U;
     const u32 max_img = (std::min)(device.GetMaxImageDimension2D(), dim_cap);
     const u32 max_fb_w = (std::min)({device.GetMaxFramebufferWidth(), limits.maxViewportDimensions[0], dim_cap});
     const u32 max_fb_h = (std::min)({device.GetMaxFramebufferHeight(), limits.maxViewportDimensions[1], dim_cap});
@@ -3716,7 +3718,6 @@ bool TextureCacheRuntime::CanScaleExtent(u32 width, u32 height, bool is_2d) cons
     // require a single 8-byte/px scaled target to stay within 12.5% of device-local VRAM
     // and ensure live GPU memory usage remains below 90% of physical VRAM.
     const u64 est_bytes = static_cast<u64>(scaled_w) * static_cast<u64>(scaled_h) * 8ULL;
-    const u64 vram_bytes = device.GetDeviceLocalMemory();
     if (vram_bytes > 0) {
         if (est_bytes > (vram_bytes / 8ULL)) {
             return false;

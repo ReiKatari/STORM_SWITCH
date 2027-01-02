@@ -2672,11 +2672,11 @@
     <string name="bg_color_slate">Xám đá</string>
     <string name="bg_color_white">Trắng</string>
     <string name="icon_pack_title">Gói biểu tượng</string>
-    <string name="icon_pack_hyperion">2. Khối màu 3D (Chi tiết)</string>
-    <string name="icon_pack_minimal">1. Tối giản đơn sắc</string>
-    <string name="icon_pack_neon_cyber">4. Vector màu (Viền nét)</string>
-    <string name="icon_pack_crystal_glass">3. Huy hiệu màu (Kính)</string>
-    <string name="icon_pack_imperial_gold">5. Hai tông kiến trúc</string>
+    <string name="icon_pack_hyperion">2. Siêu bóng Neo-3D</string>
+    <string name="icon_pack_minimal">1. Mô hình 3D điêu khắc HD</string>
+    <string name="icon_pack_neon_cyber">4. Siêu Vector pha lê 2.5D</string>
+    <string name="icon_pack_crystal_glass">3. Men đá quý và Crom</string>
+    <string name="icon_pack_imperial_gold">5. Cel-Shading rực rỡ 3D</string>
     <string name="switch_picker_heading">Chọn phiên bản Nintendo Switch</string>
     <string name="switch_picker_description_fmt">%1$s nằm ngoài thư mục Nintendo Switch hoặc Nintendo Switch 2 rõ ràng. Chọn phiên bản máy để khởi chạy.</string>
     <string name="switch_picker_remember">Ghi nhớ lựa chọn cho tệp này</string>
@@ -2704,4 +2704,9 @@
     <string name="storm_diag_replay_disabled">Da tat bo dem phat lai</string>
     <string name="storm_diag_replay_empty">Bo dem trong - hay choi vai giay</string>
     <string name="storm_diag_waiting_telemetry">Dang cho du lieu khung hinh...</string>
+    <string name="icon_pack_anodized_neon">6. Titan anot hóa và Neon</string>
+    <string name="icon_pack_optical_glass">7. Pha lê quang học</string>
+    <string name="icon_pack_porcelain_3d">8. Gốm 3D tráng men HD</string>
+    <string name="icon_pack_premium_ink">9. Minh họa mực cao cấp</string>
+    <string name="icon_pack_luxe_electro">10. Vàng Cyber và Điện tử</string>
 </resources>
