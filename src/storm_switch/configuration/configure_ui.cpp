@@ -263,6 +263,29 @@ ConfigureUi::ConfigureUi(Core::System& system_, QWidget* parent)
         }
     });
 
+    connect(ui->video_path_button, &QToolButton::pressed, this, [this] {
+        auto dir = QFileDialog::getExistingDirectory(
+            this,
+            StormLangStorm11(QStringLiteral("Выберите папку для видео и повторов..."),
+                             QStringLiteral("Select Videos and Replays Path..."),
+                             QStringLiteral("Ordner für Videos und Wiederholungen wählen..."),
+                             QStringLiteral("Choisir le dossier des vidéos et rediffusions..."),
+                             QStringLiteral("选择视频与回放保存目录..."),
+                             QStringLiteral("비디오 및 리플레이 폴더 선택..."),
+                             QStringLiteral("動画・リプレイ保存フォルダを選択..."),
+                             QStringLiteral("Seleccionar carpeta de vídeos y repeticiones..."),
+                             QStringLiteral("Seleziona cartella video e replay..."),
+                             QStringLiteral("Selecionar pasta de vídeos e replays..."),
+                             QStringLiteral("वीडियो और रीप्ले फ़ोल्डर चुनें...")),
+            QString::fromStdString(Common::FS::GetStormPathString(Common::FS::StormPath::VideosDir)));
+        if (!dir.isEmpty()) {
+            if (dir.back() != QChar::fromLatin1('/')) {
+                dir.append(QChar::fromLatin1('/'));
+            }
+            ui->video_path_edit->setText(dir);
+        }
+    });
+
     connect(ui->screenshot_height, &QComboBox::currentTextChanged, [this]() { UpdateWidthText(); });
 
     UpdateWidthText();
@@ -295,6 +318,8 @@ void ConfigureUi::ApplyConfiguration() {
     UISettings::values.enable_screenshot_save_as = ui->enable_screenshot_save_as->isChecked();
     Common::FS::SetEdenPath(Common::FS::EdenPath::ScreenshotsDir,
                             ui->screenshot_path_edit->text().toStdString());
+    Common::FS::SetStormPath(Common::FS::StormPath::VideosDir,
+                             ui->video_path_edit->text().toStdString());
 
     const u32 height = ScreenshotDimensionToInt(ui->screenshot_height->currentText());
     UISettings::values.screenshot_height.SetValue(height);
@@ -364,6 +389,8 @@ void ConfigureUi::SetConfiguration() {
         UISettings::values.enable_screenshot_save_as.GetValue());
     ui->screenshot_path_edit->setText(QString::fromStdString(
         Common::FS::GetEdenPathString(Common::FS::EdenPath::ScreenshotsDir)));
+    ui->video_path_edit->setText(QString::fromStdString(
+        Common::FS::GetStormPathString(Common::FS::StormPath::VideosDir)));
 
     const auto height = UISettings::values.screenshot_height.GetValue();
     if (height == 0) {
@@ -473,6 +500,20 @@ void ConfigureUi::RetranslateUI() {
 
     if (ui->language_label) {
         ui->language_label->setText(tr("Interface language:"));
+    }
+    if (ui->video_path_label) {
+        ui->video_path_label->setText(StormLangStorm11(
+            QStringLiteral("Папка для видео и повторов:"),
+            QStringLiteral("Videos and Replays Path:"),
+            QStringLiteral("Ordner für Videos und Wiederholungen:"),
+            QStringLiteral("Dossier des vidéos et rediffusions :"),
+            QStringLiteral("视频与回放保存目录:"),
+            QStringLiteral("비디오 및 리플레이 폴더:"),
+            QStringLiteral("動画・リプレイ保存フォルダ:"),
+            QStringLiteral("Carpeta de vídeos y repeticiones:"),
+            QStringLiteral("Cartella video e replay:"),
+            QStringLiteral("Pasta de vídeos e replays:"),
+            QStringLiteral("वीडियो और रीप्ले फ़ोल्डर:")));
     }
     if (ui->theme_label) {
         ui->theme_label->setText(StormLangStorm11(

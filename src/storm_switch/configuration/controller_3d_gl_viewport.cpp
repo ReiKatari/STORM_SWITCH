@@ -321,6 +321,8 @@ void main() {
     // Region-specific authentic CMF profiles + fwidth-clamped procedural object-space micro-grain
     vec2 micro_grad = vec2(0.0);
     float grain_r = ValueNoise3D(vLocalPos * 2.4);
+    float fine_grain = ValueNoise3D(vLocalPos * 7.5);
+    float micro_ao = 1.0;
     bool is_elastomer_grip = false;
     bool is_acrylic_btn = (vRegion >= 5 && vRegion <= 10);
 
@@ -331,41 +333,49 @@ void main() {
             vec3 rot_p = vec3(vLocalPos.x * 0.707 + vLocalPos.y * 0.707,
                               -vLocalPos.x * 0.707 + vLocalPos.y * 0.707,
                               vLocalPos.z);
-            micro_grad = EvalProceduralMicroBump(rot_p, 1.85, 0.24, 1.0);
-            float diam = abs(sin(rot_p.x * 2.6) * sin(rot_p.y * 2.6));
+            micro_grad = EvalProceduralMicroBump(rot_p, 2.25, 0.34, 1.0);
+            float diam = abs(sin(rot_p.x * 3.1) * sin(rot_p.y * 3.1));
             float fw_d = max(max(fwidth(vLocalPos.x), fwidth(vLocalPos.y)), fwidth(vLocalPos.z));
-            float aa_d = 1.0 - smoothstep(0.35, 1.25, fw_d * 1.85);
-            rough = clamp(mix(0.46, 0.62, mix(0.5, 0.45 * grain_r + 0.55 * diam, aa_d)), 0.46, 0.62);
-            clearcoat = max(clearcoat, 0.16);
+            float aa_d = 1.0 - smoothstep(0.35, 1.25, fw_d * 2.10);
+            float cavity = mix(0.55, 0.40 * grain_r + 0.60 * diam, aa_d);
+            rough = clamp(mix(0.42, 0.64, cavity), 0.42, 0.64);
+            micro_ao = mix(0.84, 1.0, cavity);
+            clearcoat = max(clearcoat, 0.22);
         }
     } else if (vRegion == 15) {
-        // Fine rubber thumbstick cap stipple (rough 0.78..0.88)
-        micro_grad = EvalProceduralMicroBump(vLocalPos, 2.95, 0.22, 1.0);
-        rough = clamp(mix(0.78, 0.88, grain_r), 0.78, 0.88);
+        // Fine rubber thumbstick cap stipple + concentric knurl ridge shading (rough 0.74..0.88)
+        float rad = length(vLocalPos.xy);
+        float ring = sin(rad * 14.0) * 0.5 + 0.5;
+        micro_grad = EvalProceduralMicroBump(vLocalPos, 3.20, 0.28, 1.0);
+        rough = clamp(mix(0.74, 0.88, 0.65 * grain_r + 0.35 * ring), 0.74, 0.88);
+        micro_ao = mix(0.86, 1.0, 0.55 * fine_grain + 0.45 * ring);
         metallic = 0.0;
-        clearcoat = 0.02;
+        clearcoat = 0.05;
     } else if (vRegion == 0) {
-        // Frosted polycarbonate micro-bead shell (rough 0.24..0.32 + clearcoat 0.55)
-        micro_grad = EvalProceduralMicroBump(vLocalPos, 3.60, 0.055, 1.0);
+        // Frosted polycarbonate micro-bead shell (rough 0.20..0.30 + deep satin clearcoat 0.65)
+        micro_grad = EvalProceduralMicroBump(vLocalPos, 4.10, 0.075, 1.0);
+        micro_ao = mix(0.95, 1.0, grain_r);
         if (metallic < 0.25 && mat_samp.r > 0.21) {
-            rough = clamp(mix(0.24, 0.32, grain_r), 0.24, 0.32);
-            clearcoat = max(clearcoat, 0.55);
+            rough = clamp(mix(0.20, 0.30, 0.6 * grain_r + 0.4 * fine_grain), 0.20, 0.30);
+            clearcoat = max(clearcoat, 0.65);
         }
     } else if (is_acrylic_btn) {
-        // Optical crystal-clear double-shot acrylic ABXY / Z caps
-        rough = 0.04;
+        // Optical crystal-clear double-shot acrylic ABXY / Z caps with subtle subsurface richness
+        rough = 0.035;
         metallic = 0.0;
         clearcoat = 1.0;
+        albedo *= 1.04;
     } else if (vRegion == 4 || vRegion == 16 || vRegion == 28 || vRegion == 32) {
-        // Brushed directional metal (metallic 0.90, rough 0.22..0.30)
-        micro_grad = EvalProceduralMicroBump(vLocalPos, 5.20, 0.075, 0.14);
-        metallic = 0.90;
-        float streak = ValueNoise3D(vec3(vLocalPos.x * 5.2, vLocalPos.y * 0.55, vLocalPos.z * 5.2));
-        rough = clamp(mix(0.22, 0.30, streak), 0.22, 0.30);
-        clearcoat = 0.15;
+        // Anisotropic brushed directional metal (metallic 0.92, rough 0.18..0.29)
+        micro_grad = EvalProceduralMicroBump(vLocalPos, 6.00, 0.095, 0.12);
+        metallic = 0.92;
+        float streak = ValueNoise3D(vec3(vLocalPos.x * 6.4, vLocalPos.y * 0.48, vLocalPos.z * 6.4));
+        rough = clamp(mix(0.18, 0.29, streak), 0.18, 0.29);
+        micro_ao = mix(0.90, 1.04, streak);
+        clearcoat = 0.22;
         if (vRegion == 32) {
             // Warm machined brass internal standoffs
-            albedo = vec3(0.74, 0.52, 0.16);
+            albedo = vec3(0.78, 0.56, 0.18);
         }
     } else if (vRegion == 31) {
         // Subtle dark internal molded reinforcing ribs
@@ -375,8 +385,11 @@ void main() {
         clearcoat = 0.0;
     } else if (vRegion == 12 || vRegion == 17 || vRegion == 30 || vRegion == 11) {
         // Satin molded ABS (D-Pad, bumpers, triggers, dark system buttons)
-        micro_grad = EvalProceduralMicroBump(vLocalPos, 3.80, 0.06, 1.0);
+        micro_grad = EvalProceduralMicroBump(vLocalPos, 4.20, 0.085, 1.0);
+        micro_ao = mix(0.92, 1.0, fine_grain);
+        clearcoat = max(clearcoat, 0.26);
     }
+    albedo *= micro_ao;
 
     vec3 N = normalize(N0 + T0 * micro_grad.x + B0 * micro_grad.y);
     if (!gl_FrontFacing) {

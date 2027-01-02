@@ -723,6 +723,13 @@ void MainWindow::UpdateMenuState() {
     if (save_state_slots_menu) save_state_slots_menu->setEnabled(emulation_running);
     if (load_state_slots_menu) load_state_slots_menu->setEnabled(emulation_running);
 
+    // View menu runtime-only tools must stay disabled outside an active game
+    if (action_quick_radial_overlay) action_quick_radial_overlay->setEnabled(emulation_running);
+    if (action_bottleneck_inspector) action_bottleneck_inspector->setEnabled(emulation_running);
+    if (action_toggle_gameplay_recording) action_toggle_gameplay_recording->setEnabled(emulation_running);
+    if (action_toggle_instant_replay_buffer) action_toggle_instant_replay_buffer->setEnabled(emulation_running);
+    if (action_save_instant_replay) action_save_instant_replay->setEnabled(emulation_running);
+
     ui->action_Capture_Screenshot->setEnabled(emulation_running && !is_paused);
 
     if (emulation_running && is_paused) {

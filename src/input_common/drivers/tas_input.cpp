@@ -357,7 +357,7 @@ void Tas::Reset() {
 bool Tas::Record() {
     std::scoped_lock lk{tas_mutex};
     if (!Settings::values.tas_enable) {
-        return true;
+        return false;
     }
     is_recording = !is_recording;
     return is_recording;

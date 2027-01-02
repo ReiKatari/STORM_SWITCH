@@ -5467,6 +5467,71 @@ class TestRelease2100StormPrismAndAuditHardening(unittest.TestCase):
         self.assertNotIn("std::exit(-1)", self._read("src/storm_switch/migration_worker.cpp"))
 
 
+class TestRelease2130CrashSharpnessAndFeatures(unittest.TestCase):
+    """Verify 21.3.0 crash fixes, 8X sharpness, View gating, media folders, controls, and feature hardening."""
+
+    def _read(self, rel_path: str) -> str:
+        return (REPO / rel_path).read_text(encoding="utf-8", errors="ignore")
+
+    def test_01_8x_sharpness_and_crash_fixes(self):
+        tc = self._read("src/video_core/renderer_vulkan/vk_texture_cache.cpp")
+        self.assertIn("is_desktop_gpu", tc)
+        self.assertIn("vram_bytes / 3ULL", tc)
+        self.assertIn("usage_limit_pct = is_desktop_gpu ? 92ULL : 88ULL", tc)
+
+        vrs = self._read("src/video_core/renderer_vulkan/vk_adaptive_vrs.cpp")
+        self.assertIn("memory_detect.h", vrs)
+        self.assertIn("ThermalLevel::Severe", vrs)
+        self.assertIn("!has_last", vrs)
+
+        lpg = self._read("src/video_core/renderer_vulkan/vk_lowend_pass_guard.cpp")
+        self.assertIn("ThermalLevel::Severe", lpg)
+        self.assertIn("info.size.width >= 1280U && info.size.height >= 720U", lpg)
+
+        bs = self._read("src/video_core/renderer_vulkan/vk_blit_screen.cpp")
+        self.assertIn("up_factor > 1.5f", bs)
+        self.assertIn("MakeArea(device, swapchain_view_format)", bs)
+        self.assertIn("mmpx_downscale_toggled", bs)
+
+        atq = self._read("src/video_core/renderer_vulkan/vk_async_transfer_queue.cpp")
+        self.assertIn("GetTransferFamily() != device.GetGraphicsFamily()", atq)
+        settings_h = self._read("src/common/settings.h")
+        self.assertIn("use_indirect_draw_batching", settings_h)
+        self.assertIn("use_async_transfer_queue", settings_h)
+
+        ncz = self._read("src/core/file_sys/ncz_virtual_file.cpp")
+        for byte_tok in ("0x28", "0xB5", "0x2F", "0xFD"):
+            self.assertIn(byte_tok, ncz)
+
+    def test_02_view_gating_media_folders_controls_and_features(self):
+        cap = self._read("src/storm_switch/render/capture_controls_helper.cpp")
+        self.assertIn("CleanGameFolderName", cap)
+        self.assertIn("VideosDir", self._read("src/common/fs/path_util.cpp"))
+        self.assertIn("video_path_edit", self._read("src/storm_switch/configuration/configure_ui.cpp"))
+
+        mw_conn = self._read("src/storm_switch/main_window_connections.cpp")
+        for action in (
+            "action_quick_radial_overlay",
+            "action_bottleneck_inspector",
+            "action_toggle_gameplay_recording",
+            "action_toggle_instant_replay_buffer",
+            "action_save_instant_replay",
+        ):
+            self.assertIn(action, mw_conn)
+
+        self.assertIn("RestoreOriginalCode", self._read("src/core/memory/cheat_engine.h"))
+        self.assertIn("RestoreOriginalCode", self._read("src/core/core.cpp"))
+        self.assertIn("Cancel();", self._read("src/core/hle/service/am/frontend/applet_cabinet.cpp"))
+        self.assertIn("!Settings::values.tas_enable", self._read("src/input_common/drivers/tas_input.cpp"))
+        self.assertIn("last_save_slot_", self._read("src/storm_switch/main_window_updates.cpp"))
+        self.assertIn("StormTheme::GetThemePalette().is_light", self._read("src/storm_switch/multiplayer/chat_room.cpp"))
+        self.assertIn("QtConcurrent::run", self._read("src/storm_switch/multiplayer/host_room.cpp"))
+        self.assertIn("setIconSize(QSize(32, 32))", self._read("src/storm_switch/storm_save_sync_dialog.cpp"))
+        self.assertIn("switch2", self._read("src/storm_switch/configuration/configure_input_player_s2.h").lower())
+        auto_opt = self._read("src/android/app/src/main/java/org/yuzu/yuzu_emu/fragments/AutoOptimizationDialogFragment.kt")
+        self.assertNotIn("return cachedProfile", auto_opt)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
 

@@ -954,6 +954,7 @@ void MainWindow::BootGame(const QString& filename, Service::AM::FrontendAppletPa
     UpdateWindowTitle(full_file_name, display_version_str, internal_version_str, gpu_vendor);
     UpdateGPUAccuracyButton();
     m_current_addons_game_path = filename.toStdString();
+    CaptureControlsHelper::SetActiveGameLabel(filename);
     UpdateAddonsStatusButton(title_id, QString::fromStdString(title_name));
 
     const QString file_ext = QFileInfo(filename).suffix().toUpper();
@@ -1242,6 +1243,13 @@ void MainWindow::OnEmulationStopped() {
 
     emulation_running = false;
 
+    if (action_toggle_gameplay_recording) {
+        action_toggle_gameplay_recording->setChecked(false);
+    }
+    if (action_toggle_instant_replay_buffer) {
+        action_toggle_instant_replay_buffer->setChecked(false);
+    }
+
     if (floating_translate_button) {
         floating_translate_button->SetVisibleState(false);
     }
@@ -1308,6 +1316,7 @@ void MainWindow::OnEmulationStopped() {
     }
 
     current_game_path.clear();
+    CaptureControlsHelper::SetActiveGameLabel(QString());
 
     // When closing the game, destroy the GLWindow to clear the context after the game is closed
     if (!QtCommon::emu_thread) {

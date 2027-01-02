@@ -3,6 +3,7 @@
 
 #include "video_core/renderer_vulkan/vk_adaptive_vrs.h"
 
+#include "common/memory_detect.h"
 #include "common/settings.h"
 #include "common/thermal_governor.h"
 #include "core/perf_bottleneck.h"
@@ -33,6 +34,8 @@ VkExtent2D AdaptiveVrsController::ComputeShadingRate(const Device& device,
     const auto thermal = Common::ThermalGovernor::Instance().Level();
     const bool gpu_bound = Core::PerfBottleneck::Instance().IsGpuBound();
     const bool is_high_res = Settings::values.resolution_info.up_factor >= 2.0f;
+    const u64 host_ram = Common::GetMemInfo().TotalPhysicalMemory;
+    const bool is_low_ram = host_ram > 0 && host_ram < (8ULL * 1024ULL * 1024ULL * 1024ULL);
 
     switch (mode) {
     case Settings::AdaptiveVrsMode::Performance:
@@ -47,6 +50,11 @@ VkExtent2D AdaptiveVrsController::ComputeShadingRate(const Device& device,
         return (gpu_bound && is_high_res) ? kHalfX : kFull;
     case Settings::AdaptiveVrsMode::Auto:
     default:
+        // Keep desktop NVIDIA/AMD/Intel GPUs at native 1x1 sharpness under Auto unless
+        // severe thermal throttling hits; automatic coarsening is for Mali/low-RAM devices.
+        if (!device.IsMali() && !is_low_ram && thermal < Common::ThermalLevel::Severe) {
+            return kFull;
+        }
         if (ctx.is_postfx_target && (gpu_bound || device.IsMali() ||
                                      thermal >= Common::ThermalLevel::Light)) {
             return kQuarter;
@@ -73,6 +81,11 @@ void AdaptiveVrsController::Apply(Scheduler& scheduler, const Device& device,
         last_tick = cur_tick;
     }
     const VkExtent2D rate = ComputeShadingRate(device, ctx);
+    if (!has_last && rate.width == 1U && rate.height == 1U) {
+        has_last = true;
+        last_rate = rate;
+        return;
+    }
     if (has_last && last_rate.width == rate.width && last_rate.height == rate.height) {
         return;
     }

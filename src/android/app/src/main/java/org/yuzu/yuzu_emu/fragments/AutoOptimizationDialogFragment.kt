@@ -151,7 +151,8 @@ class AutoOptimizationDialogFragment : DialogFragment() {
 
     private fun detectAndDisplayHardwareInfo() {
         viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
-            val profile = cachedProfile ?: StormHardwareCalibrator.detectHardware(requireContext().applicationContext).also {
+            // Always sample live hardware & available RAM instead of reusing a stale cached snapshot.
+            val profile = StormHardwareCalibrator.detectHardware(requireContext().applicationContext).also {
                 cachedProfile = it
             }
             detectedProfile = profile

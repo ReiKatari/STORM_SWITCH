@@ -158,7 +158,11 @@ void BlitScreen::SetWindowAdaptPass(const Device& device) {
         window_adapt = MakeArea(device, swapchain_view_format);
         break;
     case Settings::ScalingFilter::Mmpx:
-        window_adapt = MakeMmpx(device, swapchain_view_format);
+        if (Settings::values.resolution_info.up_factor > 1.5f) {
+            window_adapt = MakeArea(device, swapchain_view_format);
+        } else {
+            window_adapt = MakeMmpx(device, swapchain_view_format);
+        }
         break;
     case Settings::ScalingFilter::Cas:
         window_adapt = MakeCas(device, swapchain_view_format);
@@ -211,8 +215,12 @@ void BlitScreen::DrawToFrame(const Device& device, RasterizerVulkan& rasterizer,
     const float up_factor = Settings::values.resolution_info.up_factor;
     const auto active_aa = filters.get_anti_aliasing();
 
+    const bool mmpx_downscale_toggled =
+        (scaling_filter == Settings::ScalingFilter::Mmpx) &&
+        ((current_up_factor > 1.5f) != (up_factor > 1.5f));
     const bool resource_update_required =
-        NeedsWindowAdaptRecreate(current_swapchain_image_count, current_swapchain_view_format);
+        NeedsWindowAdaptRecreate(current_swapchain_image_count, current_swapchain_view_format) ||
+        mmpx_downscale_toggled;
 
     if (current_window_size.width != window_size.width ||
         current_window_size.height != window_size.height ||

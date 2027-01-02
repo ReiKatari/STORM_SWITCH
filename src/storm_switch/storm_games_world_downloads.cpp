@@ -2,9 +2,30 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "storm_switch/storm_games_world_internal.h"
+#include <QScrollBar>
 
 void StormGamesWorldDialog::OnSearchFilterChanged(const QString bitand query) {
-    PopulateGameList(query);
+    static QPointer<QTimer> s_search_debounce;
+    static QPointer<StormGamesWorldDialog> s_owner;
+    static QString s_pending_query;
+    s_pending_query = query;
+    if (!s_search_debounce || s_owner != this) {
+        s_owner = this;
+        s_search_debounce = new QTimer(this);
+        s_search_debounce->setSingleShot(true);
+        connect(s_search_debounce, &QTimer::timeout, this, [this] {
+            if (!games_tree) {
+                return;
+            }
+            auto* vbar = games_tree->verticalScrollBar();
+            const int prev_scroll = vbar ? vbar->value() : 0;
+            PopulateGameList(s_pending_query);
+            if (vbar && prev_scroll > 0) {
+                vbar->setValue((std::min)(prev_scroll, vbar->maximum()));
+            }
+        });
+    }
+    s_search_debounce->start(150);
 }
 
 void StormGamesWorldDialog::OnGameSelectionChanged() {

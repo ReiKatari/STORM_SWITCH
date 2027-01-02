@@ -671,7 +671,7 @@ struct Values {
         linkage, true, "adaptive_pipeline_workers", Category::RendererAdvanced,
         Specialization::Default, true, true};
     SwitchableSetting<bool> skip_pipeline_optimization{linkage, false, "skip_pipeline_optimization", Category::RendererAdvanced, Specialization::Default, true, true};
-    SwitchableSetting<bool> use_indirect_draw_batching{linkage, true, "use_indirect_draw_batching", Category::RendererAdvanced, Specialization::Default, true, true};
+    SwitchableSetting<bool> use_indirect_draw_batching{linkage, false, "use_indirect_draw_batching", Category::RendererAdvanced, Specialization::Default, true, true};
     SwitchableSetting<AdaptiveVrsMode> adaptive_vrs_mode{linkage, AdaptiveVrsMode::Auto, "adaptive_vrs_mode", Category::RendererAdvanced, Specialization::Default, true, true};
     SwitchableSetting<LowEndPassGuardMode> lowend_halfres_shadow_postfx{linkage, LowEndPassGuardMode::Auto, "lowend_halfres_shadow_postfx", Category::RendererAdvanced, Specialization::Default, true, true};
     SwitchableSetting<LiteShaderTierMode> lite_shader_tier{linkage, LiteShaderTierMode::Auto, "lite_shader_tier", Category::RendererAdvanced, Specialization::Default, true, true};
@@ -681,7 +681,7 @@ struct Values {
     SwitchableSetting<bool> use_depth_motion_vectors{linkage, true, "use_depth_motion_vectors", Category::RendererAdvanced, Specialization::Default, true, true};
     SwitchableSetting<bool> use_pll_frame_pacer{linkage, true, "use_pll_frame_pacer", Category::RendererAdvanced, Specialization::Default, true, true};
     SwitchableSetting<bool> use_idle_shader_warmup{linkage, true, "use_idle_shader_warmup", Category::RendererAdvanced, Specialization::Default, true, true};
-    SwitchableSetting<bool> use_async_transfer_queue{linkage, true, "use_async_transfer_queue", Category::RendererAdvanced, Specialization::Default, true, true};
+    SwitchableSetting<bool> use_async_transfer_queue{linkage, false, "use_async_transfer_queue", Category::RendererAdvanced, Specialization::Default, true, true};
     SwitchableSetting<DynamicFpsLadderMode> dynamic_fps_cap_ladder{linkage, DynamicFpsLadderMode::Auto, "dynamic_fps_cap_ladder", Category::RendererAdvanced, Specialization::Default, true, true};
     SwitchableSetting<bool> use_cold_ram_lz4_paging{linkage, true, "use_cold_ram_lz4_paging", Category::System, Specialization::Default, true, true};
     SwitchableSetting<bool> use_disk_transcode_cache{linkage, true, "use_disk_transcode_cache", Category::RendererAdvanced, Specialization::Default, true, true};

@@ -78,7 +78,12 @@ void AttachAutoPresetBar(QWidget* host, QLayout* target_layout, size_t player_in
     row->addWidget(apply_btn, 0);
 
     col->addLayout(row);
-    target_layout->addWidget(bar);
+    if (auto* box = qobject_cast<QBoxLayout*>(target_layout)) {
+        const int insert_idx = (std::max)(0, box->count() - 1);
+        box->insertWidget(insert_idx, bar);
+    } else {
+        target_layout->addWidget(bar);
+    }
 }
 
 } // namespace GamepadPresetHelper

@@ -556,6 +556,10 @@ void Config::ReadScreenshotValues() {
     if (!screenshot_path.empty()) {
         FS::SetEdenPath(FS::EdenPath::ScreenshotsDir, screenshot_path);
     }
+    const std::string video_path = ReadStringSetting(std::string("video_path"));
+    if (!video_path.empty()) {
+        FS::SetEdenPath(FS::EdenPath::VideosDir, video_path);
+    }
 
     EndGroup();
 }
@@ -859,6 +863,8 @@ void Config::SaveScreenshotValues() {
 
     WriteStringSetting(std::string("screenshot_path"),
                        FS::GetEdenPathString(FS::EdenPath::ScreenshotsDir));
+    WriteStringSetting(std::string("video_path"),
+                       FS::GetEdenPathString(FS::EdenPath::VideosDir));
     WriteCategory(Settings::Category::Screenshots);
 
     EndGroup();

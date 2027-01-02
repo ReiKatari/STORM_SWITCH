@@ -62,6 +62,8 @@ public:
     bool SetCheatEnabled(u32 id, bool enabled);
     // Runs one cheat frame against the process, if it is running.
     void Execute();
+    // Immediately restores any executable bytes patched by cheats in this engine.
+    void RestoreOriginalCode();
 
 private:
     DmntCheatVm vm;

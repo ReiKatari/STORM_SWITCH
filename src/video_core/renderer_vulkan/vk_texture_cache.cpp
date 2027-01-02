@@ -3704,7 +3704,9 @@ bool TextureCacheRuntime::CanScaleExtent(u32 width, u32 height, bool is_2d) cons
     const u32 scaled_h = is_2d ? resolution.ScaleUp(height) : height;
     const auto& limits = device.GetPhysical().GetProperties().limits;
     const u64 vram_bytes = device.GetDeviceLocalMemory();
-    const u32 nx2_cap = (vram_bytes >= (10ULL * 1024ULL * 1024ULL * 1024ULL)) ? 8192U : 5120U;
+    const bool is_desktop_gpu = !device.IsMali() && vram_bytes >= (6ULL * 1024ULL * 1024ULL * 1024ULL);
+    const u32 nx2_cap = is_desktop_gpu ? 16384U
+                                       : ((vram_bytes >= (6ULL * 1024ULL * 1024ULL * 1024ULL)) ? 8192U : 5120U);
     const u32 dim_cap = Settings::IsCurrentProgramSwitch2() ? nx2_cap : 16384U;
     const u32 max_img = (std::min)(device.GetMaxImageDimension2D(), dim_cap);
     const u32 max_fb_w = (std::min)({device.GetMaxFramebufferWidth(), limits.maxViewportDimensions[0], dim_cap});
@@ -3714,17 +3716,18 @@ bool TextureCacheRuntime::CanScaleExtent(u32 width, u32 height, bool is_2d) cons
         scaled_w > max_fb_w || scaled_h > max_fb_h) {
         return false;
     }
-    // Guard against extreme 6X..8X VRAM / WDDM shared-RAM exhaustion:
-    // require a single 8-byte/px scaled target to stay within 12.5% of device-local VRAM
-    // and ensure live GPU memory usage remains below 90% of physical VRAM.
+    // Guard against extreme 6X..8X VRAM / WDDM shared-RAM exhaustion without silently
+    // dropping desktop GPUs to 1X on Switch 2 or high-resolution render targets.
     const u64 est_bytes = static_cast<u64>(scaled_w) * static_cast<u64>(scaled_h) * 8ULL;
     if (vram_bytes > 0) {
-        if (est_bytes > (vram_bytes / 8ULL)) {
+        const u64 max_single_target = is_desktop_gpu ? (vram_bytes / 3ULL) : (vram_bytes / 8ULL);
+        const u64 usage_limit_pct = is_desktop_gpu ? 92ULL : 88ULL;
+        if (est_bytes > max_single_target) {
             return false;
         }
         if (CanReportMemoryUsage()) {
             const u64 used = GetDeviceMemoryUsage();
-            if (used + est_bytes > (vram_bytes * 90ULL) / 100ULL) {
+            if (used + est_bytes > (vram_bytes * usage_limit_pct) / 100ULL) {
                 return false;
             }
         }

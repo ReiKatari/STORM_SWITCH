@@ -14,6 +14,15 @@ AsyncTransferQueue::AsyncTransferQueue(const Device& device_) : device{device_} 
         !Settings::values.use_async_transfer_queue.GetValue()) {
         return;
     }
+    // Guard against VK_SHARING_MODE_EXCLUSIVE cross-family ownership UB on desktop NVIDIA/AMD:
+    // staging and cached GPU buffers are created exclusive to the graphics queue family.
+    if (device.GetTransferFamily() != device.GetGraphicsFamily()) {
+        LOG_INFO(Render_Vulkan,
+                 "Async DMA transfer queue disabled for cross-family exclusive buffers "
+                 "(transfer={}, graphics={})",
+                 device.GetTransferFamily(), device.GetGraphicsFamily());
+        return;
+    }
     try {
         static constexpr VkSemaphoreTypeCreateInfo sem_type_ci{
             .sType = VK_STRUCTURE_TYPE_SEMAPHORE_TYPE_CREATE_INFO,

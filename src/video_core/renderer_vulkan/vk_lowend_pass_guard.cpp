@@ -17,7 +17,7 @@ bool LowEndPassGuard::IsActive(bool is_mali, bool is_low_ram) noexcept {
     case Settings::LowEndPassGuardMode::Auto:
     default:
         return is_mali || is_low_ram ||
-               Common::ThermalGovernor::Instance().Level() >= Common::ThermalLevel::Moderate;
+               Common::ThermalGovernor::Instance().Level() >= Common::ThermalLevel::Severe;
     }
 }
 
@@ -38,6 +38,9 @@ bool LowEndPassGuard::IsShadowCascadeTarget(const VideoCommon::ImageInfo& info) 
 bool LowEndPassGuard::IsPostFxFloatTarget(const VideoCommon::ImageInfo& info) noexcept {
     if (info.type != VideoCommon::ImageType::e2D || info.size.width < 128U ||
         info.size.height < 128U) {
+        return false;
+    }
+    if (info.size.width >= 1280U && info.size.height >= 720U) {
         return false;
     }
     using VideoCore::Surface::PixelFormat;

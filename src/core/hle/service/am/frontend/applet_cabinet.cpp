@@ -112,11 +112,13 @@ void Cabinet::DisplayCompleted(bool apply_changes, std::string_view amiibo_name)
 
     if (!apply_changes) {
         Cancel();
+        return;
     }
 
     if (nfp_device->GetCurrentState() != Service::NFC::DeviceState::TagFound &&
         nfp_device->GetCurrentState() != Service::NFC::DeviceState::TagMounted) {
         Cancel();
+        return;
     }
 
     if (nfp_device->GetCurrentState() == Service::NFC::DeviceState::TagFound) {

@@ -1256,11 +1256,7 @@ void MainWindow::OnTranslateScreen() {
     }
 
     if (render_window && QtCommon::system && QtCommon::system->IsPoweredOn()) {
-        QImage lastFrame = render_window->GetLastFrame();
-        if (!lastFrame.isNull()) {
-            m_game_translator->TranslateFrame(lastFrame);
-            return;
-        }
+        // Always capture a live frame when running so repeat F9 presses never translate stale frames.
         QPointer<GameTranslator> safeTranslator = m_game_translator;
         render_window->CaptureFrame([safeTranslator](const QImage& frame) {
             if (safeTranslator && !frame.isNull()) {

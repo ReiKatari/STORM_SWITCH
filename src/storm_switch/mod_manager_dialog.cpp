@@ -71,6 +71,7 @@ QString ModRgbaCss(const QString& hex, int alpha_255) {
 #include "core/loader/nso.h"
 #include "qt_common/abstract/frontend.h"
 #include "qt_common/config/uisettings.h"
+#include "qt_common/qt_common.h"
 #include "qt_common/util/mod.h"
 #include "storm_switch/configuration/configure_gamebanana_mods.h"
 #include "storm_switch/mod_manager_dialog.h"
@@ -483,7 +484,13 @@ void ModManagerDialog::DetectConflicts() {
         }
     }
 
-    const int ver_mismatches = ModCompatHelper::AnnotateModCompatibility(title_id, game_name, mods_list);
+    QString detected_ver;
+    static const QRegularExpression kVerRe(QStringLiteral(R"(\((\d+(?:\.\d+)+)\s*-)"));
+    const auto ver_match = kVerRe.match(game_path);
+    if (ver_match.hasMatch()) {
+        detected_ver = ver_match.captured(1);
+    }
+    const int ver_mismatches = ModCompatHelper::AnnotateModCompatibility(title_id, detected_ver, mods_list);
     if (total_conflicts > 0 || ver_mismatches > 0) {
         conflict_summary_lbl->setText(tr("Пересечений файлов: %1 | Несовместимых версий модов: %2. Проверьте приоритет и версии.").arg(total_conflicts).arg(ver_mismatches));
         const auto pal = StormTheme::GetThemePalette();
@@ -722,6 +729,13 @@ void ModManagerDialog::OnApplyAndClose() {
     }
 
     UISettings::values.is_game_list_reload_pending.exchange(true);
+    if (QtCommon::system && QtCommon::system->IsPoweredOn() &&
+        QtCommon::system->GetApplicationProcessProgramID() == title_id) {
+        QMessageBox::information(
+            this, windowTitle(),
+            StormLang(QStringLiteral("Изменения модов сохранены. Чтобы LayeredFS / ExeFS моды применились в запущенной игре, перезапустите игру."),
+                      QStringLiteral("Mod changes saved. Restart the running game so LayeredFS / ExeFS changes take effect.")));
+    }
     accept();
 }
 

@@ -5,8 +5,11 @@
 
 #include <QDateTime>
 #include <QDir>
+#include <QFileInfo>
 #include <QMessageBox>
+#include <QRegularExpression>
 #include <QString>
+#include <mutex>
 
 #include "common/fs/fs.h"
 #include "common/fs/path_util.h"
@@ -16,9 +19,70 @@
 namespace CaptureControlsHelper {
 namespace {
 
+std::mutex g_active_game_mutex;
+QString g_active_game_folder;
+
+} // namespace
+
+QString CleanGameFolderName(const QString& raw_title_or_filename) {
+    QString s = raw_title_or_filename.trimmed();
+    if (s.isEmpty()) {
+        return {};
+    }
+    const QFileInfo fi(s);
+    if (s.contains(QLatin1Char('/')) || s.contains(QLatin1Char('\\'))) {
+        s = fi.completeBaseName();
+    } else if (s.endsWith(QStringLiteral(".nsp"), Qt::CaseInsensitive) ||
+               s.endsWith(QStringLiteral(".nsz"), Qt::CaseInsensitive) ||
+               s.endsWith(QStringLiteral(".xci"), Qt::CaseInsensitive) ||
+               s.endsWith(QStringLiteral(".xcz"), Qt::CaseInsensitive) ||
+               s.endsWith(QStringLiteral(".nro"), Qt::CaseInsensitive)) {
+        s = fi.completeBaseName();
+    }
+    const int p_paren = s.indexOf(QLatin1Char('('));
+    const int p_brack = s.indexOf(QLatin1Char('['));
+    int cut = -1;
+    if (p_paren >= 0 && p_brack >= 0) {
+        cut = std::min(p_paren, p_brack);
+    } else if (p_paren >= 0) {
+        cut = p_paren;
+    } else if (p_brack >= 0) {
+        cut = p_brack;
+    }
+    if (cut > 0) {
+        s = s.left(cut);
+    }
+    static const QRegularExpression kBadChars(QStringLiteral(R"([\\/:*?"<>|]+)"));
+    s.replace(kBadChars, QStringLiteral(" "));
+    static const QRegularExpression kSpaces(QStringLiteral(R"(\s{2,})"));
+    s.replace(kSpaces, QStringLiteral(" "));
+    s = s.trimmed();
+    while (s.endsWith(QLatin1Char('.')) || s.endsWith(QLatin1Char(' '))) {
+        s.chop(1);
+    }
+    return s;
+}
+
+void SetActiveGameLabel(const QString& raw_title_or_filename) {
+    const QString cleaned = CleanGameFolderName(raw_title_or_filename);
+    std::scoped_lock lk{g_active_game_mutex};
+    g_active_game_folder = cleaned;
+}
+
+QString GetActiveGameFolderName() {
+    std::scoped_lock lk{g_active_game_mutex};
+    return g_active_game_folder;
+}
+
+namespace {
+
 std::filesystem::path CaptureDir() {
-    const auto dir = Common::FS::GetEdenPath(Common::FS::EdenPath::ScreenshotsDir) / "clips";
-    void(Common::FS::CreateDirs(dir));
+    auto dir = Common::FS::GetStormPath(Common::FS::StormPath::VideosDir);
+    const QString game_folder = GetActiveGameFolderName();
+    if (!game_folder.isEmpty()) {
+        dir /= Common::FS::ToU8String(game_folder.toStdString());
+    }
+    (void)Common::FS::CreateDirs(dir);
     return dir;
 }
 

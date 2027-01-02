@@ -193,17 +193,89 @@ bool GamepadPresetEngine::ApplyPresetToPlayer(size_t player_index, const Gamepad
     p.connected = true;
     p.controller_type = Settings::ControllerType::ProController;
     p.vibration_enabled = spec.enable_adaptive_rumble;
-    if (!spec.enable_gyro) {
-        p.motions = {};
+
+    const int port = static_cast<int>(player_index);
+    auto make_btn = [port](int b) {
+        return fmt::format("engine:sdl,port:{},button:{}", port, b);
+    };
+    auto make_hat = [port](const char* dir) {
+        return fmt::format("engine:sdl,port:{},hat:0,direction:{}", port, dir);
+    };
+    auto is_empty = [](const std::string& s) {
+        return s.empty() || s == "[empty]";
+    };
+
+    // Standard SDL GameController button order (Nintendo A/B & X/Y swapped when swap_ab_xy=true)
+    const int btn_a = spec.swap_ab_xy ? 0 : 1; // East=A (Switch), South=A (Xbox/PS)
+    const int btn_b = spec.swap_ab_xy ? 1 : 0;
+    const int btn_x = spec.swap_ab_xy ? 2 : 3;
+    const int btn_y = spec.swap_ab_xy ? 3 : 2;
+    const auto has_sdl_face =
+        p.buttons[Settings::NativeButton::A].find("engine:sdl") != std::string::npos ||
+        p.buttons[Settings::NativeButton::B].find("engine:sdl") != std::string::npos;
+
+    if (!has_sdl_face || is_empty(p.buttons[Settings::NativeButton::A])) {
+        p.buttons[Settings::NativeButton::A] = make_btn(btn_a);
+        p.buttons[Settings::NativeButton::B] = make_btn(btn_b);
+        p.buttons[Settings::NativeButton::X] = make_btn(btn_x);
+        p.buttons[Settings::NativeButton::Y] = make_btn(btn_y);
+        p.buttons[Settings::NativeButton::LStick] = make_btn(7);
+        p.buttons[Settings::NativeButton::RStick] = make_btn(8);
+        p.buttons[Settings::NativeButton::L] = make_btn(9);
+        p.buttons[Settings::NativeButton::R] = make_btn(10);
+        p.buttons[Settings::NativeButton::ZL] = fmt::format("engine:sdl,port:{},axis:4,threshold:0.5", port);
+        p.buttons[Settings::NativeButton::ZR] = fmt::format("engine:sdl,port:{},axis:5,threshold:0.5", port);
+        p.buttons[Settings::NativeButton::Plus] = make_btn(6);
+        p.buttons[Settings::NativeButton::Minus] = make_btn(4);
+        p.buttons[Settings::NativeButton::DLeft] = make_hat("left");
+        p.buttons[Settings::NativeButton::DUp] = make_hat("up");
+        p.buttons[Settings::NativeButton::DRight] = make_hat("right");
+        p.buttons[Settings::NativeButton::DDown] = make_hat("down");
+        p.buttons[Settings::NativeButton::Home] = make_btn(5);
+        p.buttons[Settings::NativeButton::Screenshot] = make_btn(15);
+    } else {
+        // Idempotent face-button orientation update without double-flipping on repeated clicks.
+        const std::string cur_a = p.buttons[Settings::NativeButton::A];
+        const bool looks_south = cur_a.find("button:0") != std::string::npos;
+        const bool looks_east = cur_a.find("button:1") != std::string::npos;
+        if ((spec.swap_ab_xy && looks_east) || (!spec.swap_ab_xy && looks_south)) {
+            std::swap(p.buttons[Settings::NativeButton::A], p.buttons[Settings::NativeButton::B]);
+            std::swap(p.buttons[Settings::NativeButton::X], p.buttons[Settings::NativeButton::Y]);
+        }
     }
 
-    std::scoped_lock lock{g_layout_mutex};
-    static std::array<bool, 10> s_abxy_swapped{};
-    const size_t slot = player_index < s_abxy_swapped.size() ? player_index : 0U;
-    if (player_index < s_abxy_swapped.size() && spec.swap_ab_xy != s_abxy_swapped[slot]) {
-        std::swap(p.buttons[Settings::NativeButton::A], p.buttons[Settings::NativeButton::B]);
-        std::swap(p.buttons[Settings::NativeButton::X], p.buttons[Settings::NativeButton::Y]);
-        s_abxy_swapped[slot] = spec.swap_ab_xy;
+    const float dz = std::clamp(static_cast<float>(spec.deadzone_percent) / 100.0f, 0.0f, 0.5f);
+    const float rng = std::clamp(static_cast<float>(spec.range_percent) / 100.0f, 0.5f, 1.5f);
+    if (is_empty(p.analogs[Settings::NativeAnalog::LStick])) {
+        p.analogs[Settings::NativeAnalog::LStick] =
+            fmt::format("engine:sdl,port:{},axis_x:0,axis_y:1,deadzone:{:.2f},range:{:.2f}", port, dz, rng);
+    }
+    if (is_empty(p.analogs[Settings::NativeAnalog::RStick])) {
+        p.analogs[Settings::NativeAnalog::RStick] =
+            fmt::format("engine:sdl,port:{},axis_x:2,axis_y:3,deadzone:{:.2f},range:{:.2f}", port, dz, rng);
+    }
+    auto update_stick_param = [](std::string& analog, const char* key, float val) {
+        const std::string token = std::string(key) + ":";
+        const std::string formatted = fmt::format("{}:{:.2f}", key, val);
+        const auto pos = analog.find(token);
+        if (pos == std::string::npos) {
+            analog += "," + formatted;
+            return;
+        }
+        const auto end = analog.find(',', pos);
+        analog.replace(pos, (end == std::string::npos ? analog.size() : end) - pos, formatted);
+    };
+    update_stick_param(p.analogs[Settings::NativeAnalog::LStick], "deadzone", dz);
+    update_stick_param(p.analogs[Settings::NativeAnalog::LStick], "range", rng);
+    update_stick_param(p.analogs[Settings::NativeAnalog::RStick], "deadzone", dz);
+    update_stick_param(p.analogs[Settings::NativeAnalog::RStick], "range", rng);
+
+    if (spec.enable_gyro) {
+        if (is_empty(p.motions[0])) {
+            p.motions[0] = fmt::format("engine:sdl,port:{},motion:0", port);
+        }
+    } else {
+        p.motions = {};
     }
     return true;
 }

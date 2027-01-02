@@ -14,6 +14,7 @@
 #include <QMetaType>
 #include <QPointer>
 #include <QThreadPool>
+#include <QtConcurrent/QtConcurrentRun>
 #include <QTime>
 #include "common/logging.h"
 #include "common/settings.h"
@@ -274,8 +275,10 @@ void HostRoomWindow::Host() {
 void HostRoomWindow::FinishHosting(u16 port, const std::string& password,
                                    const std::string& token) {
     if (auto member = Network::GetRoomMember().lock()) {
-        member->Join(ui->username->text().toStdString(), "127.0.0.1", port, 0,
-                     Network::NoPreferredIP, password, token);
+        const std::string nick = ui->username->text().toStdString();
+        QtConcurrent::run([member, nick, port, password, token] {
+            member->Join(nick, "127.0.0.1", port, 0, Network::NoPreferredIP, password, token);
+        });
     }
 
     // Store settings

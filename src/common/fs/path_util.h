@@ -29,6 +29,7 @@ enum class StormPath {
     PlayTimeDir,    // Where play time data is stored.
     SaveDir,        // Where save data is stored.
     ScreenshotsDir, // Where screenshots are stored.
+    VideosDir,      // Where gameplay videos and instant replays are stored.
     SDMCDir,        // Where the emulated SDMC is stored.
     ShaderDir,      // Where shaders are stored.
     TASDir,         // Where TAS scripts are stored.

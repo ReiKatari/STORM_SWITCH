@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "storm_switch/main_window_internal.h"
+#include "storm_switch/render/capture_controls_helper.h"
 
 namespace {
 QPointer<UpdateDialog> s_manual_update_dialog;
@@ -427,9 +428,16 @@ void MainWindow::OnToggleInGameSidebar() {
 
 
 void MainWindow::OnQuickSave() {
-
+    if (emulation_running && QtCommon::system && QtCommon::system->IsPoweredOn()) {
+        const u64 title_id = QtCommon::system->GetApplicationProcessProgramID();
+        if (title_id != 0) {
+            QSettings settings;
+            const QString slot_key =
+                QStringLiteral("last_save_slot_%1").arg(title_id, 16, 16, QLatin1Char('0')).toUpper();
+            settings.setValue(slot_key, 1);
+        }
+    }
     OnSaveStateSlot(1);
-
 }
 
 
@@ -597,7 +605,13 @@ void MainWindow::OnCaptureScreenshot() {
 
     const bool was_paused = !QtCommon::emu_thread->IsRunning();
     const u64 title_id = QtCommon::system->GetApplicationProcessProgramID();
-    const auto screenshot_dir = Common::FS::GetStormPath(Common::FS::StormPath::ScreenshotsDir);
+    auto screenshot_dir = Common::FS::GetStormPath(Common::FS::StormPath::ScreenshotsDir);
+    const QString game_folder = !current_game_path.isEmpty()
+                                    ? CaptureControlsHelper::CleanGameFolderName(current_game_path)
+                                    : CaptureControlsHelper::GetActiveGameFolderName();
+    if (!game_folder.isEmpty()) {
+        screenshot_dir /= Common::FS::ToU8String(game_folder.toStdString());
+    }
     const auto screenshot_path = QString::fromStdString(Common::FS::PathToUTF8String(screenshot_dir));
     const auto date =
         QDateTime::currentDateTime().toString(QStringLiteral("yyyy-MM-dd_hh-mm-ss-zzz"));

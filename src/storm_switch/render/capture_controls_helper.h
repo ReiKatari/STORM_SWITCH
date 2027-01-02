@@ -3,9 +3,20 @@
 
 #pragma once
 
+#include <QString>
+
 class QWidget;
 
 namespace CaptureControlsHelper {
+
+/// Strips everything from the first '(' or '[' onward and sanitizes filesystem characters.
+QString CleanGameFolderName(const QString& raw_title_or_filename);
+
+/// Sets the active game title/filename used to build per-game screenshot/video/replay subfolders.
+void SetActiveGameLabel(const QString& raw_title_or_filename);
+
+/// Returns the active sanitized per-game folder name (empty if unknown).
+QString GetActiveGameFolderName();
 
 /// Toggles gameplay recording; returns true if recording is now active.
 bool ToggleRecording(QWidget* parent, bool game_running = true);

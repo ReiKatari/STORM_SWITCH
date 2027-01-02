@@ -471,10 +471,10 @@
 | `TD-UI-7FA7F277` | `TODO` | `storm_switch` | `src/storm_switch/main.cpp:365` | (lat9nq): Find a better solution for AppImages to start external applications |
 | `TD-UI-AFDBBA7D` | `TODO` | `storm_switch` | `src/storm_switch/main_window.cpp:403` | (crueter) carboxyl does this, is it needed in qml? |
 | `TD-UI-70B106C9` | `TODO` | `storm_switch` | `src/storm_switch/main_window_applets.cpp:335` | (Morph): Remove this |
-| `TD-UI-E0FE1C9D` | `TODO` | `storm_switch` | `src/storm_switch/main_window_boot.cpp:1355` | (crueter) make this common as well (frontend_common?) |
-| `TD-UI-05E5969E` | `TODO` | `storm_switch` | `src/storm_switch/main_window_boot.cpp:1406` | (crueter) Common profile selector |
-| `TD-UI-34D50C95` | `TODO` | `storm_switch` | `src/storm_switch/main_window_dialogs.cpp:1295` | (crueter) does this need to be ported to QML? |
-| `TD-UI-D05B5141` | `TODO` | `storm_switch` | `src/storm_switch/main_window_dialogs.cpp:1404` | (crueter) QtCommon this: game list populate can be a signal? |
+| `TD-UI-E0FE1C9D` | `TODO` | `storm_switch` | `src/storm_switch/main_window_boot.cpp:1364` | (crueter) make this common as well (frontend_common?) |
+| `TD-UI-05E5969E` | `TODO` | `storm_switch` | `src/storm_switch/main_window_boot.cpp:1415` | (crueter) Common profile selector |
+| `TD-UI-34D50C95` | `TODO` | `storm_switch` | `src/storm_switch/main_window_dialogs.cpp:1291` | (crueter) does this need to be ported to QML? |
+| `TD-UI-D05B5141` | `TODO` | `storm_switch` | `src/storm_switch/main_window_dialogs.cpp:1400` | (crueter) QtCommon this: game list populate can be a signal? |
 | `TD-UI-C5F29927` | `TODO` | `storm_switch` | `src/storm_switch/main_window_gamelist_actions.cpp:163` | (crueter) All this can be transfered to qt_common |
 | `TD-UI-BC0FEB49` | `TODO` | `storm_switch` | `src/storm_switch/main_window_gamelist_actions.cpp:186` | (crueter) Move removal dispatch to QtCommon (game list refreshes in background below) |
 | `TD-UI-D9931F1E` | `TODO` | `storm_switch` | `src/storm_switch/main_window_gamelist_actions.cpp:422` | (crueter) QtCommon |

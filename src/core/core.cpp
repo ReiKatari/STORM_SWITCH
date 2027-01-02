@@ -1332,37 +1332,28 @@ void System::RegisterCheatList(Kernel::KProcess& process, Memory::CheatList list
     }
     const u64 effective_begin = (main_region_begin != 0) ? main_region_begin : impl->main_nso_begin;
     const u64 effective_size = (main_region_size != 0) ? main_region_size : impl->main_nso_size;
-
-    auto engine = std::make_unique<Memory::CheatEngine>(*this, process, std::move(list), build_id,
-                                                        effective_begin, effective_size);
+    auto engine = std::make_unique<Memory::CheatEngine>(*this, process, std::move(list), build_id, effective_begin, effective_size);
     std::scoped_lock lock{impl->cheat_engines_mutex};
-    if (impl->cheat_engines.empty()) {
-        impl->core_timing.ScheduleLoopingEvent(CHEAT_ENGINE_NS, CHEAT_ENGINE_NS,
-                                               impl->cheat_engines_event);
-    }
+    if (auto it = impl->cheat_engines.find(&process); it != impl->cheat_engines.end() && it->second) it->second->RestoreOriginalCode();
+    if (impl->cheat_engines.empty())
+        impl->core_timing.ScheduleLoopingEvent(CHEAT_ENGINE_NS, CHEAT_ENGINE_NS, impl->cheat_engines_event);
     impl->cheat_engines.insert_or_assign(&process, std::move(engine));
 }
 
 void System::UnregisterCheatList(const Kernel::KProcess& process) {
     std::scoped_lock lock{impl->cheat_engines_mutex};
-    if (impl->cheat_engines.erase(&process) != 0 && impl->cheat_engines.empty()) {
-        impl->core_timing.UnscheduleEvent(impl->cheat_engines_event,
-                                          Timing::UnscheduleEventType::NoWait);
+    if (auto it = impl->cheat_engines.find(&process); it != impl->cheat_engines.end()) {
+        if (it->second) it->second->RestoreOriginalCode();
+        impl->cheat_engines.erase(it);
+        if (impl->cheat_engines.empty()) impl->core_timing.UnscheduleEvent(impl->cheat_engines_event, Timing::UnscheduleEventType::NoWait);
     }
 }
 
 void System::ReloadCheatList(Memory::CheatList list) {
     auto* const process = impl->kernel.ApplicationProcess();
-    if (process == nullptr) {
-        return;
-    }
-    if (list.cheats.empty() && list.menu.empty()) {
-        UnregisterCheatList(*process);
-        return;
-    }
-    const auto build_id = GetApplicationProcessBuildID();
-    RegisterCheatList(*process, std::move(list), build_id, impl->main_nso_begin,
-                      impl->main_nso_size);
+    if (process == nullptr) return;
+    if (list.cheats.empty() && list.menu.empty()) { UnregisterCheatList(*process); return; }
+    RegisterCheatList(*process, std::move(list), GetApplicationProcessBuildID(), impl->main_nso_begin, impl->main_nso_size);
 }
 
 std::vector<Memory::RuntimeCheatInfo> System::GetRuntimeCheats() const {

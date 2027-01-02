@@ -700,6 +700,7 @@ MainWindow::MainWindow(bool has_broken_vulkan)
     CreateViewFeatureActions();
     SetupMenuIcons();
     InitializeHotkeys();
+    UpdateMenuState();
 
     SetDefaultUIGeometry();
     RestoreUIState();

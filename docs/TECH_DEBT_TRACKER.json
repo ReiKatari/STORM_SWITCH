@@ -4803,7 +4803,7 @@
       "tag": "TODO",
       "subsystem": "storm_switch",
       "file": "src/storm_switch/main_window_boot.cpp",
-      "line": 1355,
+      "line": 1364,
       "owner": "crueter",
       "summary": "make this common as well (frontend_common?)",
       "status": "open"
@@ -4814,7 +4814,7 @@
       "tag": "TODO",
       "subsystem": "storm_switch",
       "file": "src/storm_switch/main_window_boot.cpp",
-      "line": 1406,
+      "line": 1415,
       "owner": "crueter",
       "summary": "Common profile selector",
       "status": "open"
@@ -4825,7 +4825,7 @@
       "tag": "TODO",
       "subsystem": "storm_switch",
       "file": "src/storm_switch/main_window_dialogs.cpp",
-      "line": 1295,
+      "line": 1291,
       "owner": "crueter",
       "summary": "does this need to be ported to QML?",
       "status": "open"
@@ -4836,7 +4836,7 @@
       "tag": "TODO",
       "subsystem": "storm_switch",
       "file": "src/storm_switch/main_window_dialogs.cpp",
-      "line": 1404,
+      "line": 1400,
       "owner": "crueter",
       "summary": "QtCommon this: game list populate can be a signal?",
       "status": "open"

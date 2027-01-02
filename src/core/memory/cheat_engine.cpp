@@ -232,6 +232,12 @@ bool CheatEngine::SetCheatEnabled(u32 id, bool enabled) {
     return true;
 }
 
+void CheatEngine::RestoreOriginalCode() {
+    if (auto* cb = static_cast<StandardVmCallbacks*>(vm.GetCallbacks())) {
+        cb->RestoreOriginalCode();
+    }
+}
+
 void CheatEngine::Execute() {
     // Modules register before loading finishes, and an exited application stays current until
     // AM removes it. Only execute against a running process.

@@ -37,16 +37,16 @@ inline Switch2ButtonWidgets AttachSwitch2ExtraButtons(
 
     auto* row_container = new QWidget(parent);
     row_container->setObjectName(QStringLiteral("switch2ExtraRow"));
+    row_container->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
     auto* center_row = new QHBoxLayout(row_container);
     center_row->setContentsMargins(0, 4, 0, 0);
     center_row->setSpacing(0);
-    center_row->addStretch(1);
 
     auto* outer_box = new QGroupBox(QStringLiteral("Nintendo Switch 2"), row_container);
     outer_box->setObjectName(QStringLiteral("switch2ButtonsGroup"));
     outer_box->setProperty("stormCompactGroup", true);
-    outer_box->setAlignment(Qt::AlignHCenter);
-    outer_box->setSizePolicy(QSizePolicy::Maximum, QSizePolicy::Fixed);
+    outer_box->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
+    outer_box->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
 
     auto* cells_row = new QHBoxLayout(outer_box);
     cells_row->setContentsMargins(5, 9, 5, 4);
@@ -58,9 +58,8 @@ inline Switch2ButtonWidgets AttachSwitch2ExtraButtons(
         cell->setObjectName(obj_name);
         cell->setProperty("stormCompactGroup", true);
         cell->setAlignment(Qt::AlignHCenter);
-        cell->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
+        cell->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
         cell->setMinimumWidth(62);
-        cell->setMaximumWidth(86);
 
         auto* vlay = new QVBoxLayout(cell);
         vlay->setContentsMargins(3, 9, 3, 3);
@@ -70,7 +69,8 @@ inline Switch2ButtonWidgets AttachSwitch2ExtraButtons(
         btn->setProperty("stormButtonRole", QStringLiteral("mapping"));
         btn->setProperty("stormS2Btn", true);
         btn->setMinimumSize(54, 22);
-        btn->setMaximumSize(78, 26);
+        btn->setMaximumHeight(26);
+        btn->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
         btn->setCursor(Qt::PointingHandCursor);
         btn->setToolTip(tooltip);
         vlay->addWidget(btn);
@@ -78,7 +78,7 @@ inline Switch2ButtonWidgets AttachSwitch2ExtraButtons(
         if (button_idx >= 0 && button_idx < Settings::NativeButton::NumButtons) {
             button_map[static_cast<std::size_t>(button_idx)] = btn;
         }
-        cells_row->addWidget(cell);
+        cells_row->addWidget(cell, 1);
         return cell;
     };
 
@@ -103,8 +103,7 @@ inline Switch2ButtonWidgets AttachSwitch2ExtraButtons(
                   QStringLiteral("右背键 GR"), QStringLiteral("右背面ボタン GR")),
         Settings::NativeButton::GR);
 
-    center_row->addWidget(outer_box);
-    center_row->addStretch(1);
+    center_row->addWidget(outer_box, 1);
     const int insert_idx = (std::max)(0, bottom_right_layout->count() - 1);
     bottom_right_layout->insertWidget(insert_idx, row_container);
 

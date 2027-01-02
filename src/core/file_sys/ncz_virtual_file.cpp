@@ -271,6 +271,11 @@ public:
 bool DecompressZstdBlock(const u8* src, std::size_t src_size, u8* dst, std::size_t dst_size) {
     if (!src || src_size == 0 || !dst || dst_size == 0) return false;
 
+    if (src_size == dst_size && (src_size < 4 || src[0] != 0x28 || src[1] != 0xB5 || src[2] != 0x2F || src[3] != 0xFD)) { // raw NCZ block
+        std::memcpy(dst, src, dst_size);
+        return true;
+    }
+
     const bool use_ra = Settings::values.use_ncz_async_readahead.GetValue();
     auto ra_lease = use_ra ? std::optional<FileSys::NczReadAheadCache::DCtxLease>(
                                  FileSys::NczReadAheadCache::Instance().AcquireDCtx())

@@ -64,8 +64,7 @@ ConfigureInput::ConfigureInput(Core::System& system_, QWidget* parent)
     : QWidget(parent), ui(std::make_unique<Ui::ConfigureInput>()),
       profiles(std::make_unique<InputProfiles>()), system{system_} {
     ui->setupUi(this);
-    // Item 17: use_docked_mode shown exclusively under Система
-    ui->handheldGroup->setVisible(false);
+    ui->handheldGroup->setVisible(true);
     ui->consoleInputSettings->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     ui->buttonsBottomRightHorizontalLayout->setContentsMargins(4, 4, 4, 2);
     ui->buttonsBottomRightHorizontalLayout->setSpacing(6);
@@ -132,13 +131,21 @@ ConfigureInputPlayer* ConfigureInput::EnsurePlayerInitialized(std::size_t i) {
     }
 
     StormUI::StructureEngine::ModernizeForm(player_tabs[i]);
+    if (i == 0 && ui->consoleInputSettings && ui->tabWidget->indexOf(player_tabs[0]) < 0) {
+        if (auto* vlay = qobject_cast<QVBoxLayout*>(player_tabs[0]->layout())) {
+            if (ui->consoleInputSettings->parentWidget() != player_tabs[0]) {
+                vlay->addWidget(ui->consoleInputSettings, 0);
+            }
+        }
+        ui->consoleInputSettings->setVisible(true);
+    }
     return ctrl;
 }
 
 bool ConfigureInput::eventFilter(QObject* watched, QEvent* event) {
     if (event->type() == QEvent::Show) {
         if (watched == ui->tabAdvanced) {
-            if (ui->consoleInputSettings && ui->tabWidget->indexOf(ui->tabAdvanced) >= 0) {
+            if (ui->consoleInputSettings) {
                 ui->consoleInputSettings->setVisible(false);
             }
             return QWidget::eventFilter(watched, event);

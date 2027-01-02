@@ -726,8 +726,7 @@ void MainWindow::CreateViewFeatureActions() {
     action_offline_ai_translator = ui->menu_View->addAction(QString());
     action_offline_ai_translator->setIcon(StormIcons::Get(StormIcons::IconId::AiTranslator, 16));
     connect(action_offline_ai_translator, &QAction::triggered, this, [this] {
-        OfflineTranslatorHelper::ShowOfflineAiGlossaryDialog(
-            this, QtCommon::system ? QtCommon::system->GetApplicationProcessProgramID() : 0);
+        OnOpenTranslatorSettings();
     });
 
     RetranslateViewFeatureActions();

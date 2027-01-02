@@ -25,6 +25,7 @@
 #include "qt_common/game_list/game_list_p.h"
 #include "storm_switch/common/storm_icons.h"
 #include "storm_switch/multiplayer/chat_room.h"
+#include "storm_switch/common/storm_theme.h"
 #include "storm_switch/multiplayer/message.h"
 #ifdef ENABLE_WEB_SERVICE
 #include "web_service/web_backend.h"
@@ -64,8 +65,7 @@ public:
 
     /// Format the message using the players color
     QString GetPlayerChatMessage(u16 player) const {
-        const bool is_dark_theme = QIcon::themeName().contains(QStringLiteral("dark")) ||
-                                   QIcon::themeName().contains(QStringLiteral("midnight"));
+        const bool is_dark_theme = !StormTheme::GetThemePalette().is_light;
         auto color =
             is_dark_theme ? player_color_dark[player % 16] : player_color_default[player % 16];
         QString name;

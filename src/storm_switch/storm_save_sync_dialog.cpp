@@ -1033,6 +1033,7 @@ void StormSaveSyncDialog::SetupUI() {
     m_saves_table->horizontalHeader()->setSectionResizeMode(5, QHeaderView::ResizeToContents);
     m_saves_table->verticalHeader()->setDefaultSectionSize(44);
     m_saves_table->verticalHeader()->setVisible(false);
+    m_saves_table->setIconSize(QSize(32, 32));
     m_saves_table->setSelectionBehavior(QAbstractItemView::SelectRows);
     m_saves_table->setAlternatingRowColors(true);
     connect(m_saves_table, &QTableWidget::cellDoubleClicked, this, &StormSaveSyncDialog::OnTableItemDoubleClicked);
@@ -1897,10 +1898,38 @@ void StormSaveSyncDialog::PopulateTable() {
     for (const auto& item : sorted_items) {
         m_saves_table->insertRow(row);
 
-        // Col 0: Name
+        // Col 0: Name + Game Icon (matching MainWindow / STORM GAMES WORLD)
         auto* name_item = new QTableWidgetItem(item.title_name);
         name_item->setData(Qt::UserRole, item.title_id);
         name_item->setToolTip(QStringLiteral("%1 [%2]").arg(item.title_name, item.title_id));
+        {
+            const QString tid_clean = item.title_id.trimmed().toUpper();
+            const QString cache_root = QString::fromStdString(
+                Common::FS::GetStormPathString(Common::FS::StormPath::CacheDir));
+            const QStringList candidates{
+                QStringLiteral("%1/game_list/icons/%2.png").arg(cache_root, tid_clean),
+                QStringLiteral("%1/game_list/%2.jpeg").arg(cache_root, tid_clean),
+                QStringLiteral("%1/game_list/%2.png").arg(cache_root, tid_clean),
+                QStringLiteral("%1/covers/switch/%2.jpg").arg(cache_root, tid_clean),
+                QStringLiteral("%1/game_list/icons/%2.png").arg(cache_root, tid_clean.toLower()),
+                QStringLiteral("%1/game_list/%2.jpeg").arg(cache_root, tid_clean.toLower()),
+            };
+            QIcon game_icon;
+            for (const QString& cand : candidates) {
+                if (QFileInfo::exists(cand)) {
+                    QPixmap pm(cand);
+                    if (!pm.isNull()) {
+                        game_icon = QIcon(pm.scaled(32, 32, Qt::KeepAspectRatio,
+                                                    Qt::SmoothTransformation));
+                        break;
+                    }
+                }
+            }
+            if (game_icon.isNull()) {
+                game_icon = StormIcons::Get(StormIcons::IconId::Gamepad, 28);
+            }
+            name_item->setIcon(game_icon);
+        }
         m_saves_table->setItem(row, 0, name_item);
 
         // Col 1: Title ID
